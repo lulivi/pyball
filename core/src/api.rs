@@ -23,7 +23,7 @@
 
 use std::collections::BTreeSet;
 use std::convert::Infallible;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use axum::Json;
@@ -37,8 +37,16 @@ use serde_json::{Value, json};
 use crate::config::{Config, PLUGIN_SCOPES};
 use crate::events::EventLog;
 
-/// The committed contract, served as `/api/v1/openapi.json`.
+/// The committed contract, `plugins/openapi.json`.
 pub const OPENAPI: &str = include_str!("../../plugins/openapi.json");
+
+/// `/api/v1/openapi.json`: the committed contract with the API's base path as its server,
+/// as FastAPI serves it.
+static SERVED_OPENAPI: LazyLock<String> = LazyLock::new(|| {
+    let mut schema: Value = serde_json::from_str(OPENAPI).expect("plugins/openapi.json is JSON");
+    schema["servers"] = json!([{ "url": "/api/v1" }]);
+    schema.to_string()
+});
 
 /// What every `/api/v1` handler shares.
 #[derive(Clone)]
@@ -209,7 +217,8 @@ fn position(location: &str, name: &str, value: Option<&str>) -> Result<Option<u6
 }
 
 async fn openapi() -> Response {
-    ([(header::CONTENT_TYPE, "application/json")], OPENAPI).into_response()
+    let body = SERVED_OPENAPI.as_str();
+    ([(header::CONTENT_TYPE, "application/json")], body).into_response()
 }
 
 async fn not_found() -> ApiError {
@@ -325,7 +334,9 @@ mod tests {
         let (status, headers, body) = get("/api/v1/openapi.json", None).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(headers[header::CONTENT_TYPE], "application/json");
-        assert_eq!(body, serde_json::from_str::<Value>(OPENAPI).unwrap());
+        let mut committed: Value = serde_json::from_str(OPENAPI).unwrap();
+        committed["servers"] = json!([{ "url": "/api/v1" }]);
+        assert_eq!(body, committed);
     }
 
     #[tokio::test]
