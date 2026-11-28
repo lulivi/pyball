@@ -27,7 +27,7 @@ touches all of them in the same commit.
    `pyball.alerts.telegram.chat_id` → `PYBALL_ALERTS_TELEGRAM_CHAT_ID`). Parse and validate it beside the
    existing `_parse_*` helpers, raising `SettingsValidationError` for bad values.
 2. **Template.** Add the key, with its default and a one-line comment, to the
-   `config.toml` template in `pyball/application/init_workspace.py`: `_CORE_CONFIG` for
+   `config.toml` template, `pyball/templates/config.toml`: the `[pyball.core]` table for
    core keys and the commented `[pyball.plugins.example]` example.
 3. **Docs.** Add a row to the section's table in `docs/setup.md` and the same row,
    translated, in `docs/setup.es.md`.

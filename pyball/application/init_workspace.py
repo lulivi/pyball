@@ -23,135 +23,8 @@ from __future__ import annotations
 
 import os
 import sys
+from importlib.resources import files
 from pathlib import Path
-
-_CORE_CONFIG = """\
-# PyBall Configuration
-# Edit the values below, then run: docker compose up -d
-# Any value can be overridden with environment variables using PYBALL_<SECTION>_<KEY>
-
-[pyball.core]
-# Override with PYBALL_CORE_LOCATION
-location = "Parque Central"
-
-# Override with PYBALL_CORE_NAME
-name = "PyBall"
-
-# Override with PYBALL_CORE_DEFAULT_WEEK_DAY (monday-sunday)
-default_week_day = "wednesday"
-
-# Override with PYBALL_CORE_DEFAULT_HOUR (HH:MM)
-default_hour = "20:00"
-
-# Players a new meetup plays with; change it per meetup from /manage
-# Override with PYBALL_CORE_MEETUP_CAPACITY
-meetup_capacity = 10
-
-# Override with PYBALL_CORE_DISPLAY_DATE_FORMAT
-display_date_format = "%Y-%m-%d %H:%M"
-
-# Colors for the teams: 2 or 3 names. The first two are the classic-match teams;
-# a 3rd (only used for triangulars) is auto-filled when you list just 2.
-# Override with PYBALL_CORE_TEAM_COLORS (comma-separated, e.g. "amarillo,negro,rojo")
-# Available: blanco  negro  rojo  naranja  amarillo  verde  azul  morado  marron
-team_colors = ["blanco", "negro", "rojo"]
-
-# The path prefix (derived from name) is appended automatically: base_url/name-slug/match
-# Override with PYBALL_CORE_BASE_URL
-base_url = "http://pyball:8000"
-
-# Override with PYBALL_CORE_API_PORT
-api_port = 8000
-
-# Override with PYBALL_CORE_LOCALE
-locale = "es_ES.UTF-8"
-
-# Relative to this file's folder, like icons_dir; logs/ and plugins/ live here too
-# Override with PYBALL_CORE_DATA_DIR
-data_dir = "data"
-
-# Static tokens for public access (optional -- leave empty to disable auth)
-# Override with PYBALL_CORE_MATCH_TOKEN
-# match_token = ""
-
-# Override with PYBALL_CORE_MANAGE_TOKEN
-# manage_token = ""
-
-# Override with PYBALL_CORE_THEME_COLOR
-theme_color = "#0f172a"
-
-# Override with PYBALL_CORE_ICONS_DIR
-icons_dir = ""
-
-[pyball.alerts.telegram]
-# Core warnings and errors, plugin crashes included; no plugin needed.
-# chat_id = 0 disables alerts. The bot token may be the one the telegram plugin uses.
-# Point the deploy notification secrets (DEPLOY_NOTIFY_*) at this chat too.
-# Override with PYBALL_ALERTS_TELEGRAM_BOT_TOKEN
-bot_token = ""
-# Override with PYBALL_ALERTS_TELEGRAM_CHAT_ID (negative for groups)
-chat_id = 0
-# Forum topic thread (empty string = no topic)
-# Override with PYBALL_ALERTS_TELEGRAM_MESSAGE_THREAD_ID
-message_thread_id = ""
-
-# Plugins the core starts, supervises and stops (one table per plugin, no env overrides).
-# A plugin is a long-running program, bundled (siesta, activity, telegram) or yours in plugins/;
-# one that exits is started again. Bundled ones: docs/plugins/README.md
-# Scopes: players:read  players:write  meetups:read  meetups:write
-# [pyball.plugins.example]
-# command = ["./plugins/example-plugin", "--verbose"]
-# scopes = ["players:read", "meetups:read", "meetups:write"]
-"""
-
-_PYBALL_COMPOSE = """\
-services:
-  pyball:
-    image: lulivi/pyball:${TAG:-latest}
-    user: "${UID}:${GID}"
-    ports:
-      - "127.0.0.1:${PORT}:8000"
-    volumes:
-      - "./config.toml:/pyball/config.toml"
-      - "./logs:/pyball/logs"
-      - "./data:/pyball/data"
-      - "./plugins:/pyball/plugins"
-    restart: unless-stopped
-"""
-
-_DOCS_BASE_URL = "https://github.com/lulivi/pyball/blob/main/docs"
-
-_PYBALL_README = f"""\
-# PyBall
-
-PyBall is a self-hosted football meetup manager with a web UI for tracking matches,
-managing players, and recording results, and an optional Telegram bot, the bundled
-`telegram` plugin.
-
-## Quick Start
-
-```bash
-docker compose up -d
-```
-
-Edit `config.toml` first — see the full setup guide for configuration, access tokens
-and how to use `/manage` and `/match`:
-
-- [Setup Guide]({_DOCS_BASE_URL}/setup.md) / [Guía de instalación]({_DOCS_BASE_URL}/setup.es.md)
-- [Application Workflow]({_DOCS_BASE_URL}/workflow.md) / \
-[Flujo de la aplicación]({_DOCS_BASE_URL}/workflow.es.md)
-- [Data Directory]({_DOCS_BASE_URL}/data-directory.md) / \
-[Directorio de datos]({_DOCS_BASE_URL}/data-directory.es.md)
-
-## Updating
-
-```bash
-docker compose pull
-docker compose up -d
-```
-
-Pin a specific version in `.env`: `TAG=4.13.0`
-"""
 
 
 def init_workspace(config_path: Path) -> None:
@@ -184,10 +57,10 @@ def init_workspace(config_path: Path) -> None:
         (workspace / rel).mkdir(parents=True, exist_ok=True)
         print(f"  Created  {rel}/")
 
-    config_path.write_text(_CORE_CONFIG, encoding="utf-8")
+    config_path.write_text(_template("config.toml"), encoding="utf-8")
     print("  Written  config.toml")
 
-    compose_path.write_text(_PYBALL_COMPOSE, encoding="utf-8")
+    compose_path.write_text(_template("compose.yaml"), encoding="utf-8")
     print("  Written  compose.yaml")
 
     env_path.write_text(_env_template(), encoding="utf-8")
@@ -196,7 +69,7 @@ def init_workspace(config_path: Path) -> None:
     if readme_path.exists():
         print("  Skipped  README.md (already exists)")
     else:
-        readme_path.write_text(_PYBALL_README, encoding="utf-8")
+        readme_path.write_text(_template("README.md"), encoding="utf-8")
         print("  Written  README.md")
 
     print()
@@ -204,6 +77,11 @@ def init_workspace(config_path: Path) -> None:
     print("  1. Edit config.toml with your settings")
     print("  2. Edit .env -- set PORT to the local port you want to expose")
     print("  3. docker compose up -d")
+
+
+def _template(name: str) -> str:
+    """Return the workspace file ``name`` from pyball/templates/, shared with the Rust core."""
+    return files("pyball").joinpath("templates", name).read_text(encoding="utf-8")
 
 
 def _env_template() -> str:

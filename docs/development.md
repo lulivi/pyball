@@ -25,6 +25,7 @@ pyball/
 │   ├── alerts.py      #   Core warnings and errors sent to the alert chat
 │   └── http/          #   FastAPI app, routes, token auth, static web pages
 ├── cmd/               # The entrypoint, run_pyball.py — the Composition Root
+├── templates/         # The workspace files --bootstrap writes, shared with the Rust core
 └── settings.py        # AppSettings and the config.toml loader
 ```
 
@@ -32,6 +33,8 @@ pyball/
 - `application/` holds one use case per file. Shared application pieces live at its top
   level: `bootstrap.py`, the dependency container, the `MatchNotifier` interface, and
   `init_workspace.py` (the `--bootstrap` workspace generator).
+- `templates/` holds the files `--bootstrap` writes (`config.toml`, `compose.yaml`,
+  `README.md`), read by both cores.
 - `infrastructure/http/static/` is plain HTML and JavaScript, with no build step.
 
 Outside `pyball/`:

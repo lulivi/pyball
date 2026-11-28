@@ -128,6 +128,8 @@ ENV/
 env.bak/
 venv.bak/
 config.toml
+# The --bootstrap template, shared by both cores
+!pyball/templates/config.toml
 
 # Spyder project settings
 .spyderproject

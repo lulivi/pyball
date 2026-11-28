@@ -26,6 +26,7 @@ pyball/
 │   ├── alerts.py      #   Avisos y errores del núcleo enviados al chat de alertas
 │   └── http/          #   App FastAPI, rutas, autenticación por token, páginas web estáticas
 ├── cmd/               # El punto de entrada, run_pyball.py — el Composition Root
+├── templates/         # Los archivos que escribe --bootstrap, compartidos con el núcleo en Rust
 └── settings.py        # AppSettings y el cargador de config.toml
 ```
 
@@ -34,6 +35,8 @@ pyball/
   aplicación están en su nivel superior: `bootstrap.py`, el contenedor de dependencias, la
   interfaz `MatchNotifier` e `init_workspace.py` (el generador del espacio de trabajo de
   `--bootstrap`).
+- `templates/` contiene los archivos que escribe `--bootstrap` (`config.toml`,
+  `compose.yaml`, `README.md`), que leen los dos núcleos.
 - `infrastructure/http/static/` es HTML y JavaScript sin más, sin paso de compilación.
 
 Fuera de `pyball/`:
