@@ -165,9 +165,8 @@ cambio en `/api/v1` o en los formatos de `data/` actualiza estos tests en el mis
 las peñas hasta que lo haga todo. Lee el mismo `config.toml`, es dueño de los mismos
 ficheros de `data/` y responde la misma `/api/v1`:
 
-- `config.rs` carga `config.toml` con los valores por defecto, las variables de entorno y
-  los mensajes del núcleo de Python; `bootstrap.rs` es `--bootstrap`, que escribe
-  `pyball/templates/`.
+- `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno;
+  `bootstrap.rs` es `--bootstrap`, que escribe `pyball/templates/`.
 - `data.rs` lee y escribe `players.json`, `meetups/*.json` y `legacy_stats.json`;
   `events.rs` es `events.jsonl` y sus suscriptores en vivo.
 - `api.rs` es `/api/v1` y sus scopes de bearer; `pages.rs` los tokens de las páginas

@@ -47,7 +47,7 @@ const MATCH_API_ROUTES: [(Method, &str); 2] = [
     (Method::GET, "/api/match/active"),
     (Method::POST, "/api/match/finish"),
 ];
-/// The one peer whose `X-Forwarded-Proto` is believed, as uvicorn's default does.
+/// The one peer whose `X-Forwarded-Proto` is believed: a proxy on the same host.
 const TRUSTED_PROXY: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 
 /// The two page tokens; an empty one opens nothing.

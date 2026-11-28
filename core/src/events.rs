@@ -111,7 +111,7 @@ impl EventLog {
         let mut event = json!({
             "id": id,
             "type": kind,
-            "occurred_at": python_iso(Local::now()),
+            "occurred_at": iso_timestamp(Local::now()),
             "meetup": meetup,
         });
         event.as_object_mut().unwrap().extend(extra);
@@ -172,9 +172,8 @@ impl Subscription {
     }
 }
 
-/// `now` as pydantic writes an aware datetime: microseconds only when there are some, and
-/// `Z` for UTC.
-fn python_iso<Tz: TimeZone>(now: DateTime<Tz>) -> String {
+/// `now` in ISO 8601: microseconds only when there are some, and `Z` for UTC.
+fn iso_timestamp<Tz: TimeZone>(now: DateTime<Tz>) -> String {
     let now = now.fixed_offset();
     let micros = now.nanosecond() / 1000;
     let mut text = now.format("%Y-%m-%dT%H:%M:%S").to_string();
@@ -285,8 +284,8 @@ mod tests {
     }
 
     #[test]
-    fn occurred_at_is_written_as_pydantic_writes_it() {
-        let at = |text: &str| python_iso(DateTime::parse_from_rfc3339(text).unwrap());
+    fn occurred_at_has_microseconds_only_when_needed_and_z_for_utc() {
+        let at = |text: &str| iso_timestamp(DateTime::parse_from_rfc3339(text).unwrap());
         assert_eq!(
             at("2026-01-01T10:00:00.4+01:00"),
             "2026-01-01T10:00:00.400000+01:00"

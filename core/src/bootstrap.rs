@@ -18,8 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! `--bootstrap`: a deployment workspace from `pyball/templates/`, the files the Python
-//! core writes too.
+//! `--bootstrap`: a deployment workspace from `pyball/templates/`.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -86,7 +85,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn writes_the_python_core_templates_and_folders() {
+    fn writes_the_templates_and_folders() {
         let dir = tempfile::tempdir().unwrap();
         let report = init_workspace(&dir.path().join("config.toml")).unwrap();
         assert!(report.contains("  Written  .env\n"));

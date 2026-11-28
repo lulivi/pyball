@@ -20,7 +20,7 @@
 
 //! `config.toml`: the `[pyball.core]`, `[pyball.plugins.*]` and `[pyball.alerts.telegram]`
 //! tables, each `[pyball.core]` and alert key overridable by `PYBALL_<SECTION>_<KEY>`, with
-//! the Python core's defaults, validation and messages.
+//! their defaults and validation; refusals are in Spanish, for the club.
 
 use std::collections::BTreeSet;
 use std::fmt;

@@ -40,8 +40,7 @@ use crate::events::EventLog;
 /// The committed contract, `plugins/openapi.json`.
 pub const OPENAPI: &str = include_str!("../../plugins/openapi.json");
 
-/// `/api/v1/openapi.json`: the committed contract with the API's base path as its server,
-/// as FastAPI serves it.
+/// `/api/v1/openapi.json`: the committed contract with the API's base path as its server.
 static SERVED_OPENAPI: LazyLock<String> = LazyLock::new(|| {
     let mut schema: Value = serde_json::from_str(OPENAPI).expect("plugins/openapi.json is JSON");
     schema["servers"] = json!([{ "url": "/api/v1" }]);
@@ -64,7 +63,7 @@ pub struct Credentials {
     plugins: Vec<(String, BTreeSet<String>)>,
 }
 
-/// A refusal, answered as `{"detail": ...}`: an `ErrorOut`, or FastAPI's validation list.
+/// A refusal, answered as `{"detail": ...}`: an `ErrorOut`, or an `HTTPValidationError`.
 #[derive(Debug)]
 pub struct ApiError {
     status: StatusCode,
@@ -125,8 +124,8 @@ impl ApiError {
         }
     }
 
-    /// A 422 for parameter `name` in `location` (`query`, `header`), shaped like
-    /// FastAPI's `HTTPValidationError`.
+    /// A 422 for parameter `name` in `location` (`query`, `header`), as an
+    /// `HTTPValidationError`.
     pub fn invalid_query(location: &str, name: &str, message: &str, kind: &str) -> Self {
         Self {
             status: StatusCode::UNPROCESSABLE_ENTITY,
@@ -196,7 +195,7 @@ async fn events(
     Ok(Sse::new(stream).keep_alive(keep_alive).into_response())
 }
 
-/// An event id from `value`, validated as FastAPI does: an integer of at least 0.
+/// An event id from `value`: an integer of at least 0.
 fn position(location: &str, name: &str, value: Option<&str>) -> Result<Option<u64>, ApiError> {
     let Some(value) = value else { return Ok(None) };
     match value.trim().parse::<i64>() {

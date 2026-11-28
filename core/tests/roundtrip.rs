@@ -18,26 +18,25 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! Loading and saving every `data/` file gives what the Python core writes:
-//! `tests/fixtures/expected/` is its re-save of `tests/fixtures/data/`, made with
-//! `tests/fixtures/regenerate.py`.
+//! Loading and saving every file of `tests/fixtures/data/` gives `tests/fixtures/expected/`,
+//! byte for byte.
 
 use std::fs;
 use std::path::Path;
 
-use pyball::data::{DataDir, PyDateTime};
+use pyball::data::{DataDir, IsoDateTime};
 use pyball::events::EventLog;
 
 #[test]
-fn every_fixture_round_trips_to_the_python_core_bytes() {
+fn every_fixture_round_trips_to_the_expected_bytes() {
     round_trip(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures"));
 }
 
-/// Round-trip a club's backup: `PYBALL_ROUNDTRIP_DIR` holds its `data/`, and `expected/`
-/// from `regenerate.py <dir>`.
+/// Round-trip a club's backup: `PYBALL_ROUNDTRIP_DIR` holds its `data/`, and in `expected/`
+/// the bytes each file must save as.
 #[test]
 #[ignore = "needs PYBALL_ROUNDTRIP_DIR"]
-fn a_backup_round_trips_to_the_python_core_bytes() {
+fn a_backup_round_trips_to_the_expected_bytes() {
     let dir = std::env::var("PYBALL_ROUNDTRIP_DIR").expect("set PYBALL_ROUNDTRIP_DIR");
     round_trip(Path::new(&dir));
 }
@@ -51,7 +50,7 @@ fn legacy_stats_load_and_count_assists() {
     let stats = data.legacy_stats().unwrap();
     let jose = "00000000-0000-4000-8000-000000000002";
     assert_eq!(stats.assists(jose, None), 3);
-    let since = PyDateTime::parse("2025-05-01T00:00").unwrap().0;
+    let since = IsoDateTime::parse("2025-05-01T00:00").unwrap().0;
     assert_eq!(stats.assists(jose, Some(since)), 1);
     assert_eq!(stats.assists("nobody", None), 0);
 }
@@ -97,7 +96,7 @@ fn round_trip(dir: &Path) {
         );
         assert!(
             got == want,
-            "{relative} differs:\n--- rust\n{got}\n--- python\n{want}"
+            "{relative} differs:\n--- saved\n{got}\n--- expected\n{want}"
         );
     }
 }

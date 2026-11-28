@@ -155,8 +155,8 @@ the `data/` formats updates these tests in the same change.
 until it does everything. It reads the same `config.toml`, owns the same `data/` files and
 answers the same `/api/v1`:
 
-- `config.rs` loads `config.toml` with the Python core's defaults, env overrides and
-  messages; `bootstrap.rs` is `--bootstrap`, writing `pyball/templates/`.
+- `config.rs` loads `config.toml`, with its defaults and env overrides; `bootstrap.rs` is
+  `--bootstrap`, writing `pyball/templates/`.
 - `data.rs` reads and writes `players.json`, `meetups/*.json` and `legacy_stats.json`;
   `events.rs` is `events.jsonl` and its live subscribers.
 - `api.rs` is `/api/v1` and its bearer scopes; `pages.rs` the page tokens of `/manage` and

@@ -19,8 +19,8 @@
 // SOFTWARE.
 
 //! The `data/` files the core owns: `players.json`, `meetups/<date>.json` and
-//! `legacy_stats.json`. Each is read leniently, as the Python core reads it, and written
-//! byte for byte as the Python core writes it: 2-space JSON, keys in a fixed order.
+//! `legacy_stats.json`. Each is read leniently, with defaults for missing fields, and
+//! written in one exact form: 2-space JSON, keys in a fixed order, UTF-8 text.
 
 use std::collections::HashMap;
 use std::fmt;
@@ -56,7 +56,7 @@ pub struct Player {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Meetup {
     pub id: Uuid,
-    pub date: PyDateTime,
+    pub date: IsoDateTime,
     #[serde(default = "parque_central")]
     pub location: String,
     #[serde(default)]
@@ -104,7 +104,7 @@ pub struct Goal {
     #[serde(default, deserialize_with = "falsy_as_none")]
     pub assistant_id: Option<Uuid>,
     pub team: String,
-    pub timestamp: PyTime,
+    pub timestamp: IsoTime,
     #[serde(default)]
     pub is_own_goal: bool,
 }
@@ -124,18 +124,18 @@ pub struct LegacyPlayer {
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct LegacyAssists {
-    pub date: PyDateTime,
+    pub date: IsoDateTime,
     pub count: u32,
 }
 
-/// A date and time as Python's `datetime.isoformat()` writes it: no zone, and
-/// microseconds only when there are some.
+/// A date and time in ISO 8601 with no zone, written with microseconds only when there
+/// are some.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct PyDateTime(pub NaiveDateTime);
+pub struct IsoDateTime(pub NaiveDateTime);
 
-/// A time of day as Python's `time.isoformat()` writes it.
+/// A time of day in ISO 8601, written like [`IsoDateTime`]'s.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct PyTime(pub NaiveTime);
+pub struct IsoTime(pub NaiveTime);
 
 /// A `data/` file that could not be read or written.
 #[derive(Debug)]
@@ -234,7 +234,7 @@ impl DataDir {
             .join(format!("{}.json", date.format("%Y-%m-%dT%H:%M")))
     }
 
-    /// The meetup in `path`; `None` for an empty object, which Python skips too.
+    /// The meetup in `path`; `None` for an empty object, which holds no meetup.
     fn read_meetup(&self, path: &Path) -> Result<Option<Meetup>, DataError> {
         let mut value: Value = read(path)?;
         let Some(fields) = value.as_object_mut().filter(|f| !f.is_empty()) else {
@@ -277,23 +277,23 @@ impl fmt::Display for DataError {
 
 impl std::error::Error for DataError {}
 
-impl Serialize for PyDateTime {
+impl Serialize for IsoDateTime {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let date = self.0.format("%Y-%m-%dT").to_string();
         serializer.serialize_str(&(date + &iso_time(self.0.time())))
     }
 }
 
-impl<'de> Deserialize<'de> for PyDateTime {
+impl<'de> Deserialize<'de> for IsoDateTime {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let text = String::deserialize(deserializer)?;
-        PyDateTime::parse(&text)
+        IsoDateTime::parse(&text)
             .ok_or_else(|| serde::de::Error::custom(format!("not an ISO date: {text}")))
     }
 }
 
-impl PyDateTime {
-    /// Parse the naive forms Python's `datetime.fromisoformat()` reads.
+impl IsoDateTime {
+    /// Parse an ISO 8601 date, with or without a time, seconds and fraction.
     pub fn parse(text: &str) -> Option<Self> {
         let text = text.trim();
         for format in [
@@ -311,13 +311,13 @@ impl PyDateTime {
     }
 }
 
-impl Serialize for PyTime {
+impl Serialize for IsoTime {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(&iso_time(self.0))
     }
 }
 
-impl<'de> Deserialize<'de> for PyTime {
+impl<'de> Deserialize<'de> for IsoTime {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let text = String::deserialize(deserializer)?;
         ["%H:%M:%S%.f", "%H:%M"]
@@ -339,7 +339,7 @@ fn iso_time(time: NaiveTime) -> String {
     }
 }
 
-/// Read a field Python reads with `if data.get(key)`: null, `""`, `[]`, `{}`, `0` and
+/// Read an optional field where any empty value means none: null, `""`, `[]`, `{}`, `0` and
 /// `false` all mean none.
 fn falsy_as_none<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
 where
