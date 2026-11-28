@@ -36,7 +36,7 @@ class JsonPlayerRepository(PlayerRepository):
 
     def _write(self, data: dict) -> None:
         with open(self.file_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
+            json.dump(data, f, indent=2, ensure_ascii=False)
 
     def _ensure_file_exists(self) -> None:
         self.file_path.parent.mkdir(parents=True, exist_ok=True)

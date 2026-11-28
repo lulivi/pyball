@@ -139,3 +139,15 @@ class TestJsonPlayerRepository:
 
         found = self.repo.find_by_id(player.id)
         assert found.position == "delantero"
+
+    def test_names_are_written_as_utf8_and_escaped_files_still_load(self):
+        """Accents are written as themselves, and a file with \\u escapes reads the same."""
+        player = Player.create("Pérez", "regular")
+        self.repo.save(player)
+        assert '"Pérez"' in self.file_path.read_text(encoding="utf-8")
+
+        self.file_path.write_text(
+            json.dumps({"players": [{"id": str(player.id.value), "name": "Pérez"}]}),
+            encoding="utf-8",
+        )
+        assert self.repo.find_by_id(player.id).name == "Pérez"
