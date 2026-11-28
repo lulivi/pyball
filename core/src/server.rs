@@ -21,11 +21,13 @@
 //! The HTTP server: its routes, and serving them until SIGINT or SIGTERM.
 
 use std::net::SocketAddr;
+use std::sync::Arc;
 
 use axum::Router;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 
+use crate::api::{self, ApiState, Credentials};
 use crate::config::Config;
 
 /// Serve `config`'s workspace on its `api_port` until SIGINT or SIGTERM.
@@ -40,9 +42,14 @@ pub async fn run(config: Config) -> std::io::Result<()> {
     .await
 }
 
-/// Every route the core serves.
-pub fn app(_config: &Config) -> Router {
-    Router::new()
+/// Every route the core serves. Plugins get their tokens with plugin hosting, so until
+/// then only the manage token opens `/api/v1`.
+pub fn app(config: &Config) -> Router {
+    let state = ApiState {
+        config: Arc::new(config.clone()),
+        credentials: Arc::new(Credentials::new(&config.manage_token, vec![])),
+    };
+    Router::new().nest("/api/v1", api::router(state))
 }
 
 fn log_startup(config: &Config) {

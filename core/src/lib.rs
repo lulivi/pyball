@@ -20,6 +20,7 @@
 
 //! The PyBall core: `config.toml`, the `data/` files and the HTTP server.
 
+pub mod api;
 pub mod bootstrap;
 pub mod config;
 pub mod data;

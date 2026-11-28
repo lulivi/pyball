@@ -434,10 +434,15 @@ fn error(message: String) -> ConfigError {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::collections::HashMap;
 
     use super::*;
+
+    /// The config the contract suite writes, for other modules' tests.
+    pub(crate) fn sample_config() -> Config {
+        load(FULL, &[]).unwrap()
+    }
 
     const FULL: &str = r#"[pyball.core]
 location = "Campo"
