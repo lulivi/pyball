@@ -24,11 +24,13 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 use axum::Router;
+use axum::middleware::from_fn_with_state;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 
 use crate::api::{self, ApiState, Credentials};
 use crate::config::Config;
+use crate::pages::{self, PageTokens};
 
 /// Serve `config`'s workspace on its `api_port` until SIGINT or SIGTERM.
 pub async fn run(config: Config) -> std::io::Result<()> {
@@ -49,7 +51,13 @@ pub fn app(config: &Config) -> Router {
         config: Arc::new(config.clone()),
         credentials: Arc::new(Credentials::new(&config.manage_token, vec![])),
     };
-    Router::new().nest("/api/v1", api::router(state))
+    let tokens = PageTokens {
+        match_token: config.match_token.clone(),
+        manage_token: config.manage_token.clone(),
+    };
+    Router::new()
+        .nest("/api/v1", api::router(state))
+        .layer(from_fn_with_state(tokens, pages::check))
 }
 
 fn log_startup(config: &Config) {
