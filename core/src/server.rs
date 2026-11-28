@@ -30,26 +30,33 @@ use tokio::signal::unix::{SignalKind, signal};
 
 use crate::api::{self, ApiState, Credentials};
 use crate::config::Config;
+use crate::events::EventLog;
 use crate::pages::{self, PageTokens};
 
 /// Serve `config`'s workspace on its `api_port` until SIGINT or SIGTERM.
 pub async fn run(config: Config) -> std::io::Result<()> {
     log_startup(&config);
+    let events = EventLog::open(&config.data_dir.join("events.jsonl"))?;
     let listener = TcpListener::bind(("0.0.0.0", config.api_port)).await?;
+    let stopping = events.clone();
     axum::serve(
         listener,
-        app(&config).into_make_service_with_connect_info::<SocketAddr>(),
+        app(&config, events).into_make_service_with_connect_info::<SocketAddr>(),
     )
-    .with_graceful_shutdown(shutdown())
+    .with_graceful_shutdown(async move {
+        shutdown().await;
+        stopping.close();
+    })
     .await
 }
 
 /// Every route the core serves. Plugins get their tokens with plugin hosting, so until
 /// then only the manage token opens `/api/v1`.
-pub fn app(config: &Config) -> Router {
+pub fn app(config: &Config, events: EventLog) -> Router {
     let state = ApiState {
         config: Arc::new(config.clone()),
         credentials: Arc::new(Credentials::new(&config.manage_token, vec![])),
+        events,
     };
     let tokens = PageTokens {
         match_token: config.match_token.clone(),

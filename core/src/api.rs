@@ -22,16 +22,20 @@
 //! that need no meetup.
 
 use std::collections::BTreeSet;
+use std::convert::Infallible;
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{RawQuery, State};
 use axum::http::{HeaderMap, StatusCode, header};
+use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use serde_json::{Value, json};
 
 use crate::config::{Config, PLUGIN_SCOPES};
+use crate::events::EventLog;
 
 /// The committed contract, served as `/api/v1/openapi.json`.
 pub const OPENAPI: &str = include_str!("../../plugins/openapi.json");
@@ -41,6 +45,7 @@ pub const OPENAPI: &str = include_str!("../../plugins/openapi.json");
 pub struct ApiState {
     pub config: Arc<Config>,
     pub credentials: Arc<Credentials>,
+    pub events: EventLog,
 }
 
 /// The bearer tokens `/api/v1` accepts: the manage token, which grants every scope, and
@@ -63,6 +68,7 @@ pub fn router(state: ApiState) -> axum::Router {
     axum::Router::new()
         .route("/settings", get(settings))
         .route("/openapi.json", get(openapi))
+        .route("/events", get(events))
         .fallback(not_found)
         .with_state(state)
 }
@@ -111,7 +117,8 @@ impl ApiError {
         }
     }
 
-    /// A 422 for query parameter `name`, shaped like FastAPI's `HTTPValidationError`.
+    /// A 422 for parameter `name` in `location` (`query`, `header`), shaped like
+    /// FastAPI's `HTTPValidationError`.
     pub fn invalid_query(location: &str, name: &str, message: &str, kind: &str) -> Self {
         Self {
             status: StatusCode::UNPROCESSABLE_ENTITY,
@@ -139,6 +146,66 @@ async fn settings(State(state): State<ApiState>, headers: HeaderMap) -> Result<R
         "locale": config.locale,
     }))
     .into_response())
+}
+
+/// Stream events as server-sent events, each with its id, type and JSON data.
+///
+/// Resume with the Last-Event-ID header or ?after=<id> to receive every later event in
+/// order, then the live ones; ?after=0 replays the whole log. With neither, only new events
+/// are sent: every event written after the 200 arrives. An idle stream sends a `: ping`
+/// comment every 15 s.
+async fn events(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    RawQuery(query): RawQuery,
+) -> Result<Response, ApiError> {
+    state.credentials.require(&headers, Some("meetups:read"))?;
+    let query: Vec<(String, String)> =
+        serde_urlencoded::from_str(query.as_deref().unwrap_or("")).unwrap_or_default();
+    let after = query
+        .iter()
+        .rev()
+        .find(|(k, _)| k == "after")
+        .map(|(_, v)| v.as_str());
+    let after = position("query", "after", after)?;
+    let header = headers
+        .get("last-event-id")
+        .map(|v| v.to_str().unwrap_or("\u{fffd}"));
+    let last_event_id = position("header", "last-event-id", header)?;
+    // Subscribed before the 200 is sent, so no event written after it is missed.
+    let subscription = state.events.subscribe(last_event_id.or(after));
+    let stream = futures_util::stream::unfold(subscription, |mut subscription| async move {
+        let event = subscription.next().await?;
+        let sse = Event::default()
+            .id(event["id"].to_string())
+            .event(event["type"].as_str().unwrap_or_default())
+            .data(event.to_string());
+        Some((Ok::<_, Infallible>(sse), subscription))
+    });
+    let keep_alive = KeepAlive::new()
+        .interval(Duration::from_secs(15))
+        .text("ping");
+    Ok(Sse::new(stream).keep_alive(keep_alive).into_response())
+}
+
+/// An event id from `value`, validated as FastAPI does: an integer of at least 0.
+fn position(location: &str, name: &str, value: Option<&str>) -> Result<Option<u64>, ApiError> {
+    let Some(value) = value else { return Ok(None) };
+    match value.trim().parse::<i64>() {
+        Ok(id) if id >= 0 => Ok(Some(id as u64)),
+        Ok(_) => Err(ApiError::invalid_query(
+            location,
+            name,
+            "Input should be greater than or equal to 0",
+            "greater_than_equal",
+        )),
+        Err(_) => Err(ApiError::invalid_query(
+            location,
+            name,
+            "Input should be a valid integer, unable to parse string as an integer",
+            "int_parsing",
+        )),
+    }
 }
 
 async fn openapi() -> Response {
@@ -176,10 +243,15 @@ mod tests {
     use crate::config::tests::sample_config;
 
     fn app() -> axum::Router {
+        app_with(EventLog::open(&std::env::temp_dir().join("pyball-api-tests/none.jsonl")).unwrap())
+    }
+
+    fn app_with(events: EventLog) -> axum::Router {
         let reader = ("reader".to_owned(), ["players:read".to_owned()].into());
         let state = ApiState {
             config: Arc::new(sample_config()),
             credentials: Arc::new(Credentials::new("manage", vec![reader])),
+            events,
         };
         axum::Router::new().nest("/api/v1", router(state))
     }
@@ -261,5 +333,63 @@ mod tests {
         let (status, _, body) = get("/api/v1/nothing", Some("manage")).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
         assert_eq!(body, json!({ "detail": "Not Found" }));
+    }
+
+    #[tokio::test]
+    async fn the_stream_needs_meetups_read_before_it_checks_its_position() {
+        let (status, _, _) = get("/api/v1/events?after=-1", None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        let (status, _, body) = get("/api/v1/events", Some("reader")).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        assert_eq!(body, json!({ "detail": "Missing scope meetups:read" }));
+    }
+
+    #[tokio::test]
+    async fn a_negative_or_wordy_position_is_a_validation_error() {
+        for (query, kind) in [
+            ("after=-1", "greater_than_equal"),
+            ("after=x", "int_parsing"),
+        ] {
+            let (status, _, body) = get(&format!("/api/v1/events?{query}"), Some("manage")).await;
+            assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{query}");
+            assert_eq!(body["detail"][0]["loc"], json!(["query", "after"]));
+            assert_eq!(body["detail"][0]["type"], kind);
+        }
+    }
+
+    #[tokio::test]
+    async fn the_stream_replays_after_a_position_then_follows() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = EventLog::open(&dir.path().join("events.jsonl")).unwrap();
+        log.append("meetup.created", json!({}), Default::default())
+            .unwrap();
+        log.append("player.joined", json!({}), Default::default())
+            .unwrap();
+        let request = Request::get("/api/v1/events")
+            .header("Authorization", "Bearer manage")
+            .header("Last-Event-ID", "1")
+            .body(Body::empty())
+            .unwrap();
+        let response = app_with(log.clone()).oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers()[header::CONTENT_TYPE],
+            "text/event-stream"
+        );
+        log.append("player.left", json!({}), Default::default())
+            .unwrap();
+        log.close();
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let text = String::from_utf8(body.to_vec()).unwrap();
+        let frames: Vec<&str> = text.split("\n\n").filter(|f| !f.is_empty()).collect();
+        assert_eq!(frames.len(), 2, "{text}");
+        assert!(
+            frames[0].starts_with("id: 2\nevent: player.joined\ndata: {"),
+            "{text}"
+        );
+        assert!(
+            frames[1].starts_with("id: 3\nevent: player.left\ndata: {"),
+            "{text}"
+        );
     }
 }

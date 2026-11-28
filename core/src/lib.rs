@@ -24,5 +24,6 @@ pub mod api;
 pub mod bootstrap;
 pub mod config;
 pub mod data;
+pub mod events;
 pub mod pages;
 pub mod server;
