@@ -28,7 +28,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use chrono::{Local, SecondsFormat};
+use chrono::{DateTime, Local, TimeZone, Timelike};
 use serde_json::{Map, Value, json};
 use tokio::sync::watch;
 
@@ -111,7 +111,7 @@ impl EventLog {
         let mut event = json!({
             "id": id,
             "type": kind,
-            "occurred_at": Local::now().to_rfc3339_opts(SecondsFormat::Micros, false),
+            "occurred_at": python_iso(Local::now()),
             "meetup": meetup,
         });
         event.as_object_mut().unwrap().extend(extra);
@@ -172,6 +172,22 @@ impl Subscription {
     }
 }
 
+/// `now` as pydantic writes an aware datetime: microseconds only when there are some, and
+/// `Z` for UTC.
+fn python_iso<Tz: TimeZone>(now: DateTime<Tz>) -> String {
+    let now = now.fixed_offset();
+    let micros = now.nanosecond() / 1000;
+    let mut text = now.format("%Y-%m-%dT%H:%M:%S").to_string();
+    if micros != 0 {
+        text += &format!(".{micros:06}");
+    }
+    if now.offset().local_minus_utc() == 0 {
+        text + "Z"
+    } else {
+        text + &now.format("%:z").to_string()
+    }
+}
+
 fn id_of(event: &Value) -> u64 {
     event["id"].as_u64().unwrap_or(0)
 }
@@ -202,9 +218,7 @@ mod tests {
             keys,
             ["id", "type", "occurred_at", "meetup", "is_substitute"]
         );
-        assert!(
-            chrono::DateTime::parse_from_rfc3339(second["occurred_at"].as_str().unwrap()).is_ok()
-        );
+        assert!(DateTime::parse_from_rfc3339(second["occurred_at"].as_str().unwrap()).is_ok());
         let reloaded = EventLog::open(&path).unwrap();
         assert_eq!(reloaded.last_id(), 2);
         assert_eq!(reloaded.after(1), [second]);
@@ -268,5 +282,19 @@ mod tests {
         for id in 1..=100 {
             assert_eq!(live.next().await.unwrap()["id"], id);
         }
+    }
+
+    #[test]
+    fn occurred_at_is_written_as_pydantic_writes_it() {
+        let at = |text: &str| python_iso(DateTime::parse_from_rfc3339(text).unwrap());
+        assert_eq!(
+            at("2026-01-01T10:00:00.4+01:00"),
+            "2026-01-01T10:00:00.400000+01:00"
+        );
+        assert_eq!(at("2026-01-01T10:00:00+01:00"), "2026-01-01T10:00:00+01:00");
+        assert_eq!(
+            at("2026-01-01T10:00:00.000007+00:00"),
+            "2026-01-01T10:00:00.000007Z"
+        );
     }
 }
