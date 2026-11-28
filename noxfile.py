@@ -41,6 +41,7 @@ def lint(session: nox.Session):
         str(ROOT_DIRECTORY.joinpath("pyball")),
         str(ROOT_DIRECTORY.joinpath("tests")),
         str(ROOT_DIRECTORY.joinpath("deploy", "caddy", "funnelbot.py")),
+        str(ROOT_DIRECTORY.joinpath("core", "tests", "fixtures", "regenerate.py")),
     )
     if session.posargs:
         targets = session.posargs
@@ -92,6 +93,7 @@ def format(session: nox.Session):
         ROOT_DIRECTORY.joinpath("pyball"),
         ROOT_DIRECTORY.joinpath("tests"),
         ROOT_DIRECTORY.joinpath("deploy", "caddy", "funnelbot.py"),
+        ROOT_DIRECTORY.joinpath("core", "tests", "fixtures", "regenerate.py"),
     ]
     if session.posargs:
         targets = session.posargs

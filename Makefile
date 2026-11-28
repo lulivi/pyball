@@ -20,6 +20,10 @@
 
 default: format test lint
 
+# Every check CI runs
+.PHONY: check
+check: lint test core plugins-check contract contract-py
+
 # Development
 
 .PHONY: format
@@ -60,10 +64,23 @@ plugins-check:
 plugins-build:
 	for dir in clients/*/ plugins/*/; do $(MAKE) -C "$$dir" build || exit 1; done
 
-# The contract suite, against the Python core unless PYBALL_CORE_CMD names another
+# The Rust core, core/: format check, lint and tests
+
+.PHONY: core
+core:
+	$(MAKE) -C core check
+
+# The contract suite: against the Rust core for the areas it implements, and in full
+# against the Python core
 
 .PHONY: contract
 contract:
+	cargo build --manifest-path core/Cargo.toml --locked
+	PYBALL_CORE_CMD="$(CURDIR)/core/target/debug/pyball" \
+		$(MAKE) -C contract check FEATURES="--no-default-features --features core"
+
+.PHONY: contract-py
+contract-py:
 	uv sync --frozen
 	$(MAKE) -C contract check
 
