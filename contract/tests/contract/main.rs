@@ -20,6 +20,10 @@
 
 //! The contract suite: one module per area, each behind the Cargo feature of that name.
 
+// `core` would shadow the core crate: its module is `basics`.
+#[cfg(feature = "core")]
+mod basics;
+
 #[cfg(feature = "players")]
 mod players;
 

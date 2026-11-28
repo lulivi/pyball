@@ -66,9 +66,14 @@ pub struct Reply {
 impl Core {
     /// Start a core on a fresh copy of `fixtures/club`, retrying when its port was taken.
     pub fn start() -> Self {
+        Self::start_with_events("")
+    }
+
+    /// Start a core like [`Core::start`], with `events` as its `data/events.jsonl`.
+    pub fn start_with_events(events: &str) -> Self {
         let mut last = String::new();
         for _ in 0..3 {
-            match Self::try_start() {
+            match Self::try_start(events) {
                 Ok(core) => return core,
                 Err(log) => last = log,
             }
@@ -184,12 +189,15 @@ impl Core {
         self.workspace.path().join("data")
     }
 
-    fn try_start() -> Result<Self, String> {
+    fn try_start(events: &str) -> Result<Self, String> {
         let workspace = TempDir::new().unwrap();
         copy_dir(
             &Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/club"),
             &workspace.path().join("data"),
         );
+        if !events.is_empty() {
+            fs::write(workspace.path().join("data/events.jsonl"), events).unwrap();
+        }
         // A token per core, so a core that lost the race for its port never answers as ours.
         let token = workspace
             .path()

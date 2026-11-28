@@ -6,7 +6,8 @@ description = "Black-box contract suite for a PyBall core, over HTTP and data/"
 publish = false
 
 [features]
-default = ["players", "meetups", "matches", "stats", "events"]
+default = ["core", "players", "meetups", "matches", "stats", "events"]
+core = []
 players = []
 meetups = []
 matches = []
