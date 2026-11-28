@@ -218,7 +218,7 @@ jobs:
   # cancelled, and lets skipped ones through (workflow_dispatch skips them all).
   check:
     if: always()
-    needs: [lint, test, plugins, core, contract, contract-py, actionlint, caddyfiles]
+    needs: [ci-image, lint, test, plugins, core, contract, contract-py, actionlint, caddyfiles]
     runs-on: ubuntu-latest
     steps:
       - env:
