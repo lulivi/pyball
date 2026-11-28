@@ -1,0 +1,405 @@
+// Copyright (c) 2026 Luis Liñán
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+//! The plugin API, `/api/v1`: its bearer tokens and scopes, its errors, and the routes
+//! that need no meetup.
+
+use std::collections::BTreeSet;
+use std::convert::Infallible;
+use std::sync::{Arc, LazyLock};
+use std::time::Duration;
+
+use axum::Json;
+use axum::extract::{RawQuery, State};
+use axum::http::{HeaderMap, StatusCode, header};
+use axum::response::sse::{Event, KeepAlive, Sse};
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use serde_json::{Value, json};
+
+use crate::config::{Config, PLUGIN_SCOPES};
+use crate::events::EventLog;
+
+/// The committed contract, `plugins/openapi.json`.
+pub const OPENAPI: &str = include_str!("../../plugins/openapi.json");
+
+/// `/api/v1/openapi.json`: the committed contract with the API's base path as its server.
+static SERVED_OPENAPI: LazyLock<String> = LazyLock::new(|| {
+    let mut schema: Value = serde_json::from_str(OPENAPI).expect("plugins/openapi.json is JSON");
+    schema["servers"] = json!([{ "url": "/api/v1" }]);
+    schema.to_string()
+});
+
+/// What every `/api/v1` handler shares.
+#[derive(Clone)]
+pub struct ApiState {
+    pub config: Arc<Config>,
+    pub credentials: Arc<Credentials>,
+    pub events: EventLog,
+}
+
+/// The bearer tokens `/api/v1` accepts: the manage token, which grants every scope, and
+/// one per plugin with its own scopes.
+#[derive(Debug, Default)]
+pub struct Credentials {
+    manage_token: String,
+    plugins: Vec<(String, BTreeSet<String>)>,
+}
+
+/// A refusal, answered as `{"detail": ...}`: an `ErrorOut`, or an `HTTPValidationError`.
+#[derive(Debug)]
+pub struct ApiError {
+    status: StatusCode,
+    detail: Value,
+}
+
+/// The `/api/v1` routes, to nest under that prefix.
+pub fn router(state: ApiState) -> axum::Router {
+    axum::Router::new()
+        .route("/settings", get(settings))
+        .route("/openapi.json", get(openapi))
+        .route("/events", get(events))
+        .fallback(not_found)
+        .with_state(state)
+}
+
+impl Credentials {
+    /// Accept `manage_token` (none when empty) and each plugin's `(token, scopes)`.
+    pub fn new(manage_token: &str, plugins: Vec<(String, BTreeSet<String>)>) -> Self {
+        Self {
+            manage_token: manage_token.to_owned(),
+            plugins,
+        }
+    }
+
+    /// The scopes `token` grants, or `None` if it is no valid token.
+    pub fn scopes_for(&self, token: &str) -> Option<BTreeSet<String>> {
+        if !self.manage_token.is_empty() && same(token, &self.manage_token) {
+            return Some(PLUGIN_SCOPES.iter().map(|s| s.to_string()).collect());
+        }
+        self.plugins
+            .iter()
+            .find(|(known, _)| same(token, known))
+            .map(|(_, scopes)| scopes.clone())
+    }
+
+    /// Let through a request whose bearer holds `scope`, or any valid bearer for `None`.
+    pub fn require(&self, headers: &HeaderMap, scope: Option<&str>) -> Result<(), ApiError> {
+        let scopes = bearer(headers).and_then(|token| self.scopes_for(token));
+        let Some(scopes) = scopes else {
+            return Err(ApiError::new(StatusCode::UNAUTHORIZED, "Unauthorized"));
+        };
+        match scope {
+            Some(scope) if !scopes.contains(scope) => Err(ApiError::new(
+                StatusCode::FORBIDDEN,
+                &format!("Missing scope {scope}"),
+            )),
+            _ => Ok(()),
+        }
+    }
+}
+
+impl ApiError {
+    pub fn new(status: StatusCode, detail: &str) -> Self {
+        Self {
+            status,
+            detail: detail.into(),
+        }
+    }
+
+    /// A 422 for parameter `name` in `location` (`query`, `header`), as an
+    /// `HTTPValidationError`.
+    pub fn invalid_query(location: &str, name: &str, message: &str, kind: &str) -> Self {
+        Self {
+            status: StatusCode::UNPROCESSABLE_ENTITY,
+            detail: json!([{ "loc": [location, name], "msg": message, "type": kind }]),
+        }
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let body = Json(json!({ "detail": self.detail }));
+        if self.status == StatusCode::UNAUTHORIZED {
+            return (self.status, [(header::WWW_AUTHENTICATE, "Bearer")], body).into_response();
+        }
+        (self.status, body).into_response()
+    }
+}
+
+/// Return the club settings a plugin displays with.
+async fn settings(State(state): State<ApiState>, headers: HeaderMap) -> Result<Response, ApiError> {
+    state.credentials.require(&headers, None)?;
+    let config = &state.config;
+    Ok(Json(json!({
+        "display_date_format": config.display_date_format,
+        "locale": config.locale,
+    }))
+    .into_response())
+}
+
+/// Stream events as server-sent events, each with its id, type and JSON data.
+///
+/// Resume with the Last-Event-ID header or ?after=<id> to receive every later event in
+/// order, then the live ones; ?after=0 replays the whole log. With neither, only new events
+/// are sent: every event written after the 200 arrives. An idle stream sends a `: ping`
+/// comment every 15 s.
+async fn events(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    RawQuery(query): RawQuery,
+) -> Result<Response, ApiError> {
+    state.credentials.require(&headers, Some("meetups:read"))?;
+    let query: Vec<(String, String)> =
+        serde_urlencoded::from_str(query.as_deref().unwrap_or("")).unwrap_or_default();
+    let after = query
+        .iter()
+        .rev()
+        .find(|(k, _)| k == "after")
+        .map(|(_, v)| v.as_str());
+    let after = position("query", "after", after)?;
+    let header = headers
+        .get("last-event-id")
+        .map(|v| v.to_str().unwrap_or("\u{fffd}"));
+    let last_event_id = position("header", "last-event-id", header)?;
+    // Subscribed before the 200 is sent, so no event written after it is missed.
+    let subscription = state.events.subscribe(last_event_id.or(after));
+    let stream = futures_util::stream::unfold(subscription, |mut subscription| async move {
+        let event = subscription.next().await?;
+        let sse = Event::default()
+            .id(event["id"].to_string())
+            .event(event["type"].as_str().unwrap_or_default())
+            .data(event.to_string());
+        Some((Ok::<_, Infallible>(sse), subscription))
+    });
+    let keep_alive = KeepAlive::new()
+        .interval(Duration::from_secs(15))
+        .text("ping");
+    Ok(Sse::new(stream).keep_alive(keep_alive).into_response())
+}
+
+/// An event id from `value`: an integer of at least 0.
+fn position(location: &str, name: &str, value: Option<&str>) -> Result<Option<u64>, ApiError> {
+    let Some(value) = value else { return Ok(None) };
+    match value.trim().parse::<i64>() {
+        Ok(id) if id >= 0 => Ok(Some(id as u64)),
+        Ok(_) => Err(ApiError::invalid_query(
+            location,
+            name,
+            "Input should be greater than or equal to 0",
+            "greater_than_equal",
+        )),
+        Err(_) => Err(ApiError::invalid_query(
+            location,
+            name,
+            "Input should be a valid integer, unable to parse string as an integer",
+            "int_parsing",
+        )),
+    }
+}
+
+async fn openapi() -> Response {
+    let body = SERVED_OPENAPI.as_str();
+    ([(header::CONTENT_TYPE, "application/json")], body).into_response()
+}
+
+async fn not_found() -> ApiError {
+    ApiError::new(StatusCode::NOT_FOUND, "Not Found")
+}
+
+/// The token of an `Authorization: Bearer <token>` header, if any.
+fn bearer(headers: &HeaderMap) -> Option<&str> {
+    let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    let (scheme, token) = value.split_once(' ')?;
+    let token = token.trim();
+    (scheme.eq_ignore_ascii_case("bearer") && !token.is_empty()).then_some(token)
+}
+
+/// Compare two tokens in time that depends only on their lengths.
+pub fn same(a: &str, b: &str) -> bool {
+    a.len() == b.len()
+        && a.bytes()
+            .zip(b.bytes())
+            .fold(0, |acc, (x, y)| acc | (x ^ y))
+            == 0
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::body::{Body, to_bytes};
+    use axum::http::Request;
+    use tower::ServiceExt;
+
+    use super::*;
+    use crate::config::tests::sample_config;
+
+    fn app() -> axum::Router {
+        app_with(EventLog::open(&std::env::temp_dir().join("pyball-api-tests/none.jsonl")).unwrap())
+    }
+
+    fn app_with(events: EventLog) -> axum::Router {
+        let reader = ("reader".to_owned(), ["players:read".to_owned()].into());
+        let state = ApiState {
+            config: Arc::new(sample_config()),
+            credentials: Arc::new(Credentials::new("manage", vec![reader])),
+            events,
+        };
+        axum::Router::new().nest("/api/v1", router(state))
+    }
+
+    async fn get(path: &str, token: Option<&str>) -> (StatusCode, HeaderMap, Value) {
+        let mut request = Request::get(path);
+        if let Some(token) = token {
+            request = request.header("Authorization", format!("Bearer {token}"));
+        }
+        let response = app()
+            .oneshot(request.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let (status, headers) = (response.status(), response.headers().clone());
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        (
+            status,
+            headers,
+            serde_json::from_slice(&body).unwrap_or(Value::Null),
+        )
+    }
+
+    #[tokio::test]
+    async fn settings_answer_any_valid_token() {
+        for token in ["manage", "reader"] {
+            let (status, _, body) = get("/api/v1/settings", Some(token)).await;
+            assert_eq!(status, StatusCode::OK);
+            assert_eq!(
+                body,
+                json!({ "display_date_format": "%Y-%m-%d %H:%M", "locale": "C.UTF-8" })
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_missing_or_wrong_token_is_a_401_with_a_bearer_challenge() {
+        for token in [None, Some("wrong"), Some("")] {
+            let (status, headers, body) = get("/api/v1/settings", token).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{token:?}");
+            assert_eq!(headers[header::WWW_AUTHENTICATE], "Bearer");
+            assert_eq!(body, json!({ "detail": "Unauthorized" }));
+        }
+    }
+
+    #[test]
+    fn a_token_without_the_scope_is_a_403() {
+        let credentials = Credentials::new(
+            "manage",
+            vec![("reader".into(), ["players:read".into()].into())],
+        );
+        let mut headers = HeaderMap::new();
+        headers.insert(header::AUTHORIZATION, "Bearer reader".parse().unwrap());
+        assert!(credentials.require(&headers, Some("players:read")).is_ok());
+        let refused = credentials
+            .require(&headers, Some("meetups:write"))
+            .unwrap_err();
+        assert_eq!(refused.status, StatusCode::FORBIDDEN);
+        assert_eq!(refused.detail, "Missing scope meetups:write");
+        headers.insert(header::AUTHORIZATION, "Bearer manage".parse().unwrap());
+        assert!(credentials.require(&headers, Some("meetups:write")).is_ok());
+    }
+
+    #[test]
+    fn no_manage_token_means_no_manage_access() {
+        let credentials = Credentials::new("", vec![]);
+        assert_eq!(credentials.scopes_for(""), None);
+    }
+
+    #[tokio::test]
+    async fn the_committed_openapi_json_is_served_without_a_token() {
+        let (status, headers, body) = get("/api/v1/openapi.json", None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(headers[header::CONTENT_TYPE], "application/json");
+        let mut committed: Value = serde_json::from_str(OPENAPI).unwrap();
+        committed["servers"] = json!([{ "url": "/api/v1" }]);
+        assert_eq!(body, committed);
+    }
+
+    #[tokio::test]
+    async fn an_unknown_path_is_a_json_404() {
+        let (status, _, body) = get("/api/v1/nothing", Some("manage")).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert_eq!(body, json!({ "detail": "Not Found" }));
+    }
+
+    #[tokio::test]
+    async fn the_stream_needs_meetups_read_before_it_checks_its_position() {
+        let (status, _, _) = get("/api/v1/events?after=-1", None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        let (status, _, body) = get("/api/v1/events", Some("reader")).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        assert_eq!(body, json!({ "detail": "Missing scope meetups:read" }));
+    }
+
+    #[tokio::test]
+    async fn a_negative_or_wordy_position_is_a_validation_error() {
+        for (query, kind) in [
+            ("after=-1", "greater_than_equal"),
+            ("after=x", "int_parsing"),
+        ] {
+            let (status, _, body) = get(&format!("/api/v1/events?{query}"), Some("manage")).await;
+            assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{query}");
+            assert_eq!(body["detail"][0]["loc"], json!(["query", "after"]));
+            assert_eq!(body["detail"][0]["type"], kind);
+        }
+    }
+
+    #[tokio::test]
+    async fn the_stream_replays_after_a_position_then_follows() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = EventLog::open(&dir.path().join("events.jsonl")).unwrap();
+        log.append("meetup.created", json!({}), Default::default())
+            .unwrap();
+        log.append("player.joined", json!({}), Default::default())
+            .unwrap();
+        let request = Request::get("/api/v1/events")
+            .header("Authorization", "Bearer manage")
+            .header("Last-Event-ID", "1")
+            .body(Body::empty())
+            .unwrap();
+        let response = app_with(log.clone()).oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers()[header::CONTENT_TYPE],
+            "text/event-stream"
+        );
+        log.append("player.left", json!({}), Default::default())
+            .unwrap();
+        log.close();
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let text = String::from_utf8(body.to_vec()).unwrap();
+        let frames: Vec<&str> = text.split("\n\n").filter(|f| !f.is_empty()).collect();
+        assert_eq!(frames.len(), 2, "{text}");
+        assert!(
+            frames[0].starts_with("id: 2\nevent: player.joined\ndata: {"),
+            "{text}"
+        );
+        assert!(
+            frames[1].starts_with("id: 3\nevent: player.left\ndata: {"),
+            "{text}"
+        );
+    }
+}

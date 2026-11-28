@@ -25,6 +25,7 @@ pyball/
 │   ├── alerts.py      #   Core warnings and errors sent to the alert chat
 │   └── http/          #   FastAPI app, routes, token auth, static web pages
 ├── cmd/               # The entrypoint, run_pyball.py — the Composition Root
+├── templates/         # The workspace files --bootstrap writes, shared with the Rust core
 └── settings.py        # AppSettings and the config.toml loader
 ```
 
@@ -32,6 +33,8 @@ pyball/
 - `application/` holds one use case per file. Shared application pieces live at its top
   level: `bootstrap.py`, the dependency container, the `MatchNotifier` interface, and
   `init_workspace.py` (the `--bootstrap` workspace generator).
+- `templates/` holds the files `--bootstrap` writes (`config.toml`, `compose.yaml`,
+  `README.md`), read by both cores.
 - `infrastructure/http/static/` is plain HTML and JavaScript, with no build step.
 
 Outside `pyball/`:
@@ -40,6 +43,8 @@ Outside `pyball/`:
 - `plugins/` — the bundled plugins, one folder each (see [Bundled plugins](#bundled-plugins)).
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
   them is a plugin.
+- `core/` — the Rust core that will replace the Python one (see [Rust core](#rust-core)).
+- `contract/` — the contract suite both cores pass (see [Contract suite](#contract-suite)).
 
 ## Startup
 
@@ -127,18 +132,44 @@ tests hold for any core whatever its language (see
 - Each test starts its own core on a temporary workspace: `data/` copied from
   `contract/fixtures/club`, and a `config.toml` with a free `api_port` and a fresh manage
   token. `PYBALL_CORE_CMD` is the shell command that starts it, run in the workspace; it
-  defaults to the Python core, `uv run --project <repo> pyball`.
+  defaults to the Python core, `uv run --project <repo> pyball`, and a binary is given by
+  its absolute path. `Core::start_with_events` writes `data/events.jsonl` first.
 - Every reply, success or error, is checked against the schema `plugins/openapi.json`
   documents for its status, and a status it doesn't document fails the test.
 - After each write, the tests read the files the core keeps: `data/meetups/*.json` and
   `data/events.jsonl`.
-- Each area is a Cargo feature (`players`, `meetups`, `matches`, `stats`, `events`), all on
-  by default. A core that implements only some areas runs those:
-  `cargo test --no-default-features --features players`.
+- Each area is a Cargo feature, all on by default: `core` (settings, bearer tokens,
+  `openapi.json` and the event stream over a given log), `players`, `meetups`, `matches`,
+  `stats` and `events`. A core that implements only some areas runs those:
+  `cargo test --no-default-features --features core`.
 
-`make contract` runs its format check, lint and tests against the Python core, and so
-does the `contract` CI job. A change to `/api/v1` or to the `data/` formats updates
-these tests in the same change.
+`make contract` builds the Rust core and runs the suite's format check, lint and the areas
+the Rust core implements against it; `make contract-py` runs the whole suite against the
+Python core. The `contract` and `contract-py` CI jobs run them. A change to `/api/v1` or to
+the `data/` formats updates these tests in the same change.
+
+## Rust core
+
+`core/` is the `pyball` crate, the core rewritten in Rust one area at a time (see
+[ADR 0001](adr/0001-rust-core-behind-contract-suite.md)); the Python core serves the clubs
+until it does everything. It reads the same `config.toml`, owns the same `data/` files and
+answers the same `/api/v1`:
+
+- `config.rs` loads `config.toml`, with its defaults and env overrides; `bootstrap.rs` is
+  `--bootstrap`, writing `pyball/templates/`.
+- `data.rs` reads and writes `players.json`, `meetups/*.json` and `legacy_stats.json`;
+  `events.rs` is `events.jsonl` and its live subscribers.
+- `api.rs` is `/api/v1` and its bearer scopes; `pages.rs` the page tokens of `/manage` and
+  `/match`; `server.rs` wires them and serves until SIGINT or SIGTERM.
+
+Saving a file writes the bytes the Python core writes. `core/tests/fixtures/data/` holds
+one file of each shape, and `expected/` beside it the Python core's re-save of them, made
+with `uv run python core/tests/fixtures/regenerate.py`; a pytest checks that it is still
+what Python writes, and the Rust round-trip test compares against it. To check a club's
+real files, copy a backup's `data/` into an empty folder, run `regenerate.py <folder>`,
+then `PYBALL_ROUNDTRIP_DIR=<folder> cargo test --test roundtrip -- --ignored` in `core/`.
+
+`make core` runs its format check, lint and tests, and so does the `core` CI job.
 
 ## Match formats
 

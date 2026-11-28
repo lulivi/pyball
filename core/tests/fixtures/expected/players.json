@@ -1,0 +1,46 @@
+{
+  "players": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Ana",
+      "group": "regular",
+      "position": "portero"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "José Núñez",
+      "group": "regular",
+      "position": "defensa"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Berta",
+      "group": "regular",
+      "position": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Carlos",
+      "group": "regular",
+      "position": "delantero"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Dolores",
+      "group": "regular",
+      "position": "centrocampista"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "name": "Ernesto",
+      "group": "regular",
+      "position": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "Fátima",
+      "group": "substitute",
+      "position": null
+    }
+  ]
+}

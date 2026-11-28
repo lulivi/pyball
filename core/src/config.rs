@@ -1,0 +1,674 @@
+// Copyright (c) 2026 Luis Liñán
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+//! `config.toml`: the `[pyball.core]`, `[pyball.plugins.*]` and `[pyball.alerts.telegram]`
+//! tables, each `[pyball.core]` and alert key overridable by `PYBALL_<SECTION>_<KEY>`, with
+//! their defaults and validation; refusals are in Spanish, for the club.
+
+use std::collections::BTreeSet;
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+use toml::{Table, Value};
+
+/// The scopes a plugin may be granted.
+pub const PLUGIN_SCOPES: [&str; 4] = [
+    "players:read",
+    "players:write",
+    "meetups:read",
+    "meetups:write",
+];
+
+/// The team colors a club may choose, with their background, text color and emoji.
+pub const COLOR_PALETTE: [(&str, &str, &str, &str); 9] = [
+    ("blanco", "#e4e4e7", "#27272a", "⚪"),
+    ("negro", "#27272a", "#e4e4e7", "⚫"),
+    ("rojo", "#b91c1c", "#fff1f2", "🔴"),
+    ("naranja", "#ea580c", "#ffffff", "🟠"),
+    ("amarillo", "#fbbf24", "#422006", "🟡"),
+    ("verde", "#16a34a", "#f0fdf4", "🟢"),
+    ("azul", "#1d4ed8", "#eff6ff", "🔵"),
+    ("morado", "#7e22ce", "#faf5ff", "🟣"),
+    ("marron", "#92400e", "#fef3c7", "🟤"),
+];
+
+const CORE_KEYS: [&str; 15] = [
+    "location",
+    "name",
+    "default_week_day",
+    "default_hour",
+    "base_url",
+    "team_colors",
+    "locale",
+    "display_date_format",
+    "data_dir",
+    "api_port",
+    "match_token",
+    "manage_token",
+    "theme_color",
+    "icons_dir",
+    "meetup_capacity",
+];
+
+const BOOTSTRAP_HINT: &str = "Ejecuta 'pyball --bootstrap' para generar un config.toml de ejemplo.";
+
+/// Everything `config.toml` configures, relative paths resolved against its folder.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Config {
+    pub location: String,
+    pub name: String,
+    pub default_week_day: String,
+    pub default_hour: String,
+    pub base_url: String,
+    /// Three color names from [`COLOR_PALETTE`]; the third only dresses a triangular.
+    pub team_colors: [String; 3],
+    pub locale: String,
+    pub display_date_format: String,
+    pub api_port: u16,
+    pub match_token: String,
+    pub manage_token: String,
+    pub theme_color: String,
+    /// Absolute, or `None` when unset.
+    pub icons_dir: Option<PathBuf>,
+    pub meetup_capacity: u32,
+    /// The folder holding `config.toml`, which holds `logs/` and runs the plugins.
+    pub workspace: PathBuf,
+    pub data_dir: PathBuf,
+    pub plugins: Vec<Plugin>,
+    pub alerts: Option<Alerts>,
+}
+
+/// A plugin declared under `[pyball.plugins.<name>]`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Plugin {
+    pub name: String,
+    pub command: Vec<String>,
+    pub scopes: BTreeSet<String>,
+}
+
+/// The Telegram chat alerts go to, from `[pyball.alerts.telegram]`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Alerts {
+    pub bot_token: String,
+    pub chat_id: i64,
+    pub message_thread_id: Option<i64>,
+}
+
+/// Why `config.toml` was refused, in Spanish for the club.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConfigError(pub String);
+
+impl fmt::Display for ConfigError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for ConfigError {}
+
+impl Config {
+    /// Load `path`, with overrides from the process environment.
+    pub fn load(path: &Path) -> Result<Self, ConfigError> {
+        Self::load_with_env(path, &|key| std::env::var(key).ok())
+    }
+
+    /// Load `path`, reading the `PYBALL_*` overrides through `env`.
+    pub fn load_with_env(
+        path: &Path,
+        env: &dyn Fn(&str) -> Option<String>,
+    ) -> Result<Self, ConfigError> {
+        let text = std::fs::read_to_string(path).map_err(|_| {
+            error(format!(
+                "No se encontró el archivo de configuración: '{}'. {BOOTSTRAP_HINT}",
+                path.display()
+            ))
+        })?;
+        let root: Table = text
+            .parse()
+            .map_err(|e| error(format!("config.toml no es TOML válido: {e}")))?;
+        let pyball = root.get("pyball").and_then(Value::as_table);
+        let section = |name: &str| {
+            pyball
+                .and_then(|p| p.get(name))
+                .and_then(Value::as_table)
+                .cloned()
+                .unwrap_or_default()
+        };
+        let core = section("core");
+        let raw = |key: &str| override_or(env, "core", key, core.get(key).cloned());
+
+        let mut missing: Vec<String> = CORE_KEYS
+            .iter()
+            .filter(|key| {
+                let optional = matches!(
+                    **key,
+                    "match_token"
+                        | "manage_token"
+                        | "theme_color"
+                        | "icons_dir"
+                        | "meetup_capacity"
+                );
+                !optional && raw(key).is_none()
+            })
+            .map(|key| format!("core.{key}"))
+            .collect();
+        for key in ["location", "name"] {
+            if raw(key).is_some_and(|v| v.as_str() == Some("")) {
+                missing.push(format!("core.{key} (está vacío)"));
+            }
+        }
+        if !missing.is_empty() {
+            return Err(error(format!(
+                "Faltan parámetros requeridos: {}. {BOOTSTRAP_HINT}",
+                missing.join(", ")
+            )));
+        }
+
+        let text_of = |key: &str, default: &str| -> Result<String, ConfigError> {
+            match raw(key) {
+                None => Ok(default.to_owned()),
+                Some(Value::String(s)) => Ok(s),
+                Some(Value::Integer(i)) => Ok(i.to_string()),
+                Some(other) => Err(error(format!(
+                    "core.{key} debe ser un texto, se recibió: {other}."
+                ))),
+            }
+        };
+        let workspace = workspace_of(path);
+        let icons_dir = text_of("icons_dir", "")?;
+        Ok(Config {
+            location: text_of("location", "")?,
+            name: text_of("name", "")?,
+            default_week_day: text_of("default_week_day", "")?,
+            default_hour: text_of("default_hour", "")?,
+            base_url: text_of("base_url", "")?,
+            team_colors: team_colors(&raw("team_colors").unwrap())?,
+            locale: text_of("locale", "")?,
+            display_date_format: text_of("display_date_format", "")?,
+            api_port: integer(&raw("api_port").unwrap())
+                .and_then(|port| u16::try_from(port).ok())
+                .unwrap_or(8000),
+            match_token: text_of("match_token", "")?,
+            manage_token: text_of("manage_token", "")?,
+            theme_color: Some(text_of("theme_color", "")?)
+                .filter(|c| !c.is_empty())
+                .unwrap_or_else(|| "#0f172a".to_owned()),
+            icons_dir: (!icons_dir.is_empty()).then(|| workspace.join(icons_dir)),
+            meetup_capacity: meetup_capacity(raw("meetup_capacity"))?,
+            data_dir: workspace.join(text_of("data_dir", "")?),
+            plugins: plugins(&section("plugins"))?,
+            alerts: alerts(&section("alerts"), env)?,
+            workspace,
+        })
+    }
+
+    /// The emoji of each team color.
+    pub fn team_emojis(&self) -> [&'static str; 3] {
+        self.team_colors.each_ref().map(|c| palette(c).3)
+    }
+}
+
+/// The folder holding `path`, absolute: the current one for a bare `config.toml`.
+fn workspace_of(path: &Path) -> PathBuf {
+    let parent = path.parent().filter(|p| !p.as_os_str().is_empty());
+    let parent = parent.unwrap_or(Path::new("."));
+    parent
+        .canonicalize()
+        .or_else(|_| std::path::absolute(parent))
+        .unwrap_or_else(|_| parent.to_owned())
+}
+
+fn palette(color: &str) -> (&'static str, &'static str, &'static str, &'static str) {
+    *COLOR_PALETTE
+        .iter()
+        .find(|(name, ..)| *name == color)
+        .expect("team colors are validated at load")
+}
+
+/// `value` from `PYBALL_<SECTION>_<KEY>` when set, as a string.
+fn override_or(
+    env: &dyn Fn(&str) -> Option<String>,
+    section: &str,
+    key: &str,
+    value: Option<Value>,
+) -> Option<Value> {
+    let name = format!(
+        "PYBALL_{}_{}",
+        section.to_uppercase().replace('.', "_"),
+        key.to_uppercase()
+    );
+    env(&name).map(Value::String).or(value)
+}
+
+/// An integer from TOML, or from the text an env override gives.
+fn integer(value: &Value) -> Option<i64> {
+    match value {
+        Value::Integer(i) => Some(*i),
+        Value::String(s) => s.trim().parse().ok(),
+        _ => None,
+    }
+}
+
+fn team_colors(value: &Value) -> Result<[String; 3], ConfigError> {
+    let names: Vec<String> = match value {
+        Value::String(s) => s.split(',').map(str::trim).map(str::to_lowercase).collect(),
+        Value::Array(items) => items
+            .iter()
+            .map(|item| match item {
+                Value::String(s) => s.trim().to_lowercase(),
+                other => other.to_string().trim().to_lowercase(),
+            })
+            .collect(),
+        other => {
+            return Err(error(format!(
+                "team_colors debe ser una lista de 2 o 3 colores, se recibió: {other}."
+            )));
+        }
+    };
+    let names: Vec<String> = names.into_iter().filter(|n| !n.is_empty()).collect();
+    if !(2..=3).contains(&names.len()) {
+        return Err(error(format!(
+            "team_colors debe tener 2 o 3 colores, se encontraron {}: {names:?}.",
+            names.len()
+        )));
+    }
+    if let Some(unknown) = names
+        .iter()
+        .find(|n| !COLOR_PALETTE.iter().any(|c| c.0 == *n))
+    {
+        let valid: Vec<&str> = COLOR_PALETTE.iter().map(|c| c.0).collect();
+        return Err(error(format!(
+            "Color de equipo desconocido: '{unknown}'. Opciones: {}",
+            valid.join(", ")
+        )));
+    }
+    let third = match names.get(2) {
+        Some(third) => third.clone(),
+        None => COLOR_PALETTE
+            .iter()
+            .map(|c| c.0)
+            .find(|c| !names.iter().any(|n| n == c))
+            .unwrap()
+            .to_owned(),
+    };
+    Ok([names[0].clone(), names[1].clone(), third])
+}
+
+fn meetup_capacity(value: Option<Value>) -> Result<u32, ConfigError> {
+    let Some(value) = value else { return Ok(10) };
+    let capacity = integer(&value).ok_or_else(|| {
+        error(format!(
+            "meetup_capacity debe ser un número entero, se recibió: {value}."
+        ))
+    })?;
+    if capacity < 2 {
+        return Err(error(format!(
+            "meetup_capacity debe ser al menos 2, se recibió: {capacity}."
+        )));
+    }
+    u32::try_from(capacity)
+        .map_err(|_| error(format!("meetup_capacity es demasiado grande: {capacity}.")))
+}
+
+fn plugins(section: &Table) -> Result<Vec<Plugin>, ConfigError> {
+    section
+        .iter()
+        .map(|(name, table)| {
+            let command: Option<Vec<String>> = table
+                .get("command")
+                .and_then(Value::as_array)
+                .and_then(|parts| {
+                    parts
+                        .iter()
+                        .map(|p| p.as_str().filter(|s| !s.is_empty()).map(str::to_owned))
+                        .collect()
+                })
+                .filter(|parts: &Vec<String>| !parts.is_empty());
+            let Some(command) = command else {
+                return Err(error(format!(
+                    "plugins.{name}.command debe ser una lista no vacía de textos, \
+                     p. ej. [\"./plugins/mi-plugin\", \"--verbose\"]."
+                )));
+            };
+            let raw_scopes = table.get("scopes").cloned().unwrap_or(Value::Array(vec![]));
+            let scopes: Option<BTreeSet<String>> = raw_scopes.as_array().and_then(|items| {
+                items
+                    .iter()
+                    .map(|s| {
+                        s.as_str()
+                            .filter(|s| PLUGIN_SCOPES.contains(s))
+                            .map(str::to_owned)
+                    })
+                    .collect()
+            });
+            let Some(scopes) = scopes else {
+                return Err(error(format!(
+                    "plugins.{name}.scopes solo admite {}; se recibió: {raw_scopes}.",
+                    PLUGIN_SCOPES.join(", ")
+                )));
+            };
+            Ok(Plugin {
+                name: name.clone(),
+                command,
+                scopes,
+            })
+        })
+        .collect()
+}
+
+/// `[pyball.alerts.telegram]`: `None` (alerts off) when `chat_id` is missing or 0.
+fn alerts(
+    section: &Table,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<Option<Alerts>, ConfigError> {
+    let path = "alerts.telegram";
+    let telegram = section
+        .get("telegram")
+        .and_then(Value::as_table)
+        .cloned()
+        .unwrap_or_default();
+    let raw = |key: &str| override_or(env, path, key, telegram.get(key).cloned());
+    let blank = |v: &Option<Value>| match v {
+        None => true,
+        Some(Value::String(s)) => s.trim().is_empty(),
+        Some(Value::Integer(i)) => *i == 0,
+        Some(_) => false,
+    };
+    let (chat, thread) = (raw("chat_id"), raw("message_thread_id"));
+    let shown = |v: &Option<Value>| v.as_ref().map_or("None".to_owned(), Value::to_string);
+    let invalid = || {
+        error(format!(
+            "{path}.chat_id y {path}.message_thread_id deben ser números enteros, \
+             se recibió: {}, {}.",
+            shown(&chat),
+            shown(&thread)
+        ))
+    };
+    let chat_id = if blank(&chat) {
+        0
+    } else {
+        chat.as_ref().and_then(integer).ok_or_else(invalid)?
+    };
+    let thread_id = if blank(&thread) {
+        None
+    } else {
+        Some(thread.as_ref().and_then(integer).ok_or_else(invalid)?)
+    };
+    if chat_id == 0 {
+        return Ok(None);
+    }
+    let bot_token = match raw("bot_token") {
+        Some(Value::String(s)) if !s.is_empty() => s,
+        _ => {
+            return Err(error(format!(
+                "Falta {path}.bot_token para enviar las alertas."
+            )));
+        }
+    };
+    Ok(Some(Alerts {
+        bot_token,
+        chat_id,
+        message_thread_id: thread_id.filter(|t| *t != 0),
+    }))
+}
+
+fn error(message: String) -> ConfigError {
+    ConfigError(message)
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use std::collections::HashMap;
+
+    use super::*;
+
+    /// The config the contract suite writes, for other modules' tests.
+    pub(crate) fn sample_config() -> Config {
+        load(FULL, &[]).unwrap()
+    }
+
+    const FULL: &str = r#"[pyball.core]
+location = "Campo"
+name = "Contrato"
+default_week_day = "wednesday"
+default_hour = "20:00"
+base_url = "http://localhost"
+team_colors = ["blanco", "negro", "rojo"]
+locale = "C.UTF-8"
+display_date_format = "%Y-%m-%d %H:%M"
+data_dir = "data"
+api_port = 8123
+manage_token = "secret"
+"#;
+
+    fn load(text: &str, env: &[(&str, &str)]) -> Result<Config, ConfigError> {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        std::fs::write(&path, text).unwrap();
+        let env: HashMap<String, String> = env
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        Config::load_with_env(&path, &|key| env.get(key).cloned())
+    }
+
+    fn message(text: &str, env: &[(&str, &str)]) -> String {
+        load(text, env).unwrap_err().0
+    }
+
+    #[test]
+    fn the_contract_suite_config_loads_with_the_defaults() {
+        let config = load(FULL, &[]).unwrap();
+        assert_eq!(config.location, "Campo");
+        assert_eq!(config.api_port, 8123);
+        assert_eq!(config.manage_token, "secret");
+        assert_eq!(config.match_token, "");
+        assert_eq!(config.theme_color, "#0f172a");
+        assert_eq!(config.icons_dir, None);
+        assert_eq!(config.meetup_capacity, 10);
+        assert_eq!(config.plugins, []);
+        assert_eq!(config.alerts, None);
+        assert_eq!(config.data_dir, config.workspace.join("data"));
+    }
+
+    #[test]
+    fn the_bootstrap_template_loads() {
+        let config = load(include_str!("../../pyball/templates/config.toml"), &[]).unwrap();
+        assert_eq!(config.location, "Parque Central");
+        assert_eq!(config.alerts, None);
+    }
+
+    #[test]
+    fn a_missing_file_points_to_bootstrap() {
+        let error = Config::load(Path::new("/nonexistent/config.toml")).unwrap_err();
+        assert!(
+            error
+                .0
+                .starts_with("No se encontró el archivo de configuración")
+        );
+        assert!(error.0.contains("pyball --bootstrap"));
+    }
+
+    #[test]
+    fn a_bare_file_name_lives_in_the_current_folder() {
+        assert_eq!(
+            workspace_of(Path::new("config.toml")),
+            std::env::current_dir().unwrap()
+        );
+    }
+
+    #[test]
+    fn missing_and_empty_keys_are_listed() {
+        let text = FULL
+            .replace("location = \"Campo\"", "location = \"\"")
+            .replace("locale = \"C.UTF-8\"\n", "");
+        assert_eq!(
+            message(&text, &[]),
+            "Faltan parámetros requeridos: core.locale, core.location (está vacío). \
+             Ejecuta 'pyball --bootstrap' para generar un config.toml de ejemplo."
+        );
+    }
+
+    #[test]
+    fn env_vars_override_the_file() {
+        let config = load(
+            FULL,
+            &[
+                ("PYBALL_CORE_LOCATION", "Pista"),
+                ("PYBALL_CORE_TEAM_COLORS", "Amarillo, negro"),
+                ("PYBALL_CORE_MEETUP_CAPACITY", "12"),
+                ("PYBALL_CORE_API_PORT", "9000"),
+                ("PYBALL_CORE_MATCH_TOKEN", "m"),
+            ],
+        )
+        .unwrap();
+        assert_eq!(config.location, "Pista");
+        assert_eq!(config.team_colors, ["amarillo", "negro", "blanco"]);
+        assert_eq!(config.meetup_capacity, 12);
+        assert_eq!(config.api_port, 9000);
+        assert_eq!(config.match_token, "m");
+    }
+
+    #[test]
+    fn an_env_var_fills_a_key_the_file_lacks() {
+        let text = FULL.replace("location = \"Campo\"\n", "");
+        let config = load(&text, &[("PYBALL_CORE_LOCATION", "Pista")]).unwrap();
+        assert_eq!(config.location, "Pista");
+    }
+
+    #[test]
+    fn an_unreadable_port_falls_back_to_8000() {
+        let config = load(FULL, &[("PYBALL_CORE_API_PORT", "http")]).unwrap();
+        assert_eq!(config.api_port, 8000);
+    }
+
+    #[test]
+    fn two_colors_get_the_first_free_third() {
+        let text = FULL.replace(r#"["blanco", "negro", "rojo"]"#, r#"["blanco", "negro"]"#);
+        let config = load(&text, &[]).unwrap();
+        assert_eq!(config.team_colors, ["blanco", "negro", "rojo"]);
+        assert_eq!(config.team_emojis(), ["⚪", "⚫", "🔴"]);
+    }
+
+    #[test]
+    fn bad_team_colors_are_refused() {
+        let one = FULL.replace(r#"["blanco", "negro", "rojo"]"#, r#"["blanco"]"#);
+        assert!(message(&one, &[]).starts_with("team_colors debe tener 2 o 3 colores"));
+        let unknown = FULL.replace("\"rojo\"]", "\"rosa\"]");
+        assert!(message(&unknown, &[]).starts_with("Color de equipo desconocido: 'rosa'"));
+        let scalar = FULL.replace(r#"["blanco", "negro", "rojo"]"#, "3");
+        assert!(message(&scalar, &[]).starts_with("team_colors debe ser una lista"));
+    }
+
+    #[test]
+    fn a_capacity_must_be_an_integer_of_at_least_two() {
+        for value in ["1", "diez", "0"] {
+            let error = message(FULL, &[("PYBALL_CORE_MEETUP_CAPACITY", value)]);
+            assert!(
+                error.starts_with("meetup_capacity debe ser"),
+                "{value}: {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn relative_paths_follow_the_config_file_and_absolute_ones_stay() {
+        let text = FULL.replace("[pyball.core]", "[pyball.core]\nicons_dir = \"icons\"");
+        let config = load(&text, &[]).unwrap();
+        assert_eq!(config.icons_dir, Some(config.workspace.join("icons")));
+        let text = FULL.replace("data_dir = \"data\"", "data_dir = \"/srv/club\"");
+        assert_eq!(load(&text, &[]).unwrap().data_dir, Path::new("/srv/club"));
+    }
+
+    #[test]
+    fn removed_keys_are_ignored() {
+        let text = format!("{FULL}signup_token = \"x\"\n[pyball.signup]\nenabled = true\n");
+        assert!(load(&text, &[]).is_ok());
+    }
+
+    #[test]
+    fn a_plugin_table_gives_its_command_and_scopes() {
+        let text = format!(
+            "{FULL}[pyball.plugins.example]\ncommand = [\"./plugins/example\", \"-v\"]\n\
+             scopes = [\"players:read\", \"meetups:write\"]\n"
+        );
+        let config = load(&text, &[]).unwrap();
+        assert_eq!(
+            config.plugins,
+            [Plugin {
+                name: "example".into(),
+                command: vec!["./plugins/example".into(), "-v".into()],
+                scopes: ["meetups:write".into(), "players:read".into()].into(),
+            }]
+        );
+    }
+
+    #[test]
+    fn a_bad_plugin_table_is_refused() {
+        for (table, field) in [
+            ("command = []", "command"),
+            ("command = \"./x\"", "command"),
+            ("command = [\"./x\"]\nscopes = [\"admin\"]", "scopes"),
+        ] {
+            let text = format!("{FULL}[pyball.plugins.bad]\n{table}\n");
+            assert!(
+                message(&text, &[]).starts_with(&format!("plugins.bad.{field}")),
+                "{table}"
+            );
+        }
+    }
+
+    #[test]
+    fn alerts_turn_on_with_a_chat_and_need_a_token() {
+        let section = "[pyball.alerts.telegram]\nbot_token = \"t\"\nchat_id = -100\n\
+                       message_thread_id = \"\"\n";
+        let config = load(&format!("{FULL}{section}"), &[]).unwrap();
+        assert_eq!(
+            config.alerts,
+            Some(Alerts {
+                bot_token: "t".into(),
+                chat_id: -100,
+                message_thread_id: None,
+            })
+        );
+        let env = [
+            ("PYBALL_ALERTS_TELEGRAM_CHAT_ID", "-200"),
+            ("PYBALL_ALERTS_TELEGRAM_MESSAGE_THREAD_ID", "7"),
+        ];
+        let alerts = load(&format!("{FULL}{section}"), &env)
+            .unwrap()
+            .alerts
+            .unwrap();
+        assert_eq!((alerts.chat_id, alerts.message_thread_id), (-200, Some(7)));
+        let tokenless = "[pyball.alerts.telegram]\nchat_id = 5\n";
+        assert_eq!(
+            message(&format!("{FULL}{tokenless}"), &[]),
+            "Falta alerts.telegram.bot_token para enviar las alertas."
+        );
+        let wordy = "[pyball.alerts.telegram]\nchat_id = \"grupo\"\n";
+        assert!(message(&format!("{FULL}{wordy}"), &[]).contains("deben ser números enteros"));
+    }
+
+    #[test]
+    fn alerts_are_off_without_a_chat() {
+        let section = "[pyball.alerts.telegram]\nbot_token = \"\"\nchat_id = 0\n";
+        assert_eq!(load(&format!("{FULL}{section}"), &[]).unwrap().alerts, None);
+    }
+}

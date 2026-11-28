@@ -1,0 +1,345 @@
+// Copyright (c) 2026 Luis Liñán
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+//! The page tokens: `match_token` opens `/match` and the two match API routes,
+//! `manage_token` everything. A token arrives once as `?token=`, which sets its cookie and
+//! redirects to the clean URL; the cookie carries it from then on. Static assets and the
+//! plugin API (which checks bearers itself) are never gated, and with both tokens empty
+//! nothing is.
+
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+
+use axum::Json;
+use axum::extract::{ConnectInfo, Request, State};
+use axum::http::{HeaderMap, Method, StatusCode, header};
+use axum::middleware::Next;
+use axum::response::{Html, IntoResponse, Redirect, Response};
+use serde_json::json;
+
+use crate::api::same;
+
+const PUBLIC_PATHS: [&str; 5] = [
+    "/",
+    "/favicon.ico",
+    "/sw.js",
+    "/manifest-match.json",
+    "/manifest-manage.json",
+];
+const PUBLIC_PREFIXES: [&str; 3] = ["/icons/", "/js/", "/api/v1/"];
+const MATCH_API_ROUTES: [(Method, &str); 2] = [
+    (Method::GET, "/api/match/active"),
+    (Method::POST, "/api/match/finish"),
+];
+/// The one peer whose `X-Forwarded-Proto` is believed: a proxy on the same host.
+const TRUSTED_PROXY: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
+
+/// The two page tokens; an empty one opens nothing.
+#[derive(Debug, Clone, Default)]
+pub struct PageTokens {
+    pub match_token: String,
+    pub manage_token: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Scope {
+    Match,
+    Manage,
+}
+
+/// The middleware: let a request through, or answer it with a redirect or a refusal.
+pub async fn check(State(tokens): State<PageTokens>, request: Request, next: Next) -> Response {
+    if tokens.match_token.is_empty() && tokens.manage_token.is_empty() {
+        return next.run(request).await;
+    }
+    let path = request.uri().path().to_owned();
+    if PUBLIC_PATHS.contains(&path.as_str()) || PUBLIC_PREFIXES.iter().any(|p| path.starts_with(p))
+    {
+        return next.run(request).await;
+    }
+    let required = required_scope(request.method(), &path);
+    let query: Vec<(String, String)> =
+        serde_urlencoded::from_str(request.uri().query().unwrap_or("")).unwrap_or_default();
+    if let Some((_, token)) = query.iter().find(|(k, _)| k == "token") {
+        let Some(scope) = tokens.classify(token) else {
+            return refusal(StatusCode::UNAUTHORIZED, "Invalid token");
+        };
+        if scope != Scope::Manage && scope != required {
+            return refusal(StatusCode::FORBIDDEN, "Forbidden");
+        }
+        let rest: Vec<_> = query.iter().filter(|(k, _)| k != "token").collect();
+        let clean = if rest.is_empty() {
+            path
+        } else {
+            format!("{path}?{}", serde_urlencoded::to_string(rest).unwrap())
+        };
+        let secure = if https(&request) { "; Secure" } else { "" };
+        let cookie = format!(
+            "{}={token}; HttpOnly; Max-Age=31536000; Path=/; SameSite=lax{secure}",
+            cookie_name(scope)
+        );
+        let mut response = Redirect::to(&clean).into_response();
+        *response.status_mut() = StatusCode::FOUND;
+        response
+            .headers_mut()
+            .insert(header::SET_COOKIE, cookie.parse().unwrap());
+        return response;
+    }
+    let [manage, matched] = [Scope::Manage, Scope::Match].map(|scope| {
+        cookie(request.headers(), cookie_name(scope)).and_then(|t| tokens.classify(t))
+    });
+    if manage == Some(Scope::Manage) {
+        return next.run(request).await;
+    }
+    if matched == Some(Scope::Match) {
+        if required == Scope::Match {
+            return next.run(request).await;
+        }
+        return refusal(StatusCode::FORBIDDEN, "Forbidden");
+    }
+    if path.starts_with("/api/") {
+        return refusal(StatusCode::UNAUTHORIZED, "Unauthorized");
+    }
+    (
+        StatusCode::UNAUTHORIZED,
+        Html("<h1>Acceso no autorizado</h1>"),
+    )
+        .into_response()
+}
+
+impl PageTokens {
+    fn classify(&self, token: &str) -> Option<Scope> {
+        if !self.manage_token.is_empty() && same(token, &self.manage_token) {
+            Some(Scope::Manage)
+        } else if !self.match_token.is_empty() && same(token, &self.match_token) {
+            Some(Scope::Match)
+        } else {
+            None
+        }
+    }
+}
+
+fn required_scope(method: &Method, path: &str) -> Scope {
+    let match_route = MATCH_API_ROUTES
+        .iter()
+        .any(|(m, p)| m == method && *p == path);
+    if path == "/match" || match_route {
+        Scope::Match
+    } else {
+        Scope::Manage
+    }
+}
+
+fn cookie_name(scope: Scope) -> &'static str {
+    match scope {
+        Scope::Match => "pyball_match_token",
+        Scope::Manage => "pyball_manage_token",
+    }
+}
+
+/// The value of cookie `name`, if the request sent it.
+fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .filter_map(|pair| pair.trim().split_once('='))
+        .find(|(key, _)| *key == name)
+        .map(|(_, value)| value.trim_matches('"'))
+}
+
+/// Whether the request came over HTTPS: only a trusted proxy's `X-Forwarded-Proto` says so.
+fn https(request: &Request) -> bool {
+    let trusted = request
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .is_some_and(|ConnectInfo(peer)| peer.ip() == TRUSTED_PROXY);
+    trusted
+        && request
+            .headers()
+            .get("x-forwarded-proto")
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|v| v.trim().eq_ignore_ascii_case("https"))
+}
+
+fn refusal(status: StatusCode, detail: &str) -> Response {
+    (status, Json(json!({ "detail": detail }))).into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::Router;
+    use axum::body::{Body, to_bytes};
+    use axum::middleware::from_fn_with_state;
+    use axum::routing::{get, post};
+    use tower::ServiceExt;
+
+    use super::*;
+
+    /// Stub pages and API routes behind the middleware, each answering "ok".
+    fn app(match_token: &str, manage_token: &str) -> Router {
+        let tokens = PageTokens {
+            match_token: match_token.into(),
+            manage_token: manage_token.into(),
+        };
+        Router::new()
+            .route("/match", get(|| async { "ok" }))
+            .route("/manage", get(|| async { "ok" }))
+            .route("/js/app.js", get(|| async { "ok" }))
+            .route("/api/match/active", get(|| async { "ok" }))
+            .route("/api/match/finish", post(|| async { "ok" }))
+            .route("/api/players", get(|| async { "ok" }))
+            .route("/api/v1/settings", get(|| async { "ok" }))
+            .layer(from_fn_with_state(tokens, check))
+    }
+
+    struct Reply {
+        status: StatusCode,
+        headers: HeaderMap,
+        body: String,
+    }
+
+    async fn send(app: Router, request: axum::http::request::Builder) -> Reply {
+        let response = app
+            .oneshot(request.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let (status, headers) = (response.status(), response.headers().clone());
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        Reply {
+            status,
+            headers,
+            body: String::from_utf8(body.to_vec()).unwrap(),
+        }
+    }
+
+    async fn get_with_cookie(path: &str, cookie: Option<&str>) -> Reply {
+        let mut request = Request::get(path);
+        if let Some(cookie) = cookie {
+            request = request.header(header::COOKIE, cookie);
+        }
+        send(app("m", "M"), request).await
+    }
+
+    #[tokio::test]
+    async fn without_tokens_everything_is_open() {
+        let reply = send(app("", ""), Request::get("/manage")).await;
+        assert_eq!((reply.status, reply.body.as_str()), (StatusCode::OK, "ok"));
+    }
+
+    #[tokio::test]
+    async fn a_token_param_sets_its_cookie_and_redirects_to_the_clean_url() {
+        let reply = send(app("m", "M"), Request::get("/manage?token=M&tab=players")).await;
+        assert_eq!(reply.status, StatusCode::FOUND);
+        assert_eq!(reply.headers[header::LOCATION], "/manage?tab=players");
+        assert_eq!(
+            reply.headers[header::SET_COOKIE],
+            "pyball_manage_token=M; HttpOnly; Max-Age=31536000; Path=/; SameSite=lax"
+        );
+        let reply = send(app("m", "M"), Request::get("/match?token=m")).await;
+        assert_eq!(reply.headers[header::LOCATION], "/match");
+        assert!(
+            reply.headers[header::SET_COOKIE]
+                .to_str()
+                .unwrap()
+                .starts_with("pyball_match_token=m;")
+        );
+    }
+
+    #[tokio::test]
+    async fn a_bad_or_too_weak_token_param_is_refused() {
+        let reply = send(app("m", "M"), Request::get("/manage?token=nope")).await;
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (StatusCode::UNAUTHORIZED, r#"{"detail":"Invalid token"}"#)
+        );
+        let reply = send(app("m", "M"), Request::get("/manage?token=m")).await;
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (StatusCode::FORBIDDEN, r#"{"detail":"Forbidden"}"#)
+        );
+    }
+
+    #[tokio::test]
+    async fn the_manage_cookie_opens_everything_and_the_match_cookie_only_the_match() {
+        for path in ["/manage", "/match", "/api/players"] {
+            let reply = get_with_cookie(path, Some("a=b; pyball_manage_token=M")).await;
+            assert_eq!(reply.status, StatusCode::OK, "{path}");
+        }
+        let matched = Some("pyball_match_token=m");
+        assert_eq!(
+            get_with_cookie("/match", matched).await.status,
+            StatusCode::OK
+        );
+        assert_eq!(
+            get_with_cookie("/api/match/active", matched).await.status,
+            StatusCode::OK
+        );
+        let finish =
+            Request::post("/api/match/finish").header(header::COOKIE, "pyball_match_token=m");
+        assert_eq!(send(app("m", "M"), finish).await.status, StatusCode::OK);
+        let reply = get_with_cookie("/manage", matched).await;
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (StatusCode::FORBIDDEN, r#"{"detail":"Forbidden"}"#)
+        );
+    }
+
+    #[tokio::test]
+    async fn no_credentials_is_a_401_page_or_json_by_path() {
+        let page = get_with_cookie("/manage", None).await;
+        assert_eq!(
+            (page.status, page.body.as_str()),
+            (StatusCode::UNAUTHORIZED, "<h1>Acceso no autorizado</h1>")
+        );
+        let api = get_with_cookie("/api/players", Some("pyball_manage_token=wrong")).await;
+        assert_eq!(
+            (api.status, api.body.as_str()),
+            (StatusCode::UNAUTHORIZED, r#"{"detail":"Unauthorized"}"#)
+        );
+    }
+
+    #[tokio::test]
+    async fn static_assets_and_the_plugin_api_are_not_gated() {
+        for path in ["/js/app.js", "/api/v1/settings"] {
+            assert_eq!(
+                get_with_cookie(path, None).await.status,
+                StatusCode::OK,
+                "{path}"
+            );
+        }
+    }
+
+    #[test]
+    fn only_a_local_proxy_makes_the_cookie_secure() {
+        let request = |peer: [u8; 4]| {
+            let mut request = Request::get("/manage")
+                .header("x-forwarded-proto", "https")
+                .body(Body::empty())
+                .unwrap();
+            request
+                .extensions_mut()
+                .insert(ConnectInfo(SocketAddr::from((peer, 4000))));
+            request
+        };
+        assert!(https(&request([127, 0, 0, 1])));
+        assert!(!https(&request([172, 17, 0, 1])));
+    }
+}

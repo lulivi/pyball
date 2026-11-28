@@ -115,7 +115,7 @@ class JsonMeetupRepository(MeetupRepository):
             "substitute_search": meetup.substitute_search,
         }
         with open(file_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
+            json.dump(data, f, indent=2, ensure_ascii=False)
 
     def save(self, meetup: Meetup) -> None:
         """Save a meetup to the repository."""

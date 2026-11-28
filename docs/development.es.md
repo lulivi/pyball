@@ -26,6 +26,7 @@ pyball/
 │   ├── alerts.py      #   Avisos y errores del núcleo enviados al chat de alertas
 │   └── http/          #   App FastAPI, rutas, autenticación por token, páginas web estáticas
 ├── cmd/               # El punto de entrada, run_pyball.py — el Composition Root
+├── templates/         # Los archivos que escribe --bootstrap, compartidos con el núcleo en Rust
 └── settings.py        # AppSettings y el cargador de config.toml
 ```
 
@@ -34,6 +35,8 @@ pyball/
   aplicación están en su nivel superior: `bootstrap.py`, el contenedor de dependencias, la
   interfaz `MatchNotifier` e `init_workspace.py` (el generador del espacio de trabajo de
   `--bootstrap`).
+- `templates/` contiene los archivos que escribe `--bootstrap` (`config.toml`,
+  `compose.yaml`, `README.md`), que leen los dos núcleos.
 - `infrastructure/http/static/` es HTML y JavaScript sin más, sin paso de compilación.
 
 Fuera de `pyball/`:
@@ -42,6 +45,9 @@ Fuera de `pyball/`:
 - `plugins/` — los plugins incluidos, una carpeta cada uno (ver [Plugins incluidos](#plugins-incluidos)).
 - `clients/` — los clientes de la API de plugins que comparten los plugins incluidos, uno por
   lenguaje; ninguno es un plugin.
+- `core/` — el núcleo en Rust que sustituirá al de Python (ver [Núcleo en Rust](#núcleo-en-rust)).
+- `contract/` — la suite de contrato que pasan los dos núcleos (ver
+  [Suite de contrato](#suite-de-contrato)).
 
 ## Arranque
 
@@ -134,19 +140,49 @@ esté (ver [ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)).
 - Cada test arranca su propio núcleo sobre un workspace temporal: `data/` copiado de
   `contract/fixtures/club`, y un `config.toml` con un `api_port` libre y un token de manage
   nuevo. `PYBALL_CORE_CMD` es el comando de shell que lo arranca, ejecutado en el
-  workspace; por defecto es el núcleo de Python, `uv run --project <repo> pyball`.
+  workspace; por defecto es el núcleo de Python, `uv run --project <repo> pyball`, y un
+  binario se indica por su ruta absoluta. `Core::start_with_events` escribe antes
+  `data/events.jsonl`.
 - Cada respuesta, correcta o de error, se valida contra el esquema que
   `plugins/openapi.json` documenta para su código, y un código que no documenta hace
   fallar el test.
 - Tras cada escritura, los tests leen los ficheros que guarda el núcleo:
   `data/meetups/*.json` y `data/events.jsonl`.
-- Cada área es una feature de Cargo (`players`, `meetups`, `matches`, `stats`, `events`),
-  todas activas por defecto. Un núcleo que implementa solo algunas áreas ejecuta esas:
-  `cargo test --no-default-features --features players`.
+- Cada área es una feature de Cargo, todas activas por defecto: `core` (ajustes, tokens
+  bearer, `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`,
+  `matches`, `stats` y `events`. Un núcleo que implementa solo algunas áreas ejecuta esas:
+  `cargo test --no-default-features --features core`.
 
-`make contract` ejecuta su comprobación de formato, lint y tests contra el núcleo de
-Python, igual que el job `contract` de CI. Un cambio en `/api/v1` o en los formatos de
-`data/` actualiza estos tests en el mismo cambio.
+`make contract` compila el núcleo en Rust y ejecuta contra él la comprobación de formato,
+el lint y las áreas de la suite que implementa; `make contract-py` ejecuta la suite entera
+contra el núcleo de Python. Los jobs `contract` y `contract-py` de CI las ejecutan. Un
+cambio en `/api/v1` o en los formatos de `data/` actualiza estos tests en el mismo cambio.
+
+## Núcleo en Rust
+
+`core/` es el crate `pyball`, el núcleo reescrito en Rust área a área (ver
+[ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)); el núcleo de Python sirve a
+las peñas hasta que lo haga todo. Lee el mismo `config.toml`, es dueño de los mismos
+ficheros de `data/` y responde la misma `/api/v1`:
+
+- `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno;
+  `bootstrap.rs` es `--bootstrap`, que escribe `pyball/templates/`.
+- `data.rs` lee y escribe `players.json`, `meetups/*.json` y `legacy_stats.json`;
+  `events.rs` es `events.jsonl` y sus suscriptores en vivo.
+- `api.rs` es `/api/v1` y sus scopes de bearer; `pages.rs` los tokens de las páginas
+  `/manage` y `/match`; `server.rs` los conecta y sirve hasta SIGINT o SIGTERM.
+
+Guardar un fichero escribe los mismos bytes que el núcleo de Python.
+`core/tests/fixtures/data/` tiene un fichero de cada forma, y `expected/` a su lado lo que
+el núcleo de Python escribe al guardarlos de nuevo, generado con
+`uv run python core/tests/fixtures/regenerate.py`; un test de pytest comprueba que sigue
+siendo lo que escribe Python, y el test de ida y vuelta de Rust se compara con él. Para
+comprobar los ficheros reales de una peña, copia el `data/` de una copia de seguridad en
+una carpeta vacía, ejecuta `regenerate.py <carpeta>` y luego
+`PYBALL_ROUNDTRIP_DIR=<carpeta> cargo test --test roundtrip -- --ignored` en `core/`.
+
+`make core` ejecuta su comprobación de formato, lint y tests, igual que el job `core` de
+CI.
 
 ## Formatos de partido
 

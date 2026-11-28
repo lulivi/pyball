@@ -123,7 +123,52 @@ jobs:
           key: plugins-${{ hashFiles('clients/*/Cargo.lock', 'clients/*/rust-toolchain.toml', 'plugins/*/Cargo.lock', 'plugins/*/rust-toolchain.toml') }}
       - run: make plugins-check
 
+  core:
+    needs: ci-image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/lulivi/pyball-ci:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            core/target
+            /usr/local/cargo/registry
+          key: core-${{ hashFiles('core/Cargo.lock', 'core/rust-toolchain.toml') }}
+      - run: make core
+
+  # The contract suite against the Rust core, for the areas it implements.
   contract:
+    needs: ci-image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/lulivi/pyball-ci:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            core/target
+            contract/target
+            /usr/local/cargo/registry
+          key: contract-${{ hashFiles('core/Cargo.lock', 'contract/Cargo.lock', 'contract/rust-toolchain.toml') }}
+      - run: make contract
+
+  # The whole contract suite against the Python core.
+  contract-py:
     needs: ci-image
     runs-on: ubuntu-latest
     permissions:
@@ -143,9 +188,9 @@ jobs:
           path: |
             contract/target
             /usr/local/cargo/registry
-          key: contract-${{ hashFiles('contract/Cargo.lock', 'contract/rust-toolchain.toml') }}
-      # Against the Python core: make contract syncs its venv before the parallel tests.
-      - run: make contract
+          key: contract-py-${{ hashFiles('contract/Cargo.lock', 'contract/rust-toolchain.toml') }}
+      # make contract-py syncs the venv before the parallel tests.
+      - run: make contract-py
 
   actionlint:
     if: github.event_name != 'workflow_dispatch'
@@ -169,11 +214,26 @@ jobs:
           echo "import club sample 8000" > deploy/caddy/enabled/sample
           caddy validate --adapter caddyfile --config deploy/caddy/Caddyfile
 
+  # The one check the main ruleset requires: it fails when any job above failed or was
+  # cancelled, and lets skipped ones through (workflow_dispatch skips them all).
+  check:
+    if: always()
+    needs: [ci-image, lint, test, plugins, core, contract, contract-py, actionlint, caddyfiles]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          if [ "$FAILED" = "true" ]; then
+            echo "A required job failed or was cancelled."
+            exit 1
+          fi
+
   # The release commit and tag are pushed with GITHUB_TOKEN, so they start no
   # new workflow run: publish and deploy run here, chained on the release.
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [lint, test, plugins, contract]
+    needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: write
