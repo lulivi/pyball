@@ -68,8 +68,8 @@ The main class goes at the top even when it calls private helpers below it; add
 
 Skills live in `.agents/skills/`. Read the skill before the change it covers:
 
-- **Config keys** — adding, renaming or removing a `config.toml` key changes the settings
-  class, the `pyball/templates/config.toml` template and the `docs/setup.md` tables together:
+- **Config keys** — adding, renaming or removing a `config.toml` key changes both cores'
+  loaders, the `pyball/templates/config.toml` template and the `docs/setup.md` tables together:
   [add-config-key](.agents/skills/add-config-key/SKILL.md).
 - **Plugins** — a new bundled plugin, or a new integration (WhatsApp, Slack, ...), follows
   [Bundled plugins](docs/development.md#bundled-plugins).

@@ -1,0 +1,77 @@
+// Copyright (c) 2026 Luis Liñán
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+//! The HTTP server: its routes, and serving them until SIGINT or SIGTERM.
+
+use std::net::SocketAddr;
+
+use axum::Router;
+use tokio::net::TcpListener;
+use tokio::signal::unix::{SignalKind, signal};
+
+use crate::config::Config;
+
+/// Serve `config`'s workspace on its `api_port` until SIGINT or SIGTERM.
+pub async fn run(config: Config) -> std::io::Result<()> {
+    log_startup(&config);
+    let listener = TcpListener::bind(("0.0.0.0", config.api_port)).await?;
+    axum::serve(
+        listener,
+        app(&config).into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown())
+    .await
+}
+
+/// Every route the core serves.
+pub fn app(_config: &Config) -> Router {
+    Router::new()
+}
+
+fn log_startup(config: &Config) {
+    let mut lines = vec![
+        "Starting PyBall".to_owned(),
+        format!("Version: v{}", env!("CARGO_PKG_VERSION")),
+        format!("URL: {}", config.base_url),
+    ];
+    if !config.match_token.is_empty() {
+        lines.push(format!(
+            "    Match url: {}/match?token={}",
+            config.base_url, config.match_token
+        ));
+    }
+    if !config.manage_token.is_empty() {
+        lines.push(format!(
+            "    Manage url: {}/manage?token={}",
+            config.base_url, config.manage_token
+        ));
+    }
+    tracing::info!("{}", "*".repeat(40));
+    tracing::info!("{}", lines.join("\n* "));
+    tracing::info!("{}", "*".repeat(40));
+}
+
+async fn shutdown() {
+    let mut term = signal(SignalKind::terminate()).expect("cannot listen for SIGTERM");
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => {}
+        _ = term.recv() => {}
+    }
+}
