@@ -167,6 +167,8 @@ cython_debug/
 *.log.*
 *.db
 data/
+# The Rust core's round-trip inputs
+!core/tests/fixtures/data/
 logs/
 scripts/
 !scripts/migrate_*.py

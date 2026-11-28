@@ -26,6 +26,7 @@ use std::fs;
 use std::path::Path;
 
 use pyball::data::{DataDir, PyDateTime};
+use pyball::events::EventLog;
 
 #[test]
 fn every_fixture_round_trips_to_the_python_core_bytes() {
@@ -79,6 +80,11 @@ fn round_trip(dir: &Path) {
         data.save_meetup(meetup).unwrap();
     }
     data.legacy_stats().unwrap();
+    let events = work.path().join("events.jsonl");
+    if events.exists() {
+        let lines = fs::read_to_string(&events).unwrap().lines().count();
+        assert_eq!(EventLog::open(&events).unwrap().last_id(), lines as u64);
+    }
     let expected = dir.join("expected");
     let (mut written, mut wanted) = (files(work.path()), files(&expected));
     written.sort();
