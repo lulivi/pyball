@@ -22,4 +22,5 @@
 
 pub mod bootstrap;
 pub mod config;
+pub mod data;
 pub mod server;
