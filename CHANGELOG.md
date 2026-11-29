@@ -2,6 +2,104 @@
 
 <!-- version list -->
 
+## v10.0.2 (2026-11-29)
+
+### Bug Fixes
+
+- **players**: Quote names in player errors with fixed double quotes
+  ([#51](https://github.com/lulivi/pyball/pull/51),
+  [`50a2569`](https://github.com/lulivi/pyball/commit/50a2569a51be2f83542d0112e75f2806d9a37cf4))
+
+### Build System
+
+- **core**: Add the event log and the /api/v1/events stream
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+- **core**: Add the page token layer for /manage and /match
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+- **core**: Add the Rust core skeleton, data round-trip and CI
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+- **core**: Add the Rust core with config loading and --bootstrap
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+- **core**: Load and save every data/ file, byte-identical to the Python core
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+- **core**: Port fuzzy player-name matching ([#51](https://github.com/lulivi/pyball/pull/51),
+  [`50a2569`](https://github.com/lulivi/pyball/commit/50a2569a51be2f83542d0112e75f2806d9a37cf4))
+
+- **core**: Serve /api/players and /api/v1/players ([#51](https://github.com/lulivi/pyball/pull/51),
+  [`50a2569`](https://github.com/lulivi/pyball/commit/50a2569a51be2f83542d0112e75f2806d9a37cf4))
+
+- **core**: Serve /api/v1 settings, openapi.json and bearer scopes
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+- **core**: Serve openapi.json with its base path, as FastAPI does
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+- **core**: Serve the players area from the Rust core
+  ([#51](https://github.com/lulivi/pyball/pull/51),
+  [`50a2569`](https://github.com/lulivi/pyball/commit/50a2569a51be2f83542d0112e75f2806d9a37cf4))
+
+- **core**: Write occurred_at as the Python core does
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+### Continuous Integration
+
+- Let check fail when the CI image build fails ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+- Run the core checks and the contract suite against both cores behind one check job
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+### Refactoring
+
+- **bootstrap**: Move the workspace templates to pyball/templates/
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+- **core**: Describe the data formats, not the Python core
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+- **core**: Type player group and position, and lock players.json updates
+  ([#51](https://github.com/lulivi/pyball/pull/51),
+  [`50a2569`](https://github.com/lulivi/pyball/commit/50a2569a51be2f83542d0112e75f2806d9a37cf4))
+
+- **persistence**: Write data/ JSON with UTF-8 characters, not \u escapes
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+### Testing
+
+- **contract**: Add the core area: settings, auth, openapi and the event stream
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+- **contract**: Assert the error texts /manage shows for players
+  ([#51](https://github.com/lulivi/pyball/pull/51),
+  [`50a2569`](https://github.com/lulivi/pyball/commit/50a2569a51be2f83542d0112e75f2806d9a37cf4))
+
+- **contract**: Cover the players page API and /api/v1/players
+  ([#51](https://github.com/lulivi/pyball/pull/51),
+  [`50a2569`](https://github.com/lulivi/pyball/commit/50a2569a51be2f83542d0112e75f2806d9a37cf4))
+
+- **core**: Track the round-trip inputs and round-trip events.jsonl
+  ([#48](https://github.com/lulivi/pyball/pull/48),
+  [`6d997e0`](https://github.com/lulivi/pyball/commit/6d997e05882dec053bab7d3b6f92e18b6f3991b8))
+
+
 ## v10.0.1 (2026-11-28)
 
 ### Bug Fixes
