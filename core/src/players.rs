@@ -58,7 +58,7 @@ async fn create(State(state): State<ApiState>, body: Bytes) -> Result<Response, 
     let player = state.data.update_players(|players| {
         let lowered = name.to_lowercase();
         if players.iter().any(|p| p.name.to_lowercase() == lowered) {
-            let detail = format!("A player named {} already exists", py_repr(&name));
+            let detail = format!("A player named \"{name}\" already exists");
             return Err(ApiError::new(StatusCode::CONFLICT, &detail));
         }
         let player = Player {
@@ -136,7 +136,7 @@ fn validate(
         None => None,
         Some(position) => Some(
             parse(&position)
-                .ok_or_else(|| invalid(&format!("Invalid position: {}", py_repr(&position))))?,
+                .ok_or_else(|| invalid(&format!("Invalid position: \"{position}\"")))?,
         ),
     };
     Ok((name.to_owned(), group, position))
@@ -202,46 +202,4 @@ fn find(players: &[Player], id: Uuid, player_id: &str) -> Result<usize, ApiError
         let detail = format!("Player with id '{player_id}' not found");
         ApiError::new(StatusCode::NOT_FOUND, &detail)
     })
-}
-
-/// Python's `repr()` of a string, as the error texts quote names: single quotes, or double
-/// ones when it holds a `'` and no `"`.
-fn py_repr(text: &str) -> String {
-    let quote = if text.contains('\'') && !text.contains('"') {
-        '"'
-    } else {
-        '\''
-    };
-    let mut out = String::from(quote);
-    for c in text.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if c == quote => out.extend(['\\', c]),
-            c if c.is_control() => out.push_str(&format!("\\x{:02x}", c as u32)),
-            c => out.push(c),
-        }
-    }
-    out.push(quote);
-    out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn names_are_quoted_as_python_quotes_them() {
-        for (name, quoted) in [
-            ("Ana", "'Ana'"),
-            ("O'Neil", "\"O'Neil\""),
-            ("O'Neil \"Jr\"", "'O\\'Neil \"Jr\"'"),
-            ("a\\b", "'a\\\\b'"),
-            ("Álvaro", "'Álvaro'"),
-        ] {
-            assert_eq!(py_repr(name), quoted);
-        }
-    }
 }

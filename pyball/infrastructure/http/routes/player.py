@@ -59,13 +59,13 @@ def register_player_routes(app: FastAPI, container: "Container") -> None:
         if body.group not in ("regular", "substitute"):
             raise HTTPException(422, "Group must be 'regular' or 'substitute'")
         if body.position is not None and body.position not in VALID_POSITIONS:
-            raise HTTPException(422, f"Invalid position: {body.position!r}")
+            raise HTTPException(422, f'Invalid position: "{body.position}"')
         try:
             player = container.create_player().execute(
                 name=name, group=body.group, position=body.position
             )
         except PlayerAlreadyExistsError as exc:
-            raise HTTPException(409, f"A player named {name!r} already exists") from exc
+            raise HTTPException(409, f'A player named "{name}" already exists') from exc
         return {
             "id": str(player.id.value),
             "name": player.name,
@@ -82,7 +82,7 @@ def register_player_routes(app: FastAPI, container: "Container") -> None:
         if body.group not in ("regular", "substitute"):
             raise HTTPException(422, "Group must be 'regular' or 'substitute'")
         if body.position is not None and body.position not in VALID_POSITIONS:
-            raise HTTPException(422, f"Invalid position: {body.position!r}")
+            raise HTTPException(422, f'Invalid position: "{body.position}"')
         try:
             container.rename_player().execute(player_id, name)
             container.change_player_group().execute(player_id, body.group)

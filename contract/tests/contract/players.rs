@@ -97,28 +97,34 @@ fn a_new_player_takes_the_given_group_and_no_position() {
 fn a_new_player_with_a_taken_name_in_any_case_is_a_conflict() {
     let core = Core::start();
     let before = players(&core);
-    for (name, quoted) in [
-        ("Álvaro", "'Álvaro'"),
-        ("  ÁLVARO ", "'ÁLVARO'"),
-        ("álvaro", "'álvaro'"),
+    for (name, trimmed) in [
+        ("Álvaro", "Álvaro"),
+        ("  ÁLVARO ", "ÁLVARO"),
+        ("álvaro", "álvaro"),
     ] {
         let reply = core.page("POST", "/api/players", Some(json!({ "name": name })));
         assert_error(
             &reply,
             409,
-            &format!("A player named {quoted} already exists"),
+            &format!("A player named \"{trimmed}\" already exists"),
         );
     }
     assert_eq!(players(&core), before);
 }
 
 #[test]
-fn a_taken_name_with_an_apostrophe_is_quoted_in_double_quotes() {
+fn a_taken_name_is_in_double_quotes_whatever_it_holds() {
     let core = Core::start();
-    let first = core.page("POST", "/api/players", Some(json!({ "name": "O'Neil" })));
-    assert_eq!(first.status, 201, "{first:?}");
-    let reply = core.page("POST", "/api/players", Some(json!({ "name": "o'neil" })));
-    assert_error(&reply, 409, "A player named \"o'neil\" already exists");
+    for name in ["O'Neil", "Juan \"el Rápido\""] {
+        let first = core.page("POST", "/api/players", Some(json!({ "name": name })));
+        assert_eq!(first.status, 201, "{first:?}");
+        let reply = core.page("POST", "/api/players", Some(json!({ "name": name })));
+        assert_error(
+            &reply,
+            409,
+            &format!("A player named \"{name}\" already exists"),
+        );
+    }
 }
 
 #[test]
@@ -133,7 +139,7 @@ fn an_invalid_new_player_is_rejected() {
         ),
         (
             json!({ "name": "Óscar", "position": "líbero" }),
-            "Invalid position: 'líbero'",
+            "Invalid position: \"líbero\"",
         ),
     ] {
         assert_error(&core.page("POST", "/api/players", Some(body)), 422, detail);
@@ -223,7 +229,7 @@ fn an_invalid_edit_is_rejected() {
         ),
         (
             json!({ "name": "Bruno", "group": "regular", "position": "líbero" }),
-            "Invalid position: 'líbero'",
+            "Invalid position: \"líbero\"",
         ),
     ] {
         assert_error(&edit(&player(2), body), 422, detail);
