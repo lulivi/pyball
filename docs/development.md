@@ -125,19 +125,21 @@ only the fields it reads. Its `check` target runs black, isort, mypy, pylint and
 ## Contract suite
 
 `contract/` is the permanent check of the core's public contract: a Rust crate of
-black-box tests that see a core only through `/api/v1` and its `data/` files, so the same
-tests hold for any core whatever its language (see
-[ADR 0001](adr/0001-rust-core-behind-contract-suite.md)).
+black-box tests that see a core only through `/api/v1`, the page API `/api/*` that
+`/manage` and `/match` call, and its `data/` files, so the same tests hold for any core
+whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.md)).
 
 - Each test starts its own core on a temporary workspace: `data/` copied from
   `contract/fixtures/club`, and a `config.toml` with a free `api_port` and a fresh manage
   token. `PYBALL_CORE_CMD` is the shell command that starts it, run in the workspace; it
   defaults to the Python core, `uv run --project <repo> pyball`, and a binary is given by
   its absolute path. `Core::start_with_events` writes `data/events.jsonl` first.
-- Every reply, success or error, is checked against the schema `plugins/openapi.json`
-  documents for its status, and a status it doesn't document fails the test.
-- After each write, the tests read the files the core keeps: `data/meetups/*.json` and
-  `data/events.jsonl`.
+- Every `/api/v1` reply, success or error, is checked against the schema
+  `plugins/openapi.json` documents for its status, and a status it doesn't document fails
+  the test. The page API has no schema: `Core::page` calls it with the manage cookie, and
+  its tests compare whole reply bodies.
+- After each write, the tests read the files the core keeps: `data/players.json`,
+  `data/meetups/*.json` and `data/events.jsonl`.
 - Each area is a Cargo feature, all on by default: `core` (settings, bearer tokens,
   `openapi.json` and the event stream over a given log), `players`, `meetups`, `matches`,
   `stats` and `events`. A core that implements only some areas runs those:
@@ -145,8 +147,8 @@ tests hold for any core whatever its language (see
 
 `make contract` builds the Rust core and runs the suite's format check, lint and the areas
 the Rust core implements against it; `make contract-py` runs the whole suite against the
-Python core. The `contract` and `contract-py` CI jobs run them. A change to `/api/v1` or to
-the `data/` formats updates these tests in the same change.
+Python core. The `contract` and `contract-py` CI jobs run them. A change to `/api/v1`, the
+page API or the `data/` formats updates these tests in the same change.
 
 ## Rust core
 

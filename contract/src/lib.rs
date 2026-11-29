@@ -122,6 +122,29 @@ impl Core {
         }
     }
 
+    /// Call `path` of the page API, `/api/...`, as the `/manage` page does: with the manage
+    /// token's cookie and an optional JSON body. Its replies have no schema to check.
+    pub fn page(&self, method: &str, path: &str, body: Option<Value>) -> Reply {
+        let cookie = format!("pyball_manage_token={}", self.token);
+        let mut request = self
+            .page_request(method, path)
+            .header(reqwest::header::COOKIE, cookie);
+        if let Some(body) = body {
+            request = request.json(&body);
+        }
+        let response = request.send().expect("request failed");
+        let status = response.status().as_u16();
+        let json = response.json().unwrap_or(Value::Null);
+        Reply { status, json }
+    }
+
+    /// A raw request to `path` of the page API, with no credentials.
+    pub fn page_request(&self, method: &str, path: &str) -> reqwest::blocking::RequestBuilder {
+        let method = Method::from_bytes(method.as_bytes()).unwrap();
+        let root = self.base.trim_end_matches("/api/v1");
+        self.client.request(method, format!("{root}{path}"))
+    }
+
     /// Send `method path` with `token` as bearer, if any, and check it is refused as a `401`
     /// with an `ErrorOut` body.
     pub fn assert_unauthorized(&self, method: &str, path: &str, token: Option<&str>) {

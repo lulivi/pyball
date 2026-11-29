@@ -132,10 +132,11 @@ black, isort, mypy, pylint y pytest.
 
 ## Suite de contrato
 
-`contract/` es la comprobación permanente del contrato público del núcleo: un crate de Rust
-con tests de caja negra que solo ven un núcleo a través de `/api/v1` y de sus ficheros de
-`data/`, de modo que los mismos tests valen para cualquier núcleo, esté en el lenguaje que
-esté (ver [ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)).
+`contract/` es la comprobación permanente del contrato público del núcleo: un crate de
+Rust con tests de caja negra que solo ven un núcleo a través de `/api/v1`, de la API de
+páginas `/api/*` que llaman `/manage` y `/match`, y de sus ficheros de `data/`, de modo
+que los mismos tests valen para cualquier núcleo, esté en el lenguaje que esté (ver [ADR
+0001](adr/0001-rust-core-behind-contract-suite.es.md)).
 
 - Cada test arranca su propio núcleo sobre un workspace temporal: `data/` copiado de
   `contract/fixtures/club`, y un `config.toml` con un `api_port` libre y un token de manage
@@ -143,11 +144,12 @@ esté (ver [ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)).
   workspace; por defecto es el núcleo de Python, `uv run --project <repo> pyball`, y un
   binario se indica por su ruta absoluta. `Core::start_with_events` escribe antes
   `data/events.jsonl`.
-- Cada respuesta, correcta o de error, se valida contra el esquema que
+- Cada respuesta de `/api/v1`, correcta o de error, se valida contra el esquema que
   `plugins/openapi.json` documenta para su código, y un código que no documenta hace
-  fallar el test.
+  fallar el test. La API de páginas no tiene esquema: `Core::page` la llama con la cookie
+  de manage, y sus tests comparan las respuestas enteras.
 - Tras cada escritura, los tests leen los ficheros que guarda el núcleo:
-  `data/meetups/*.json` y `data/events.jsonl`.
+  `data/players.json`, `data/meetups/*.json` y `data/events.jsonl`.
 - Cada área es una feature de Cargo, todas activas por defecto: `core` (ajustes, tokens
   bearer, `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`,
   `matches`, `stats` y `events`. Un núcleo que implementa solo algunas áreas ejecuta esas:
@@ -156,7 +158,8 @@ esté (ver [ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)).
 `make contract` compila el núcleo en Rust y ejecuta contra él la comprobación de formato,
 el lint y las áreas de la suite que implementa; `make contract-py` ejecuta la suite entera
 contra el núcleo de Python. Los jobs `contract` y `contract-py` de CI las ejecutan. Un
-cambio en `/api/v1` o en los formatos de `data/` actualiza estos tests en el mismo cambio.
+cambio en `/api/v1`, en la API de páginas o en los formatos de `data/` actualiza estos
+tests en el mismo cambio.
 
 ## Núcleo en Rust
 
