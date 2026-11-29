@@ -26,6 +26,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 use serde::de::{DeserializeOwned, Deserializer};
@@ -39,6 +40,8 @@ pub struct DataDir {
     root: PathBuf,
     /// The capacity of a stored meetup that has none yet: the club's `meetup_capacity`.
     default_capacity: u32,
+    /// Held across each read-modify-write of `players.json`, so no update is lost.
+    players_lock: Arc<Mutex<()>>,
 }
 
 /// One entry of `players.json`.
@@ -46,10 +49,29 @@ pub struct DataDir {
 pub struct Player {
     pub id: Uuid,
     pub name: String,
-    #[serde(default = "regular")]
-    pub group: String,
     #[serde(default)]
-    pub position: Option<String>,
+    pub group: Group,
+    #[serde(default)]
+    pub position: Option<Position>,
+}
+
+/// Whether a player is a regular or a substitute.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Group {
+    #[default]
+    Regular,
+    Substitute,
+}
+
+/// Where a player usually plays.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Position {
+    Portero,
+    Defensa,
+    Centrocampista,
+    Delantero,
 }
 
 /// One `meetups/<date>.json` file.
@@ -149,6 +171,7 @@ impl DataDir {
         Self {
             root: root.into(),
             default_capacity,
+            players_lock: Arc::default(),
         }
     }
 
@@ -177,6 +200,19 @@ impl DataDir {
             players: &'a [Player],
         }
         write(&self.root.join("players.json"), &File { players })
+    }
+
+    /// Run `change` on every player and save them if it succeeds, with no other update of
+    /// `players.json` in between.
+    pub fn update_players<T, E: From<DataError>>(
+        &self,
+        change: impl FnOnce(&mut Vec<Player>) -> Result<T, E>,
+    ) -> Result<T, E> {
+        let _guard = self.players_lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut players = self.players()?;
+        let result = change(&mut players)?;
+        self.save_players(&players)?;
+        Ok(result)
     }
 
     /// Every meetup, by date.
@@ -363,10 +399,6 @@ where
         .map_err(serde::de::Error::custom)
 }
 
-fn regular() -> String {
-    "regular".to_owned()
-}
-
 fn parque_central() -> String {
     "Parque Central".to_owned()
 }
@@ -384,4 +416,70 @@ fn write<T: Serialize>(path: &Path, value: &T) -> Result<(), DataError> {
     temporary.push(".tmp");
     std::fs::write(&temporary, text).map_err(|e| DataError::new(path, e))?;
     std::fs::rename(&temporary, path).map_err(|e| DataError::new(path, e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn player(n: u128, name: &str) -> Player {
+        Player {
+            id: Uuid::from_u128(n),
+            name: name.to_owned(),
+            group: Group::Regular,
+            position: None,
+        }
+    }
+
+    #[test]
+    fn an_update_saves_only_when_it_succeeds() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = DataDir::new(dir.path(), 10);
+        data.update_players(|players| {
+            players.push(player(1, "Ana"));
+            Ok::<_, DataError>(())
+        })
+        .unwrap();
+        let refused: Result<(), DataError> = data.update_players(|players| {
+            players.clear();
+            Err(DataError::new(dir.path(), "refused"))
+        });
+        assert!(refused.is_err());
+        assert_eq!(data.players().unwrap(), [player(1, "Ana")]);
+    }
+
+    #[test]
+    fn concurrent_updates_are_never_lost() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = DataDir::new(dir.path(), 10);
+        let threads: Vec<_> = (0..8)
+            .map(|n| {
+                let data = data.clone();
+                std::thread::spawn(move || {
+                    data.update_players(|players| {
+                        players.push(player(n, "Ana"));
+                        Ok::<_, DataError>(())
+                    })
+                    .unwrap()
+                })
+            })
+            .collect();
+        threads.into_iter().for_each(|t| t.join().unwrap());
+        assert_eq!(data.players().unwrap().len(), 8);
+    }
+
+    #[test]
+    fn an_unknown_group_or_position_does_not_load() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = DataDir::new(dir.path(), 10);
+        let id = Uuid::from_u128(1);
+        for entry in [
+            format!(r#"{{"id": "{id}", "name": "Ana", "group": "titular"}}"#),
+            format!(r#"{{"id": "{id}", "name": "Ana", "position": "líbero"}}"#),
+        ] {
+            let text = format!(r#"{{"players": [{entry}]}}"#);
+            std::fs::write(dir.path().join("players.json"), text).unwrap();
+            assert!(data.players().is_err(), "{entry}");
+        }
+    }
 }

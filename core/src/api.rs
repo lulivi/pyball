@@ -35,6 +35,7 @@ use axum::routing::get;
 use serde_json::{Value, json};
 
 use crate::config::{Config, PLUGIN_SCOPES};
+use crate::data::{DataDir, DataError, Player};
 use crate::events::EventLog;
 
 /// The committed contract, `plugins/openapi.json`.
@@ -53,6 +54,7 @@ pub struct ApiState {
     pub config: Arc<Config>,
     pub credentials: Arc<Credentials>,
     pub events: EventLog,
+    pub data: DataDir,
 }
 
 /// The bearer tokens `/api/v1` accepts: the manage token, which grants every scope, and
@@ -74,6 +76,7 @@ pub struct ApiError {
 pub fn router(state: ApiState) -> axum::Router {
     axum::Router::new()
         .route("/settings", get(settings))
+        .route("/players", get(players))
         .route("/openapi.json", get(openapi))
         .route("/events", get(events))
         .fallback(not_found)
@@ -127,10 +130,24 @@ impl ApiError {
     /// A 422 for parameter `name` in `location` (`query`, `header`), as an
     /// `HTTPValidationError`.
     pub fn invalid_query(location: &str, name: &str, message: &str, kind: &str) -> Self {
+        Self::invalid(json!([location, name]), message, kind)
+    }
+
+    /// A 422 for what `loc` locates, such as `["body", "name"]`, as an
+    /// `HTTPValidationError`.
+    pub fn invalid(loc: Value, message: &str, kind: &str) -> Self {
         Self {
             status: StatusCode::UNPROCESSABLE_ENTITY,
-            detail: json!([{ "loc": [location, name], "msg": message, "type": kind }]),
+            detail: json!([{ "loc": loc, "msg": message, "type": kind }]),
         }
+    }
+}
+
+impl From<DataError> for ApiError {
+    /// A `data/` file the core cannot read or write: logged, and a 500.
+    fn from(error: DataError) -> Self {
+        tracing::error!("{error}");
+        Self::new(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error")
     }
 }
 
@@ -153,6 +170,15 @@ async fn settings(State(state): State<ApiState>, headers: HeaderMap) -> Result<R
         "locale": config.locale,
     }))
     .into_response())
+}
+
+/// List every player.
+async fn players(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<Player>>, ApiError> {
+    state.credentials.require(&headers, Some("players:read"))?;
+    Ok(Json(state.data.players()?))
 }
 
 /// Stream events as server-sent events, each with its id, type and JSON data.
@@ -260,6 +286,7 @@ mod tests {
             config: Arc::new(sample_config()),
             credentials: Arc::new(Credentials::new("manage", vec![reader])),
             events,
+            data: DataDir::new(std::env::temp_dir().join("pyball-api-tests/none"), 10),
         };
         axum::Router::new().nest("/api/v1", router(state))
     }

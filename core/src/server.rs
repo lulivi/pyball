@@ -30,8 +30,10 @@ use tokio::signal::unix::{SignalKind, signal};
 
 use crate::api::{self, ApiState, Credentials};
 use crate::config::Config;
+use crate::data::DataDir;
 use crate::events::EventLog;
 use crate::pages::{self, PageTokens};
+use crate::players;
 
 /// Serve `config`'s workspace on its `api_port` until SIGINT or SIGTERM.
 pub async fn run(config: Config) -> std::io::Result<()> {
@@ -57,13 +59,15 @@ pub fn app(config: &Config, events: EventLog) -> Router {
         config: Arc::new(config.clone()),
         credentials: Arc::new(Credentials::new(&config.manage_token, vec![])),
         events,
+        data: DataDir::new(&config.data_dir, config.meetup_capacity),
     };
     let tokens = PageTokens {
         match_token: config.match_token.clone(),
         manage_token: config.manage_token.clone(),
     };
     Router::new()
-        .nest("/api/v1", api::router(state))
+        .nest("/api/v1", api::router(state.clone()))
+        .merge(players::router(state))
         .layer(from_fn_with_state(tokens, pages::check))
 }
 
