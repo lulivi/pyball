@@ -25,5 +25,6 @@ pub mod bootstrap;
 pub mod config;
 pub mod data;
 pub mod events;
+pub mod fuzzy;
 pub mod pages;
 pub mod server;
