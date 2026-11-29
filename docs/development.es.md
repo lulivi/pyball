@@ -170,8 +170,11 @@ ficheros de `data/` y responde la misma `/api/v1`:
 
 - `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno;
   `bootstrap.rs` es `--bootstrap`, que escribe `pyball/templates/`.
-- `data.rs` lee y escribe `players.json`, `meetups/*.json` y `legacy_stats.json`;
-  `events.rs` es `events.jsonl` y sus suscriptores en vivo.
+- `data.rs` lee y escribe `players.json`, `meetups/*.json` y `legacy_stats.json`, cada
+  actualización de `players.json` bajo un mismo cerrojo; `events.rs` es `events.jsonl` y
+  sus suscriptores en vivo.
+- `players.rs` es `/api/players` de la API de páginas; `fuzzy.rs` empareja un nombre
+  escrito con un jugador, un port de `get_close_matches` de difflib.
 - `api.rs` es `/api/v1` y sus scopes de bearer; `pages.rs` los tokens de las páginas
   `/manage` y `/match`; `server.rs` los conecta y sirve hasta SIGINT o SIGTERM.
 
