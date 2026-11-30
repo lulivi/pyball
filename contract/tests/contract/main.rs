@@ -42,6 +42,9 @@ mod teams_page;
 #[cfg(feature = "matches")]
 mod matches;
 
+#[cfg(feature = "matches")]
+mod matches_page;
+
 #[cfg(feature = "stats")]
 mod stats;
 
