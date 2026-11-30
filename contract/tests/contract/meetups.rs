@@ -19,7 +19,8 @@
 // SOFTWARE.
 
 //! Meetups: creating, finding, cancelling them and changing their roster, capacity and
-//! substitute search. Every write is checked in `data/meetups/` too.
+//! substitute search. Every write is checked in `data/meetups/` and `data/events.jsonl`
+//! too.
 
 use pyball_contract::{CLOSED_MEETUP, Core, player};
 use serde_json::{Value, json};
@@ -50,6 +51,20 @@ fn a_new_meetup_takes_the_given_location_and_capacity() {
         (&reply.json["location"], &reply.json["capacity"]),
         (&json!("Otro campo"), &json!(14))
     );
+    assert_eq!(core.meetup_file(&reply.json), reply.json);
+}
+
+#[test]
+fn a_new_meetup_date_drops_its_offset() {
+    let core = Core::start();
+    let reply = core.call(
+        "POST",
+        "/meetups",
+        &[],
+        Some(json!({ "date": "2026-12-02T20:00:00+01:00" })),
+    );
+    assert_eq!(reply.status, 201, "{reply:?}");
+    assert_eq!(reply.json["date"], DATE);
     assert_eq!(core.meetup_file(&reply.json), reply.json);
 }
 
@@ -356,6 +371,75 @@ fn meetup_operations_need_a_token() {
     for (method, path) in calls {
         core.assert_unauthorized(method, &path, None);
     }
+}
+
+#[test]
+fn each_write_records_its_event_with_the_meetup_after_it() {
+    let core = Core::start();
+    let id = core.create_meetup(DATE)["id"].as_str().unwrap().to_owned();
+    let (p1, p13) = (player(1), player(13));
+    let roster = "/meetups/{meetup_id}/players/{player_id}";
+    let search = "/meetups/{meetup_id}/substitute-search";
+    let writes: [(&str, &str, Vec<&str>, Option<Value>); 9] = [
+        ("PUT", roster, vec![&id, &p1], None),
+        ("PUT", roster, vec![&id, &p1], None),
+        ("POST", search, vec![&id], None),
+        ("POST", search, vec![&id], None),
+        ("PUT", roster, vec![&id, &p13], None),
+        ("DELETE", search, vec![&id], None),
+        ("DELETE", roster, vec![&id, &p13], None),
+        (
+            "PUT",
+            "/meetups/{meetup_id}/capacity",
+            vec![&id],
+            Some(json!({ "capacity": 12 })),
+        ),
+        ("DELETE", "/meetups/{meetup_id}", vec![&id], None),
+    ];
+    let mut meetups = vec![core.call("GET", "/meetups/active", &[], None).json];
+    for (method, template, params, body) in writes {
+        let reply = core.call(method, template, &params, body);
+        assert_eq!(reply.status, 200, "{method} {template}: {reply:?}");
+        meetups.push(reply.json);
+    }
+    let log = core.event_log();
+    let types: Vec<&str> = log
+        .iter()
+        .map(|event| event["type"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        types,
+        [
+            "meetup.created",
+            "player.joined",
+            "substitute_search.opened",
+            "player.joined",
+            "meetup.updated",
+            "substitute_search.closed",
+            "player.left",
+            "meetup.updated",
+            "meetup.cancelled",
+        ]
+    );
+    let ids: Vec<u64> = log
+        .iter()
+        .map(|event| event["id"].as_u64().unwrap())
+        .collect();
+    assert_eq!(ids, (1..=9).collect::<Vec<_>>());
+    // The meetup of each event is the one the write that recorded it answered with.
+    let after = [0, 1, 3, 5, 6, 6, 7, 8, 9];
+    for (event, write) in log.iter().zip(after) {
+        assert_eq!(event["meetup"], meetups[write], "{event}");
+    }
+    assert_eq!(
+        (&log[1]["player"]["id"], &log[1]["is_substitute"]),
+        (&json!(p1), &json!(false))
+    );
+    assert_eq!(
+        (&log[3]["player"]["id"], &log[3]["is_substitute"]),
+        (&json!(p13), &json!(true))
+    );
+    assert_eq!(log[3]["player"], core.data("players.json")["players"][12]);
 }
 
 fn join(core: &Core, meetup_id: &str, player_id: &str) -> Value {

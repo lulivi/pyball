@@ -63,11 +63,11 @@ despliegue sin editar el archivo.
 | `default_week_day` | Día por defecto (`monday`–`sunday`) para nuevos partidos | `wednesday` |
 | `default_hour` | Hora de inicio por defecto (`HH:MM`) | `20:00` |
 | `meetup_capacity` | Jugadores con los que juega un partido nuevo; la capacidad de cada partido se cambia luego desde `/manage` | `10` |
-| `display_date_format` | Formato de fecha usado en los mensajes, que los plugins leen de `GET /api/v1/settings` | `%Y-%m-%d %H:%M` |
+| `display_date_format` | Formato de fecha de los mensajes y de la línea de fecha de una convocatoria pegada, que los plugins leen de `GET /api/v1/settings`; una convocatoria pegada lee `%d %m %Y %y %H %M %A %a %B %b` | `%Y-%m-%d %H:%M` |
 | `team_colors` | Dos o tres nombres de color: los dos primeros son los equipos del partido clásico, el tercero solo se usa en triangulares (se rellena solo si indicas dos) | `["blanco", "negro", "rojo"]` |
 | `base_url` | URL pública usada para construir el enlace de `/match` | *(obligatorio)* |
 | `api_port` | Puerto del servidor HTTP | `8000` |
-| `locale` | Locale usado para ordenar los nombres de jugadores, que los plugins leen de `GET /api/v1/settings` | `es_ES.UTF-8` |
+| `locale` | Idioma de los textos que lee la gente, como los nombres de días y meses de una convocatoria pegada (español para `es_*`, si no inglés); los plugins lo leen de `GET /api/v1/settings` | `es_ES.UTF-8` |
 | `data_dir` | Directorio para los archivos de datos JSON; una ruta relativa parte de la carpeta de `config.toml` | `data` |
 | `match_token` | Token de acceso solo para `/match` (opcional, ver [Tokens de acceso](#6-tokens-de-acceso)) | *(vacío)* |
 | `manage_token` | Token de acceso para todo, incluyendo `/manage` (opcional) | *(vacío)* |

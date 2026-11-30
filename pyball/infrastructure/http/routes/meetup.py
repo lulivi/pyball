@@ -21,10 +21,8 @@
 
 from __future__ import annotations
 
-import functools
-import locale
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Callable, cast
+from typing import TYPE_CHECKING, Callable
 
 from fastapi import FastAPI, HTTPException
 
@@ -38,10 +36,12 @@ from pyball.domain.meetup.errors import (
     MeetupNotFoundError,
     SignupClosedError,
     UnknownAlgorithmError,
+    UnreadableCallupDateError,
 )
 from pyball.domain.player.errors import InvalidPlayerIdError
 from pyball.infrastructure.http.presenters import (
     build_meetup_active_response,
+    present_meetup,
     serialise_callup_match,
 )
 from pyball.infrastructure.http.schemas import (
@@ -96,7 +96,7 @@ def register_meetup_routes(
 
     @app.post("/api/meetup/close")
     async def close_meetup_endpoint():
-        """Close the active meetup, or 404/409 if none exists or it's already closed.
+        """Close the active meetup, or 404 if none exists.
 
         Mainly for ending a triangular session — a classic meetup closes itself
         automatically once its one match gets a result.
@@ -105,17 +105,17 @@ def register_meetup_routes(
             meetup = container.get_active_meetup().execute()
         except MeetupNotFoundError as exc:
             raise HTTPException(404, "No active meetup to close") from exc
-        try:
-            closed = container.close_meetup().execute(meetup.date)
-        except MeetupAlreadyClosedError as exc:
-            raise HTTPException(409, "Meetup already closed") from exc
+        closed = container.close_meetup().execute(meetup.date)
         await notifier.on_match_closed(closed)
         return {"status": "closed", "date": closed.date.strftime("%Y-%m-%dT%H:%M")}
 
     @app.post("/api/meetup/parse-callup")
     async def parse_callup(body: ParseCallupInput):
-        """Parse a callup text and fuzzy-match player names."""
-        outcome = container.parse_callup().execute(body.text)
+        """Parse a callup text and fuzzy-match player names, or 422 if it holds no date."""
+        try:
+            outcome = container.parse_callup().execute(body.text)
+        except UnreadableCallupDateError as exc:
+            raise HTTPException(422, "Cannot read the callup date") from exc
         return {
             "titulars": [serialise_callup_match(m) for m in outcome.titulars],
             "reserves": [serialise_callup_match(m) for m in outcome.reserves],
@@ -248,30 +248,7 @@ async def _handle_create_meetup(
     else:
         await notifier.on_meetup_created(meetup)
 
-    all_players = container.player_repository.find_all()
-    player_names = {str(p.id.value): p.name for p in all_players}
-    player_positions = {str(p.id.value): p.position for p in all_players}
-    _sort = functools.cmp_to_key(locale.strcoll)
-    players = sorted(
-        [
-            {
-                "id": str(pid.value),
-                "name": player_names.get(str(pid.value), "(desconocido)"),
-                "position": player_positions.get(str(pid.value)),
-            }
-            for pid in meetup.players
-        ],
-        key=lambda p: _sort(cast(str, p["name"])),
-    )
-    response = {
-        "date": meetup.date.strftime("%Y-%m-%dT%H:%M"),
-        "players": players,
-        "teams": None,
-        "location": meetup.location,
-        "capacity": meetup.capacity,
-        "substituteSearch": meetup.substitute_search,
-    }
-    return response
+    return present_meetup(container, meetup)
 
 
 async def _handle_create_next_meetup(container: "Container", notifier: "MatchNotifier") -> dict:
@@ -283,15 +260,7 @@ async def _handle_create_next_meetup(container: "Container", notifier: "MatchNot
         raise HTTPException(409, "A meetup already exists at the next default date") from exc
 
     await notifier.on_meetup_created(meetup)
-    response: dict = {
-        "date": meetup.date.strftime("%Y-%m-%dT%H:%M"),
-        "players": [],
-        "teams": None,
-        "location": meetup.location,
-        "capacity": meetup.capacity,
-        "substituteSearch": meetup.substitute_search,
-    }
-    return response
+    return present_meetup(container, meetup)
 
 
 async def _handle_generate_teams(
@@ -361,11 +330,11 @@ async def _handle_update_meetup_date(
     try:
         meetup = container.update_meetup_date().execute(old_date, new_date)
     except MeetupNotFoundError as exc:
-        raise HTTPException(404, "No meetup found at old_date") from exc
+        raise HTTPException(404, "No meetup found at the given date") from exc
+    except MeetupAlreadyClosedError as exc:
+        raise HTTPException(409, "Match already finished, cannot change the date") from exc
     except DuplicateMeetupError as exc:
         raise HTTPException(409, "A meetup already exists at new_date") from exc
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
 
     await notifier.on_meetup_date_changed(old_date, meetup)
     return {"date": meetup.date.strftime("%Y-%m-%dT%H:%M"), "location": meetup.location}
@@ -383,7 +352,9 @@ async def _handle_update_meetup_location(
     try:
         meetup = container.update_meetup_location().execute(meetup_date, body.location)
     except MeetupNotFoundError as exc:
-        raise HTTPException(404, "No meetup found at date") from exc
+        raise HTTPException(404, "No meetup found at the given date") from exc
+    except MeetupAlreadyClosedError as exc:
+        raise HTTPException(409, "Match already finished, cannot change the location") from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 

@@ -200,7 +200,9 @@ class Container:  # pylint: disable=too-many-public-methods
 
     def parse_callup(self) -> ParseCallup:
         """Create a new ParseCallup use case."""
-        return ParseCallup(self.player_repository, self.default_hour)
+        return ParseCallup(
+            self.player_repository, self.default_hour, self.display_date_format, self.locale
+        )
 
     @property
     def team_colors(self) -> tuple[str, str, str]:

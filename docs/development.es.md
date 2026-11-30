@@ -143,7 +143,10 @@ que los mismos tests valen para cualquier núcleo, esté en el lenguaje que est�
   nuevo. `PYBALL_CORE_CMD` es el comando de shell que lo arranca, ejecutado en el
   workspace; por defecto es el núcleo de Python, `uv run --project <repo> pyball`, y un
   binario se indica por su ruta absoluta. `Core::start_with_events` escribe antes
-  `data/events.jsonl`.
+  `data/events.jsonl`, y `Core::start_with_env` da variables de entorno al núcleo, como un
+  `PYBALL_CORE_*` que sobrescribe la configuración; el `config.toml` de la suite pone
+  `locale = "en_US.UTF-8"`. `Core::write_data` escribe un fichero de `data/`, para un
+  estado que las rutas de un área no pueden crear.
 - Cada respuesta de `/api/v1`, correcta o de error, se valida contra el esquema que
   `plugins/openapi.json` documenta para su código, y un código que no documenta hace
   fallar el test. La API de páginas no tiene esquema: `Core::page` la llama con la cookie
@@ -171,10 +174,14 @@ ficheros de `data/` y responde la misma `/api/v1`:
 - `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno;
   `bootstrap.rs` es `--bootstrap`, que escribe `pyball/templates/`.
 - `data.rs` lee y escribe `players.json`, `meetups/*.json` y `legacy_stats.json`, cada
-  actualización de `players.json` bajo un mismo cerrojo; `events.rs` es `events.jsonl` y
-  sus suscriptores en vivo.
+  actualización de `players.json` bajo un cerrojo y cada cambio de `meetups/` bajo otro,
+  que dura hasta registrar su evento; `events.rs` es `events.jsonl` y sus suscriptores en
+  vivo.
 - `players.rs` es `/api/players` de la API de páginas; `fuzzy.rs` empareja un nombre
   escrito con un jugador, un port de `get_close_matches` de difflib.
+- `meetups.rs` guarda las reglas de un partido, los eventos que registran sus cambios y
+  `/api/v1/meetups`; `meetup_page.rs` es `/api/meetup/*` de la API de páginas;
+  `callup.rs` lee los jugadores y la fecha de una convocatoria pegada.
 - `api.rs` es `/api/v1` y sus scopes de bearer; `pages.rs` los tokens de las páginas
   `/manage` y `/match`; `server.rs` los conecta y sirve hasta SIGINT o SIGTERM.
 

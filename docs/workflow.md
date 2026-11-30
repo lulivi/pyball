@@ -26,10 +26,12 @@ managing the roster, and viewing stats work the same way either way.
 
 A meetup is one scheduled session: a date, a time, a location, and a roster of players.
 
-- **`/manage`:** paste the callup text (a list of confirmed and reserve players, one per
-  line) into the first box and click "🔍 Reconocer jugadores". PyBall fuzzy-matches each
-  name against your player database, flags anything ambiguous or unrecognized for you to
-  resolve, and lets you exclude reserves. Confirming creates the meetup with that roster —
+- **`/manage`:** paste the callup text (a line with its date, then a list of confirmed and
+  reserve players, one per line) into the first box and click "🔍 Reconocer jugadores".
+  PyBall reads the date from the first line written in `display_date_format`, with day and
+  month names in the `locale`'s language, and refuses a callup that has none. It
+  fuzzy-matches each name against your player database, flags anything ambiguous or
+  unrecognized for you to resolve, and lets you exclude reserves. Confirming creates the meetup with that roster —
   if a Telegram regulars chat is configured, the callup message with "✔ Unirse" / "✖ Salir"
   buttons is posted there automatically, so players can join or leave the roster
   themselves by tapping a button. The substitutes chat is **not** notified at this point —

@@ -128,6 +128,13 @@ impl EventLog {
         Ok(event)
     }
 
+    /// Whether the latest event about meetup `id` saw its substitute search open.
+    pub fn search_open(&self, id: &str) -> bool {
+        let inner = self.inner.lock().unwrap();
+        let latest = inner.events.iter().rev().find(|e| e["meetup"]["id"] == id);
+        latest.is_some_and(|e| e["meetup"]["substitute_search"] == true)
+    }
+
     /// Follow the log after `seen`, or after its last event for `None`. Every event
     /// appended once this returns is delivered.
     pub fn subscribe(&self, seen: Option<u64>) -> Subscription {

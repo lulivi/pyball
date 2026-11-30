@@ -223,6 +223,14 @@ impl Config {
     pub fn team_emojis(&self) -> [&'static str; 3] {
         self.team_colors.each_ref().map(|c| palette(c).3)
     }
+
+    /// The background and text hex colors of each team color.
+    pub fn team_hex(&self) -> [(&'static str, &'static str); 3] {
+        self.team_colors.each_ref().map(|c| {
+            let (_, background, text, _) = palette(c);
+            (background, text)
+        })
+    }
 }
 
 /// The folder holding `path`, absolute: the current one for a bare `config.toml`.

@@ -5,6 +5,12 @@
 **Meetup** (_convocatoria_): one football session on a date and at a location, with the
 players signed up for it and, once made, its teams.
 
+**Active meetup**: the latest meetup that is not closed yet, the one acted on when no
+other meetup is named.
+
+**Signup**: the time during which players may join or leave a meetup, open until its teams
+are made.
+
 **Capacity**: how many players a meetup plays with. A new meetup starts at the club's
 default capacity and changes by hand, except that a substitute search falling back to the
 default capacity returns to it.

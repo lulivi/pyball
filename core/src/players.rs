@@ -32,8 +32,9 @@ use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
-use crate::api::{ApiError, ApiState};
+use crate::api::{ApiError, ApiState, json_object, missing};
 use crate::data::{Group, Player, Position};
+use crate::fuzzy::fold;
 
 /// The `/api/players` routes of the page API.
 pub fn router(state: ApiState) -> axum::Router {
@@ -44,6 +45,11 @@ pub fn router(state: ApiState) -> axum::Router {
         .with_state(state)
 }
 
+/// The sort key of a player name: ignoring case and accents, then the name as is.
+pub fn name_order(name: &str) -> (String, String) {
+    (fold(name), name.to_owned())
+}
+
 /// Every player, in `players.json` order.
 async fn list(State(state): State<ApiState>) -> Result<Json<Vec<Player>>, ApiError> {
     Ok(Json(state.data.players()?))
@@ -51,7 +57,7 @@ async fn list(State(state): State<ApiState>) -> Result<Json<Vec<Player>>, ApiErr
 
 /// Create a player, a substitute unless the body says otherwise; 409 if the name is taken.
 async fn create(State(state): State<ApiState>, body: Bytes) -> Result<Response, ApiError> {
-    let body = object(&body)?;
+    let body = json_object(&body)?;
     let name = text(&body, "name")?.ok_or_else(|| missing("name"))?;
     let group = text(&body, "group")?.unwrap_or_else(|| "substitute".to_owned());
     let (name, group, position) = validate(&name, &group, &body)?;
@@ -79,7 +85,7 @@ async fn edit(
     Path(player_id): Path<String>,
     body: Bytes,
 ) -> Result<Json<Player>, ApiError> {
-    let body = object(&body)?;
+    let body = json_object(&body)?;
     let name = text(&body, "name")?.ok_or_else(|| missing("name"))?;
     let group = text(&body, "group")?.ok_or_else(|| missing("group"))?;
     let (name, group, position) = validate(&name, &group, &body)?;
@@ -147,30 +153,6 @@ fn parse<T: DeserializeOwned>(value: &str) -> Option<T> {
     serde_json::from_value(Value::String(value.to_owned())).ok()
 }
 
-/// The JSON object a body holds, or the 422 for one that holds none.
-fn object(body: &[u8]) -> Result<Map<String, Value>, ApiError> {
-    if body.is_empty() {
-        return Err(ApiError::invalid(
-            json!(["body"]),
-            "Field required",
-            "missing",
-        ));
-    }
-    match serde_json::from_slice(body) {
-        Ok(Value::Object(fields)) => Ok(fields),
-        Ok(_) => Err(ApiError::invalid(
-            json!(["body"]),
-            "Input should be a valid dictionary or object to extract fields from",
-            "model_attributes_type",
-        )),
-        Err(_) => Err(ApiError::invalid(
-            json!(["body"]),
-            "JSON decode error",
-            "json_invalid",
-        )),
-    }
-}
-
 /// Field `name` of `body` if present: a string, or null for none; anything else is a 422.
 fn text(body: &Map<String, Value>, name: &str) -> Result<Option<String>, ApiError> {
     match body.get(name) {
@@ -183,10 +165,6 @@ fn text(body: &Map<String, Value>, name: &str) -> Result<Option<String>, ApiErro
             "string_type",
         )),
     }
-}
-
-fn missing(name: &str) -> ApiError {
-    ApiError::invalid(json!(["body", name]), "Field required", "missing")
 }
 
 fn parse_id(player_id: &str) -> Result<Uuid, ApiError> {

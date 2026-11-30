@@ -30,6 +30,9 @@ mod players;
 #[cfg(feature = "meetups")]
 mod meetups;
 
+#[cfg(feature = "meetups")]
+mod meetups_page;
+
 #[cfg(feature = "matches")]
 mod matches;
 

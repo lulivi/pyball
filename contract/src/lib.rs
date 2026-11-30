@@ -66,14 +66,24 @@ pub struct Reply {
 impl Core {
     /// Start a core on a fresh copy of `fixtures/club`, retrying when its port was taken.
     pub fn start() -> Self {
-        Self::start_with_events("")
+        Self::start_with("", &[])
     }
 
     /// Start a core like [`Core::start`], with `events` as its `data/events.jsonl`.
     pub fn start_with_events(events: &str) -> Self {
+        Self::start_with(events, &[])
+    }
+
+    /// Start a core like [`Core::start`], with `env` set for it, such as a `PYBALL_*`
+    /// override of its `config.toml`.
+    pub fn start_with_env(env: &[(&str, &str)]) -> Self {
+        Self::start_with("", env)
+    }
+
+    fn start_with(events: &str, env: &[(&str, &str)]) -> Self {
         let mut last = String::new();
         for _ in 0..3 {
-            match Self::try_start(events) {
+            match Self::try_start(events, env) {
                 Ok(core) => return core,
                 Err(log) => last = log,
             }
@@ -203,6 +213,12 @@ impl Core {
             .collect()
     }
 
+    /// Write `value` as `data/<relative>`, as a club's own data would hold it.
+    pub fn write_data(&self, relative: &str, value: &Value) {
+        let path = self.data_dir().join(relative);
+        fs::write(path, serde_json::to_string_pretty(value).unwrap()).unwrap();
+    }
+
     /// The path of `data/<relative>`, to check whether a file exists.
     pub fn data_path(&self, relative: &str) -> PathBuf {
         self.data_dir().join(relative)
@@ -212,7 +228,7 @@ impl Core {
         self.workspace.path().join("data")
     }
 
-    fn try_start(events: &str) -> Result<Self, String> {
+    fn try_start(events: &str, env: &[(&str, &str)]) -> Result<Self, String> {
         let workspace = TempDir::new().unwrap();
         copy_dir(
             &Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/club"),
@@ -240,6 +256,7 @@ impl Core {
             .arg("-c")
             .arg(format!("exec {}", core_cmd()))
             .current_dir(workspace.path())
+            .envs(env.iter().copied())
             .stdout(log.try_clone().unwrap())
             .stderr(log)
             .process_group(0)
@@ -396,7 +413,7 @@ default_week_day = "wednesday"
 default_hour = "20:00"
 base_url = "http://localhost"
 team_colors = ["blanco", "negro", "rojo"]
-locale = "C.UTF-8"
+locale = "en_US.UTF-8"
 display_date_format = "%Y-%m-%d %H:%M"
 data_dir = "data"
 api_port = {port}

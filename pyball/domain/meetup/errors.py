@@ -85,3 +85,7 @@ class InvalidCapacityError(MeetupError):
 
 class MeetupHasRecordedResultsError(MeetupError):
     """Raised when trying to change a meetup's teams or roster after a match result is recorded."""
+
+
+class UnreadableCallupDateError(MeetupError):
+    """Raised when no line of a pasted callup holds a date in the club's date format."""

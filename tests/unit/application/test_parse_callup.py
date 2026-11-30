@@ -21,7 +21,10 @@
 
 from datetime import datetime, timedelta
 
+import pytest
+
 from pyball.application.meetup.parse_callup import ParseCallup
+from pyball.domain.meetup.errors import UnreadableCallupDateError
 
 
 class FakePlayerRepository:
@@ -35,63 +38,63 @@ class FakePlayerRepository:
         return self.players
 
 
-def _use_case(default_hour="20:00"):
-    """Build a ParseCallup with a fake empty player repository."""
-    return ParseCallup(FakePlayerRepository(), default_hour=default_hour)
+def _date(text, date_format="%Y-%m-%d %H:%M", locale="en_US.UTF-8", default_hour="20:00"):
+    """Return the date ParseCallup reads from ``text``."""
+    use_case = ParseCallup(FakePlayerRepository(), default_hour, date_format, locale)
+    return use_case.execute(text).date
 
 
-def test_empty_text_falls_back_to_today_at_default_hour():
-    """Empty text yields no players and today's date at the default hour."""
-    outcome = _use_case().execute("")
-    today = datetime.now()
-    assert not outcome.titulars
-    assert not outcome.reserves
-    assert outcome.date.date() == today.date()
-    assert (outcome.date.hour, outcome.date.minute) == (20, 0)
+def test_the_telegram_callup_header_is_read_with_the_club_format():
+    """The header the Telegram plugin writes yields its date and time."""
+    text = "📅 *Convocatoria:* `2026-12-02 21:30`\n📍 *Campo*\n\n1. Juande\n"
+    assert _date(text) == datetime(2026, 12, 2, 21, 30)
 
 
-def test_invalid_default_hour_falls_back_to_2000():
-    """A bogus default_hour string falls back to 20:00."""
-    outcome = _use_case(default_hour="bogus").execute("")
-    assert (outcome.date.hour, outcome.date.minute) == (20, 0)
+def test_spanish_names_are_read_under_a_spanish_locale_accents_optional():
+    """Day and month names follow the locale's language, with or without accents."""
+    date_format = "%A %-d %B %Y"
+    spanish = "es_ES.UTF-8"
+    assert _date("Miércoles 2 Diciembre 2026", date_format, spanish) == datetime(
+        2026, 12, 2, 20, 0
+    )
+    assert _date("miercoles 2 diciembre 2026", date_format, spanish) == datetime(
+        2026, 12, 2, 20, 0
+    )
+    assert _date("mié 2 dic 2026", "%a %d %b %Y", spanish) == datetime(2026, 12, 2, 20, 0)
 
 
-def test_header_line_is_parsed_with_current_locale():
-    """A header line matching '%A %d %B' is parsed into the correct date."""
-    # Locale-dependent day/month names: build the line from strftime so the
-    # test passes under any locale (C in CI, es_ES locally).
-    target = datetime.now() + timedelta(days=3)
-    line = target.strftime("%A %d %B").lower()
-
-    outcome = _use_case().execute(f"{line}\n")
-
-    assert (outcome.date.month, outcome.date.day) == (target.month, target.day)
-    assert (outcome.date.hour, outcome.date.minute) == (20, 0)
+def test_english_names_are_read_under_any_other_locale():
+    """A locale that is not Spanish reads English names, and refuses Spanish ones."""
+    date_format = "%A %d %B %Y %H:%M"
+    assert _date("Wednesday 02 December 2026 19:00", date_format) == datetime(2026, 12, 2, 19, 0)
+    with pytest.raises(UnreadableCallupDateError):
+        _date("Miércoles 02 Diciembre 2026 19:00", date_format)
 
 
-def test_date_more_than_a_week_past_bumps_to_next_year():
-    """A header date more than 7 days in the past is bumped to the next year."""
-    target = datetime.now() - timedelta(days=30)
-    line = target.strftime("%A %d %B").lower()
-
-    outcome = _use_case().execute(f"{line}\n")
-
-    assert outcome.date.year == datetime.now().year + 1
+def test_a_format_without_a_year_takes_the_coming_date():
+    """Without a year, a date more than a week past moves to next year."""
+    soon = datetime.now() + timedelta(days=3)
+    past = datetime.now() - timedelta(days=30)
+    assert _date(soon.strftime("%d/%m"), "%d/%m").year == soon.year
+    assert _date(past.strftime("%d/%m"), "%d/%m").year == past.year + 1
 
 
-def test_roster_panel_header_line_is_parsed():
-    """A callup pasted straight from /manage's copy panels still yields the date.
+def test_a_format_without_a_time_takes_the_default_hour():
+    """The default hour fills a format with no time."""
+    assert _date("2026-12-02", "%Y-%m-%d", default_hour="18:15") == datetime(2026, 12, 2, 18, 15)
 
-    The roster/teams-box header wraps the date in emoji and markdown
-    ("📅 *Convocatoria: <fecha>*"), unlike a plain typed header line — this
-    locks in that pasting one of those panels' own generated text back into
-    "Pegar convocatoria" recovers the original date instead of silently
-    falling back to today.
-    """
-    target = datetime.now() + timedelta(days=3)
-    line = target.strftime("%A %d %B").lower()
 
-    outcome = _use_case().execute(f"📅 *Convocatoria: {line}*\n📍 *Parque*\n\n1. Juande\n")
-
-    assert (outcome.date.month, outcome.date.day) == (target.month, target.day)
-    assert (outcome.date.hour, outcome.date.minute) == (20, 0)
+@pytest.mark.parametrize(
+    ("text", "date_format"),
+    [
+        ("", "%Y-%m-%d %H:%M"),
+        ("1. Juande\n2. Pepe\n", "%Y-%m-%d %H:%M"),
+        ("2026-02-30 20:00", "%Y-%m-%d %H:%M"),
+        ("Funday 02 December 2026", "%A %d %B %Y"),
+        ("2026-12-02 20:00", "%Y-%m-%d %H:%M %Z"),
+    ],
+)
+def test_a_callup_without_a_readable_date_is_refused(text, date_format):
+    """No line in the club's format, an impossible date or an unknown directive."""
+    with pytest.raises(UnreadableCallupDateError):
+        _date(text, date_format)
