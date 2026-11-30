@@ -28,6 +28,8 @@ pub mod config;
 pub mod data;
 pub mod events;
 pub mod fuzzy;
+pub mod match_page;
+pub mod matches;
 pub mod meetup_page;
 pub mod meetups;
 pub mod pages;

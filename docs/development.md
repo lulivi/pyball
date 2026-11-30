@@ -174,6 +174,8 @@ answers the same `/api/v1`:
 - `teams.rs` sets a meetup's teams, makes them with the random algorithm, picks a
   triangular's next round and serves `/api/v1/meetups/{id}/lineup`; `balanced.rs` is the
   balanced algorithm; `teams_page.rs` is the page API's `/api/meetup/*-teams`.
+- `matches.rs` reads a result's goals, writes a finished meetup's summary and serves
+  `/api/v1/meetups/{id}/summary`; `match_page.rs` is the page API's `/api/match/*`.
 - `api.rs` is `/api/v1` and its bearer scopes; `pages.rs` the page tokens of `/manage` and
   `/match`; `server.rs` wires them and serves until SIGINT or SIGTERM.
 

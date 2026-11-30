@@ -186,6 +186,9 @@ ficheros de `data/` y responde la misma `/api/v1`:
 - `teams.rs` fija los equipos de un partido, los hace con el algoritmo aleatorio, elige la
   siguiente ronda de un triangular y sirve `/api/v1/meetups/{id}/lineup`; `balanced.rs` es
   el algoritmo equilibrado; `teams_page.rs` es `/api/meetup/*-teams` de la API de páginas.
+- `matches.rs` lee los goles de un resultado, escribe el resumen de un partido terminado y
+  sirve `/api/v1/meetups/{id}/summary`; `match_page.rs` es `/api/match/*` de la API de
+  páginas.
 - `api.rs` es `/api/v1` y sus scopes de bearer; `pages.rs` los tokens de las páginas
   `/manage` y `/match`; `server.rs` los conecta y sirve hasta SIGINT o SIGTERM.
 
