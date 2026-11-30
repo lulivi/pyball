@@ -24,7 +24,7 @@
 //! `data/meetups/` and `data/events.jsonl` too.
 
 use chrono::{Datelike, Duration, Local, NaiveTime, Weekday};
-use pyball_contract::{Core, Reply, player};
+use pyball_contract::{Core, assert_error, open_meetup, player};
 use serde_json::{Value, json};
 
 const DATE: &str = "2026-12-02T20:00";
@@ -480,38 +480,6 @@ fn create(core: &Core, date: &str, ids: &[String]) -> Value {
     reply.json
 }
 
-/// An open meetup on [`DATE`] whose players 1 to 9 make `teams` teams of their own, player
-/// 1 in goal; with `played`, its first match has a result.
-fn open_meetup(teams: usize, played: bool) -> Value {
-    let teams: Vec<Value> = (0..teams)
-        .map(|t| {
-            let ids: Vec<String> = (1..=3).map(|n| player(t as u32 * 3 + n)).collect();
-            let goalkeeper = if t == 0 {
-                json!(player(1))
-            } else {
-                Value::Null
-            };
-            let label = ["A", "B", "C"][t];
-            json!({ "name": label, "players": ids, "goalkeeper": goalkeeper })
-        })
-        .collect();
-    let players: Vec<Value> = teams
-        .iter()
-        .flat_map(|t| t["players"].as_array().unwrap().clone())
-        .collect();
-    let result = json!({ "score_a": 1, "score_b": 0, "events": [] });
-    json!({
-        "id": "10000000-0000-4000-8000-000000000002", "date": "2026-12-02T20:00:00",
-        "location": "Campo", "players": players, "teams": teams,
-        "matches": if played {
-            json!([{ "teams_playing": ["A", "B"], "result": result }])
-        } else {
-            json!([])
-        },
-        "closed": false, "capacity": 10, "substitute_search": false,
-    })
-}
-
 /// Fixture player `n` as a roster lists them.
 fn entry(core: &Core, n: u32) -> Value {
     let player = &core.data("players.json")["players"][n as usize - 1];
@@ -531,13 +499,4 @@ fn next_wednesday() -> String {
     let date = today + Duration::days(if days == 0 { 7 } else { days.into() });
     let time = NaiveTime::from_hms_opt(20, 0, 0).unwrap();
     date.and_time(time).format("%Y-%m-%dT%H:%M").to_string()
-}
-
-/// A refusal with `status` and `detail`, the text `/manage` shows.
-fn assert_error(reply: &Reply, status: u16, detail: &str) {
-    assert_eq!(
-        (reply.status, &reply.json),
-        (status, &json!({ "detail": detail })),
-        "{reply:?}"
-    );
 }

@@ -33,6 +33,12 @@ mod meetups;
 #[cfg(feature = "meetups")]
 mod meetups_page;
 
+#[cfg(feature = "teams")]
+mod teams;
+
+#[cfg(feature = "teams")]
+mod teams_page;
+
 #[cfg(feature = "matches")]
 mod matches;
 

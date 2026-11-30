@@ -47,6 +47,60 @@ pub fn player(n: u32) -> String {
     format!("00000000-0000-4000-8000-{n:012}")
 }
 
+/// An open meetup on 2 December 2026 at 20:00, for `data/meetups/2026-12-02T20:00.json`,
+/// whose players 1 to 9 make `teams` teams of three, player 1 in goal; with `played`, its
+/// first match, A against B, is won 1-0 by A.
+pub fn open_meetup(teams: usize, played: bool) -> Value {
+    let teams: Vec<Value> = (0..teams)
+        .map(|t| {
+            let ids: Vec<String> = (1..=3).map(|n| player(t as u32 * 3 + n)).collect();
+            let goalkeeper = if t == 0 {
+                json!(player(1))
+            } else {
+                Value::Null
+            };
+            let label = ["A", "B", "C"][t];
+            json!({ "name": label, "players": ids, "goalkeeper": goalkeeper })
+        })
+        .collect();
+    let players: Vec<Value> = teams
+        .iter()
+        .flat_map(|t| t["players"].as_array().unwrap().clone())
+        .collect();
+    let result = json!({ "score_a": 1, "score_b": 0, "events": [] });
+    json!({
+        "id": "10000000-0000-4000-8000-000000000002", "date": "2026-12-02T20:00:00",
+        "location": "Campo", "players": players, "teams": teams,
+        "matches": if played {
+            json!([{ "teams_playing": ["A", "B"], "result": result }])
+        } else {
+            json!([])
+        },
+        "closed": false, "capacity": 10, "substitute_search": false,
+    })
+}
+
+/// Assert `reply` is a refusal with `status` and `detail`, the text the pages show.
+pub fn assert_error(reply: &Reply, status: u16, detail: &str) {
+    assert_eq!(
+        (reply.status, &reply.json),
+        (status, &json!({ "detail": detail })),
+        "{reply:?}"
+    );
+}
+
+/// Assert `reply` is a body the page API could not read: a 422 whose one problem is `kind`
+/// at `loc`. Its `msg` is each core's own wording.
+pub fn assert_validation_error(reply: &Reply, loc: &Value, kind: &str) {
+    assert_eq!(reply.status, 422, "{reply:?}");
+    let problems = reply.json["detail"].as_array().expect("a list of problems");
+    assert_eq!(problems.len(), 1, "{reply:?}");
+    assert_eq!(
+        (&problems[0]["loc"], &problems[0]["type"]),
+        (loc, &json!(kind))
+    );
+}
+
 /// A core running on its own workspace, stopped when dropped.
 pub struct Core {
     child: Child,
