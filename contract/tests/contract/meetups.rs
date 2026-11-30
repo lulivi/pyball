@@ -55,6 +55,20 @@ fn a_new_meetup_takes_the_given_location_and_capacity() {
 }
 
 #[test]
+fn a_new_meetup_date_drops_its_offset() {
+    let core = Core::start();
+    let reply = core.call(
+        "POST",
+        "/meetups",
+        &[],
+        Some(json!({ "date": "2026-12-02T20:00:00+01:00" })),
+    );
+    assert_eq!(reply.status, 201, "{reply:?}");
+    assert_eq!(reply.json["date"], DATE);
+    assert_eq!(core.meetup_file(&reply.json), reply.json);
+}
+
+#[test]
 fn a_second_meetup_at_the_same_date_is_a_conflict() {
     let core = Core::start();
     let first = core.create_meetup(DATE);

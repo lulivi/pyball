@@ -213,6 +213,12 @@ impl Core {
             .collect()
     }
 
+    /// Write `value` as `data/<relative>`, as a club's own data would hold it.
+    pub fn write_data(&self, relative: &str, value: &Value) {
+        let path = self.data_dir().join(relative);
+        fs::write(path, serde_json::to_string_pretty(value).unwrap()).unwrap();
+    }
+
     /// The path of `data/<relative>`, to check whether a file exists.
     pub fn data_path(&self, relative: &str) -> PathBuf {
         self.data_dir().join(relative)
