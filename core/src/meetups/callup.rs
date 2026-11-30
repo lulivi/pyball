@@ -29,7 +29,7 @@ use regex::{Captures, Regex};
 use serde_json::{Value, json};
 
 use crate::data::Player;
-use crate::fuzzy::{fold, ratio};
+use crate::players::fuzzy::{fold, ratio};
 
 /// The titulars and the reserves of `text`, each `{raw, player_id, name, confidence,
 /// candidates}`: a sure match has a player, any other up to three candidates.

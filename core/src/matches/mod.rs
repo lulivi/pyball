@@ -20,6 +20,8 @@
 //! Matches: reading a result as `/match` sends it, the goals it names, the summary of a
 //! finished meetup to paste in a chat, and `GET /api/v1/meetups/{id}/summary`.
 
+pub mod page;
+
 use std::collections::HashMap;
 
 use axum::Json;
@@ -34,8 +36,8 @@ use uuid::Uuid;
 use crate::api::{ApiError, ApiState, missing};
 use crate::config::Config;
 use crate::data::{Goal, IsoTime, LegacyStats, Match, Meetup, Player, Team};
-use crate::fuzzy;
 use crate::meetups::by_id;
+use crate::players::fuzzy;
 use crate::teams::winner_index;
 
 const ROUND_SEPARATOR: &str = "➖➖➖➖➖➖➖➖➖➖";
@@ -278,7 +280,7 @@ impl Summary<'_> {
         let header = format!(
             "{} *{}* ({wins}V {draws}E {losses}D)",
             self.emojis[index],
-            crate::meetup_page::capitalize(&self.colors[index])
+            crate::meetups::page::capitalize(&self.colors[index])
         );
         let goals: Vec<Goal> = self
             .meetup
@@ -297,7 +299,7 @@ impl Summary<'_> {
     /// The bold "{emoji} {Name} - {score}" of team `name`, in its club color.
     fn score_header(&self, name: &str, score: u32) -> String {
         let index = self.teams.iter().position(|t| t.name == name).unwrap_or(0);
-        let color = crate::meetup_page::capitalize(&self.colors[index]);
+        let color = crate::meetups::page::capitalize(&self.colors[index]);
         format!("{} *{color} - {score}*", self.emojis[index])
     }
 

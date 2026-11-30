@@ -178,19 +178,23 @@ ficheros de `data/` y responde la misma `/api/v1`:
   actualización de `players.json` bajo un cerrojo y cada cambio de `meetups/` bajo otro,
   que dura hasta registrar su evento; `events.rs` es `events.jsonl` y sus suscriptores en
   vivo.
-- `players.rs` es `/api/players` de la API de páginas; `fuzzy.rs` empareja un nombre
-  escrito con un jugador, un port de `get_close_matches` de difflib.
-- `meetups.rs` guarda las reglas de un partido, los eventos que registran sus cambios y
-  `/api/v1/meetups`; `meetup_page.rs` es `/api/meetup/*` de la API de páginas;
-  `callup.rs` lee los jugadores y la fecha de una convocatoria pegada.
-- `teams.rs` fija los equipos de un partido, los hace con el algoritmo aleatorio, elige la
-  siguiente ronda de un triangular y sirve `/api/v1/meetups/{id}/lineup`; `balanced.rs` es
-  el algoritmo equilibrado; `teams_page.rs` es `/api/meetup/*-teams` de la API de páginas.
-- `matches.rs` lee los goles de un resultado, escribe el resumen de un partido terminado y
-  sirve `/api/v1/meetups/{id}/summary`; `match_page.rs` es `/api/match/*` de la API de
-  páginas.
 - `api.rs` es `/api/v1` y sus scopes de bearer; `pages.rs` los tokens de las páginas
   `/manage` y `/match`; `server.rs` los conecta y sirve hasta SIGINT o SIGTERM.
+
+Cada área de la suite de contrato tiene su carpeta: `mod.rs` guarda sus reglas y rutas, y
+`page.rs`, en un área que también tiene rutas de `/api/v1`, sus rutas de la API de páginas:
+
+- `players/` es `/api/players` de la API de páginas; `players/fuzzy.rs` empareja un nombre
+  escrito con un jugador, un port de `get_close_matches` de difflib.
+- `meetups/` guarda las reglas de un partido, los eventos que registran sus cambios,
+  `/api/v1/meetups` y `/api/meetup/*` de la API de páginas; `meetups/callup.rs` lee los
+  jugadores y la fecha de una convocatoria pegada.
+- `teams/` fija los equipos de un partido, los hace con el algoritmo aleatorio, elige la
+  siguiente ronda de un triangular, y sirve `/api/v1/meetups/{id}/lineup` y
+  `/api/meetup/*-teams` de la API de páginas; `teams/balanced.rs` es el algoritmo
+  equilibrado.
+- `matches/` lee los goles de un resultado, escribe el resumen de un partido terminado, y
+  sirve `/api/v1/meetups/{id}/summary` y `/api/match/*` de la API de páginas.
 
 Guardar un fichero escribe los mismos bytes que el núcleo de Python.
 `core/tests/fixtures/data/` tiene un fichero de cada forma, y `expected/` a su lado lo que

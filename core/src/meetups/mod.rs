@@ -23,6 +23,9 @@
 //! holds [`DataDir::lock_meetups`](crate::data::DataDir::lock_meetups) from its read to its
 //! event, so changes and their events never interleave.
 
+pub mod callup;
+pub mod page;
+
 use std::fmt;
 
 use axum::Json;

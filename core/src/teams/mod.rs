@@ -21,6 +21,9 @@
 //! triangular that picks who plays the next round, and `PUT /api/v1/meetups/{id}/lineup`,
 //! where plugins set a meetup's roster and make its teams in one step.
 
+pub mod balanced;
+pub mod page;
+
 use std::collections::HashMap;
 
 use axum::Json;
@@ -36,7 +39,6 @@ use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
 use crate::api::{ApiError, ApiState, json_object, missing};
-use crate::balanced;
 use crate::data::{LegacyStats, Match, MatchResult, Meetup, Player, Position, Team};
 use crate::meetups::{by_id, known_player, meetup_out, record};
 

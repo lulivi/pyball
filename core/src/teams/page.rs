@@ -29,7 +29,7 @@ use uuid::Uuid;
 
 use crate::api::{ApiError, ApiState, json_object, missing};
 use crate::data::{Meetup, Team};
-use crate::meetup_page::{active_reply, conflict, invalid, not_found, page_date, text};
+use crate::meetups::page::{active_reply, conflict, invalid, not_found, page_date, text};
 use crate::meetups::record;
 use crate::teams::{Algorithm, TEAM_NAMES, build_teams};
 
