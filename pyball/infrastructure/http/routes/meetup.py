@@ -36,6 +36,7 @@ from pyball.domain.meetup.errors import (
     MeetupNotFoundError,
     SignupClosedError,
     UnknownAlgorithmError,
+    UnreadableCallupDateError,
 )
 from pyball.domain.player.errors import InvalidPlayerIdError
 from pyball.infrastructure.http.presenters import (
@@ -110,8 +111,11 @@ def register_meetup_routes(
 
     @app.post("/api/meetup/parse-callup")
     async def parse_callup(body: ParseCallupInput):
-        """Parse a callup text and fuzzy-match player names."""
-        outcome = container.parse_callup().execute(body.text)
+        """Parse a callup text and fuzzy-match player names, or 422 if it holds no date."""
+        try:
+            outcome = container.parse_callup().execute(body.text)
+        except UnreadableCallupDateError as exc:
+            raise HTTPException(422, "Cannot read the callup date") from exc
         return {
             "titulars": [serialise_callup_match(m) for m in outcome.titulars],
             "reserves": [serialise_callup_match(m) for m in outcome.reserves],

@@ -101,14 +101,9 @@ async function parseCallup() {
             post('/api/meetup/parse-callup', { text }),
         ]);
         allPlayers = playersRes;
-        lastParsedDate = parseRes.date || null;
-        const dateDisplay = document.getElementById('parsed-date-display');
-        if (lastParsedDate) {
-            document.getElementById('parsed-date-text').textContent = _formatDate(lastParsedDate);
-            dateDisplay.style.display = 'flex';
-        } else {
-            dateDisplay.style.display = 'none';
-        }
+        lastParsedDate = parseRes.date;
+        document.getElementById('parsed-date-text').textContent = _formatDate(lastParsedDate);
+        document.getElementById('parsed-date-display').style.display = 'flex';
         parsedPlayers = [
             ...parseRes.titulars.map(p => ({ ...p, excluded: false })),
             ...parseRes.reserves.map(p => ({ ...p, excluded: true })),
@@ -184,14 +179,9 @@ async function generateTeams() {
         if (!confirm(`Hay ${unresolved.length} jugador(es) sin resolver: ${names}.\n¿Continuar igualmente?`)) return;
     }
 
-    const today = new Date();
-    const pad = n => String(n).padStart(2, '0');
-    const date = lastParsedDate ||
-        `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}T20:00`;
-
     let data;
     try {
-        data = await post('/api/meetup/create', { date, player_ids: confirmed.map(p => p.player_id) });
+        data = await post('/api/meetup/create', { date: lastParsedDate, player_ids: confirmed.map(p => p.player_id) });
     } catch (err) {
         alert('Error: ' + (err.detail || err.message));
         return;
