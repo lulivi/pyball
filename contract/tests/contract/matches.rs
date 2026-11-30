@@ -20,7 +20,8 @@
 
 //! Matches over `/api/v1`: the summary of a closed meetup.
 
-use pyball_contract::{CLOSED_MEETUP, Core};
+use pyball_contract::{CLOSED_MEETUP, Core, open_meetup};
+use serde_json::json;
 
 const DATE: &str = "2026-12-02T20:00:00";
 
@@ -41,20 +42,24 @@ fn a_closed_meetup_has_a_summary_naming_its_scorers() {
 }
 
 #[test]
-fn only_a_closed_meetup_has_a_summary() {
+fn only_a_meetup_closed_with_a_result_has_a_summary() {
     let core = Core::start();
     let id = new_meetup(&core);
+    let summary = |id: &str| core.call("GET", "/meetups/{meetup_id}/summary", &[id], None);
     assert_eq!(
-        core.call("GET", "/meetups/{meetup_id}/summary", &[&id], None)
-            .status,
-        409
+        summary(&id).json,
+        json!({ "detail": "The meetup is not closed" })
+    );
+    let mut unplayed = open_meetup(2, false);
+    unplayed["closed"] = json!(true);
+    core.write_data("meetups/2026-12-02T20:00.json", &unplayed);
+    let unplayed = summary(unplayed["id"].as_str().unwrap());
+    assert_eq!(
+        (unplayed.status, unplayed.json),
+        (409, json!({ "detail": "The meetup has no result" }))
     );
     let unknown = "20000000-0000-4000-8000-000000000099";
-    assert_eq!(
-        core.call("GET", "/meetups/{meetup_id}/summary", &[unknown], None)
-            .status,
-        404
-    );
+    assert_eq!(summary(unknown).status, 404);
 }
 
 #[test]

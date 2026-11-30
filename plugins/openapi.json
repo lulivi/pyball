@@ -303,7 +303,7 @@
             }
           },
           "409": {
-            "description": "The meetup is not closed",
+            "description": "The meetup is not closed or has no result",
             "content": {
               "application/json": {
                 "schema": {

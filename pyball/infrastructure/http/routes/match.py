@@ -45,6 +45,7 @@ except ImportError:
 if TYPE_CHECKING:
     from pyball.application.container import Container
     from pyball.application.notifier import MatchNotifier
+    from pyball.domain.meetup.models import Meetup
 
 logger = logging.getLogger(__name__)
 
@@ -144,17 +145,7 @@ async def _handle_finish_match(
 
 def _handle_match_summary(container: "Container", date: str) -> dict:
     """Fetch, validate, and serialise the summary for a finished match."""
-    try:
-        meetup_date = datetime.fromisoformat(date)
-    except ValueError as exc:
-        raise HTTPException(422, "Invalid date format") from exc
-
-    meetup = container.meetup_repository.find_by_datetime(meetup_date)
-    if meetup is None:
-        raise HTTPException(404, "Meetup not found")
-    if not meetup.is_closed():
-        raise HTTPException(409, "Match not finished yet")
-
+    meetup = _finished_meetup(container, date)
     all_players = container.player_repository.find_all()
     player_names = {str(p.id.value): p.name for p in all_players}
 
@@ -174,17 +165,7 @@ async def _handle_match_stats_image(container: "Container", date: str) -> Respon
     if not _STATS_AVAILABLE:
         raise HTTPException(503, "Stats image generation not available")
 
-    try:
-        meetup_date = datetime.fromisoformat(date)
-    except ValueError as exc:
-        raise HTTPException(422, "Invalid date format") from exc
-
-    meetup = container.meetup_repository.find_by_datetime(meetup_date)
-    if meetup is None:
-        raise HTTPException(404, "Meetup not found")
-    if not meetup.is_closed():
-        raise HTTPException(409, "Match not finished yet")
-
+    _finished_meetup(container, date)
     report = container.compute_stats().execute()
     renderer = _StatsRenderer()
     png_bytes = await renderer.render(report, scope="season")
@@ -198,20 +179,7 @@ async def _handle_match_stats_image(container: "Container", date: str) -> Respon
 
 def _handle_match_events(container: "Container", date: str) -> dict:
     """Validate, look up, and serialise events for a closed match."""
-    try:
-        meetup_date = datetime.fromisoformat(date)
-    except ValueError as exc:
-        raise HTTPException(422, "Invalid date format") from exc
-
-    meetup = container.meetup_repository.find_by_datetime(meetup_date)
-    if meetup is None:
-        raise HTTPException(404, "Meetup not found")
-    if not meetup.is_closed():
-        raise HTTPException(409, "Match is not closed yet")
-    if not meetup.matches or meetup.matches[-1].result is None:
-        raise HTTPException(409, "Match has no result")
-
-    return build_match_events_response(container, meetup)
+    return build_match_events_response(container, _finished_meetup(container, date))
 
 
 async def _handle_edit_match(
@@ -249,3 +217,20 @@ async def _handle_edit_match(
         "score_a": updated.matches[-1].result.score_a,
         "score_b": updated.matches[-1].result.score_b,
     }
+
+
+def _finished_meetup(container: "Container", date: str) -> "Meetup":
+    """Return the meetup at ``date`` if closed with a result, or the page's refusal."""
+    try:
+        meetup_date = datetime.fromisoformat(date)
+    except ValueError as exc:
+        raise HTTPException(422, "Invalid date format") from exc
+
+    meetup = container.meetup_repository.find_by_datetime(meetup_date)
+    if meetup is None:
+        raise HTTPException(404, "Meetup not found")
+    if not meetup.is_closed():
+        raise HTTPException(409, "Match not finished yet")
+    if not meetup.has_recorded_results():
+        raise HTTPException(409, "Match has no result")
+    return meetup

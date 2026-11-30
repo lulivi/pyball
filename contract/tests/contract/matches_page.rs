@@ -30,7 +30,7 @@ const DATE: &str = "2026-12-02T20:00";
 const FILE: &str = "meetups/2026-12-02T20:00.json";
 const CLOSED_DATE: &str = "2026-11-25T20:00";
 const CLOSED_FILE: &str = "meetups/2026-11-25T20:00.json";
-const UNKNOWN_DATE: &str = "2026-12-09T20:00";
+const UNKNOWN_DATE: &str = "2026-12-16T20:00";
 
 #[test]
 fn the_active_match_is_the_round_being_played() {
@@ -330,17 +330,20 @@ fn a_finished_match_lists_its_goals_newest_first() {
 }
 
 #[test]
-fn only_a_finished_match_has_a_summary_and_events() {
+fn only_a_match_finished_with_a_result_has_a_summary_and_events() {
     let core = Core::start();
     core.write_data(FILE, &playing(2, &[("A", "B", None)]));
-    for (path, unfinished) in [
-        ("summary", "Match not finished yet"),
-        ("events", "Match is not closed yet"),
-    ] {
+    let mut unplayed = open_meetup(2, false);
+    unplayed["date"] = json!("2026-12-09T20:00:00");
+    unplayed["id"] = json!("10000000-0000-4000-8000-000000000003");
+    unplayed["closed"] = json!(true);
+    core.write_data("meetups/2026-12-09T20:00.json", &unplayed);
+    for path in ["summary", "events"] {
         let get = |date: &str| core.page("GET", &format!("/api/match/{date}/{path}"), None);
         assert_error(&get("x"), 422, "Invalid date format");
         assert_error(&get(UNKNOWN_DATE), 404, "Meetup not found");
-        assert_error(&get(DATE), 409, unfinished);
+        assert_error(&get(DATE), 409, "Match not finished yet");
+        assert_error(&get("2026-12-09T20:00"), 409, "Match has no result");
     }
 }
 
