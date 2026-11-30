@@ -17,18 +17,28 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-//! Teams and rounds: a meetup's teams, how the algorithms make them, and the ruleset of a
-//! triangular that picks who plays the next round.
+//! Teams and rounds: a meetup's teams, how the algorithms make them, the ruleset of a
+//! triangular that picks who plays the next round, and `PUT /api/v1/meetups/{id}/lineup`,
+//! where plugins set a meetup's roster and make its teams in one step.
 
 use std::collections::HashMap;
 
-use chrono::{Datelike, NaiveDate, NaiveDateTime};
+use axum::Json;
+use axum::Router;
+use axum::body::Bytes;
+use axum::extract::{Path, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::routing::put;
+use chrono::{Datelike, Local, NaiveDate, NaiveDateTime};
 use rand::Rng;
 use rand::seq::{IndexedRandom, SliceRandom};
+use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
+use crate::api::{ApiError, ApiState, json_object, missing};
 use crate::balanced;
 use crate::data::{LegacyStats, Match, MatchResult, Meetup, Player, Position, Team};
+use crate::meetups::{by_id, known_player, meetup_out, record};
 
 /// The names of a meetup's teams, in order.
 pub const TEAM_NAMES: [&str; 3] = ["A", "B", "C"];
@@ -75,6 +85,32 @@ pub struct SeasonScope<'a> {
     pub finished: Vec<&'a Meetup>,
     pub season: Vec<&'a Meetup>,
     pub start: NaiveDateTime,
+}
+
+/// The `/api/v1` team routes, for [`crate::api::router`] to serve.
+pub fn routes() -> Router<ApiState> {
+    Router::new().route("/meetups/{meetup_id}/lineup", put(lineup))
+}
+
+/// Make teams of `meetup`'s roster as [`Meetup::build_teams`] does, reading the history
+/// from `state`; its refusal is a 422.
+pub fn build_teams(
+    state: &ApiState,
+    meetup: &mut Meetup,
+    algorithm: Algorithm,
+    count: usize,
+) -> Result<(), ApiError> {
+    let (meetups, players) = (state.data.meetups()?, state.data.players()?);
+    let legacy = state.data.legacy_stats()?;
+    let history = History {
+        meetups: &meetups,
+        players: &players,
+        legacy: &legacy,
+        today: Local::now().date_naive(),
+    };
+    meetup
+        .build_teams(algorithm, count, &history, &mut rand::rng())
+        .map_err(|e| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, &e))
 }
 
 impl Algorithm {
@@ -257,6 +293,102 @@ pub fn positions(ids: &[Uuid], players: &[Player]) -> HashMap<Uuid, Option<Posit
     ids.iter()
         .map(|id| (*id, known.get(id).copied().flatten()))
         .collect()
+}
+
+/// Replace the roster and, with `team_algorithm`, make the teams: one step, one event.
+async fn lineup(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    Path(meetup_id): Path<String>,
+    body: Bytes,
+) -> Result<Json<Value>, ApiError> {
+    state.credentials.require(&headers, Some("meetups:write"))?;
+    let body = json_object(&body)?;
+    let (ids, algorithm, count) = lineup_body(&body)?;
+    let _lock = state.data.lock_meetups();
+    let mut meetup = by_id(&state, &meetup_id)?;
+    let players: Vec<Uuid> = ids
+        .iter()
+        .map(|id| known_player(&state, id).map(|p| p.id))
+        .collect::<Result<_, _>>()?;
+    let unprocessable = |detail: &str| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, detail);
+    let algorithm = algorithm
+        .map(|name| Algorithm::parse(&name))
+        .transpose()
+        .map_err(|e| unprocessable(&e))?;
+    if meetup.closed {
+        let detail = "Match already finished, cannot change the lineup";
+        return Err(ApiError::new(StatusCode::CONFLICT, detail));
+    }
+    if meetup.has_recorded_results() {
+        let date = meetup.date.0.format("%Y-%m-%d %H:%M:%S");
+        let detail = format!("Meetup at {date} already has a recorded result.");
+        return Err(ApiError::new(StatusCode::CONFLICT, &detail));
+    }
+    meetup.clear_teams();
+    meetup.replace_players(players, state.config.meetup_capacity);
+    if let Some(algorithm) = algorithm {
+        build_teams(&state, &mut meetup, algorithm, count)?;
+    }
+    state.data.save_meetup(&meetup)?;
+    record(&state, "meetup.updated", &meetup, Map::new())?;
+    Ok(Json(meetup_out(&meetup, &state.config)))
+}
+
+/// The roster, algorithm and team count of a `LineupBody`.
+fn lineup_body(
+    body: &Map<String, Value>,
+) -> Result<(Vec<String>, Option<String>, usize), ApiError> {
+    let invalid = |name: &str, message: &str, kind: &str| {
+        ApiError::invalid(json!(["body", name]), message, kind)
+    };
+    let players = match body.get("players") {
+        None => return Err(missing("players")),
+        Some(Value::Array(items)) => items,
+        Some(_) => {
+            return Err(invalid(
+                "players",
+                "Input should be a valid list",
+                "list_type",
+            ));
+        }
+    };
+    let mut ids = vec![];
+    for (i, item) in players.iter().enumerate() {
+        let Some(id) = item.as_str() else {
+            let loc = json!(["body", "players", i]);
+            let message = "Input should be a valid string";
+            return Err(ApiError::invalid(loc, message, "string_type"));
+        };
+        ids.push(id.to_owned());
+    }
+    let algorithm = match body.get("team_algorithm") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(name)) => Some(name.clone()),
+        Some(_) => {
+            let message = "Input should be a valid string";
+            return Err(invalid("team_algorithm", message, "string_type"));
+        }
+    };
+    let count = match body.get("team_count") {
+        None => 2,
+        Some(value) => {
+            let Some(count) = value.as_i64() else {
+                let message = "Input should be a valid integer";
+                return Err(invalid("team_count", message, "int_type"));
+            };
+            if count < 2 {
+                let message = "Input should be greater than or equal to 2";
+                return Err(invalid("team_count", message, "greater_than_equal"));
+            }
+            if count > 3 {
+                let message = "Input should be less than or equal to 3";
+                return Err(invalid("team_count", message, "less_than_equal"));
+            }
+            count as usize
+        }
+    };
+    Ok((ids, algorithm, count))
 }
 
 /// `players` shuffled and dealt to `count` teams in turn.

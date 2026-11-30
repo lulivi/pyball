@@ -34,3 +34,4 @@ pub mod pages;
 pub mod players;
 pub mod server;
 pub mod teams;
+pub mod teams_page;

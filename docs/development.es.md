@@ -155,7 +155,8 @@ que los mismos tests valen para cualquier núcleo, esté en el lenguaje que est�
   `data/players.json`, `data/meetups/*.json` y `data/events.jsonl`.
 - Cada área es una feature de Cargo, todas activas por defecto: `core` (ajustes, tokens
   bearer, `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`,
-  `matches`, `stats` y `events`. Un núcleo que implementa solo algunas áreas ejecuta esas:
+  `teams`, `matches`, `stats` y `events`. Un núcleo que implementa solo algunas áreas
+  ejecuta esas:
   `cargo test --no-default-features --features core`.
 
 `make contract` compila el núcleo en Rust y ejecuta contra él la comprobación de formato,
@@ -182,6 +183,9 @@ ficheros de `data/` y responde la misma `/api/v1`:
 - `meetups.rs` guarda las reglas de un partido, los eventos que registran sus cambios y
   `/api/v1/meetups`; `meetup_page.rs` es `/api/meetup/*` de la API de páginas;
   `callup.rs` lee los jugadores y la fecha de una convocatoria pegada.
+- `teams.rs` fija los equipos de un partido, los hace con el algoritmo aleatorio, elige la
+  siguiente ronda de un triangular y sirve `/api/v1/meetups/{id}/lineup`; `balanced.rs` es
+  el algoritmo equilibrado; `teams_page.rs` es `/api/meetup/*-teams` de la API de páginas.
 - `api.rs` es `/api/v1` y sus scopes de bearer; `pages.rs` los tokens de las páginas
   `/manage` y `/match`; `server.rs` los conecta y sirve hasta SIGINT o SIGTERM.
 

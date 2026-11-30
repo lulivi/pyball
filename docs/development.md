@@ -144,8 +144,8 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
 - After each write, the tests read the files the core keeps: `data/players.json`,
   `data/meetups/*.json` and `data/events.jsonl`.
 - Each area is a Cargo feature, all on by default: `core` (settings, bearer tokens,
-  `openapi.json` and the event stream over a given log), `players`, `meetups`, `matches`,
-  `stats` and `events`. A core that implements only some areas runs those:
+  `openapi.json` and the event stream over a given log), `players`, `meetups`, `teams`,
+  `matches`, `stats` and `events`. A core that implements only some areas runs those:
   `cargo test --no-default-features --features core`.
 
 `make contract` builds the Rust core and runs the suite's format check, lint and the areas
@@ -171,6 +171,9 @@ answers the same `/api/v1`:
 - `meetups.rs` holds a meetup's rules, the events its changes record and
   `/api/v1/meetups`; `meetup_page.rs` is the page API's `/api/meetup/*`; `callup.rs` reads
   a pasted callup's players and date.
+- `teams.rs` sets a meetup's teams, makes them with the random algorithm, picks a
+  triangular's next round and serves `/api/v1/meetups/{id}/lineup`; `balanced.rs` is the
+  balanced algorithm; `teams_page.rs` is the page API's `/api/meetup/*-teams`.
 - `api.rs` is `/api/v1` and its bearer scopes; `pages.rs` the page tokens of `/manage` and
   `/match`; `server.rs` wires them and serves until SIGINT or SIGTERM.
 

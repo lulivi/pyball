@@ -80,6 +80,7 @@ pub fn router(state: ApiState) -> axum::Router {
         .route("/openapi.json", get(openapi))
         .route("/events", get(events))
         .merge(crate::meetups::routes())
+        .merge(crate::teams::routes())
         .fallback(not_found)
         .with_state(state)
 }

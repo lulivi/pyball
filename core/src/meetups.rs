@@ -511,7 +511,7 @@ fn capacity(value: &Value) -> Result<u32, ApiError> {
 }
 
 /// The meetup with id `meetup_id`, or a 404 for an unknown or malformed one.
-fn by_id(state: &ApiState, meetup_id: &str) -> Result<Meetup, ApiError> {
+pub fn by_id(state: &ApiState, meetup_id: &str) -> Result<Meetup, ApiError> {
     let id = Uuid::parse_str(meetup_id).ok();
     let meetups = state.data.meetups()?;
     let meetup = meetups.into_iter().find(|m| Some(m.id) == id);
@@ -519,7 +519,7 @@ fn by_id(state: &ApiState, meetup_id: &str) -> Result<Meetup, ApiError> {
 }
 
 /// The player with id `player_id`, or a 422 for an unknown or malformed one.
-fn known_player(state: &ApiState, player_id: &str) -> Result<Player, ApiError> {
+pub fn known_player(state: &ApiState, player_id: &str) -> Result<Player, ApiError> {
     let id = Uuid::parse_str(player_id).ok();
     let player = state.data.players()?.into_iter().find(|p| Some(p.id) == id);
     player.ok_or_else(|| {
