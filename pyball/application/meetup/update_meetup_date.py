@@ -21,7 +21,11 @@
 
 from datetime import datetime
 
-from pyball.domain.meetup.errors import DuplicateMeetupError, MeetupNotFoundError
+from pyball.domain.meetup.errors import (
+    DuplicateMeetupError,
+    MeetupAlreadyClosedError,
+    MeetupNotFoundError,
+)
 from pyball.domain.meetup.models import Meetup
 from pyball.domain.meetup.repository import MeetupRepository
 
@@ -45,14 +49,14 @@ class UpdateMeetupDate:
 
         Raises:
             MeetupNotFoundError: If no meetup exists at old_date.
-            ValueError: If the meetup already has a result (is closed).
+            MeetupAlreadyClosedError: If the meetup is closed.
             DuplicateMeetupError: If another meetup already exists at new_date.
         """
         meetup = self.meetup_repository.find_by_datetime(old_date)
         if meetup is None:
             raise MeetupNotFoundError(str(old_date))
         if meetup.is_closed():
-            raise ValueError("Cannot change date of a finished match")
+            raise MeetupAlreadyClosedError("Cannot change date of a finished match")
         if self.meetup_repository.find_by_datetime(new_date) is not None:
             raise DuplicateMeetupError(f"A meetup already exists at {new_date}")
         self.meetup_repository.delete_by_datetime(old_date)

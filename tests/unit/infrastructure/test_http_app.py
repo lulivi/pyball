@@ -1739,11 +1739,11 @@ class TestUpdateMeetupDate:
         assert resp.status_code == 409
 
     @pytest.mark.asyncio
-    async def test_returns_422_when_closed(self):
-        """422 when the use case rejects a closed meetup."""
+    async def test_returns_409_when_closed(self):
+        """409 when the meetup is closed."""
         container = MagicMock()
-        container.update_meetup_date.return_value.execute.side_effect = ValueError(
-            "Cannot change date of a finished match"
+        container.update_meetup_date.return_value.execute.side_effect = MeetupAlreadyClosedError(
+            "closed"
         )
         app, _ = _make_app(container=container)
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
@@ -1751,7 +1751,8 @@ class TestUpdateMeetupDate:
                 "/api/meetup/date",
                 json={"old_date": "2026-06-08T20:00", "new_date": "2026-06-15T20:00"},
             )
-        assert resp.status_code == 422
+        assert resp.status_code == 409
+        assert resp.json() == {"detail": "Match already finished, cannot change the date"}
 
     @pytest.mark.asyncio
     async def test_returns_422_on_bad_date_format(self):
@@ -1802,6 +1803,22 @@ class TestUpdateMeetupLocation:
                 json={"date": "2026-06-08T20:00", "location": "Nuevo Campo"},
             )
         assert resp.status_code == 404
+
+    @pytest.mark.asyncio
+    async def test_returns_409_when_closed(self):
+        """409 when the meetup is closed."""
+        container = MagicMock()
+        container.update_meetup_location.return_value.execute.side_effect = (
+            MeetupAlreadyClosedError("closed")
+        )
+        app, _ = _make_app(container=container)
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+            resp = await c.post(
+                "/api/meetup/location",
+                json={"date": "2026-06-08T20:00", "location": "Nuevo Campo"},
+            )
+        assert resp.status_code == 409
+        assert resp.json() == {"detail": "Match already finished, cannot change the location"}
 
     @pytest.mark.asyncio
     async def test_returns_422_on_empty_location(self):

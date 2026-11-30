@@ -24,7 +24,7 @@ from datetime import datetime
 import pytest
 
 from pyball.application.meetup.update_meetup_location import UpdateMeetupLocation
-from pyball.domain.meetup.errors import MeetupNotFoundError
+from pyball.domain.meetup.errors import MeetupAlreadyClosedError, MeetupNotFoundError
 from pyball.domain.meetup.models import Match, MatchResult, Meetup, PlayerId, Team
 
 
@@ -98,7 +98,7 @@ class TestUpdateMeetupLocation:
             use_case.execute(date, "")
 
     def test_raises_when_meetup_is_closed(self):
-        """execute raises ValueError when the meetup is already closed."""
+        """execute raises MeetupAlreadyClosedError when the meetup is closed."""
         repo = FakeMeetupRepository()
         date = datetime(2026, 6, 8, 20, 0)
         meetup = Meetup.create(date=date, location="Parque Central")
@@ -112,5 +112,5 @@ class TestUpdateMeetupLocation:
         repo.meetups.append(meetup)
 
         use_case = UpdateMeetupLocation(repo)
-        with pytest.raises(ValueError, match="finished"):
+        with pytest.raises(MeetupAlreadyClosedError):
             use_case.execute(date, "Parque Sur")
