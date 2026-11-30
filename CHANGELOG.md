@@ -2,6 +2,63 @@
 
 <!-- version list -->
 
+## v10.0.3 (2026-11-30)
+
+### Bug Fixes
+
+- **meetups**: Answer meetup creation with the shape /api/meetup/active has
+  ([#53](https://github.com/lulivi/pyball/pull/53),
+  [`ef9df0e`](https://github.com/lulivi/pyball/commit/ef9df0eff38b34d2c3e490066501129135e020e6))
+
+- **meetups**: Drop the unreachable 409 of POST /api/meetup/close
+  ([#53](https://github.com/lulivi/pyball/pull/53),
+  [`ef9df0e`](https://github.com/lulivi/pyball/commit/ef9df0eff38b34d2c3e490066501129135e020e6))
+
+- **meetups**: Name a missing meetup alike when changing its date or location
+  ([#53](https://github.com/lulivi/pyball/pull/53),
+  [`ef9df0e`](https://github.com/lulivi/pyball/commit/ef9df0eff38b34d2c3e490066501129135e020e6))
+
+- **meetups**: Read a pasted callup's date with the club's date format
+  ([#53](https://github.com/lulivi/pyball/pull/53),
+  [`ef9df0e`](https://github.com/lulivi/pyball/commit/ef9df0eff38b34d2c3e490066501129135e020e6))
+
+- **meetups**: Refuse a date or location change on a closed meetup with a 409
+  ([#53](https://github.com/lulivi/pyball/pull/53),
+  [`ef9df0e`](https://github.com/lulivi/pyball/commit/ef9df0eff38b34d2c3e490066501129135e020e6))
+
+- **meetups**: Sort player names ignoring case and accents, not by locale
+  ([#53](https://github.com/lulivi/pyball/pull/53),
+  [`ef9df0e`](https://github.com/lulivi/pyball/commit/ef9df0eff38b34d2c3e490066501129135e020e6))
+
+### Build System
+
+- **core**: Serve /api/v1/meetups from the Rust core
+  ([#53](https://github.com/lulivi/pyball/pull/53),
+  [`ef9df0e`](https://github.com/lulivi/pyball/commit/ef9df0eff38b34d2c3e490066501129135e020e6))
+
+- **core**: Serve the meetups area from the Rust core
+  ([#53](https://github.com/lulivi/pyball/pull/53),
+  [`ef9df0e`](https://github.com/lulivi/pyball/commit/ef9df0eff38b34d2c3e490066501129135e020e6))
+
+- **core**: Serve the meetups page API from the Rust core
+  ([#53](https://github.com/lulivi/pyball/pull/53),
+  [`ef9df0e`](https://github.com/lulivi/pyball/commit/ef9df0eff38b34d2c3e490066501129135e020e6))
+
+### Documentation
+
+- **glossary**: Define active meetup and signup ([#53](https://github.com/lulivi/pyball/pull/53),
+  [`ef9df0e`](https://github.com/lulivi/pyball/commit/ef9df0eff38b34d2c3e490066501129135e020e6))
+
+### Testing
+
+- **contract**: Cover the meetups page API ([#53](https://github.com/lulivi/pyball/pull/53),
+  [`ef9df0e`](https://github.com/lulivi/pyball/commit/ef9df0eff38b34d2c3e490066501129135e020e6))
+
+- **contract**: Run cores under en_US.UTF-8 and check meetup events in meetups
+  ([#53](https://github.com/lulivi/pyball/pull/53),
+  [`ef9df0e`](https://github.com/lulivi/pyball/commit/ef9df0eff38b34d2c3e490066501129135e020e6))
+
+
 ## v10.0.2 (2026-11-29)
 
 ### Bug Fixes
