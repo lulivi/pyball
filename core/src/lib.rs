@@ -26,6 +26,7 @@ pub mod config;
 pub mod data;
 pub mod events;
 pub mod fuzzy;
+pub mod meetups;
 pub mod pages;
 pub mod players;
 pub mod server;

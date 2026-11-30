@@ -32,7 +32,7 @@ use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::config::{Config, PLUGIN_SCOPES};
 use crate::data::{DataDir, DataError, Player};
@@ -79,6 +79,7 @@ pub fn router(state: ApiState) -> axum::Router {
         .route("/players", get(players))
         .route("/openapi.json", get(openapi))
         .route("/events", get(events))
+        .merge(crate::meetups::routes())
         .fallback(not_found)
         .with_state(state)
 }
@@ -159,6 +160,35 @@ impl IntoResponse for ApiError {
         }
         (self.status, body).into_response()
     }
+}
+
+/// The JSON object a body holds, or the 422 for one that holds none.
+pub fn json_object(body: &[u8]) -> Result<Map<String, Value>, ApiError> {
+    if body.is_empty() {
+        return Err(ApiError::invalid(
+            json!(["body"]),
+            "Field required",
+            "missing",
+        ));
+    }
+    match serde_json::from_slice(body) {
+        Ok(Value::Object(fields)) => Ok(fields),
+        Ok(_) => Err(ApiError::invalid(
+            json!(["body"]),
+            "Input should be a valid dictionary or object to extract fields from",
+            "model_attributes_type",
+        )),
+        Err(_) => Err(ApiError::invalid(
+            json!(["body"]),
+            "JSON decode error",
+            "json_invalid",
+        )),
+    }
+}
+
+/// The 422 for a body without field `name`.
+pub fn missing(name: &str) -> ApiError {
+    ApiError::invalid(json!(["body", name]), "Field required", "missing")
 }
 
 /// Return the club settings a plugin displays with.

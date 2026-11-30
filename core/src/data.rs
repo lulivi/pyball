@@ -26,7 +26,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 use serde::de::{DeserializeOwned, Deserializer};
@@ -42,6 +42,8 @@ pub struct DataDir {
     default_capacity: u32,
     /// Held across each read-modify-write of `players.json`, so no update is lost.
     players_lock: Arc<Mutex<()>>,
+    /// Held across each change of `meetups/`, so no update is lost.
+    meetups_lock: Arc<Mutex<()>>,
 }
 
 /// One entry of `players.json`.
@@ -172,6 +174,7 @@ impl DataDir {
             root: root.into(),
             default_capacity,
             players_lock: Arc::default(),
+            meetups_lock: Arc::default(),
         }
     }
 
@@ -243,6 +246,20 @@ impl DataDir {
             return Ok(None);
         }
         self.read_meetup(&path)
+    }
+
+    /// Hold `meetups/` for one change: read, write and record it before dropping the guard.
+    pub fn lock_meetups(&self) -> MutexGuard<'_, ()> {
+        self.meetups_lock.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Delete the file of the meetup at `date`, if any.
+    pub fn delete_meetup(&self, date: NaiveDateTime) -> Result<(), DataError> {
+        let path = self.meetup_path(date);
+        match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(DataError::new(&path, e)),
+            _ => Ok(()),
+        }
     }
 
     /// Write `meetup` to the file named after its date.
