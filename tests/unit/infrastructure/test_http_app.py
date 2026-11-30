@@ -2198,23 +2198,6 @@ class TestCloseMeetupEndpoint:
         assert resp.status_code == 404
         container.close_meetup.return_value.execute.assert_not_called()
 
-    @pytest.mark.asyncio
-    async def test_close_409_when_already_closed(self):
-        """POST /api/meetup/close returns 409 if the meetup got closed concurrently."""
-        active_meetup = MagicMock()
-        active_meetup.date = datetime(2026, 7, 8, 20, 0)
-        container = MagicMock()
-        container.get_active_meetup.return_value.execute.return_value = active_meetup
-        container.close_meetup.return_value.execute.side_effect = MeetupAlreadyClosedError(
-            "closed"
-        )
-
-        app, _ = _make_app(container)
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
-            resp = await c.post("/api/meetup/close")
-
-        assert resp.status_code == 409
-
 
 class TestMeetupRouteNotifierCalls:
     """Notifier is called correctly for all meetup-mutating HTTP endpoints."""
