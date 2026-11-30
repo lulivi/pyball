@@ -21,10 +21,8 @@
 
 from __future__ import annotations
 
-import functools
-import locale
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Callable, cast
+from typing import TYPE_CHECKING, Callable
 
 from fastapi import FastAPI, HTTPException
 
@@ -42,6 +40,7 @@ from pyball.domain.meetup.errors import (
 from pyball.domain.player.errors import InvalidPlayerIdError
 from pyball.infrastructure.http.presenters import (
     build_meetup_active_response,
+    present_meetup,
     serialise_callup_match,
 )
 from pyball.infrastructure.http.schemas import (
@@ -245,30 +244,7 @@ async def _handle_create_meetup(
     else:
         await notifier.on_meetup_created(meetup)
 
-    all_players = container.player_repository.find_all()
-    player_names = {str(p.id.value): p.name for p in all_players}
-    player_positions = {str(p.id.value): p.position for p in all_players}
-    _sort = functools.cmp_to_key(locale.strcoll)
-    players = sorted(
-        [
-            {
-                "id": str(pid.value),
-                "name": player_names.get(str(pid.value), "(desconocido)"),
-                "position": player_positions.get(str(pid.value)),
-            }
-            for pid in meetup.players
-        ],
-        key=lambda p: _sort(cast(str, p["name"])),
-    )
-    response = {
-        "date": meetup.date.strftime("%Y-%m-%dT%H:%M"),
-        "players": players,
-        "teams": None,
-        "location": meetup.location,
-        "capacity": meetup.capacity,
-        "substituteSearch": meetup.substitute_search,
-    }
-    return response
+    return present_meetup(container, meetup)
 
 
 async def _handle_create_next_meetup(container: "Container", notifier: "MatchNotifier") -> dict:
@@ -280,15 +256,7 @@ async def _handle_create_next_meetup(container: "Container", notifier: "MatchNot
         raise HTTPException(409, "A meetup already exists at the next default date") from exc
 
     await notifier.on_meetup_created(meetup)
-    response: dict = {
-        "date": meetup.date.strftime("%Y-%m-%dT%H:%M"),
-        "players": [],
-        "teams": None,
-        "location": meetup.location,
-        "capacity": meetup.capacity,
-        "substituteSearch": meetup.substitute_search,
-    }
-    return response
+    return present_meetup(container, meetup)
 
 
 async def _handle_generate_teams(

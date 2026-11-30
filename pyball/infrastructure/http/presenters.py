@@ -74,13 +74,16 @@ def build_meetup_active_response(container: Container) -> dict:
     """Build the response for GET /api/meetup/active, or raise 404.
 
     Returns the most recent unfinished meetup regardless of whether teams exist.
-    players and teamA/teamB names are sorted with locale.strcoll.
     """
     try:
         meetup = container.get_active_meetup().execute()
     except MeetupNotFoundError as exc:
         raise HTTPException(404, "No active meetup found") from exc
+    return present_meetup(container, meetup)
 
+
+def present_meetup(container: Container, meetup: Meetup) -> dict:
+    """Serialise ``meetup`` the way /manage shows it, its players and teams sorted by name."""
     all_players = container.player_repository.find_all()
     player_names = {str(p.id.value): p.name for p in all_players}
     player_positions = {str(p.id.value): p.position for p in all_players}

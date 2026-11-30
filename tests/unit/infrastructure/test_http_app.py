@@ -2533,6 +2533,7 @@ class TestCreateNextMeetup:
             "location": "Parque Central",
             "capacity": 10,
             "substituteSearch": False,
+            "signupOpen": True,
         }
         assert notifier.created == [meetup]
 
