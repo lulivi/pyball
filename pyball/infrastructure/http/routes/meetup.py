@@ -358,7 +358,7 @@ async def _handle_update_meetup_date(
     try:
         meetup = container.update_meetup_date().execute(old_date, new_date)
     except MeetupNotFoundError as exc:
-        raise HTTPException(404, "No meetup found at old_date") from exc
+        raise HTTPException(404, "No meetup found at the given date") from exc
     except DuplicateMeetupError as exc:
         raise HTTPException(409, "A meetup already exists at new_date") from exc
     except ValueError as exc:
@@ -380,7 +380,7 @@ async def _handle_update_meetup_location(
     try:
         meetup = container.update_meetup_location().execute(meetup_date, body.location)
     except MeetupNotFoundError as exc:
-        raise HTTPException(404, "No meetup found at date") from exc
+        raise HTTPException(404, "No meetup found at the given date") from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
