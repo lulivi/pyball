@@ -133,7 +133,10 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
   `contract/fixtures/club`, and a `config.toml` with a free `api_port` and a fresh manage
   token. `PYBALL_CORE_CMD` is the shell command that starts it, run in the workspace; it
   defaults to the Python core, `uv run --project <repo> pyball`, and a binary is given by
-  its absolute path. `Core::start_with_events` writes `data/events.jsonl` first.
+  its absolute path. `Core::start_with_events` writes `data/events.jsonl` first, and
+  `Core::start_with_env` sets environment variables for the core, such as a
+  `PYBALL_CORE_*` override; the suite's `config.toml` sets `locale = "en_US.UTF-8"`.
+  `Core::write_data` writes a `data/` file, for a state an area's routes cannot make.
 - Every `/api/v1` reply, success or error, is checked against the schema
   `plugins/openapi.json` documents for its status, and a status it doesn't document fails
   the test. The page API has no schema: `Core::page` calls it with the manage cookie, and
@@ -160,10 +163,14 @@ answers the same `/api/v1`:
 - `config.rs` loads `config.toml`, with its defaults and env overrides; `bootstrap.rs` is
   `--bootstrap`, writing `pyball/templates/`.
 - `data.rs` reads and writes `players.json`, `meetups/*.json` and `legacy_stats.json`,
-  each update of `players.json` under one lock; `events.rs` is `events.jsonl` and its live
+  each update of `players.json` under one lock and each change of `meetups/` under
+  another, held until its event is recorded; `events.rs` is `events.jsonl` and its live
   subscribers.
 - `players.rs` is the page API's `/api/players`; `fuzzy.rs` matches a typed name to a
   player, a port of difflib's `get_close_matches`.
+- `meetups.rs` holds a meetup's rules, the events its changes record and
+  `/api/v1/meetups`; `meetup_page.rs` is the page API's `/api/meetup/*`; `callup.rs` reads
+  a pasted callup's players and date.
 - `api.rs` is `/api/v1` and its bearer scopes; `pages.rs` the page tokens of `/manage` and
   `/match`; `server.rs` wires them and serves until SIGINT or SIGTERM.
 

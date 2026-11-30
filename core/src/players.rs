@@ -34,6 +34,7 @@ use uuid::Uuid;
 
 use crate::api::{ApiError, ApiState, json_object, missing};
 use crate::data::{Group, Player, Position};
+use crate::fuzzy::fold;
 
 /// The `/api/players` routes of the page API.
 pub fn router(state: ApiState) -> axum::Router {
@@ -42,6 +43,11 @@ pub fn router(state: ApiState) -> axum::Router {
         .route("/api/players/{player_id}", delete(remove))
         .route("/api/players/{player_id}/edit", post(edit))
         .with_state(state)
+}
+
+/// The sort key of a player name: ignoring case and accents, then the name as is.
+pub fn name_order(name: &str) -> (String, String) {
+    (fold(name), name.to_owned())
 }
 
 /// Every player, in `players.json` order.

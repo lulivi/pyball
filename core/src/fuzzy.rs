@@ -24,6 +24,9 @@
 
 use std::collections::HashMap;
 
+use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::canonical_combining_class;
+
 use crate::data::Player;
 
 /// The most close names considered, and how close a name must be.
@@ -64,6 +67,15 @@ pub fn match_player<'a>(query: &str, players: &'a [Player]) -> Result<&'a Player
             ))
         }
     }
+}
+
+/// `text` lowercased with its accents removed: decomposed, without its combining marks.
+pub fn fold(text: &str) -> String {
+    let bare: String = text
+        .nfd()
+        .filter(|c| canonical_combining_class(*c) == 0)
+        .collect();
+    bare.to_lowercase()
 }
 
 /// difflib's `SequenceMatcher(None, a, b).ratio()`: twice the matched characters over the
