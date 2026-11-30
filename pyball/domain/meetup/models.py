@@ -30,6 +30,7 @@ from pyball.domain.meetup.errors import (
     InvalidCapacityError,
     InvalidMeetupIdError,
     MeetupFullError,
+    MeetupHasRecordedResultsError,
     PlayerNotInMeetupError,
     SignupClosedError,
 )
@@ -105,10 +106,16 @@ class Meetup(Entity["MeetupId"]):  # pylint: disable=too-many-instance-attribute
     def set_teams(self, teams: list[Team]) -> None:
         """Assign pre-computed teams to this meetup. Accepts 2 (classic) or 3 (triangular).
 
-        Teams close signup, and with it any substitute search.
+        Teams close signup, and with it any substitute search. Before any result, new
+        teams drop the round pending between the previous ones; after one, the rounds are
+        kept, so the number of teams cannot change.
         """
         if len(teams) not in (2, 3):
             raise ValueError("Two or three teams required")
+        if not self.has_recorded_results():
+            self.matches = []
+        elif self.teams is None or len(teams) != len(self.teams):
+            raise MeetupHasRecordedResultsError("The meetup already has a recorded result.")
         self.teams = teams
         self.substitute_search = False
 

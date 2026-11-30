@@ -155,6 +155,10 @@ def register_meetup_routes(
             )
         except (ValueError, InvalidPlayerIdError) as exc:
             raise HTTPException(422, str(exc)) from exc
+        except MeetupHasRecordedResultsError as exc:
+            raise HTTPException(
+                409, "Meetup has a recorded result, cannot change the number of teams"
+            ) from exc
 
         await notifier.on_meetup_updated(meetup)
         return build_meetup_active_response(container)

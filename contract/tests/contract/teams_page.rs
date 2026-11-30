@@ -76,6 +76,19 @@ fn generating_teams_splits_the_roster_and_opens_the_first_match() {
 }
 
 #[test]
+fn generating_teams_again_makes_new_ones() {
+    let core = Core::start();
+    let ids: Vec<String> = (1..=10).map(player).collect();
+    create(&core, &ids);
+    let three = json!({ "date": DATE, "algorithm": "random", "team_count": 3 });
+    core.page("POST", GENERATE, Some(three));
+    let two = json!({ "date": DATE, "algorithm": "random", "team_count": 2 });
+    let reply = core.page("POST", GENERATE, Some(two));
+    assert_active(&core, &reply);
+    assert_teams(&core.data(FILE), &ids, 2);
+}
+
+#[test]
 fn generating_teams_is_refused_without_a_meetup_to_make_them_for() {
     let core = Core::start();
     create(&core, &[player(1)]);
@@ -172,6 +185,48 @@ fn assigning_three_teams_opens_a_round_of_two_of_them() {
     let ids: Vec<String> = (1..=5).map(player).collect();
     assert_teams(&saved, &ids, 3);
     assert_eq!(saved["teams"][2]["goalkeeper"], json!(player(5)));
+}
+
+#[test]
+fn assigning_teams_again_makes_new_ones() {
+    let core = Core::start();
+    let mut meetup = open_meetup(3, false);
+    meetup["matches"] = json!([{ "teams_playing": ["A", "C"], "result": null }]);
+    core.write_data(FILE, &meetup);
+    let body = json!({
+        "date": DATE, "team_a_ids": [player(1), player(2)], "team_b_ids": [player(3)],
+    });
+    let reply = core.page("POST", ASSIGN, Some(body));
+    assert_active(&core, &reply);
+    assert_teams(&core.data(FILE), &[player(1), player(2), player(3)], 2);
+}
+
+#[test]
+fn assigning_teams_after_a_result_keeps_the_rounds_and_their_number() {
+    let core = Core::start();
+    let mut meetup = open_meetup(3, true);
+    meetup["matches"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "teams_playing": ["A", "C"], "result": null }));
+    core.write_data(FILE, &meetup);
+    let ids = |ns: [u32; 3]| -> Vec<String> { ns.iter().map(|&n| player(n)).collect() };
+    let body = json!({
+        "date": DATE, "team_a_ids": ids([1, 2, 4]), "team_b_ids": ids([3, 5, 6]),
+        "team_c_ids": ids([7, 8, 9]),
+    });
+    let reply = core.page("POST", ASSIGN, Some(body));
+    assert_active(&core, &reply);
+    let saved = core.data(FILE);
+    assert_eq!(saved["matches"], meetup["matches"]);
+    assert_eq!(saved["teams"][0]["players"], json!(ids([1, 2, 4])));
+    let two = json!({ "date": DATE, "team_a_ids": ids([1, 2, 3]), "team_b_ids": ids([4, 5, 6]) });
+    let refusals = [(
+        two,
+        409,
+        "Meetup has a recorded result, cannot change the number of teams",
+    )];
+    assert_refusals(&core, ASSIGN, &refusals);
 }
 
 #[test]

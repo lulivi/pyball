@@ -24,6 +24,7 @@ from datetime import datetime, time
 
 import pytest
 
+from pyball.domain.meetup.errors import MeetupHasRecordedResultsError
 from pyball.domain.meetup.models import GoalEvent, Match, MatchResult, Meetup, Team
 from pyball.domain.player.models import PlayerId
 
@@ -147,6 +148,39 @@ class TestSetTeams:
         p1, p2 = PlayerId.generate(), PlayerId.generate()
         teams = [Team.create("A", [p1]), Team.create("B", [p2])]
         meetup.set_teams(teams)
+        assert meetup.teams == teams
+
+    def test_set_teams_drops_the_round_pending_between_the_previous_teams(self):
+        """New teams start without the pending round of the teams they replace."""
+        meetup = Meetup.create(datetime(2024, 3, 20, 20, 0), "Parque Central")
+        p1, p2, p3 = PlayerId.generate(), PlayerId.generate(), PlayerId.generate()
+        old = [Team.create("A", [p1]), Team.create("B", [p2]), Team.create("C", [p3])]
+        meetup.set_teams(old)
+        meetup.add_match(Match(teams_playing=(old[0], old[2])))
+        meetup.set_teams([Team.create("A", [p1, p3]), Team.create("B", [p2])])
+        assert not meetup.matches
+
+    def test_set_teams_keeps_the_rounds_played(self):
+        """Once a result is recorded, new teams keep the rounds, pending one included."""
+        meetup = Meetup.create(datetime(2024, 3, 20, 20, 0), "Parque Central")
+        p1, p2, p3 = PlayerId.generate(), PlayerId.generate(), PlayerId.generate()
+        old = [Team.create("A", [p1]), Team.create("B", [p2]), Team.create("C", [p3])]
+        meetup.set_teams(old)
+        meetup.add_match(Match(teams_playing=(old[0], old[1]), result=MatchResult(1, 0, ())))
+        meetup.add_match(Match(teams_playing=(old[0], old[2])))
+        rounds = list(meetup.matches)
+        meetup.set_teams([Team.create("A", [p2]), Team.create("B", [p1]), Team.create("C", [p3])])
+        assert meetup.matches == rounds
+
+    def test_set_teams_cannot_change_the_number_of_teams_once_a_result_is_recorded(self):
+        """The played rounds need every team they name."""
+        meetup = Meetup.create(datetime(2024, 3, 20, 20, 0), "Parque Central")
+        p1, p2, p3 = PlayerId.generate(), PlayerId.generate(), PlayerId.generate()
+        teams = [Team.create("A", [p1]), Team.create("B", [p2]), Team.create("C", [p3])]
+        meetup.set_teams(teams)
+        meetup.add_match(Match(teams_playing=(teams[0], teams[2]), result=MatchResult(1, 0, ())))
+        with pytest.raises(MeetupHasRecordedResultsError):
+            meetup.set_teams([Team.create("A", [p1, p3]), Team.create("B", [p2])])
         assert meetup.teams == teams
 
 
