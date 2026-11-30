@@ -21,8 +21,7 @@
 
 from __future__ import annotations
 
-import functools
-import locale
+import unicodedata
 from typing import TYPE_CHECKING, cast
 
 from fastapi import HTTPException
@@ -88,8 +87,6 @@ def present_meetup(container: Container, meetup: Meetup) -> dict:
     player_names = {str(p.id.value): p.name for p in all_players}
     player_positions = {str(p.id.value): p.position for p in all_players}
 
-    _sort = functools.cmp_to_key(locale.strcoll)
-
     players = sorted(
         [
             {
@@ -99,7 +96,7 @@ def present_meetup(container: Container, meetup: Meetup) -> dict:
             }
             for pid in meetup.players
         ],
-        key=lambda p: _sort(cast(str, p["name"])),
+        key=lambda p: name_order(cast(str, p["name"])),
     )
 
     if meetup.teams is None:
@@ -216,12 +213,18 @@ def build_match_events_response(container: Container, meetup: Meetup) -> dict:
 
 
 def sorted_names(player_ids, player_names: dict[str, str]) -> list[str]:
-    """Return locale-sorted display names for a list of player IDs."""
-    _sort = functools.cmp_to_key(locale.strcoll)
+    """Return the display names of ``player_ids``, in name order."""
     return sorted(
         [player_names.get(str(pid.value), "(desconocido)") for pid in player_ids],
-        key=_sort,
+        key=name_order,
     )
+
+
+def name_order(name: str) -> tuple[str, str]:
+    """Sort key of a player name: ignoring case and accents, then the name as is."""
+    decomposed = unicodedata.normalize("NFD", name)
+    folded = "".join(c for c in decomposed if not unicodedata.combining(c))
+    return folded.lower(), name
 
 
 def serialise_callup_match(match) -> dict:

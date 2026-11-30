@@ -67,7 +67,7 @@ despliegue sin editar el archivo.
 | `team_colors` | Dos o tres nombres de color: los dos primeros son los equipos del partido clásico, el tercero solo se usa en triangulares (se rellena solo si indicas dos) | `["blanco", "negro", "rojo"]` |
 | `base_url` | URL pública usada para construir el enlace de `/match` | *(obligatorio)* |
 | `api_port` | Puerto del servidor HTTP | `8000` |
-| `locale` | Locale usado para ordenar los nombres de jugadores, que los plugins leen de `GET /api/v1/settings` | `es_ES.UTF-8` |
+| `locale` | Idioma de los textos que lee la gente; los plugins lo leen de `GET /api/v1/settings` | `es_ES.UTF-8` |
 | `data_dir` | Directorio para los archivos de datos JSON; una ruta relativa parte de la carpeta de `config.toml` | `data` |
 | `match_token` | Token de acceso solo para `/match` (opcional, ver [Tokens de acceso](#6-tokens-de-acceso)) | *(vacío)* |
 | `manage_token` | Token de acceso para todo, incluyendo `/manage` (opcional) | *(vacío)* |
