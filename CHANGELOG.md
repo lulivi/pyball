@@ -2,6 +2,37 @@
 
 <!-- version list -->
 
+## v10.2.0 (2026-12-01)
+
+### Build System
+
+- **core**: Host plugins and send alerts from the Rust core
+  ([#56](https://github.com/lulivi/pyball/pull/56),
+  [`d16c473`](https://github.com/lulivi/pyball/commit/d16c473143d3ce075b1931a8583ebfb1aaee104a))
+
+- **core**: Host the declared plugins in the Rust core
+  ([#56](https://github.com/lulivi/pyball/pull/56),
+  [`d16c473`](https://github.com/lulivi/pyball/commit/d16c473143d3ce075b1931a8583ebfb1aaee104a))
+
+- **core**: Send alerts from the Rust core ([#56](https://github.com/lulivi/pyball/pull/56),
+  [`d16c473`](https://github.com/lulivi/pyball/commit/d16c473143d3ce075b1931a8583ebfb1aaee104a))
+
+### Features
+
+- **alerts**: Send alerts to a configurable Bot API URL
+  ([#56](https://github.com/lulivi/pyball/pull/56),
+  [`d16c473`](https://github.com/lulivi/pyball/commit/d16c473143d3ce075b1931a8583ebfb1aaee104a))
+
+- **plugins**: Say how a plugin ended and its last output in the crash alert
+  ([#56](https://github.com/lulivi/pyball/pull/56),
+  [`d16c473`](https://github.com/lulivi/pyball/commit/d16c473143d3ce075b1931a8583ebfb1aaee104a))
+
+### Testing
+
+- **contract**: Add the plugins and alerts areas ([#56](https://github.com/lulivi/pyball/pull/56),
+  [`d16c473`](https://github.com/lulivi/pyball/commit/d16c473143d3ce075b1931a8583ebfb1aaee104a))
+
+
 ## v10.1.0 (2026-12-01)
 
 ### Bug Fixes
