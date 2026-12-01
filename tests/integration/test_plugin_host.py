@@ -132,6 +132,40 @@ async def test_crashing_plugin_is_restarted_and_the_core_keeps_serving(tmp_path,
 
 
 @pytest.mark.asyncio
+async def test_the_restart_warning_says_how_the_plugin_ended(tmp_path, caplog):
+    """A failed run is reported with its exit code or signal and its last lines of output."""
+    plugins = [
+        _plugin(
+            "crasher",
+            "-c",
+            "import sys; [print(f'line {i}', flush=True) for i in range(12)]; sys.exit(3)",
+        ),
+        _plugin("killed", "-c", "import os, signal; os.kill(os.getpid(), signal.SIGKILL)"),
+    ]
+    supervisor = PluginSupervisor(
+        plugins, PluginCredentials(plugins, "manage-tok"), "http://unused", tmp_path, **_FAST
+    )
+    caplog.set_level(logging.WARNING, logger="pyball.infrastructure.plugins.supervisor")
+    supervisor.start()
+    try:
+        await _until(lambda: {"crasher", "killed"} <= {r.plugin for r in _restarts(caplog)})
+    finally:
+        await supervisor.stop()
+
+    crasher, killed = (
+        next(r.getMessage() for r in _restarts(caplog) if r.plugin == name)
+        for name in ("crasher", "killed")
+    )
+    assert crasher.startswith("Plugin crasher exited with code 3; restarting in 0s\n")
+    assert crasher.endswith("Last output:\n" + "\n".join(f"line {i}" for i in range(2, 12)))
+    assert killed == "Plugin killed was killed by signal 9; restarting in 0s"
+
+
+def _restarts(caplog) -> list[logging.LogRecord]:
+    return [r for r in caplog.records if "restarting" in r.getMessage()]
+
+
+@pytest.mark.asyncio
 async def test_crash_loop_gives_one_alert_per_plugin(tmp_path):
     """Two plugins crashing over and over give one alert each inside the repeat window."""
     runs = {name: tmp_path / name for name in ("first", "second")}

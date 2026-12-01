@@ -25,6 +25,7 @@ import asyncio
 import logging
 import os
 import signal
+from collections import deque
 from pathlib import Path
 
 from pyball.infrastructure.plugins.auth import PluginCredentials
@@ -32,13 +33,20 @@ from pyball.settings import PluginConfig
 
 logger = logging.getLogger(__name__)
 
+LAST_LINES = 10
+"""Lines of a plugin's output its crash alert repeats."""
+
+LAST_OUTPUT_CHARS = 2000
+"""The most characters of output a crash alert repeats, so it fits one Telegram message."""
+
 
 class PluginSupervisor:  # pylint: disable=too-many-instance-attributes
     """Keeps each plugin running; a crash is logged and restarted, never fatal to the core.
 
     A plugin gets PYBALL_API_URL, PYBALL_API_TOKEN and PYBALL_PLUGIN_NAME in its
     environment and runs in its own process group from ``cwd``. Its output goes to the
-    log, one record per line. Restarts wait ``min_backoff``, doubling up to
+    log, one record per line. Each restart is a warning that says how the plugin ended and,
+    when it failed, its last lines of output. Restarts wait ``min_backoff``, doubling up to
     ``max_backoff``; a run that lasted ``stable_after`` seconds resets the wait.
     """
 
@@ -92,8 +100,9 @@ class PluginSupervisor:  # pylint: disable=too-many-instance-attributes
         loop = asyncio.get_running_loop()
         while not self._stopping.is_set():
             started = loop.time()
+            ending, output = "stopped", ""
             try:
-                await self._run_once(plugin)
+                ending, output = await self._run_once(plugin)
             except Exception:  # pylint: disable=broad-except
                 logger.exception("Plugin %s failed", plugin.name, extra={"plugin": plugin.name})
             if self._stopping.is_set():
@@ -101,9 +110,11 @@ class PluginSupervisor:  # pylint: disable=too-many-instance-attributes
             if loop.time() - started >= self._stable_after:
                 backoff = self._min_backoff
             logger.warning(
-                "Plugin %s stopped; restarting in %.0fs",
+                "Plugin %s %s; restarting in %.0fs%s",
                 plugin.name,
+                ending,
                 backoff,
+                f"\nLast output:\n{output}" if output else "",
                 extra={"plugin": plugin.name},
             )
             try:
@@ -112,7 +123,11 @@ class PluginSupervisor:  # pylint: disable=too-many-instance-attributes
                 pass
             backoff = min(backoff * 2, self._max_backoff)
 
-    async def _run_once(self, plugin: PluginConfig) -> None:
+    async def _run_once(self, plugin: PluginConfig) -> tuple[str, str]:
+        """Run ``plugin`` until it exits; return how it ended and, after a failure, its output.
+
+        The output is its last ``LAST_LINES`` lines, cut to the last ``LAST_OUTPUT_CHARS``.
+        """
         env = {
             **os.environ,
             "PYBALL_API_URL": self._api_url,
@@ -130,24 +145,28 @@ class PluginSupervisor:  # pylint: disable=too-many-instance-attributes
                 start_new_session=True,
             )
         except OSError as exc:
-            logger.error(
-                "Plugin %s could not start: %s", plugin.name, exc, extra={"plugin": plugin.name}
-            )
-            return
+            return f"could not start: {exc}", ""
         self._processes[plugin.name] = process
         if self._stopping.is_set():  # stop() began while it was spawning
             _signal_group(process, signal.SIGKILL)
         logger.info("Plugin %s started (pid %d)", plugin.name, process.pid)
         plugin_logger = logging.getLogger(f"pyball.plugins.{plugin.name}")
+        last: deque[str] = deque(maxlen=LAST_LINES)
         assert process.stdout is not None
         try:
-            async for line in process.stdout:
-                plugin_logger.info("%s", line.decode(errors="replace").rstrip())
+            async for raw in process.stdout:
+                line = raw.decode(errors="replace").rstrip()
+                plugin_logger.info("%s", line)
+                last.append(line)
         finally:
             if process.returncode is None and not self._stopping.is_set():
                 _signal_group(process, signal.SIGKILL)  # its output stopped being readable
         code = await process.wait()
-        logger.info("Plugin %s exited with code %d", plugin.name, code)
+        if code < 0:
+            return f"was killed by signal {-code}", "\n".join(last)[-LAST_OUTPUT_CHARS:]
+        if code > 0:
+            return f"exited with code {code}", "\n".join(last)[-LAST_OUTPUT_CHARS:]
+        return "exited with code 0", ""
 
 
 def _signal_group(process: asyncio.subprocess.Process, sig: signal.Signals) -> None:
