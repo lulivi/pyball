@@ -9,7 +9,12 @@ comprobaciones y las convenciones de commits y pull requests, consulta
 
 ## Capas
 
-PyBall sigue una arquitectura limpia con límites de capa estrictos:
+La imagen ejecuta el núcleo en Rust, `core/` (ver [Núcleo en Rust](#núcleo-en-rust)).
+`pyball/` es el núcleo de Python: ninguna peña lo ejecuta, y se mantiene como segunda
+implementación contra la que corre la suite de contrato hasta que se elimine. Esta sección,
+[Arranque](#arranque) y las clases que nombra [Plugins](#plugins) lo describen.
+
+Sigue una arquitectura limpia con límites de capa estrictos:
 
 ```
 pyball/
@@ -46,7 +51,7 @@ Fuera de `pyball/`:
   lenguaje; ninguno es un plugin.
 - `web/` — las páginas `/manage` y `/match`, su service worker e iconos: HTML y JavaScript
   sin más, sin paso de compilación, que sirven los dos núcleos.
-- `core/` — el núcleo en Rust que sustituirá al de Python (ver [Núcleo en Rust](#núcleo-en-rust)).
+- `core/` — el núcleo en Rust, el que ejecuta la imagen (ver [Núcleo en Rust](#núcleo-en-rust)).
 - `contract/` — la suite de contrato que pasan los dos núcleos (ver
   [Suite de contrato](#suite-de-contrato)).
 
@@ -113,8 +118,8 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
 `siesta` y `activity` están escritos en Rust: cada `rust-toolchain.toml` fija la misma
 versión de Rust, y `docker/Dockerfile.ci` y sus etapas de `docker/Dockerfile` la usan también.
 `telegram` está escrito en Python: su etapa lo instala con sus dependencias fijadas en su
-propio venv, `/opt/telegram`, enlazado como `/usr/local/bin/telegram`, así que no comparte
-nada con el entorno de PyBall.
+propio venv, `/opt/telegram`, enlazado como `/usr/local/bin/telegram`: el único Python de la
+imagen.
 
 Un plugin en Rust habla con PyBall a través de `clients/pyball-client-rs`, una dependencia por
 ruta: el cliente de la API de plugins y su flujo de eventos, la tabla `endpoints!` por la
@@ -165,16 +170,14 @@ que los mismos tests valen para cualquier núcleo, esté en el lenguaje que est�
 
 `make contract` compila el núcleo en Rust y ejecuta contra él la comprobación de formato,
 el lint y todas las áreas; `make contract-py` ejecuta la suite entera contra el núcleo de
-Python. Los jobs `contract` y `contract-py` de CI las ejecutan. Un
-cambio en `/api/v1`, en la API de páginas o en los formatos de `data/` actualiza estos
-tests en el mismo cambio.
+Python. Los jobs `contract` y `contract-py` de CI las ejecutan. Un cambio en `/api/v1`, en
+la API de páginas o en los formatos de `data/` actualiza estos tests en el mismo cambio.
 
 ## Núcleo en Rust
 
-`core/` es el crate `pyball`, el núcleo reescrito en Rust área a área (ver
-[ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)); el núcleo de Python sirve a
-las peñas hasta que lo haga todo. Lee el mismo `config.toml`, es dueño de los mismos
-ficheros de `data/` y responde la misma `/api/v1`:
+`core/` es el crate `pyball`, el núcleo que ejecuta la imagen (ver
+[ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)). Lee el mismo
+`config.toml`, es dueño de los mismos ficheros de `data/` y responde la misma `/api/v1`:
 
 - `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno;
   `bootstrap.rs` es `--bootstrap`, que escribe `pyball/templates/`.

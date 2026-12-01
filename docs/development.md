@@ -8,7 +8,12 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Layers
 
-PyBall follows a clean architecture with strict layer boundaries:
+The image runs the Rust core, `core/` (see [Rust core](#rust-core)). `pyball/` is the
+Python core: no club runs it, and it stays as a second implementation the contract suite
+runs against until it is removed. This section, [Startup](#startup) and the classes
+[Plugins](#plugins) names describe it.
+
+It follows a clean architecture with strict layer boundaries:
 
 ```
 pyball/
@@ -44,7 +49,7 @@ Outside `pyball/`:
   them is a plugin.
 - `web/` — the `/manage` and `/match` pages, their service worker and icons: plain HTML
   and JavaScript, with no build step, served by both cores.
-- `core/` — the Rust core that will replace the Python one (see [Rust core](#rust-core)).
+- `core/` — the Rust core, the one the image runs (see [Rust core](#rust-core)).
 - `contract/` — the contract suite both cores pass (see [Contract suite](#contract-suite)).
 
 ## Startup
@@ -106,8 +111,8 @@ uses only the plugin API, like any other plugin. Each one:
 `siesta` and `activity` are written in Rust: each `rust-toolchain.toml` pins the same Rust
 version, and `docker/Dockerfile.ci` and their stages in `docker/Dockerfile` use it too.
 `telegram` is written in Python: its stage installs it with its locked dependencies into
-its own venv, `/opt/telegram`, linked as `/usr/local/bin/telegram`, so it shares nothing
-with PyBall's own environment.
+its own venv, `/opt/telegram`, linked as `/usr/local/bin/telegram`: the only Python in the
+image.
 
 A Rust plugin talks to PyBall through `clients/pyball-client-rs`, a path dependency: the
 plugin API client and its event stream, the `endpoints!` table every call goes through,
@@ -154,15 +159,15 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
   `cargo test --no-default-features --features core`.
 
 `make contract` builds the Rust core and runs the suite's format check, lint and every
-area against it; `make contract-py` runs the whole suite against the Python core. The `contract` and `contract-py` CI jobs run them. A change to `/api/v1`, the
-page API or the `data/` formats updates these tests in the same change.
+area against it; `make contract-py` runs the whole suite against the Python core. The
+`contract` and `contract-py` CI jobs run them. A change to `/api/v1`, the page API or the
+`data/` formats updates these tests in the same change.
 
 ## Rust core
 
-`core/` is the `pyball` crate, the core rewritten in Rust one area at a time (see
-[ADR 0001](adr/0001-rust-core-behind-contract-suite.md)); the Python core serves the clubs
-until it does everything. It reads the same `config.toml`, owns the same `data/` files and
-answers the same `/api/v1`:
+`core/` is the `pyball` crate, the core the image runs (see
+[ADR 0001](adr/0001-rust-core-behind-contract-suite.md)). It reads the same `config.toml`,
+owns the same `data/` files and answers the same `/api/v1`:
 
 - `config.rs` loads `config.toml`, with its defaults and env overrides; `bootstrap.rs` is
   `--bootstrap`, writing `pyball/templates/`.
