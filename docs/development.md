@@ -172,7 +172,8 @@ answers the same `/api/v1`:
   page tokens of `/manage` and `/match`; `server.rs` wires them and serves until SIGINT or
   SIGTERM.
 - `plugins.rs` runs the declared plugins: it starts, restarts and stops them like
-  `PluginSupervisor`.
+  `PluginSupervisor`; `alerts.rs` is a `tracing` layer that sends the core's warnings and
+  errors to the alert chat from a thread of its own.
 
 Each area of the contract suite has its folder: `mod.rs` holds its rules and routes, and
 `page.rs`, in an area with `/api/v1` routes too, its page API routes:

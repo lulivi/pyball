@@ -184,7 +184,8 @@ ficheros de `data/` y responde la misma `/api/v1`:
   `pages.rs` los tokens de las páginas `/manage` y `/match`; `server.rs` los conecta y
   sirve hasta SIGINT o SIGTERM.
 - `plugins.rs` ejecuta los plugins declarados: los arranca, reinicia y detiene como
-  `PluginSupervisor`.
+  `PluginSupervisor`; `alerts.rs` es una capa de `tracing` que envía los avisos y errores
+  del núcleo al chat de alertas desde un hilo propio.
 
 Cada área de la suite de contrato tiene su carpeta: `mod.rs` guarda sus reglas y rutas, y
 `page.rs`, en un área que también tiene rutas de `/api/v1`, sus rutas de la API de páginas:
