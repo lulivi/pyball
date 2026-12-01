@@ -77,7 +77,7 @@ core:
 contract:
 	cargo build --manifest-path core/Cargo.toml --locked
 	PYBALL_CORE_CMD="$(CURDIR)/core/target/debug/pyball" \
-		$(MAKE) -C contract check FEATURES="--no-default-features --features core,players,meetups,teams,matches,events"
+		$(MAKE) -C contract check FEATURES="--no-default-features --features core,players,meetups,teams,matches,stats,events"
 
 .PHONY: contract-py
 contract-py:

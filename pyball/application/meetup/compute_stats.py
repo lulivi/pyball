@@ -70,7 +70,9 @@ class PlayerStats:  # pylint: disable=too-many-instance-attributes
 class ChemistryPair:
     """A scorer+assistant pair and how many times they combined."""
 
+    scorer_id: str
     scorer_name: str
+    assistant_id: str
     assistant_name: str
     count: int
 
@@ -79,7 +81,9 @@ class ChemistryPair:
 class WinningPair:
     """A pair of players who won together most often."""
 
+    player_a_id: str
     player_a_name: str
+    player_b_id: str
     player_b_name: str
     count: int
 
@@ -300,7 +304,9 @@ def _build_scoped_report(
     chemistry = sorted(
         [
             ChemistryPair(
+                scorer_id=scorer_id,
                 scorer_name=player_names.get(scorer_id, scorer_id),
+                assistant_id=assistant_id,
                 assistant_name=player_names.get(assistant_id, assistant_id),
                 count=cnt,
             )
@@ -313,7 +319,9 @@ def _build_scoped_report(
     winning_pairs = sorted(
         [
             WinningPair(
+                player_a_id=pid_a,
                 player_a_name=player_names.get(pid_a, pid_a),
+                player_b_id=pid_b,
                 player_b_name=player_names.get(pid_b, pid_b),
                 count=cnt,
             )
@@ -340,17 +348,23 @@ class ComputeStats:
         self.player_repository = player_repository
         self.legacy_stats = legacy_stats
 
-    def execute(self) -> StatsReport:
+    def execute(self, until: datetime | None = None) -> StatsReport:
         """Compute and return season and all-time statistics.
+
+        Args:
+            until: Count only meetups up to this date, in the season it falls in.
+                Defaults to every meetup, in today's season.
 
         Returns:
             StatsReport with season and all_time StatsScopedReports.
         """
         all_meetups = self.meetup_repository.find_all()
+        if until is not None:
+            all_meetups = [m for m in all_meetups if m.date <= until]
         all_players = self.player_repository.find_all()
         player_names = {str(p.id.value): p.name for p in all_players}
 
-        scope = season_scope(all_meetups)
+        scope = season_scope(all_meetups, until.date() if until else None)
         finished, season_meetups = scope.finished, scope.season_meetups
 
         latest_match_date: datetime | None = None

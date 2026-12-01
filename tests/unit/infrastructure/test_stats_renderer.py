@@ -141,7 +141,7 @@ class TestBuildHtml:
     def test_winning_pair_appears_in_duo_ganador_section(self):
         """A winning pair appears in the Dúo Ganador section."""
         alice = _make_player("a", "Alice", goals=1, assists=0, wins=2, draws=0, losses=0)
-        wp = WinningPair(player_a_name="Alice", player_b_name="Bob", count=3)
+        wp = WinningPair("a", "Alice", "b", "Bob", count=3)
         html = self._build([alice], winning_pairs=[wp])
         duo_start = html.index("Garantía de Victoria")
         assert "Alice" in html[duo_start:]

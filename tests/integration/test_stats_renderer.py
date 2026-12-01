@@ -60,10 +60,10 @@ def _make_full_report() -> StatsReport:
         for i in range(3)
     ]
     chemistry = [
-        ChemistryPair(scorer_name="Player0", assistant_name="Player1", count=3),
-        ChemistryPair(scorer_name="Player1", assistant_name="Player2", count=1),
+        ChemistryPair("p0", "Player0", "p1", "Player1", count=3),
+        ChemistryPair("p1", "Player1", "p2", "Player2", count=1),
     ]
-    winning_pairs = [WinningPair(player_a_name="Player0", player_b_name="Player1", count=5)]
+    winning_pairs = [WinningPair("p0", "Player0", "p1", "Player1", count=5)]
     scoped = StatsScopedReport(players=players, chemistry=chemistry, winning_pairs=winning_pairs)
     return StatsReport(season=scoped, all_time=scoped)
 

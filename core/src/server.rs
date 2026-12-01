@@ -33,7 +33,7 @@ use crate::config::Config;
 use crate::data::DataDir;
 use crate::events::EventLog;
 use crate::pages::{self, PageTokens};
-use crate::{matches, meetups, players, teams};
+use crate::{matches, meetups, players, stats, teams};
 
 /// Serve `config`'s workspace on its `api_port` until SIGINT or SIGTERM.
 pub async fn run(config: Config) -> std::io::Result<()> {
@@ -70,6 +70,7 @@ pub fn app(config: &Config, events: EventLog) -> Router {
         .merge(meetups::page::router(state.clone()))
         .merge(teams::page::router(state.clone()))
         .merge(matches::page::router(state.clone()))
+        .merge(stats::page::router(state.clone()))
         .merge(players::router(state))
         .layer(from_fn_with_state(tokens, pages::check))
 }

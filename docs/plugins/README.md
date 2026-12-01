@@ -61,6 +61,7 @@ match its schema, FastAPI's list of the fields at fault.
 | `GET /meetups/active` | `meetups:read` | The active meetup, with its capacity and substitute search |
 | `GET /meetups?date=<date>` | `meetups:read` | The meetup at that date, as a list of zero or one |
 | `GET /meetups/{id}/summary` | `meetups:read` | The result summary of a closed meetup, the one `/manage` copies |
+| `GET /stats?scope=season&until={id}` | `meetups:read` | The stats of the season, or of all time with `scope=alltime`: standings, top 10 chemistry pairs and top 5 winning pairs; as of a finished meetup with `until` |
 | `GET /stats.png?scope=season` | `meetups:read` | The stats image of the season, or of all time with `scope=alltime` |
 | `POST /meetups` | `meetups:write` | Create a meetup; `location` and `capacity` are optional |
 | `DELETE /meetups/{id}` | `meetups:write` | Cancel the active meetup |

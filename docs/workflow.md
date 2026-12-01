@@ -147,8 +147,8 @@ never needs this — it closes itself the moment its one match finishes.
 ## 6. View stats
 
 - **`/manage` → "Convocatorias" tab:** a list of every closed meetup, newest first. Tap
-  one to expand its summary, ready to copy or share as an image, plus a link to correct
-  a result if it was entered wrong. For a classic match, each team's roster shows every
+  one to expand its summary, ready to copy or share with the season stats image as of
+  that meetup, plus a link to correct a result if it was entered wrong. For a classic match, each team's roster shows every
   player's goals/assists/own-goals, followed by a chronological `*GOLES:*` events list.
   For a triangular, the summary opens with each team's roster (with session-wide
   per-player stats) and its win/draw/loss record for the session (e.g.

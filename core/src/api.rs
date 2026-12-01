@@ -82,6 +82,7 @@ pub fn router(state: ApiState) -> axum::Router {
         .merge(crate::meetups::routes())
         .merge(crate::teams::routes())
         .merge(crate::matches::routes())
+        .merge(crate::stats::routes())
         .fallback(not_found)
         .with_state(state)
 }

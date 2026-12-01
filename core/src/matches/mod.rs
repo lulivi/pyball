@@ -139,6 +139,22 @@ pub fn goals(inputs: &[GoalInput], players: &[Player]) -> Result<Vec<Goal>, Stri
         .collect()
 }
 
+/// The meetup with id `meetup_id` once closed with a result, or the refusal of `/api/v1`.
+pub fn finished_by_id(state: &ApiState, meetup_id: &str) -> Result<Meetup, ApiError> {
+    let meetup = by_id(state, meetup_id)?;
+    if !meetup.closed {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "The meetup is not closed",
+        ));
+    }
+    if !meetup.has_recorded_results() {
+        let detail = "The meetup has no result";
+        return Err(ApiError::new(StatusCode::CONFLICT, detail));
+    }
+    Ok(meetup)
+}
+
 /// The summary of finished `meetup` to paste in a chat, headed with `label` or its date.
 /// A classic shows each team's players and score, then the goals; a triangular shows each
 /// team's record and players with their goals over the session, then every round.
@@ -390,17 +406,7 @@ async fn summary(
     Path(meetup_id): Path<String>,
 ) -> Result<Json<Value>, ApiError> {
     state.credentials.require(&headers, Some("meetups:read"))?;
-    let meetup = by_id(&state, &meetup_id)?;
-    if !meetup.closed {
-        return Err(ApiError::new(
-            StatusCode::CONFLICT,
-            "The meetup is not closed",
-        ));
-    }
-    if !meetup.has_recorded_results() {
-        let detail = "The meetup has no result";
-        return Err(ApiError::new(StatusCode::CONFLICT, detail));
-    }
+    let meetup = finished_by_id(&state, &meetup_id)?;
     let (players, legacy) = (state.data.players()?, state.data.legacy_stats()?);
     let text = summary_text(&meetup, &players, &state.config, &legacy, None);
     Ok(Json(json!({ "text": text })))
