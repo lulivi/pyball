@@ -2,6 +2,51 @@
 
 <!-- version list -->
 
+## v10.0.4 (2026-12-01)
+
+### Bug Fixes
+
+- **match**: Refuse the summary of a meetup closed without a result
+  ([#54](https://github.com/lulivi/pyball/pull/54),
+  [`9fee118`](https://github.com/lulivi/pyball/commit/9fee118b51ed32b55426e60c9c9c5516677bf6c6))
+
+- **teams**: Start new teams without the round pending between the old ones
+  ([#54](https://github.com/lulivi/pyball/pull/54),
+  [`9fee118`](https://github.com/lulivi/pyball/commit/9fee118b51ed32b55426e60c9c9c5516677bf6c6))
+
+### Build System
+
+- **core**: Port team building and the triangular rounds
+  ([#54](https://github.com/lulivi/pyball/pull/54),
+  [`9fee118`](https://github.com/lulivi/pyball/commit/9fee118b51ed32b55426e60c9c9c5516677bf6c6))
+
+- **core**: Serve the matches area from the Rust core
+  ([#54](https://github.com/lulivi/pyball/pull/54),
+  [`9fee118`](https://github.com/lulivi/pyball/commit/9fee118b51ed32b55426e60c9c9c5516677bf6c6))
+
+- **core**: Serve the teams and matches areas from the Rust core
+  ([#54](https://github.com/lulivi/pyball/pull/54),
+  [`9fee118`](https://github.com/lulivi/pyball/commit/9fee118b51ed32b55426e60c9c9c5516677bf6c6))
+
+- **core**: Serve the teams area from the Rust core
+  ([#54](https://github.com/lulivi/pyball/pull/54),
+  [`9fee118`](https://github.com/lulivi/pyball/commit/9fee118b51ed32b55426e60c9c9c5516677bf6c6))
+
+### Refactoring
+
+- **core**: Group modules by contract area ([#54](https://github.com/lulivi/pyball/pull/54),
+  [`9fee118`](https://github.com/lulivi/pyball/commit/9fee118b51ed32b55426e60c9c9c5516677bf6c6))
+
+### Testing
+
+- **contract**: Add a teams area for lineups and the teams page API
+  ([#54](https://github.com/lulivi/pyball/pull/54),
+  [`9fee118`](https://github.com/lulivi/pyball/commit/9fee118b51ed32b55426e60c9c9c5516677bf6c6))
+
+- **contract**: Cover the matches page API ([#54](https://github.com/lulivi/pyball/pull/54),
+  [`9fee118`](https://github.com/lulivi/pyball/commit/9fee118b51ed32b55426e60c9c9c5516677bf6c6))
+
+
 ## v10.0.3 (2026-11-30)
 
 ### Bug Fixes
