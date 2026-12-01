@@ -145,7 +145,9 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
   `data/meetups/*.json` and `data/events.jsonl`.
 - Each area is a Cargo feature, all on by default: `core` (settings, bearer tokens,
   `openapi.json` and the event stream over a given log), `players`, `meetups`, `teams`,
-  `matches`, `stats` and `events`. A core that implements only some areas runs those:
+  `matches`, `stats`, `events`, `plugins` (starting, restarting and stopping the declared
+  plugins, and their tokens) and `alerts` (posts to a stand-in Bot API, `FakeTelegram`). A
+  core that implements only some areas runs those:
   `cargo test --no-default-features --features core`.
 
 `make contract` builds the Rust core and runs the suite's format check, lint and the areas
@@ -166,8 +168,12 @@ answers the same `/api/v1`:
   each update of `players.json` under one lock and each change of `meetups/` under
   another, held until its event is recorded; `events.rs` is `events.jsonl` and its live
   subscribers.
-- `api.rs` is `/api/v1` and its bearer scopes; `pages.rs` the page tokens of `/manage` and
-  `/match`; `server.rs` wires them and serves until SIGINT or SIGTERM.
+- `api.rs` is `/api/v1`, its bearer scopes and each plugin's random token; `pages.rs` the
+  page tokens of `/manage` and `/match`; `server.rs` wires them and serves until SIGINT or
+  SIGTERM.
+- `plugins.rs` runs the declared plugins: it starts, restarts and stops them like
+  `PluginSupervisor`; `alerts.rs` is a `tracing` layer that sends the core's warnings and
+  errors to the alert chat from a thread of its own.
 
 Each area of the contract suite has its folder: `mod.rs` holds its rules and routes, and
 `page.rs`, in an area with `/api/v1` routes too, its page API routes:

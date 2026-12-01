@@ -121,6 +121,9 @@ def load_app_settings(config_path: Path = Path("config.toml")) -> AppSettings:
 
 PLUGIN_SCOPES = ("players:read", "players:write", "meetups:read", "meetups:write")
 
+TELEGRAM_API_URL = "https://api.telegram.org"
+"""The Bot API alerts go to unless [pyball.alerts.telegram] sets api_url."""
+
 COLOR_PALETTE: dict[str, dict[str, str]] = {
     # Colores disponibles: blanco ⚪  negro ⚫  rojo 🔴  naranja 🟠  amarillo 🟡
     #                      verde 🟢  azul 🔵  morado 🟣  marron 🟤
@@ -210,6 +213,7 @@ class TelegramAlerts:
     bot_token: str
     chat_id: int
     message_thread_id: int | None = None
+    api_url: str = TELEGRAM_API_URL
 
 
 @dataclass
@@ -295,6 +299,7 @@ def _parse_alerts(section: dict) -> TelegramAlerts | None:
     chat_id = _get_env_override(path, "chat_id", section.get("chat_id", 0))
     thread_id = _get_env_override(path, "message_thread_id", section.get("message_thread_id"))
     bot_token = _get_env_override(path, "bot_token", section.get("bot_token", ""))
+    api_url = _get_env_override(path, "api_url", section.get("api_url", ""))
     try:
         chat_id = int(chat_id or 0)
         thread_id = int(thread_id) if str(thread_id or "").strip() else None
@@ -307,7 +312,9 @@ def _parse_alerts(section: dict) -> TelegramAlerts | None:
         return None
     if not bot_token:
         raise SettingsValidationError(f"Falta {path}.bot_token para enviar las alertas.")
-    return TelegramAlerts(bot_token, chat_id, thread_id or None)
+    return TelegramAlerts(
+        bot_token, chat_id, thread_id or None, str(api_url or "").rstrip("/") or TELEGRAM_API_URL
+    )
 
 
 def _parse_team_colors(value) -> tuple[str, ...]:

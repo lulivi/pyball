@@ -89,15 +89,18 @@ Los avisos y errores del propio PyBall, incluido un plugin que falla o se reinic
 otra vez, llegan a este chat de Telegram. Los envía el núcleo, así que no necesitan ningún
 plugin en marcha. La misma alerta se envía como mucho una vez cada 10 minutos, y la
 siguiente indica cuántas repeticiones omitió, así que un plugin que falla en bucle no
-inunda el chat. PyBall también avisa ahí cuando arranca y cuando se detiene. Sin la
-sección, o con `chat_id = 0`, las alertas están desactivadas y PyBall lo indica en su log
-de arranque. Las variables de entorno siguen `PYBALL_ALERTS_TELEGRAM_<CLAVE>`.
+inunda el chat. La alerta de un plugin dice cómo terminó, su código de salida o la señal
+que lo detuvo, y tras un fallo repite sus últimas líneas de salida. PyBall también avisa
+ahí cuando arranca y cuando se detiene. Sin la sección, o con `chat_id = 0`, las alertas
+están desactivadas y PyBall lo indica en su log de arranque. Las variables de entorno
+siguen `PYBALL_ALERTS_TELEGRAM_<CLAVE>`.
 
 | Clave | Descripción | Requerido |
 |---|---|---|
 | `bot_token` | Token del bot que envía las alertas; puede ser el mismo bot que el del plugin telegram | Si se fija `chat_id` |
 | `chat_id` | Chat que recibe las alertas (negativo para grupos; `0` / omitir para desactivar) | No |
 | `message_thread_id` | Hilo de foro para las alertas (vacío = ninguno) | No |
+| `api_url` | URL de la Bot API a la que se envían las alertas; cámbiala solo para un servidor propio de la Bot API (por defecto `https://api.telegram.org`) | No |
 
 ### `[pyball.plugins.<nombre>]` — plugins opcionales
 

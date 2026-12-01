@@ -24,7 +24,9 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use pyball::config::Config;
-use pyball::{bootstrap, server};
+use pyball::{alerts, bootstrap, server};
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
 
 const USAGE: &str = "usage: pyball [--config PATH] [--bootstrap]
 
@@ -74,18 +76,34 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    tracing_subscriber::fmt()
-        .with_target(false)
-        .with_writer(std::io::stderr)
+    let (layer, sender) = config.alerts.clone().map(alerts::start).unzip();
+    tracing_subscriber::registry()
+        .with(
+            tracing_subscriber::fmt::layer()
+                .with_target(false)
+                .with_writer(std::io::stderr),
+        )
+        .with(layer)
         .init();
+    match sender {
+        Some(_) => tracing::warn!("PyBall v{} arrancado.", env!("CARGO_PKG_VERSION")),
+        None => tracing::warn!(
+            "pyball.alerts.telegram no está configurado: las alertas no se enviarán."
+        ),
+    }
     let runtime = tokio::runtime::Runtime::new().expect("cannot start the async runtime");
-    match runtime.block_on(server::run(config)) {
+    let code = match runtime.block_on(server::run(config)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             tracing::error!("{error}");
             ExitCode::FAILURE
         }
+    };
+    if let Some(sender) = sender {
+        tracing::warn!("PyBall detenido.");
+        sender.stop();
     }
+    code
 }
 
 fn usage_error(message: &str) -> ExitCode {

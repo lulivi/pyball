@@ -25,12 +25,12 @@
 //! its working directory; it must read `./config.toml` and serve on its `api_port`.
 
 use std::fs::{self, File};
-use std::io::{BufRead, BufReader};
-use std::net::TcpListener;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock, Mutex};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -120,24 +120,30 @@ pub struct Reply {
 impl Core {
     /// Start a core on a fresh copy of `fixtures/club`, retrying when its port was taken.
     pub fn start() -> Self {
-        Self::start_with("", &[])
+        Self::start_with("", &[], "")
     }
 
     /// Start a core like [`Core::start`], with `events` as its `data/events.jsonl`.
     pub fn start_with_events(events: &str) -> Self {
-        Self::start_with(events, &[])
+        Self::start_with(events, &[], "")
     }
 
     /// Start a core like [`Core::start`], with `env` set for it, such as a `PYBALL_*`
     /// override of its `config.toml`.
     pub fn start_with_env(env: &[(&str, &str)]) -> Self {
-        Self::start_with("", env)
+        Self::start_with("", env, "")
     }
 
-    fn start_with(events: &str, env: &[(&str, &str)]) -> Self {
+    /// Start a core like [`Core::start`], with `tables` appended to its `config.toml`, such
+    /// as `[pyball.plugins.<name>]` or `[pyball.alerts.telegram]`.
+    pub fn start_with_config(tables: &str) -> Self {
+        Self::start_with("", &[], tables)
+    }
+
+    fn start_with(events: &str, env: &[(&str, &str)], tables: &str) -> Self {
         let mut last = String::new();
         for _ in 0..3 {
-            match Self::try_start(events, env) {
+            match Self::try_start(events, env, tables) {
                 Ok(core) => return core,
                 Err(log) => last = log,
             }
@@ -220,6 +226,16 @@ impl Core {
         check_schema_ref("ErrorOut", &response.json().unwrap_or(Value::Null));
     }
 
+    /// The URL of this core's `/api/v1`, as a plugin gets it in `PYBALL_API_URL`.
+    pub fn api_url(&self) -> &str {
+        &self.base
+    }
+
+    /// The path of `<relative>` in the workspace, the folder plugins run from.
+    pub fn workspace_path(&self, relative: &str) -> PathBuf {
+        self.workspace.path().join(relative)
+    }
+
     /// The manage token of this core, which grants every scope.
     pub fn token(&self) -> &str {
         &self.token
@@ -282,7 +298,7 @@ impl Core {
         self.workspace.path().join("data")
     }
 
-    fn try_start(events: &str, env: &[(&str, &str)]) -> Result<Self, String> {
+    fn try_start(events: &str, env: &[(&str, &str)], tables: &str) -> Result<Self, String> {
         let workspace = TempDir::new().unwrap();
         copy_dir(
             &Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/club"),
@@ -303,7 +319,8 @@ impl Core {
             .local_addr()
             .unwrap()
             .port();
-        fs::write(workspace.path().join("config.toml"), config(port, &token)).unwrap();
+        let config = format!("{}\n{tables}", config(port, &token));
+        fs::write(workspace.path().join("config.toml"), config).unwrap();
         let log_path = workspace.path().join("core.log");
         let log = File::create(&log_path).unwrap();
         let child = Command::new("sh")
@@ -368,6 +385,86 @@ fn signal_group(signal: &str, group: u32) {
         .arg(format!("kill -{signal} -{group}"))
         .stderr(Stdio::null())
         .status();
+}
+
+/// Wait up to `seconds` for `done`, polling, and panic naming `what` if it never holds.
+pub fn wait_until(what: &str, seconds: u64, mut done: impl FnMut() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(seconds);
+    while !done() {
+        assert!(Instant::now() < deadline, "timed out waiting for {what}");
+        sleep(Duration::from_millis(50));
+    }
+}
+
+/// A stand-in for the Telegram Bot API: it answers every request `{"ok": true}` and keeps
+/// each one's path and JSON body, in arrival order.
+pub struct FakeTelegram {
+    url: String,
+    requests: Arc<Mutex<Vec<(String, Value)>>>,
+}
+
+impl FakeTelegram {
+    /// Listen on a free local port, in a background thread.
+    pub fn start() -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let kept = Arc::clone(&requests);
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                if let Some(request) = answer(stream) {
+                    kept.lock().unwrap().push(request);
+                }
+            }
+        });
+        FakeTelegram { url, requests }
+    }
+
+    /// The URL to give as `api_url`.
+    pub fn url(&self) -> &str {
+        &self.url
+    }
+
+    /// Every `(path, body)` received so far.
+    pub fn requests(&self) -> Vec<(String, Value)> {
+        self.requests.lock().unwrap().clone()
+    }
+
+    /// The `text` of every message received so far.
+    pub fn texts(&self) -> Vec<String> {
+        self.requests()
+            .iter()
+            .map(|(_, body)| body["text"].as_str().unwrap_or_default().to_owned())
+            .collect()
+    }
+}
+
+/// Read one HTTP request from `stream`, answer it, and return its path and JSON body.
+fn answer(stream: TcpStream) -> Option<(String, Value)> {
+    let mut reader = BufReader::new(stream);
+    let mut line = String::new();
+    reader.read_line(&mut line).ok()?;
+    let path = line.split_whitespace().nth(1)?.to_owned();
+    let mut length = 0;
+    loop {
+        line.clear();
+        reader.read_line(&mut line).ok()?;
+        let header = line.trim_end();
+        if header.is_empty() {
+            break;
+        }
+        if let Some((name, value)) = header.split_once(':')
+            && name.eq_ignore_ascii_case("content-length")
+        {
+            length = value.trim().parse().ok()?;
+        }
+    }
+    let mut body = vec![0; length];
+    reader.read_exact(&mut body).ok()?;
+    let reply = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\n\
+                 Connection: close\r\n\r\n{\"ok\":true}";
+    reader.get_mut().write_all(reply.as_bytes()).ok()?;
+    Some((path, serde_json::from_slice(&body).unwrap_or(Value::Null)))
 }
 
 /// An open server-sent event stream.

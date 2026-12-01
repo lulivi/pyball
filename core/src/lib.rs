@@ -20,6 +20,7 @@
 
 //! The PyBall core: `config.toml`, the `data/` files and the HTTP server.
 
+pub mod alerts;
 pub mod api;
 pub mod bootstrap;
 pub mod config;
@@ -29,6 +30,7 @@ pub mod matches;
 pub mod meetups;
 pub mod pages;
 pub mod players;
+pub mod plugins;
 pub mod server;
 pub mod stats;
 pub mod teams;

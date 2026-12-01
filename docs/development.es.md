@@ -155,7 +155,9 @@ que los mismos tests valen para cualquier núcleo, esté en el lenguaje que est�
   `data/players.json`, `data/meetups/*.json` y `data/events.jsonl`.
 - Cada área es una feature de Cargo, todas activas por defecto: `core` (ajustes, tokens
   bearer, `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`,
-  `teams`, `matches`, `stats` y `events`. Un núcleo que implementa solo algunas áreas
+  `teams`, `matches`, `stats`, `events`, `plugins` (arrancar, reiniciar y detener los
+  plugins declarados, y sus tokens) y `alerts` (envíos a una Bot API de pega,
+  `FakeTelegram`). Un núcleo que implementa solo algunas áreas
   ejecuta esas:
   `cargo test --no-default-features --features core`.
 
@@ -178,8 +180,12 @@ ficheros de `data/` y responde la misma `/api/v1`:
   actualización de `players.json` bajo un cerrojo y cada cambio de `meetups/` bajo otro,
   que dura hasta registrar su evento; `events.rs` es `events.jsonl` y sus suscriptores en
   vivo.
-- `api.rs` es `/api/v1` y sus scopes de bearer; `pages.rs` los tokens de las páginas
-  `/manage` y `/match`; `server.rs` los conecta y sirve hasta SIGINT o SIGTERM.
+- `api.rs` es `/api/v1`, sus scopes de bearer y el token aleatorio de cada plugin;
+  `pages.rs` los tokens de las páginas `/manage` y `/match`; `server.rs` los conecta y
+  sirve hasta SIGINT o SIGTERM.
+- `plugins.rs` ejecuta los plugins declarados: los arranca, reinicia y detiene como
+  `PluginSupervisor`; `alerts.rs` es una capa de `tracing` que envía los avisos y errores
+  del núcleo al chat de alertas desde un hilo propio.
 
 Cada área de la suite de contrato tiene su carpeta: `mod.rs` guarda sus reglas y rutas, y
 `page.rs`, en un área que también tiene rutas de `/api/v1`, sus rutas de la API de páginas:

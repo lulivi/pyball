@@ -1,0 +1,283 @@
+// Copyright (c) 2026 Luis Liñán
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+//! Runs every declared plugin as a child process: starts, restarts and stops them.
+//!
+//! A plugin gets `PYBALL_API_URL`, `PYBALL_API_TOKEN` and `PYBALL_PLUGIN_NAME` in its
+//! environment and runs in its own process group from the workspace. Its output, stdout and
+//! stderr together, goes to the log one record per line. A crash is logged and restarted,
+//! never fatal to the core: each restart is a warning that says how the plugin ended and,
+//! when it failed, its last lines of output. Restarts wait 1 s, doubling up to 60 s; a run
+//! that lasted 60 s resets the wait.
+
+use std::collections::VecDeque;
+use std::os::fd::OwnedFd;
+use std::os::unix::process::ExitStatusExt;
+use std::path::PathBuf;
+use std::process::{ExitStatus, Stdio};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::net::unix::pipe;
+use tokio::process::{Child, Command};
+use tokio::sync::watch;
+use tokio::task::JoinHandle;
+
+use crate::api::Credentials;
+use crate::config::Plugin;
+
+/// Lines of a plugin's output its crash alert repeats.
+pub const LAST_LINES: usize = 10;
+
+/// The most characters of output a crash alert repeats, so it fits one Telegram message.
+pub const LAST_OUTPUT_CHARS: usize = 2000;
+
+const MIN_BACKOFF: Duration = Duration::from_secs(1);
+const MAX_BACKOFF: Duration = Duration::from_secs(60);
+const STABLE_AFTER: Duration = Duration::from_secs(60);
+const STOP_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// The running plugins, kept running until [`Supervisor::stop`].
+pub struct Supervisor {
+    stopping: watch::Sender<bool>,
+    tasks: Vec<JoinHandle<()>>,
+}
+
+impl Supervisor {
+    /// Start each of `plugins` from `cwd`, with `api_url` and its token from `credentials`.
+    pub fn start(
+        plugins: &[Plugin],
+        credentials: Arc<Credentials>,
+        api_url: &str,
+        cwd: PathBuf,
+    ) -> Self {
+        let (stopping, _) = watch::channel(false);
+        let tasks = plugins
+            .iter()
+            .map(|plugin| {
+                let run = Run {
+                    plugin: plugin.clone(),
+                    token: credentials
+                        .token_for(&plugin.name)
+                        .unwrap_or_default()
+                        .to_owned(),
+                    api_url: api_url.to_owned(),
+                    cwd: cwd.clone(),
+                    stopping: stopping.subscribe(),
+                };
+                tokio::spawn(run.keep_running())
+            })
+            .collect();
+        Self { stopping, tasks }
+    }
+
+    /// Stop restarting, send SIGTERM to every plugin, and SIGKILL what outlives the wait.
+    pub async fn stop(self) {
+        self.stopping.send_replace(true);
+        for task in self.tasks {
+            let _ = task.await;
+        }
+    }
+}
+
+/// How a run of a plugin ended, as its restart warning says it, and the output to repeat
+/// after it: the last of `lines` after a failure, nothing after a clean exit.
+pub fn ending(status: ExitStatus, lines: &VecDeque<String>) -> (String, String) {
+    let ending = match (status.code(), status.signal()) {
+        (_, Some(signal)) => format!("was killed by signal {signal}"),
+        (Some(code), _) => format!("exited with code {code}"),
+        (None, None) => "stopped".to_owned(),
+    };
+    if status.success() {
+        return (ending, String::new());
+    }
+    let output = lines.iter().cloned().collect::<Vec<_>>().join("\n");
+    let skip = output.chars().count().saturating_sub(LAST_OUTPUT_CHARS);
+    (ending, output.chars().skip(skip).collect())
+}
+
+/// One plugin, and what it is started with.
+struct Run {
+    plugin: Plugin,
+    token: String,
+    api_url: String,
+    cwd: PathBuf,
+    stopping: watch::Receiver<bool>,
+}
+
+impl Run {
+    async fn keep_running(mut self) {
+        let name = self.plugin.name.clone();
+        let mut backoff = MIN_BACKOFF;
+        while !*self.stopping.borrow() {
+            let started = Instant::now();
+            let Some((ending, output)) = self.run_once().await else {
+                return;
+            };
+            if *self.stopping.borrow() {
+                return;
+            }
+            if started.elapsed() >= STABLE_AFTER {
+                backoff = MIN_BACKOFF;
+            }
+            let output = if output.is_empty() {
+                output
+            } else {
+                format!("\nLast output:\n{output}")
+            };
+            tracing::warn!(
+                plugin = %name,
+                "Plugin {name} {ending}; restarting in {:.0}s{output}",
+                backoff.as_secs_f64()
+            );
+            tokio::select! {
+                _ = tokio::time::sleep(backoff) => {}
+                _ = stopped(&mut self.stopping) => return,
+            }
+            backoff = (backoff * 2).min(MAX_BACKOFF);
+        }
+    }
+
+    /// Run the plugin until it exits, and return how it ended and the output to repeat;
+    /// `None` when the core is stopping and stopped it.
+    async fn run_once(&mut self) -> Option<(String, String)> {
+        let name = &self.plugin.name;
+        let (mut child, output) = match self.spawn() {
+            Ok(spawned) => spawned,
+            Err(error) => return Some((format!("could not start: {error}"), String::new())),
+        };
+        let group = child.id().map_or(0, |pid| pid as i32);
+        tracing::info!("Plugin {name} started (pid {group})");
+        let mut output = BufReader::new(output);
+        let mut last = VecDeque::with_capacity(LAST_LINES);
+        let mut line = Vec::new();
+        loop {
+            line.clear();
+            tokio::select! {
+                read = output.read_until(b'\n', &mut line) => {
+                    if !matches!(read, Ok(n) if n > 0) {
+                        break;
+                    }
+                    let text = String::from_utf8_lossy(&line).trim_end().to_owned();
+                    tracing::info!(plugin = %name, "{text}");
+                    if last.len() == LAST_LINES {
+                        last.pop_front();
+                    }
+                    last.push_back(text);
+                }
+                _ = stopped(&mut self.stopping) => {
+                    terminate(&mut child, group).await;
+                    return None;
+                }
+            }
+        }
+        signal_group(group, libc::SIGKILL); // its output stopped being readable
+        let status = child.wait().await.ok()?;
+        Some(ending(status, &last))
+    }
+
+    /// Start the plugin, its stdout and stderr on one pipe, and return it with that pipe.
+    fn spawn(&self) -> std::io::Result<(Child, pipe::Receiver)> {
+        let (reader, writer) = std::io::pipe()?;
+        let mut command = Command::new(&self.plugin.command[0]);
+        command
+            .args(&self.plugin.command[1..])
+            .current_dir(&self.cwd)
+            .env("PYBALL_API_URL", &self.api_url)
+            .env("PYBALL_API_TOKEN", &self.token)
+            .env("PYBALL_PLUGIN_NAME", &self.plugin.name)
+            .stdin(Stdio::null())
+            .stdout(writer.try_clone()?)
+            .stderr(writer)
+            .process_group(0)
+            .kill_on_drop(true);
+        let child = command.spawn()?;
+        drop(command); // closes our copies of the pipe's write end
+        let output = pipe::Receiver::from_owned_fd(OwnedFd::from(reader))?;
+        Ok((child, output))
+    }
+}
+
+/// Wait until the core is stopping.
+async fn stopped(stopping: &mut watch::Receiver<bool>) {
+    let _ = stopping.wait_for(|stopping| *stopping).await;
+}
+
+/// SIGTERM the plugin's group, and SIGKILL it if it outlives the wait.
+async fn terminate(child: &mut Child, group: i32) {
+    signal_group(group, libc::SIGTERM);
+    if tokio::time::timeout(STOP_TIMEOUT, child.wait())
+        .await
+        .is_err()
+    {
+        signal_group(group, libc::SIGKILL);
+        let _ = child.wait().await;
+    }
+}
+
+/// Signal the plugin's whole process group, so its own children stop with it.
+fn signal_group(group: i32, signal: i32) {
+    if group > 0 {
+        // SAFETY: killpg only sends a signal; a group already gone is ESRCH, ignored.
+        unsafe {
+            libc::killpg(group, signal);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lines(count: usize) -> VecDeque<String> {
+        (0..count).map(|i| format!("line {i}")).collect()
+    }
+
+    #[test]
+    fn a_failure_says_its_exit_code_and_repeats_the_output() {
+        let (ending, output) = ending(ExitStatus::from_raw(3 << 8), &lines(2));
+        assert_eq!(ending, "exited with code 3");
+        assert_eq!(output, "line 0\nline 1");
+    }
+
+    #[test]
+    fn a_kill_says_its_signal() {
+        let (ending, output) = ending(ExitStatus::from_raw(9), &VecDeque::new());
+        assert_eq!(ending, "was killed by signal 9");
+        assert_eq!(output, "");
+    }
+
+    #[test]
+    fn a_clean_exit_repeats_no_output() {
+        assert_eq!(
+            ending(ExitStatus::from_raw(0), &lines(3)),
+            ("exited with code 0".to_owned(), String::new())
+        );
+    }
+
+    #[test]
+    fn the_output_keeps_its_last_characters() {
+        let long = VecDeque::from(["é".repeat(LAST_OUTPUT_CHARS), "tail".to_owned()]);
+        let (_, output) = ending(ExitStatus::from_raw(1 << 8), &long);
+        assert_eq!(output.chars().count(), LAST_OUTPUT_CHARS);
+        assert!(output.ends_with("é\ntail"));
+    }
+}

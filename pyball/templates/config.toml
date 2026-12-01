@@ -66,6 +66,9 @@ chat_id = 0
 # Forum topic thread (empty string = no topic)
 # Override with PYBALL_ALERTS_TELEGRAM_MESSAGE_THREAD_ID
 message_thread_id = ""
+# Bot API the alerts go to; change it only for a self-hosted Bot API server
+# Override with PYBALL_ALERTS_TELEGRAM_API_URL
+api_url = "https://api.telegram.org"
 
 # Plugins the core starts, supervises and stops (one table per plugin, no env overrides).
 # A plugin is a long-running program, bundled (siesta, activity, telegram) or yours in plugins/;

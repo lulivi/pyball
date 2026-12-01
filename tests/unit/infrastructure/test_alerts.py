@@ -103,6 +103,13 @@ class TestTelegramAlertHandler:
             handler.emit(self._make_record())
         assert m.call_args.args[0].full_url == "https://api.telegram.org/botmytoken/sendMessage"
 
+    def test_posts_to_the_configured_api_url(self):
+        """emit() sends to api_url instead of the public Bot API when one is given."""
+        handler = TelegramAlertHandler("tok", -1, api_url="http://127.0.0.1:9")
+        with patch(self._PATCH) as m:
+            handler.emit(self._make_record())
+        assert m.call_args.args[0].full_url == "http://127.0.0.1:9/bottok/sendMessage"
+
     def test_sends_chat_id(self):
         """emit() includes chat_id in the payload."""
         handler = TelegramAlertHandler("tok", -100999)
