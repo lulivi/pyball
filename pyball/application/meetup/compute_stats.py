@@ -70,7 +70,9 @@ class PlayerStats:  # pylint: disable=too-many-instance-attributes
 class ChemistryPair:
     """A scorer+assistant pair and how many times they combined."""
 
+    scorer_id: str
     scorer_name: str
+    assistant_id: str
     assistant_name: str
     count: int
 
@@ -79,7 +81,9 @@ class ChemistryPair:
 class WinningPair:
     """A pair of players who won together most often."""
 
+    player_a_id: str
     player_a_name: str
+    player_b_id: str
     player_b_name: str
     count: int
 
@@ -300,7 +304,9 @@ def _build_scoped_report(
     chemistry = sorted(
         [
             ChemistryPair(
+                scorer_id=scorer_id,
                 scorer_name=player_names.get(scorer_id, scorer_id),
+                assistant_id=assistant_id,
                 assistant_name=player_names.get(assistant_id, assistant_id),
                 count=cnt,
             )
@@ -313,7 +319,9 @@ def _build_scoped_report(
     winning_pairs = sorted(
         [
             WinningPair(
+                player_a_id=pid_a,
                 player_a_name=player_names.get(pid_a, pid_a),
+                player_b_id=pid_b,
                 player_b_name=player_names.get(pid_b, pid_b),
                 count=cnt,
             )

@@ -51,9 +51,11 @@ from pyball.infrastructure.plugins.schemas import (
     MeetupOut,
     PlayerOut,
     SettingsOut,
+    StatsOut,
     SummaryOut,
     meetup_out,
     player_out,
+    stats_out,
 )
 
 if TYPE_CHECKING:
@@ -134,19 +136,12 @@ def create_plugin_api(  # pylint: disable=too-many-locals,too-many-statements
     @api.get(
         "/meetups/{meetup_id}/summary",
         response_model=SummaryOut,
-        responses={
-            **_NOT_FOUND,
-            409: {"model": ErrorOut, "description": "The meetup is not closed or has no result"},
-        },
+        responses={**_NOT_FOUND, **_UNFINISHED},
         dependencies=meetups_read,
     )
     async def summary(meetup_id: str):
         """Return the result summary of a closed meetup, the one /manage copies."""
-        meetup = _meetup(container, meetup_id)
-        if not meetup.is_closed():
-            raise HTTPException(409, "The meetup is not closed")
-        if not meetup.has_recorded_results():
-            raise HTTPException(409, "The meetup has no result")
+        meetup = _finished(container, meetup_id)
         names = {str(p.id.value): p.name for p in container.player_repository.find_all()}
         text = container.format_match_summary().execute(
             meetup,
@@ -167,6 +162,21 @@ def create_plugin_api(  # pylint: disable=too-many-locals,too-many-statements
         """Render the stats image of this season or of all time."""
         png = await StatsHtmlRenderer().render(container.compute_stats().execute(), scope=scope)
         return Response(png, media_type="image/png")
+
+    @api.get(
+        "/stats",
+        response_model=StatsOut,
+        responses={**_NOT_FOUND, **_UNFINISHED},
+        dependencies=meetups_read,
+    )
+    async def stats(scope: Literal["season", "alltime"] = "season", until: str | None = None):
+        """Return the stats of this season or of all time.
+
+        With ``until``, a meetup id: as of that meetup, counting only the meetups up to it,
+        in the season it falls in.
+        """
+        until_date = _finished(container, until).date if until is not None else None
+        return stats_out(container.compute_stats().execute(until=until_date), scope)
 
     @api.get(
         "/meetups/active",
@@ -358,6 +368,9 @@ async def event_stream(
 _NOT_FOUND: dict[int | str, dict[str, Any]] = {
     404: {"model": ErrorOut, "description": "No such meetup"}
 }
+_UNFINISHED: dict[int | str, dict[str, Any]] = {
+    409: {"model": ErrorOut, "description": "The meetup is not closed or has no result"}
+}
 _GUARDED: dict[int | str, dict[str, Any]] = {
     **_NOT_FOUND,
     409: {"model": ErrorOut, "description": "The meetup refuses the change"},
@@ -392,6 +405,15 @@ def _meetup(container: "Container", meetup_id: str) -> Meetup:
         raise HTTPException(404, "No such meetup") from exc
     if meetup is None:
         raise HTTPException(404, "No such meetup")
+    return meetup
+
+
+def _finished(container: "Container", meetup_id: str) -> Meetup:
+    meetup = _meetup(container, meetup_id)
+    if not meetup.is_closed():
+        raise HTTPException(409, "The meetup is not closed")
+    if not meetup.has_recorded_results():
+        raise HTTPException(409, "The meetup has no result")
     return meetup
 
 

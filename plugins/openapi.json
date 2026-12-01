@@ -391,6 +391,112 @@
         }
       }
     },
+    "/stats": {
+      "get": {
+        "summary": "Stats",
+        "description": "Return the stats of this season or of all time.\n\nWith ``until``, a meetup id: as of that meetup, counting only the meetups up to it,\nin the season it falls in.",
+        "operationId": "stats_stats_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "season",
+                "alltime"
+              ],
+              "type": "string",
+              "default": "season",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The meetup is not closed or has no result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/meetups/active": {
       "get": {
         "summary": "Active Meetup",
@@ -1253,6 +1359,40 @@
         "title": "CapacityBody",
         "description": "Body of PUT /meetups/{id}/capacity."
       },
+      "ChemistryPairOut": {
+        "properties": {
+          "scorer_id": {
+            "type": "string",
+            "title": "Scorer Id"
+          },
+          "scorer_name": {
+            "type": "string",
+            "title": "Scorer Name"
+          },
+          "assistant_id": {
+            "type": "string",
+            "title": "Assistant Id"
+          },
+          "assistant_name": {
+            "type": "string",
+            "title": "Assistant Name"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scorer_id",
+          "scorer_name",
+          "assistant_id",
+          "assistant_name",
+          "count"
+        ],
+        "title": "ChemistryPairOut",
+        "description": "A scorer, the player who assisted them, and how many goals they combined for."
+      },
       "CreateMeetupBody": {
         "properties": {
           "date": {
@@ -1554,6 +1694,101 @@
         "title": "PlayerOut",
         "description": "A player."
       },
+      "PlayerStatsOut": {
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "title": "Player Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "matches_played": {
+            "type": "integer",
+            "title": "Matches Played"
+          },
+          "wins": {
+            "type": "integer",
+            "title": "Wins"
+          },
+          "draws": {
+            "type": "integer",
+            "title": "Draws"
+          },
+          "losses": {
+            "type": "integer",
+            "title": "Losses"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "goals": {
+            "type": "integer",
+            "title": "Goals"
+          },
+          "assists": {
+            "type": "integer",
+            "title": "Assists"
+          },
+          "own_goals": {
+            "type": "integer",
+            "title": "Own Goals"
+          },
+          "points_rank_delta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points Rank Delta"
+          },
+          "goals_rank_delta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goals Rank Delta"
+          },
+          "assists_rank_delta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assists Rank Delta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "name",
+          "matches_played",
+          "wins",
+          "draws",
+          "losses",
+          "points",
+          "goals",
+          "assists",
+          "own_goals",
+          "points_rank_delta",
+          "goals_rank_delta",
+          "assists_rank_delta"
+        ],
+        "title": "PlayerStatsOut",
+        "description": "One player's line in the standings; a null rank change marks a newcomer."
+      },
       "SettingsOut": {
         "properties": {
           "display_date_format": {
@@ -1572,6 +1807,61 @@
         ],
         "title": "SettingsOut",
         "description": "The club settings a plugin displays with: its date format and locale."
+      },
+      "StatsOut": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "season",
+              "alltime"
+            ],
+            "title": "Scope"
+          },
+          "latest_match_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Match Date"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerStatsOut"
+            },
+            "type": "array",
+            "title": "Players"
+          },
+          "chemistry": {
+            "items": {
+              "$ref": "#/components/schemas/ChemistryPairOut"
+            },
+            "type": "array",
+            "title": "Chemistry"
+          },
+          "winning_pairs": {
+            "items": {
+              "$ref": "#/components/schemas/WinningPairOut"
+            },
+            "type": "array",
+            "title": "Winning Pairs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "latest_match_date",
+          "players",
+          "chemistry",
+          "winning_pairs"
+        ],
+        "title": "StatsOut",
+        "description": "The stats of a season or of all time: standings, top 10 chemistry, top 5 winning pairs."
       },
       "SummaryOut": {
         "properties": {
@@ -1670,6 +1960,40 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WinningPairOut": {
+        "properties": {
+          "player_a_id": {
+            "type": "string",
+            "title": "Player A Id"
+          },
+          "player_a_name": {
+            "type": "string",
+            "title": "Player A Name"
+          },
+          "player_b_id": {
+            "type": "string",
+            "title": "Player B Id"
+          },
+          "player_b_name": {
+            "type": "string",
+            "title": "Player B Name"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_a_id",
+          "player_a_name",
+          "player_b_id",
+          "player_b_name",
+          "count"
+        ],
+        "title": "WinningPairOut",
+        "description": "Two players and how many matches they won on the same team."
       }
     },
     "securitySchemes": {

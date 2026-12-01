@@ -22,10 +22,11 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Sequence
+from typing import Literal, Sequence
 
 from pydantic import BaseModel
 
+from pyball.application.meetup.compute_stats import StatsReport
 from pyball.domain.meetup.models import Meetup
 from pyball.domain.player.models import Player
 
@@ -83,6 +84,54 @@ class SettingsOut(BaseModel):
     locale: str
 
 
+class PlayerStatsOut(BaseModel):  # pylint: disable=too-many-instance-attributes
+    """One player's line in the standings; a null rank change marks a newcomer."""
+
+    player_id: str
+    name: str
+    matches_played: int
+    wins: int
+    draws: int
+    losses: int
+    points: int
+    goals: int
+    assists: int
+    own_goals: int
+    points_rank_delta: int | None
+    goals_rank_delta: int | None
+    assists_rank_delta: int | None
+
+
+class ChemistryPairOut(BaseModel):
+    """A scorer, the player who assisted them, and how many goals they combined for."""
+
+    scorer_id: str
+    scorer_name: str
+    assistant_id: str
+    assistant_name: str
+    count: int
+
+
+class WinningPairOut(BaseModel):
+    """Two players and how many matches they won on the same team."""
+
+    player_a_id: str
+    player_a_name: str
+    player_b_id: str
+    player_b_name: str
+    count: int
+
+
+class StatsOut(BaseModel):
+    """The stats of a season or of all time: standings, top 10 chemistry, top 5 winning pairs."""
+
+    scope: Literal["season", "alltime"]
+    latest_match_date: datetime | None
+    players: list[PlayerStatsOut]
+    chemistry: list[ChemistryPairOut]
+    winning_pairs: list[WinningPairOut]
+
+
 class ErrorOut(BaseModel):
     """An error the core raised itself: why it refused, in ``detail``."""
 
@@ -134,6 +183,35 @@ def meetup_out(
             for m in meetup.matches
         ],
         closed=meetup.closed,
+    )
+
+
+def stats_out(report: StatsReport, scope: Literal["season", "alltime"]) -> StatsOut:
+    """Build the v1 shape of one scope of a stats report."""
+    scoped = report.season if scope == "season" else report.all_time
+    return StatsOut(
+        scope=scope,
+        latest_match_date=report.latest_match_date,
+        players=[
+            PlayerStatsOut(
+                player_id=p.player_id,
+                name=p.player_name,
+                matches_played=p.matches_played,
+                wins=p.wins,
+                draws=p.draws,
+                losses=p.losses,
+                points=p.points,
+                goals=p.goals,
+                assists=p.assists,
+                own_goals=p.own_goals,
+                points_rank_delta=p.points_rank_delta,
+                goals_rank_delta=p.goals_rank_delta,
+                assists_rank_delta=p.assists_rank_delta,
+            )
+            for p in scoped.players
+        ],
+        chemistry=[ChemistryPairOut(**vars(c)) for c in scoped.chemistry],
+        winning_pairs=[WinningPairOut(**vars(w)) for w in scoped.winning_pairs],
     )
 
 

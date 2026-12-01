@@ -273,6 +273,22 @@ async def test_stats_image_is_a_png(siesta, container):
 
 
 @pytest.mark.asyncio
+async def test_stats_as_of_a_finished_meetup(siesta, container):
+    """GET /stats ranks the players; ``until`` names a finished meetup, else 404 or 409."""
+    assert (await siesta.get("/stats", params={"until": "nope"})).status_code == 404
+    open_meetup = await _meetup_with(siesta, 0)
+    assert (await siesta.get("/stats", params={"until": open_meetup["id"]})).status_code == 409
+    await siesta.delete(f"/meetups/{open_meetup['id']}")
+
+    closed = await _closed_meetup(siesta, container)
+    resp = await siesta.get("/stats", params={"scope": "alltime", "until": closed["id"]})
+    body = resp.json()
+    assert resp.status_code == 200
+    assert body["scope"] == "alltime"
+    assert sum(p["matches_played"] for p in body["players"]) == 10
+
+
+@pytest.mark.asyncio
 async def test_settings_need_only_a_valid_token(siesta, credentials):
     """Any plugin reads the settings; no token is a 401."""
     reader = {"Authorization": f"Bearer {credentials.token_for('reader')}"}
