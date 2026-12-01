@@ -22,6 +22,8 @@
 //! `/api/players/{id}/edit` renames, regroups and repositions one, and `DELETE
 //! /api/players/{id}` deletes one. A name is trimmed and unique ignoring case.
 
+pub mod fuzzy;
+
 use axum::Json;
 use axum::body::Bytes;
 use axum::extract::{Path, State};
@@ -34,7 +36,7 @@ use uuid::Uuid;
 
 use crate::api::{ApiError, ApiState, json_object, missing};
 use crate::data::{Group, Player, Position};
-use crate::fuzzy::fold;
+use crate::players::fuzzy::fold;
 
 /// The `/api/players` routes of the page API.
 pub fn router(state: ApiState) -> axum::Router {

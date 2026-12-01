@@ -35,8 +35,8 @@ use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
 use crate::api::{ApiError, ApiState, json_object, missing};
-use crate::callup;
 use crate::data::{IsoDateTime, Meetup};
+use crate::meetups::callup;
 use crate::meetups::{Refusal, active_meetup, record, record_search_opened};
 use crate::players::name_order;
 
@@ -282,7 +282,7 @@ async fn close_search(State(state): State<ApiState>, body: Bytes) -> Result<Json
 /// The name a roster or team shows for a player no longer in `players.json`.
 const UNKNOWN_PLAYER: &str = "(desconocido)";
 
-fn active_reply(state: &ApiState) -> Result<Json<Value>, ApiError> {
+pub fn active_reply(state: &ApiState) -> Result<Json<Value>, ApiError> {
     let meetup =
         active_meetup(state.data.meetups()?).ok_or_else(|| not_found("No active meetup found"))?;
     Ok(Json(present(state, &meetup)?))
@@ -290,7 +290,7 @@ fn active_reply(state: &ApiState) -> Result<Json<Value>, ApiError> {
 
 /// `meetup` as `/manage` shows it, its roster and teams in name order and its teams in the
 /// club colors.
-fn present(state: &ApiState, meetup: &Meetup) -> Result<Value, ApiError> {
+pub fn present(state: &ApiState, meetup: &Meetup) -> Result<Value, ApiError> {
     let players = state.data.players()?;
     let players: HashMap<Uuid, _> = players.into_iter().map(|p| (p.id, p)).collect();
     let name = |id: &Uuid| players.get(id).map_or(UNKNOWN_PLAYER, |p| p.name.as_str());
@@ -355,14 +355,14 @@ fn next_default_date(default_week_day: &str, default_hour: &str) -> NaiveDateTim
 }
 
 /// A date of the page API body, or the 422 `/manage` shows.
-fn page_date(text: &str) -> Result<NaiveDateTime, ApiError> {
+pub fn page_date(text: &str) -> Result<NaiveDateTime, ApiError> {
     IsoDateTime::parse(text)
         .map(|d| d.0)
         .ok_or_else(|| invalid("Invalid date format. Use ISO 8601: YYYY-MM-DDTHH:MM"))
 }
 
 /// Required string field `name` of `body`.
-fn text(body: &Map<String, Value>, name: &str) -> Result<String, ApiError> {
+pub fn text(body: &Map<String, Value>, name: &str) -> Result<String, ApiError> {
     match body.get(name) {
         None => Err(missing(name)),
         Some(Value::String(value)) => Ok(value.clone()),
@@ -378,12 +378,12 @@ fn where_and_when(meetup: &Meetup) -> Value {
     json!({ "date": minute(meetup.date.0), "location": meetup.location })
 }
 
-fn minute(date: NaiveDateTime) -> String {
+pub fn minute(date: NaiveDateTime) -> String {
     date.format("%Y-%m-%dT%H:%M").to_string()
 }
 
 /// `text` with its first letter in upper case and the rest in lower case.
-fn capitalize(text: &str) -> String {
+pub fn capitalize(text: &str) -> String {
     let mut chars = text.chars();
     chars.next().map_or_else(String::new, |first| {
         first
@@ -405,14 +405,14 @@ fn no_meetup() -> ApiError {
     not_found("No meetup found at the given date")
 }
 
-fn not_found(detail: &str) -> ApiError {
+pub fn not_found(detail: &str) -> ApiError {
     ApiError::new(StatusCode::NOT_FOUND, detail)
 }
 
-fn conflict(detail: &str) -> ApiError {
+pub fn conflict(detail: &str) -> ApiError {
     ApiError::new(StatusCode::CONFLICT, detail)
 }
 
-fn invalid(detail: &str) -> ApiError {
+pub fn invalid(detail: &str) -> ApiError {
     ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, detail)
 }

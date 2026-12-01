@@ -22,7 +22,7 @@
 //! API `/manage` keeps the players with, `/api/players`. Every write is checked in
 //! `data/players.json` too.
 
-use pyball_contract::{Core, Reply, player};
+use pyball_contract::{Core, assert_error, assert_validation_error, player};
 use serde_json::{Value, json};
 
 const UNKNOWN: &str = "00000000-0000-4000-8000-000000000099";
@@ -282,22 +282,4 @@ fn players(core: &Core) -> Vec<Value> {
         .as_array()
         .unwrap()
         .clone()
-}
-
-/// A refusal with `status` and `detail`, the text `/manage` shows.
-fn assert_error(reply: &Reply, status: u16, detail: &str) {
-    assert_eq!(reply.status, status, "{reply:?}");
-    assert_eq!(reply.json, json!({ "detail": detail }));
-}
-
-/// A body the page API could not read: a 422 whose one problem is `kind` at `loc`. Its
-/// `msg` is each core's own wording.
-fn assert_validation_error(reply: &Reply, loc: &Value, kind: &str) {
-    assert_eq!(reply.status, 422, "{reply:?}");
-    let problems = reply.json["detail"].as_array().expect("a list of problems");
-    assert_eq!(problems.len(), 1, "{reply:?}");
-    assert_eq!(
-        (&problems[0]["loc"], &problems[0]["type"]),
-        (loc, &json!(kind))
-    );
 }

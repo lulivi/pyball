@@ -136,7 +136,7 @@ def create_plugin_api(  # pylint: disable=too-many-locals,too-many-statements
         response_model=SummaryOut,
         responses={
             **_NOT_FOUND,
-            409: {"model": ErrorOut, "description": "The meetup is not closed"},
+            409: {"model": ErrorOut, "description": "The meetup is not closed or has no result"},
         },
         dependencies=meetups_read,
     )
@@ -145,6 +145,8 @@ def create_plugin_api(  # pylint: disable=too-many-locals,too-many-statements
         meetup = _meetup(container, meetup_id)
         if not meetup.is_closed():
             raise HTTPException(409, "The meetup is not closed")
+        if not meetup.has_recorded_results():
+            raise HTTPException(409, "The meetup has no result")
         names = {str(p.id.value): p.name for p in container.player_repository.find_all()}
         text = container.format_match_summary().execute(
             meetup,

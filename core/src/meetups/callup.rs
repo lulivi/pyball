@@ -29,7 +29,7 @@ use regex::{Captures, Regex};
 use serde_json::{Value, json};
 
 use crate::data::Player;
-use crate::fuzzy::{fold, ratio};
+use crate::players::fuzzy::{fold, ratio};
 
 /// The titulars and the reserves of `text`, each `{raw, player_id, name, confidence,
 /// candidates}`: a sure match has a player, any other up to three candidates.
@@ -69,11 +69,7 @@ pub fn date(
     now: NaiveDateTime,
 ) -> Option<NaiveDateTime> {
     let pattern = pattern(date_format)?;
-    let names = if locale.to_lowercase().starts_with("es") {
-        &SPANISH
-    } else {
-        &ENGLISH
-    };
+    let names = names(locale);
     let reader = DateReader {
         names,
         default_hour,
@@ -90,6 +86,21 @@ pub fn date(
         }
     }
     None
+}
+
+/// The name of `month`, 1 for January, lowercase in the `locale`'s language: Spanish for
+/// an `es` locale, English otherwise.
+pub fn month_name(month: u32, locale: &str) -> &'static str {
+    names(locale).0[month as usize - 1]
+}
+
+/// The names of the `locale`'s language: Spanish for an `es` locale, English otherwise.
+fn names(locale: &str) -> &'static Names {
+    if locale.to_lowercase().starts_with("es") {
+        &SPANISH
+    } else {
+        &ENGLISH
+    }
 }
 
 /// Month and weekday names, folded, January and Monday first.

@@ -301,6 +301,16 @@ impl DataDir {
 }
 
 impl LegacyStats {
+    /// The assists of `player_id` in the match at `date`, 0 if none were tracked.
+    pub fn assists_at(&self, player_id: &str, date: NaiveDateTime) -> u32 {
+        self.players.get(player_id).map_or(0, |p| {
+            p.assists_by_match
+                .iter()
+                .find(|a| a.date.0 == date)
+                .map_or(0, |a| a.count)
+        })
+    }
+
     /// The assists of `player_id`, counting only matches on or after `since` if given.
     pub fn assists(&self, player_id: &str, since: Option<NaiveDateTime>) -> u32 {
         self.players.get(player_id).map_or(0, |p| {
