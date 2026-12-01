@@ -34,7 +34,7 @@ import time
 import urllib.request
 
 from pyball import __version__
-from pyball.settings import TelegramAlerts
+from pyball.settings import TELEGRAM_API_URL, TelegramAlerts
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +57,9 @@ def config_alerts(alerts: TelegramAlerts | None) -> None:
     queue_handler.addFilter(_AlertFilter())
     listener = logging.handlers.QueueListener(
         records,
-        TelegramAlertHandler(alerts.bot_token, alerts.chat_id, alerts.message_thread_id),
+        TelegramAlertHandler(
+            alerts.bot_token, alerts.chat_id, alerts.message_thread_id, alerts.api_url
+        ),
     )
     listener.start()
     atexit.register(listener.stop)
@@ -82,9 +84,16 @@ class TelegramAlertHandler(logging.Handler):
         logging.CRITICAL: "💀",
     }
 
-    def __init__(self, bot_token: str, chat_id: int, message_thread_id: int | None = None) -> None:
-        """Initialize the handler with Telegram credentials and optional topic."""
+    def __init__(
+        self,
+        bot_token: str,
+        chat_id: int,
+        message_thread_id: int | None = None,
+        api_url: str = TELEGRAM_API_URL,
+    ) -> None:
+        """Initialize the handler with Telegram credentials, optional topic and Bot API URL."""
         super().__init__()
+        self._api_url = api_url
         self._token = bot_token
         self._chat_id = chat_id
         self._message_thread_id = message_thread_id
@@ -121,7 +130,7 @@ class TelegramAlertHandler(logging.Handler):
                 payload_data["message_thread_id"] = self._message_thread_id
             payload = json.dumps(payload_data).encode()
             req = urllib.request.Request(
-                f"https://api.telegram.org/bot{self._token}/sendMessage",
+                f"{self._api_url}/bot{self._token}/sendMessage",
                 data=payload,
                 headers={"Content-Type": "application/json"},
             )

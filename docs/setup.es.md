@@ -98,6 +98,7 @@ de arranque. Las variables de entorno siguen `PYBALL_ALERTS_TELEGRAM_<CLAVE>`.
 | `bot_token` | Token del bot que envía las alertas; puede ser el mismo bot que el del plugin telegram | Si se fija `chat_id` |
 | `chat_id` | Chat que recibe las alertas (negativo para grupos; `0` / omitir para desactivar) | No |
 | `message_thread_id` | Hilo de foro para las alertas (vacío = ninguno) | No |
+| `api_url` | URL de la Bot API a la que se envían las alertas; cámbiala solo para un servidor propio de la Bot API (por defecto `https://api.telegram.org`) | No |
 
 ### `[pyball.plugins.<nombre>]` — plugins opcionales
 

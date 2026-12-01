@@ -109,7 +109,12 @@ pub struct Alerts {
     pub bot_token: String,
     pub chat_id: i64,
     pub message_thread_id: Option<i64>,
+    /// The Bot API the alerts are sent to, with no trailing slash.
+    pub api_url: String,
 }
+
+/// The Bot API alerts go to unless `[pyball.alerts.telegram]` sets `api_url`.
+pub const TELEGRAM_API_URL: &str = "https://api.telegram.org";
 
 /// Why `config.toml` was refused, in Spanish for the club.
 #[derive(Debug, Clone, PartialEq)]
@@ -430,10 +435,17 @@ fn alerts(
             )));
         }
     };
+    let api_url = match raw("api_url") {
+        Some(Value::String(s)) if !s.trim_end_matches('/').is_empty() => {
+            s.trim_end_matches('/').to_owned()
+        }
+        _ => TELEGRAM_API_URL.to_owned(),
+    };
     Ok(Some(Alerts {
         bot_token,
         chat_id,
         message_thread_id: thread_id.filter(|t| *t != 0),
+        api_url,
     }))
 }
 
@@ -654,17 +666,23 @@ manage_token = "secret"
                 bot_token: "t".into(),
                 chat_id: -100,
                 message_thread_id: None,
+                api_url: TELEGRAM_API_URL.into(),
             })
         );
         let env = [
             ("PYBALL_ALERTS_TELEGRAM_CHAT_ID", "-200"),
             ("PYBALL_ALERTS_TELEGRAM_MESSAGE_THREAD_ID", "7"),
+            ("PYBALL_ALERTS_TELEGRAM_API_URL", "http://env:1"),
         ];
         let alerts = load(&format!("{FULL}{section}"), &env)
             .unwrap()
             .alerts
             .unwrap();
         assert_eq!((alerts.chat_id, alerts.message_thread_id), (-200, Some(7)));
+        assert_eq!(alerts.api_url, "http://env:1");
+        let own_api = format!("{FULL}{section}api_url = \"http://bot-api:8081/\"\n");
+        let alerts = load(&own_api, &[]).unwrap().alerts.unwrap();
+        assert_eq!(alerts.api_url, "http://bot-api:8081");
         let tokenless = "[pyball.alerts.telegram]\nchat_id = 5\n";
         assert_eq!(
             message(&format!("{FULL}{tokenless}"), &[]),

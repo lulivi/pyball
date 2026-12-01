@@ -94,6 +94,7 @@ says so in its startup log. Env overrides follow `PYBALL_ALERTS_TELEGRAM_<KEY>`.
 | `bot_token` | Token of the bot that sends the alerts; it may be the same bot as the telegram plugin's | When `chat_id` is set |
 | `chat_id` | Chat that receives the alerts (negative for groups; `0` / omit to disable) | No |
 | `message_thread_id` | Forum topic for the alerts (empty = none) | No |
+| `api_url` | Bot API the alerts are sent to; change it only for a self-hosted Bot API server (default `https://api.telegram.org`) | No |
 
 ### `[pyball.plugins.<name>]` — optional plugins
 

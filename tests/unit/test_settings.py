@@ -434,6 +434,22 @@ class TestAlertsSetting:
         alerts = load_app_settings(_write(tmp_path, _FULL_CORE)).alerts
         assert alerts == TelegramAlerts("envtok", -200, 3)
 
+    def test_api_url_from_the_file_and_the_env(self, tmp_path, monkeypatch):
+        """api_url defaults to the public Bot API, loses a trailing slash, and is overridable."""
+        config = (
+            _FULL_CORE + '\n[pyball.alerts.telegram]\nbot_token = "t"\nchat_id = -100\n'
+            'api_url = "http://bot-api:8081/"\n'
+        )
+        alerts = load_app_settings(_write(tmp_path, config)).alerts
+        assert alerts is not None and alerts.api_url == "http://bot-api:8081"
+        monkeypatch.setenv("PYBALL_ALERTS_TELEGRAM_API_URL", "http://env:1")
+        alerts = load_app_settings(_write(tmp_path, config)).alerts
+        assert alerts is not None and alerts.api_url == "http://env:1"
+        config = _FULL_CORE + '\n[pyball.alerts.telegram]\nbot_token = "t"\nchat_id = -100\n'
+        monkeypatch.delenv("PYBALL_ALERTS_TELEGRAM_API_URL")
+        alerts = load_app_settings(_write(tmp_path, config)).alerts
+        assert alerts is not None and alerts.api_url == "https://api.telegram.org"
+
     def test_chat_without_token_raises(self, tmp_path):
         """A chat with no bot token is rejected instead of silently sending nothing."""
         config = _FULL_CORE + "\n[pyball.alerts.telegram]\nchat_id = -100\n"
