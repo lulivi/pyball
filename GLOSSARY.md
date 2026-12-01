@@ -46,3 +46,24 @@ the plugin API, and starts the plugins.
 
 **Contract suite**: the black-box tests that define what any core must do, seen only from
 its HTTP API and its `data/` files.
+
+**Season** (_temporada_): from 1 September to 31 August; a meetup belongs to the season
+its date falls in.
+
+**Stats** (_estadísticas_): the standings, top scorers and assisters, chemistry pairs and
+winning pairs of a season or of all time, counted from finished meetups up to a given
+meetup, the latest by default.
+
+**Standings** (_clasificación_): players ranked by points, 3 a win and 1 a draw; ties go
+to fewer matches played, then name.
+
+**Rank change** (_tendencia_): how many places a player moved in a ranking since the
+meetup before; a newcomer has none.
+
+**Chemistry pair** (_conexión letal_): a scorer and the player who assisted them, with how
+many goals they combined for.
+
+**Winning pair** (_pareja ganadora_): two players and how many matches they won on the
+same team.
+
+**Legacy assists**: assists from before the club used PyBall, counted in its stats.
