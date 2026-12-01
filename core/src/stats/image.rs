@@ -400,8 +400,11 @@ impl Card {
     /// and points.
     fn standings(&mut self, x: f32, top: f32, players: &[&Line], labels: &Labels) {
         let width = INNER - 22.0;
-        let columns: Vec<f32> = (0..5)
-            .map(|i| x + width - 15.0 - (4 - i) as f32 * 30.0)
+        // The centers of matches, wins, draws, losses and points, where the table's
+        // automatic layout puts them.
+        let columns: Vec<f32> = [164.0, 198.0, 229.0, 258.0, 300.0]
+            .iter()
+            .map(|offset| x + offset)
             .collect();
         let header = labels.columns;
         self.text(x + 4.0, top + 9.0, 9.0, 400, MUTED, "start", 1.0, header[0]);
