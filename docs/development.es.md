@@ -180,8 +180,11 @@ ficheros de `data/` y responde la misma `/api/v1`:
   actualización de `players.json` bajo un cerrojo y cada cambio de `meetups/` bajo otro,
   que dura hasta registrar su evento; `events.rs` es `events.jsonl` y sus suscriptores en
   vivo.
-- `api.rs` es `/api/v1` y sus scopes de bearer; `pages.rs` los tokens de las páginas
-  `/manage` y `/match`; `server.rs` los conecta y sirve hasta SIGINT o SIGTERM.
+- `api.rs` es `/api/v1`, sus scopes de bearer y el token aleatorio de cada plugin;
+  `pages.rs` los tokens de las páginas `/manage` y `/match`; `server.rs` los conecta y
+  sirve hasta SIGINT o SIGTERM.
+- `plugins.rs` ejecuta los plugins declarados: los arranca, reinicia y detiene como
+  `PluginSupervisor`.
 
 Cada área de la suite de contrato tiene su carpeta: `mod.rs` guarda sus reglas y rutas, y
 `page.rs`, en un área que también tiene rutas de `/api/v1`, sus rutas de la API de páginas:

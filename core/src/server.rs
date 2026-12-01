@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! The HTTP server: its routes, and serving them until SIGINT or SIGTERM.
+//! The HTTP server: its routes, and serving them and the plugins until SIGINT or SIGTERM.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -33,31 +33,40 @@ use crate::config::Config;
 use crate::data::DataDir;
 use crate::events::EventLog;
 use crate::pages::{self, PageTokens};
+use crate::plugins::Supervisor;
 use crate::{matches, meetups, players, stats, teams};
 
-/// Serve `config`'s workspace on its `api_port` until SIGINT or SIGTERM.
+/// Serve `config`'s workspace on its `api_port`, and run its plugins once it listens,
+/// until SIGINT or SIGTERM.
 pub async fn run(config: Config) -> std::io::Result<()> {
     log_startup(&config);
     let events = EventLog::open(&config.data_dir.join("events.jsonl"))?;
     let listener = TcpListener::bind(("0.0.0.0", config.api_port)).await?;
+    let credentials = Arc::new(Credentials::new(&config.manage_token, &config.plugins));
+    let plugins = Supervisor::start(
+        &config.plugins,
+        Arc::clone(&credentials),
+        &format!("http://127.0.0.1:{}/api/v1", config.api_port),
+        config.workspace.clone(),
+    );
     let stopping = events.clone();
     axum::serve(
         listener,
-        app(&config, events).into_make_service_with_connect_info::<SocketAddr>(),
+        app(&config, events, credentials).into_make_service_with_connect_info::<SocketAddr>(),
     )
     .with_graceful_shutdown(async move {
         shutdown().await;
+        plugins.stop().await;
         stopping.close();
     })
     .await
 }
 
-/// Every route the core serves. Plugins get their tokens with plugin hosting, so until
-/// then only the manage token opens `/api/v1`.
-pub fn app(config: &Config, events: EventLog) -> Router {
+/// Every route the core serves, `/api/v1` opened by `credentials`.
+pub fn app(config: &Config, events: EventLog, credentials: Arc<Credentials>) -> Router {
     let state = ApiState {
         config: Arc::new(config.clone()),
-        credentials: Arc::new(Credentials::new(&config.manage_token, vec![])),
+        credentials,
         events,
         data: DataDir::new(&config.data_dir, config.meetup_capacity),
     };

@@ -29,6 +29,7 @@ pub mod matches;
 pub mod meetups;
 pub mod pages;
 pub mod players;
+pub mod plugins;
 pub mod server;
 pub mod stats;
 pub mod teams;

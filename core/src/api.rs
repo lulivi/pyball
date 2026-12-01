@@ -34,7 +34,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use serde_json::{Map, Value, json};
 
-use crate::config::{Config, PLUGIN_SCOPES};
+use crate::config::{Config, PLUGIN_SCOPES, Plugin};
 use crate::data::{DataDir, DataError, Player};
 use crate::events::EventLog;
 
@@ -58,11 +58,18 @@ pub struct ApiState {
 }
 
 /// The bearer tokens `/api/v1` accepts: the manage token, which grants every scope, and
-/// one per plugin with its own scopes.
+/// one per declared plugin with its own scopes, generated at each start and never stored.
 #[derive(Debug, Default)]
 pub struct Credentials {
     manage_token: String,
-    plugins: Vec<(String, BTreeSet<String>)>,
+    plugins: Vec<PluginToken>,
+}
+
+#[derive(Debug)]
+struct PluginToken {
+    name: String,
+    token: String,
+    scopes: BTreeSet<String>,
 }
 
 /// A refusal, answered as `{"detail": ...}`: an `ErrorOut`, or an `HTTPValidationError`.
@@ -88,12 +95,31 @@ pub fn router(state: ApiState) -> axum::Router {
 }
 
 impl Credentials {
-    /// Accept `manage_token` (none when empty) and each plugin's `(token, scopes)`.
-    pub fn new(manage_token: &str, plugins: Vec<(String, BTreeSet<String>)>) -> Self {
+    /// Accept `manage_token` (none when empty) and a new random token for each of `plugins`.
+    pub fn new(manage_token: &str, plugins: &[Plugin]) -> Self {
+        let plugins = plugins
+            .iter()
+            .map(|plugin| PluginToken {
+                name: plugin.name.clone(),
+                token: rand::random::<[u8; 32]>()
+                    .iter()
+                    .map(|byte| format!("{byte:02x}"))
+                    .collect(),
+                scopes: plugin.scopes.clone(),
+            })
+            .collect();
         Self {
             manage_token: manage_token.to_owned(),
             plugins,
         }
+    }
+
+    /// The token handed to the plugin `name` as `PYBALL_API_TOKEN`.
+    pub fn token_for(&self, name: &str) -> Option<&str> {
+        self.plugins
+            .iter()
+            .find(|plugin| plugin.name == name)
+            .map(|plugin| plugin.token.as_str())
     }
 
     /// The scopes `token` grants, or `None` if it is no valid token.
@@ -103,8 +129,8 @@ impl Credentials {
         }
         self.plugins
             .iter()
-            .find(|(known, _)| same(token, known))
-            .map(|(_, scopes)| scopes.clone())
+            .find(|plugin| same(token, &plugin.token))
+            .map(|plugin| plugin.scopes.clone())
     }
 
     /// Let through a request whose bearer holds `scope`, or any valid bearer for `None`.
@@ -309,15 +335,26 @@ mod tests {
     use super::*;
     use crate::config::tests::sample_config;
 
-    fn app() -> axum::Router {
-        app_with(EventLog::open(&std::env::temp_dir().join("pyball-api-tests/none.jsonl")).unwrap())
+    /// Credentials for the manage token `manage` and a plugin `reader` that reads players.
+    fn credentials() -> Credentials {
+        let reader = Plugin {
+            name: "reader".into(),
+            command: vec!["true".into()],
+            scopes: ["players:read".into()].into(),
+        };
+        Credentials::new("manage", &[reader])
     }
 
-    fn app_with(events: EventLog) -> axum::Router {
-        let reader = ("reader".to_owned(), ["players:read".to_owned()].into());
+    fn app(credentials: Credentials) -> axum::Router {
+        let events =
+            EventLog::open(&std::env::temp_dir().join("pyball-api-tests/none.jsonl")).unwrap();
+        app_with(credentials, events)
+    }
+
+    fn app_with(credentials: Credentials, events: EventLog) -> axum::Router {
         let state = ApiState {
             config: Arc::new(sample_config()),
-            credentials: Arc::new(Credentials::new("manage", vec![reader])),
+            credentials: Arc::new(credentials),
             events,
             data: DataDir::new(std::env::temp_dir().join("pyball-api-tests/none"), 10),
         };
@@ -325,11 +362,19 @@ mod tests {
     }
 
     async fn get(path: &str, token: Option<&str>) -> (StatusCode, HeaderMap, Value) {
+        get_from(app(credentials()), path, token).await
+    }
+
+    async fn get_from(
+        app: axum::Router,
+        path: &str,
+        token: Option<&str>,
+    ) -> (StatusCode, HeaderMap, Value) {
         let mut request = Request::get(path);
         if let Some(token) = token {
             request = request.header("Authorization", format!("Bearer {token}"));
         }
-        let response = app()
+        let response = app
             .oneshot(request.body(Body::empty()).unwrap())
             .await
             .unwrap();
@@ -344,8 +389,11 @@ mod tests {
 
     #[tokio::test]
     async fn settings_answer_any_valid_token() {
-        for token in ["manage", "reader"] {
-            let (status, _, body) = get("/api/v1/settings", Some(token)).await;
+        let credentials = credentials();
+        let reader = credentials.token_for("reader").unwrap().to_owned();
+        let app = app(credentials);
+        for token in ["manage", reader.as_str()] {
+            let (status, _, body) = get_from(app.clone(), "/api/v1/settings", Some(token)).await;
             assert_eq!(status, StatusCode::OK);
             assert_eq!(
                 body,
@@ -365,13 +413,25 @@ mod tests {
     }
 
     #[test]
-    fn a_token_without_the_scope_is_a_403() {
-        let credentials = Credentials::new(
-            "manage",
-            vec![("reader".into(), ["players:read".into()].into())],
+    fn each_plugin_gets_its_own_random_token_with_its_scopes() {
+        let (first, second) = (credentials(), credentials());
+        let token = first.token_for("reader").unwrap();
+        assert_eq!(token.len(), 64);
+        assert_ne!(token, second.token_for("reader").unwrap());
+        assert_eq!(
+            first.scopes_for(token),
+            Some(["players:read".into()].into())
         );
+        assert_eq!(first.token_for("writer"), None);
+        assert_eq!(first.scopes_for("reader"), None);
+    }
+
+    #[test]
+    fn a_token_without_the_scope_is_a_403() {
+        let credentials = credentials();
         let mut headers = HeaderMap::new();
-        headers.insert(header::AUTHORIZATION, "Bearer reader".parse().unwrap());
+        let reader = format!("Bearer {}", credentials.token_for("reader").unwrap());
+        headers.insert(header::AUTHORIZATION, reader.parse().unwrap());
         assert!(credentials.require(&headers, Some("players:read")).is_ok());
         let refused = credentials
             .require(&headers, Some("meetups:write"))
@@ -384,7 +444,7 @@ mod tests {
 
     #[test]
     fn no_manage_token_means_no_manage_access() {
-        let credentials = Credentials::new("", vec![]);
+        let credentials = Credentials::new("", &[]);
         assert_eq!(credentials.scopes_for(""), None);
     }
 
@@ -409,7 +469,9 @@ mod tests {
     async fn the_stream_needs_meetups_read_before_it_checks_its_position() {
         let (status, _, _) = get("/api/v1/events?after=-1", None).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
-        let (status, _, body) = get("/api/v1/events", Some("reader")).await;
+        let credentials = credentials();
+        let reader = credentials.token_for("reader").unwrap().to_owned();
+        let (status, _, body) = get_from(app(credentials), "/api/v1/events", Some(&reader)).await;
         assert_eq!(status, StatusCode::FORBIDDEN);
         assert_eq!(body, json!({ "detail": "Missing scope meetups:read" }));
     }
@@ -440,7 +502,10 @@ mod tests {
             .header("Last-Event-ID", "1")
             .body(Body::empty())
             .unwrap();
-        let response = app_with(log.clone()).oneshot(request).await.unwrap();
+        let response = app_with(credentials(), log.clone())
+            .oneshot(request)
+            .await
+            .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
             response.headers()[header::CONTENT_TYPE],

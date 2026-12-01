@@ -168,8 +168,11 @@ answers the same `/api/v1`:
   each update of `players.json` under one lock and each change of `meetups/` under
   another, held until its event is recorded; `events.rs` is `events.jsonl` and its live
   subscribers.
-- `api.rs` is `/api/v1` and its bearer scopes; `pages.rs` the page tokens of `/manage` and
-  `/match`; `server.rs` wires them and serves until SIGINT or SIGTERM.
+- `api.rs` is `/api/v1`, its bearer scopes and each plugin's random token; `pages.rs` the
+  page tokens of `/manage` and `/match`; `server.rs` wires them and serves until SIGINT or
+  SIGTERM.
+- `plugins.rs` runs the declared plugins: it starts, restarts and stops them like
+  `PluginSupervisor`.
 
 Each area of the contract suite has its folder: `mod.rs` holds its rules and routes, and
 `page.rs`, in an area with `/api/v1` routes too, its page API routes:
