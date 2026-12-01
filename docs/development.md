@@ -182,6 +182,8 @@ Each area of the contract suite has its folder: `mod.rs` holds its rules and rou
   `/api/meetup/*-teams`; `teams/balanced.rs` is the balanced algorithm.
 - `matches/` reads a result's goals, writes a finished meetup's summary, and serves
   `/api/v1/meetups/{id}/summary` and the page API's `/api/match/*`.
+- `stats/` counts the stats of the season and of all time as of a meetup, and serves
+  `/api/v1/stats`.
 
 Saving a file writes the bytes the Python core writes. `core/tests/fixtures/data/` holds
 one file of each shape, and `expected/` beside it the Python core's re-save of them, made

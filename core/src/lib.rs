@@ -30,4 +30,5 @@ pub mod meetups;
 pub mod pages;
 pub mod players;
 pub mod server;
+pub mod stats;
 pub mod teams;
