@@ -157,14 +157,15 @@ que los mismos tests valen para cualquier núcleo, esté en el lenguaje que est�
 - Cada área es una feature de Cargo, todas activas por defecto: `core` (ajustes, tokens
   bearer, `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`,
   `teams`, `matches`, `stats`, `events`, `plugins` (arrancar, reiniciar y detener los
-  plugins declarados, y sus tokens) y `alerts` (envíos a una Bot API de pega,
-  `FakeTelegram`). Un núcleo que implementa solo algunas áreas
-  ejecuta esas:
+  plugins declarados, y sus tokens), `alerts` (envíos a una Bot API de pega,
+  `FakeTelegram`) y `pages` (el health check `/`, `/match`, `/manage`, el service worker,
+  los manifiestos y los ficheros de `web/`, con los iconos sustituidos por `icons_dir`).
+  Un núcleo que implementa solo algunas áreas ejecuta esas:
   `cargo test --no-default-features --features core`.
 
 `make contract` compila el núcleo en Rust y ejecuta contra él la comprobación de formato,
-el lint y las áreas de la suite que implementa; `make contract-py` ejecuta la suite entera
-contra el núcleo de Python. Los jobs `contract` y `contract-py` de CI las ejecutan. Un
+el lint y todas las áreas; `make contract-py` ejecuta la suite entera contra el núcleo de
+Python. Los jobs `contract` y `contract-py` de CI las ejecutan. Un
 cambio en `/api/v1`, en la API de páginas o en los formatos de `data/` actualiza estos
 tests en el mismo cambio.
 
@@ -182,8 +183,11 @@ ficheros de `data/` y responde la misma `/api/v1`:
   que dura hasta registrar su evento; `events.rs` es `events.jsonl` y sus suscriptores en
   vivo.
 - `api.rs` es `/api/v1`, sus scopes de bearer y el token aleatorio de cada plugin;
-  `pages.rs` los tokens de las páginas `/manage` y `/match`; `server.rs` los conecta y
-  sirve hasta SIGINT o SIGTERM.
+  `pages.rs` los tokens de las páginas `/manage` y `/match`; `web.rs` sirve `web/`,
+  incluido en el binario, y los manifiestos; `server.rs` los conecta y sirve hasta SIGINT
+  o SIGTERM.
+- `VERSION`, en `lib.rs`, es `PYBALL_VERSION` al compilar, que la construcción de la
+  imagen fija a la release; `/sw.js` nombra su caché con ella. Sin fijar, es `0.0.0`.
 - `plugins.rs` ejecuta los plugins declarados: los arranca, reinicia y detiene como
   `PluginSupervisor`; `alerts.rs` es una capa de `tracing` que envía los avisos y errores
   del núcleo al chat de alertas desde un hilo propio.

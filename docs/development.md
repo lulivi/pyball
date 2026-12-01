@@ -147,13 +147,14 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
 - Each area is a Cargo feature, all on by default: `core` (settings, bearer tokens,
   `openapi.json` and the event stream over a given log), `players`, `meetups`, `teams`,
   `matches`, `stats`, `events`, `plugins` (starting, restarting and stopping the declared
-  plugins, and their tokens) and `alerts` (posts to a stand-in Bot API, `FakeTelegram`). A
+  plugins, and their tokens), `alerts` (posts to a stand-in Bot API, `FakeTelegram`) and
+  `pages` (the health check `/`, `/match`, `/manage`, the service worker, the manifests
+  and the files of `web/`, the icons overridden by `icons_dir`). A
   core that implements only some areas runs those:
   `cargo test --no-default-features --features core`.
 
-`make contract` builds the Rust core and runs the suite's format check, lint and the areas
-the Rust core implements against it; `make contract-py` runs the whole suite against the
-Python core. The `contract` and `contract-py` CI jobs run them. A change to `/api/v1`, the
+`make contract` builds the Rust core and runs the suite's format check, lint and every
+area against it; `make contract-py` runs the whole suite against the Python core. The `contract` and `contract-py` CI jobs run them. A change to `/api/v1`, the
 page API or the `data/` formats updates these tests in the same change.
 
 ## Rust core
@@ -170,8 +171,10 @@ answers the same `/api/v1`:
   another, held until its event is recorded; `events.rs` is `events.jsonl` and its live
   subscribers.
 - `api.rs` is `/api/v1`, its bearer scopes and each plugin's random token; `pages.rs` the
-  page tokens of `/manage` and `/match`; `server.rs` wires them and serves until SIGINT or
-  SIGTERM.
+  page tokens of `/manage` and `/match`; `web.rs` serves `web/`, built into the binary, and
+  the manifests; `server.rs` wires them and serves until SIGINT or SIGTERM.
+- `VERSION`, in `lib.rs`, is `PYBALL_VERSION` at build time, which the image build sets
+  to the release; `/sw.js` names its cache after it. Unset, it is `0.0.0`.
 - `plugins.rs` runs the declared plugins: it starts, restarts and stops them like
   `PluginSupervisor`; `alerts.rs` is a `tracing` layer that sends the core's warnings and
   errors to the alert chat from a thread of its own.

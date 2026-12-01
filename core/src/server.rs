@@ -34,7 +34,7 @@ use crate::data::DataDir;
 use crate::events::EventLog;
 use crate::pages::{self, PageTokens};
 use crate::plugins::Supervisor;
-use crate::{matches, meetups, players, stats, teams};
+use crate::{matches, meetups, players, stats, teams, web};
 
 /// Serve `config`'s workspace on its `api_port`, and run its plugins once it listens,
 /// until SIGINT or SIGTERM.
@@ -81,13 +81,14 @@ pub fn app(config: &Config, events: EventLog, credentials: Arc<Credentials>) -> 
         .merge(matches::page::router(state.clone()))
         .merge(stats::page::router(state.clone()))
         .merge(players::router(state))
+        .merge(web::router(config))
         .layer(from_fn_with_state(tokens, pages::check))
 }
 
 fn log_startup(config: &Config) {
     let mut lines = vec![
         "Starting PyBall".to_owned(),
-        format!("Version: v{}", env!("CARGO_PKG_VERSION")),
+        format!("Version: v{}", crate::VERSION),
         format!("URL: {}", config.base_url),
     ];
     if !config.match_token.is_empty() {

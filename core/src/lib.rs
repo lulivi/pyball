@@ -34,3 +34,10 @@ pub mod plugins;
 pub mod server;
 pub mod stats;
 pub mod teams;
+pub mod web;
+
+/// The release this binary was built for, from `PYBALL_VERSION` at build time.
+pub const VERSION: &str = match option_env!("PYBALL_VERSION") {
+    Some(version) => version,
+    None => env!("CARGO_PKG_VERSION"),
+};

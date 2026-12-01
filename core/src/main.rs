@@ -86,7 +86,7 @@ fn main() -> ExitCode {
         .with(layer)
         .init();
     match sender {
-        Some(_) => tracing::warn!("PyBall v{} arrancado.", env!("CARGO_PKG_VERSION")),
+        Some(_) => tracing::warn!("PyBall v{} arrancado.", pyball::VERSION),
         None => tracing::warn!(
             "pyball.alerts.telegram no está configurado: las alertas no se enviarán."
         ),

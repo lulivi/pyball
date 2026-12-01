@@ -1,6 +1,6 @@
 [package]
 name = "pyball"
-version = "0.1.0"
+version = "0.0.0"
 edition = "2024"
 description = "The PyBall core in Rust: /api/v1, the event stream and data/"
 license = "MIT"
@@ -11,9 +11,11 @@ axum = "0.8.9"
 chrono = { version = "0.4.45", features = ["serde"] }
 futures-util = { version = "0.3.34", default-features = false }
 libc = "0.2.191"
+mime_guess = "2.0.5"
 rand = "0.10.4"
 regex = "1.13.2"
 resvg = { version = "0.50.0", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
+rust-embed = "8.14.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
 serde_urlencoded = "0.7.1"
