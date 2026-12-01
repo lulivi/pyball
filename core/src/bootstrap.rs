@@ -53,7 +53,7 @@ pub fn init_workspace(config_path: &Path) -> Result<String, String> {
     }
     let io = |e: std::io::Error| e.to_string();
     let mut out = format!("Bootstrapping pyball workspace in {place} ...\n");
-    for dir in ["data", "data/meetups", "logs", "plugins"] {
+    for dir in ["data", "data/meetups", "plugins"] {
         std::fs::create_dir_all(workspace.join(dir)).map_err(io)?;
         writeln!(out, "  Created  {dir}/").unwrap();
     }
@@ -94,7 +94,7 @@ mod tests {
         assert_eq!(read("compose.yaml"), COMPOSE);
         assert_eq!(read("README.md"), README);
         assert!(read(".env").ends_with("PORT=8000\nTAG=latest\n"));
-        for folder in ["data/meetups", "logs", "plugins"] {
+        for folder in ["data/meetups", "plugins"] {
             assert!(dir.path().join(folder).is_dir());
         }
     }

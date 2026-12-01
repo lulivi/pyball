@@ -88,7 +88,7 @@ pub struct Config {
     /// Absolute, or `None` when unset.
     pub icons_dir: Option<PathBuf>,
     pub meetup_capacity: u32,
-    /// The folder holding `config.toml`, which holds `logs/` and runs the plugins.
+    /// The folder holding `config.toml`, which runs the plugins.
     pub workspace: PathBuf,
     pub data_dir: PathBuf,
     pub plugins: Vec<Plugin>,

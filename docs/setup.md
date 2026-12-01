@@ -39,7 +39,6 @@ compose.yaml    # docker compose service definition
 .env            # UID/GID/PORT/TAG used by compose.yaml
 README.md       # a short pointer back to this guide
 data/           # JSON data files (see docs/data-directory.md)
-logs/           # application logs
 ```
 
 `--bootstrap` refuses to run if any of `config.toml`, `compose.yaml`, or `.env` already

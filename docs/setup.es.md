@@ -40,7 +40,6 @@ compose.yaml    # definición del servicio de docker compose
 .env            # UID/GID/PORT/TAG usados por compose.yaml
 README.md       # un enlace corto de vuelta a esta guía
 data/           # archivos de datos en JSON (ver docs/data-directory.es.md)
-logs/           # logs de la aplicación
 ```
 
 `--bootstrap` se niega a ejecutarse si `config.toml`, `compose.yaml` o `.env` ya existen
