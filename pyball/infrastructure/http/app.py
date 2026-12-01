@@ -40,7 +40,8 @@ if TYPE_CHECKING:
     from pyball.application.container import Container
     from pyball.application.notifier import MatchNotifier
 
-_DEFAULT_STATIC_DIR = Path(__file__).parent / "static"
+# The frontend at the repository root: the Python core runs only from a checkout.
+_DEFAULT_STATIC_DIR = Path(__file__).resolve().parents[3] / "web"
 
 
 def create_app(  # pylint: disable=too-many-arguments,too-many-positional-arguments

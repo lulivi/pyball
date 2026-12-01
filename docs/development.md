@@ -23,7 +23,7 @@ pyball/
 │   ├── images/        #   Stats image rendering (WeasyPrint + Jinja2)
 │   ├── plugins/       #   Plugin API (/api/v1), event log, credentials, supervisor
 │   ├── alerts.py      #   Core warnings and errors sent to the alert chat
-│   └── http/          #   FastAPI app, routes, token auth, static web pages
+│   └── http/          #   FastAPI app, routes, token auth
 ├── cmd/               # The entrypoint, run_pyball.py — the Composition Root
 ├── templates/         # The workspace files --bootstrap writes, shared with the Rust core
 └── settings.py        # AppSettings and the config.toml loader
@@ -35,7 +35,6 @@ pyball/
   `init_workspace.py` (the `--bootstrap` workspace generator).
 - `templates/` holds the files `--bootstrap` writes (`config.toml`, `compose.yaml`,
   `README.md`), read by both cores.
-- `infrastructure/http/static/` is plain HTML and JavaScript, with no build step.
 
 Outside `pyball/`:
 
@@ -43,6 +42,8 @@ Outside `pyball/`:
 - `plugins/` — the bundled plugins, one folder each (see [Bundled plugins](#bundled-plugins)).
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
   them is a plugin.
+- `web/` — the `/manage` and `/match` pages, their service worker and icons: plain HTML
+  and JavaScript, with no build step, served by both cores.
 - `core/` — the Rust core that will replace the Python one (see [Rust core](#rust-core)).
 - `contract/` — the contract suite both cores pass (see [Contract suite](#contract-suite)).
 

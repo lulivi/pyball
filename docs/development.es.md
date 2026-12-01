@@ -24,7 +24,7 @@ pyball/
 │   ├── images/        #   Renderizado de la imagen de estadísticas (WeasyPrint + Jinja2)
 │   ├── plugins/       #   API de plugins (/api/v1), registro de eventos, credenciales, supervisor
 │   ├── alerts.py      #   Avisos y errores del núcleo enviados al chat de alertas
-│   └── http/          #   App FastAPI, rutas, autenticación por token, páginas web estáticas
+│   └── http/          #   App FastAPI, rutas, autenticación por token
 ├── cmd/               # El punto de entrada, run_pyball.py — el Composition Root
 ├── templates/         # Los archivos que escribe --bootstrap, compartidos con el núcleo en Rust
 └── settings.py        # AppSettings y el cargador de config.toml
@@ -37,7 +37,6 @@ pyball/
   `--bootstrap`).
 - `templates/` contiene los archivos que escribe `--bootstrap` (`config.toml`,
   `compose.yaml`, `README.md`), que leen los dos núcleos.
-- `infrastructure/http/static/` es HTML y JavaScript sin más, sin paso de compilación.
 
 Fuera de `pyball/`:
 
@@ -45,6 +44,8 @@ Fuera de `pyball/`:
 - `plugins/` — los plugins incluidos, una carpeta cada uno (ver [Plugins incluidos](#plugins-incluidos)).
 - `clients/` — los clientes de la API de plugins que comparten los plugins incluidos, uno por
   lenguaje; ninguno es un plugin.
+- `web/` — las páginas `/manage` y `/match`, su service worker e iconos: HTML y JavaScript
+  sin más, sin paso de compilación, que sirven los dos núcleos.
 - `core/` — el núcleo en Rust que sustituirá al de Python (ver [Núcleo en Rust](#núcleo-en-rust)).
 - `contract/` — la suite de contrato que pasan los dos núcleos (ver
   [Suite de contrato](#suite-de-contrato)).
