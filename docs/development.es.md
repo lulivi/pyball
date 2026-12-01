@@ -196,7 +196,9 @@ Cada área de la suite de contrato tiene su carpeta: `mod.rs` guarda sus reglas 
 - `matches/` lee los goles de un resultado, escribe el resumen de un partido terminado, y
   sirve `/api/v1/meetups/{id}/summary` y `/api/match/*` de la API de páginas.
 - `stats/` cuenta las estadísticas de la temporada y de siempre a fecha de un partido, y
-  sirve `/api/v1/stats`.
+  sirve `/api/v1/stats`, `/api/v1/stats.png` y `/api/match/{date}/stats.png` de la API de
+  páginas; `stats/image.rs` dibuja la imagen como SVG y la rasteriza con resvg, en la Noto
+  Sans incluida en `core/assets/fonts/`, con las fuentes del sistema para sus emojis.
 
 Guardar un fichero escribe los mismos bytes que el núcleo de Python.
 `core/tests/fixtures/data/` tiene un fichero de cada forma, y `expected/` a su lado lo que

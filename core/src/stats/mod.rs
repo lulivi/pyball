@@ -19,7 +19,10 @@
 // SOFTWARE.
 
 //! Stats: the standings, scorers, assisters, chemistry pairs and winning pairs of the
-//! season or of all time, as of a meetup, and `GET /api/v1/stats`.
+//! season or of all time, as of a meetup, and `GET /api/v1/stats` and `/stats.png`.
+
+pub mod image;
+pub mod page;
 
 use std::collections::HashMap;
 use std::hash::Hash;
@@ -27,7 +30,8 @@ use std::hash::Hash;
 use axum::Json;
 use axum::Router;
 use axum::extract::{RawQuery, State};
-use axum::http::HeaderMap;
+use axum::http::{HeaderMap, header};
+use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use chrono::{Local, NaiveDateTime};
 use serde_json::{Value, json};
@@ -93,7 +97,9 @@ pub enum Scope {
 
 /// The `/api/v1` stats routes, for [`crate::api::router`] to serve.
 pub fn routes() -> Router<ApiState> {
-    Router::new().route("/stats", get(stats))
+    Router::new()
+        .route("/stats", get(stats))
+        .route("/stats.png", get(stats_png))
 }
 
 /// The stats as of the meetup at `until`, counting the meetups up to it in the season it
@@ -144,6 +150,21 @@ pub fn scope(value: Option<&str>) -> Result<Scope, ApiError> {
             "literal_error",
         )),
     }
+}
+
+/// The image of `scope` of the stats as of the meetup at `until`, as [`report`] counts
+/// them, drawn off the async runtime.
+pub async fn png(
+    state: &ApiState,
+    scope: Scope,
+    until: Option<NaiveDateTime>,
+) -> Result<Vec<u8>, ApiError> {
+    let report = load(state, until)?;
+    let locale = state.config.locale.clone();
+    let render = move || image::render(&report, scope, &locale);
+    Ok(tokio::task::spawn_blocking(render)
+        .await
+        .expect("the stats image renders"))
 }
 
 /// The stats of the club's `data/`, as [`report`] counts them.
@@ -199,6 +220,21 @@ async fn stats(
     };
     let report = load(&state, until)?;
     Ok(Json(report_json(&report, scope)))
+}
+
+/// Render the stats image of this season or of all time.
+async fn stats_png(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    RawQuery(query): RawQuery,
+) -> Result<Response, ApiError> {
+    state.credentials.require(&headers, Some("meetups:read"))?;
+    let query: Vec<(String, String)> =
+        serde_urlencoded::from_str(query.as_deref().unwrap_or("")).unwrap_or_default();
+    let value = query.iter().rev().find(|(k, _)| k == "scope");
+    let scope = scope(value.map(|(_, v)| v.as_str()))?;
+    let png = png(&state, scope, None).await?;
+    Ok(([(header::CONTENT_TYPE, "image/png")], png).into_response())
 }
 
 /// The `StatsOut` of one scope of `report`.

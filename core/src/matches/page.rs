@@ -188,7 +188,7 @@ async fn edit(
 }
 
 /// The meetup at `date` once closed with a result, or the page's refusal.
-fn finished(state: &ApiState, date: &str) -> Result<Meetup, ApiError> {
+pub fn finished(state: &ApiState, date: &str) -> Result<Meetup, ApiError> {
     let date = IsoDateTime::parse(date).ok_or_else(|| invalid("Invalid date format"))?;
     let meetup = state.data.meetup_at(date.0)?.ok_or_else(no_meetup)?;
     if !meetup.closed {
