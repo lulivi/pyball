@@ -157,7 +157,8 @@ clásico nunca necesita esto — se cierra solo en cuanto termina su único part
 
 - **`/manage` → pestaña "Convocatorias":** una lista de todos los partidos cerrados, del
   más reciente al más antiguo. Toca uno para desplegar su resumen, listo para copiar o
-  compartir como imagen, más un enlace para corregir un resultado si se introdujo mal.
+  compartir con la imagen de estadísticas de la temporada a fecha de ese partido, más un
+  enlace para corregir un resultado si se introdujo mal.
   En un partido clásico, la convocatoria de cada equipo muestra los
   goles/asistencias/goles en propia de cada jugador, seguida de una lista cronológica
   de eventos bajo `*GOLES:*`. En un triangular, el resumen empieza con la convocatoria

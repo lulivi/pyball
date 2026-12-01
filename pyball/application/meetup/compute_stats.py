@@ -340,17 +340,23 @@ class ComputeStats:
         self.player_repository = player_repository
         self.legacy_stats = legacy_stats
 
-    def execute(self) -> StatsReport:
+    def execute(self, until: datetime | None = None) -> StatsReport:
         """Compute and return season and all-time statistics.
+
+        Args:
+            until: Count only meetups up to this date, in the season it falls in.
+                Defaults to every meetup, in today's season.
 
         Returns:
             StatsReport with season and all_time StatsScopedReports.
         """
         all_meetups = self.meetup_repository.find_all()
+        if until is not None:
+            all_meetups = [m for m in all_meetups if m.date <= until]
         all_players = self.player_repository.find_all()
         player_names = {str(p.id.value): p.name for p in all_players}
 
-        scope = season_scope(all_meetups)
+        scope = season_scope(all_meetups, until.date() if until else None)
         finished, season_meetups = scope.finished, scope.season_meetups
 
         latest_match_date: datetime | None = None

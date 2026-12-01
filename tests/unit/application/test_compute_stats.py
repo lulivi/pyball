@@ -779,6 +779,41 @@ class TestComputeStatsLatestMatchDate:
         assert report.latest_match_date is None
 
 
+class TestComputeStatsUntil:
+    """Stats as of a meetup count only meetups up to it, in its own season."""
+
+    def test_later_meetups_are_left_out(self):
+        """A meetup after ``until`` counts in neither scope nor in latest_match_date."""
+        alice = make_player("Alice")
+        bob = make_player("Bob")
+        m1 = make_meetup(in_season(10), [alice.id], [bob.id], 1, 0)
+        m2 = make_meetup(in_season(20), [alice.id], [bob.id], 0, 1)
+
+        meetup_repo, player_repo = make_repos([m1, m2], [alice, bob])
+        report = ComputeStats(meetup_repo, player_repo).execute(until=m1.date)
+
+        assert report.latest_match_date == m1.date
+        assert [(p.player_name, p.points) for p in report.all_time.players] == [
+            ("Alice", 3),
+            ("Bob", 0),
+        ]
+        assert report.season.players[0].points_rank_delta is None
+
+    def test_season_is_the_one_of_until(self):
+        """A meetup of last season counts in the season as of a meetup of that season."""
+        alice = make_player("Alice")
+        bob = make_player("Bob")
+        old = make_meetup(before_season(30), [alice.id], [bob.id], 1, 0)
+        older = make_meetup(before_season(60), [alice.id], [bob.id], 1, 0)
+        current = make_meetup(in_season(10), [alice.id], [bob.id], 0, 1)
+
+        meetup_repo, player_repo = make_repos([older, old, current], [alice, bob])
+        report = ComputeStats(meetup_repo, player_repo).execute(until=old.date)
+
+        alice_stats = next(p for p in report.season.players if p.player_name == "Alice")
+        assert alice_stats.wins == 2
+
+
 class TestComputeStatsOwnGoals:
     """Own-goal stat counting."""
 

@@ -38,9 +38,12 @@ class SeasonScope:
     season_start: datetime
 
 
-def season_scope(all_meetups: list[Meetup]) -> SeasonScope:
-    """Partition finished meetups into season-scoped and all-time from today's season boundary."""
-    start = _season_start(date.today())
+def season_scope(all_meetups: list[Meetup], on: date | None = None) -> SeasonScope:
+    """Partition finished meetups into season-scoped and all-time.
+
+    The season is the one ``on`` falls in, today's by default.
+    """
+    start = _season_start(on or date.today())
     finished = [m for m in all_meetups if m.matches and m.matches[-1].result is not None]
     season_meetups = [m for m in finished if m.date.date() >= start]
     return SeasonScope(

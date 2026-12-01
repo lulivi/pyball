@@ -165,8 +165,8 @@ async def _handle_match_stats_image(container: "Container", date: str) -> Respon
     if not _STATS_AVAILABLE:
         raise HTTPException(503, "Stats image generation not available")
 
-    _finished_meetup(container, date)
-    report = container.compute_stats().execute()
+    meetup = _finished_meetup(container, date)
+    report = container.compute_stats().execute(until=meetup.date)
     renderer = _StatsRenderer()
     png_bytes = await renderer.render(report, scope="season")
 
