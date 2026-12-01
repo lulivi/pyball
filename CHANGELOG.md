@@ -2,6 +2,49 @@
 
 <!-- version list -->
 
+## v10.1.0 (2026-12-01)
+
+### Bug Fixes
+
+- **stats**: Render a past meetup's stats image as of that meetup
+  ([#55](https://github.com/lulivi/pyball/pull/55),
+  [`c1da467`](https://github.com/lulivi/pyball/commit/c1da46715a85791817aa3818e042bddbd8a7d3a2))
+
+### Build System
+
+- **core**: Count the stats and serve GET /api/v1/stats
+  ([#55](https://github.com/lulivi/pyball/pull/55),
+  [`c1da467`](https://github.com/lulivi/pyball/commit/c1da46715a85791817aa3818e042bddbd8a7d3a2))
+
+- **core**: Draw the stats image and serve it from the Rust core
+  ([#55](https://github.com/lulivi/pyball/pull/55),
+  [`c1da467`](https://github.com/lulivi/pyball/commit/c1da46715a85791817aa3818e042bddbd8a7d3a2))
+
+- **core**: Place the stats table's columns where the current image has them
+  ([#55](https://github.com/lulivi/pyball/pull/55),
+  [`c1da467`](https://github.com/lulivi/pyball/commit/c1da46715a85791817aa3818e042bddbd8a7d3a2))
+
+- **core**: Serve the stats and the stats image from the Rust core
+  ([#55](https://github.com/lulivi/pyball/pull/55),
+  [`c1da467`](https://github.com/lulivi/pyball/commit/c1da46715a85791817aa3818e042bddbd8a7d3a2))
+
+### Documentation
+
+- Define the stats terms in the glossary ([#55](https://github.com/lulivi/pyball/pull/55),
+  [`c1da467`](https://github.com/lulivi/pyball/commit/c1da46715a85791817aa3818e042bddbd8a7d3a2))
+
+### Features
+
+- **api**: Serve the stats as JSON on GET /api/v1/stats
+  ([#55](https://github.com/lulivi/pyball/pull/55),
+  [`c1da467`](https://github.com/lulivi/pyball/commit/c1da46715a85791817aa3818e042bddbd8a7d3a2))
+
+### Testing
+
+- **contract**: Pin the stats and the stats images ([#55](https://github.com/lulivi/pyball/pull/55),
+  [`c1da467`](https://github.com/lulivi/pyball/commit/c1da46715a85791817aa3818e042bddbd8a7d3a2))
+
+
 ## v10.0.4 (2026-12-01)
 
 ### Bug Fixes
