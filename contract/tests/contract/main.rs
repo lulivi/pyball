@@ -50,3 +50,9 @@ mod stats;
 
 #[cfg(feature = "events")]
 mod events;
+
+#[cfg(feature = "plugins")]
+mod plugins;
+
+#[cfg(feature = "alerts")]
+mod alerts;

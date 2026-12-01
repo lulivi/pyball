@@ -145,7 +145,9 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
   `data/meetups/*.json` and `data/events.jsonl`.
 - Each area is a Cargo feature, all on by default: `core` (settings, bearer tokens,
   `openapi.json` and the event stream over a given log), `players`, `meetups`, `teams`,
-  `matches`, `stats` and `events`. A core that implements only some areas runs those:
+  `matches`, `stats`, `events`, `plugins` (starting, restarting and stopping the declared
+  plugins, and their tokens) and `alerts` (posts to a stand-in Bot API, `FakeTelegram`). A
+  core that implements only some areas runs those:
   `cargo test --no-default-features --features core`.
 
 `make contract` builds the Rust core and runs the suite's format check, lint and the areas

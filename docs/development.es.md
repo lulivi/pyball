@@ -155,7 +155,9 @@ que los mismos tests valen para cualquier núcleo, esté en el lenguaje que est�
   `data/players.json`, `data/meetups/*.json` y `data/events.jsonl`.
 - Cada área es una feature de Cargo, todas activas por defecto: `core` (ajustes, tokens
   bearer, `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`,
-  `teams`, `matches`, `stats` y `events`. Un núcleo que implementa solo algunas áreas
+  `teams`, `matches`, `stats`, `events`, `plugins` (arrancar, reiniciar y detener los
+  plugins declarados, y sus tokens) y `alerts` (envíos a una Bot API de pega,
+  `FakeTelegram`). Un núcleo que implementa solo algunas áreas
   ejecuta esas:
   `cargo test --no-default-features --features core`.
 
