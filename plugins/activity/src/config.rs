@@ -34,16 +34,23 @@ const NAME: &str = "activity";
 /// The core's own default `display_date_format`.
 const DEFAULT_DATE_FORMAT: &str = "%Y-%m-%d %H:%M";
 
+/// activity's settings.
 #[derive(Debug)]
 pub struct Config {
+    /// The plugin API's base URL.
     pub api_url: String,
+    /// The plugin's API token.
     pub api_token: String,
+    /// How messages write the meetup's date, as a `strftime` format.
     pub date_format: String,
+    /// Where the id of the last posted event is kept.
     pub event_id_file: PathBuf,
+    /// The chat to post to; `None` posts to the log.
     pub telegram: Option<Telegram>,
 }
 
 impl Config {
+    /// Load the settings from `config_path` and the environment.
     pub fn load(config_path: &Path) -> Result<Self> {
         let table = plugin::table(config_path, NAME)?;
         Self::from_table(
@@ -53,6 +60,7 @@ impl Config {
         )
     }
 
+    /// The settings from the plugin's table `t` and the API's URL and token.
     fn from_table(
         t: Option<&toml::Table>,
         api_url: Option<String>,
@@ -74,6 +82,7 @@ impl Config {
     }
 }
 
+/// The text or number at `key` of the plugin's table.
 fn string(t: Option<&toml::Table>, key: &str) -> Result<Option<String>> {
     plugin::string(t, NAME, key)
 }

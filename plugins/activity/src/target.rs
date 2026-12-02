@@ -35,6 +35,7 @@ pub const FEED: [&str; 5] = [
     "meetup.cancelled",
 ];
 
+/// Somewhere the activity feed is posted.
 pub trait Target {
     /// Post one event of the [`FEED`]; an error leaves it to be posted again.
     fn post(&self, event: &Event) -> Result<()>;
@@ -42,7 +43,9 @@ pub trait Target {
 
 /// A Telegram chat, in MarkdownV2.
 pub struct TelegramTarget {
+    /// The chat posted to.
     pub chat: Telegram,
+    /// How messages write the meetup's date, as a `strftime` format.
     pub date_format: String,
 }
 
@@ -55,6 +58,7 @@ impl Target for TelegramTarget {
 
 /// PyBall's log, when no chat is configured.
 pub struct LogTarget {
+    /// How lines write the meetup's date, as a `strftime` format.
     pub date_format: String,
 }
 

@@ -24,10 +24,14 @@ use anyhow::{Context, Result, anyhow, bail};
 use pyball_client::plugin;
 use serde_json::{Value, json};
 
+/// A Telegram chat, and the bot that posts to it.
 #[derive(Debug)]
 pub struct Telegram {
+    /// The bot's token.
     pub bot_token: String,
+    /// The chat's id.
     pub chat_id: String,
+    /// The forum topic to post in; `None` for the chat's main thread.
     pub thread_id: Option<i64>,
 }
 
@@ -61,6 +65,7 @@ impl Telegram {
         }))
     }
 
+    /// Send `text` to the chat, as MarkdownV2.
     pub fn send_markdown(&self, text: &str) -> Result<()> {
         let mut body = json!({
             "chat_id": self.chat_id,
