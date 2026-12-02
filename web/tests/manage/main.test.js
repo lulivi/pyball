@@ -262,7 +262,6 @@ describe('active meetup', () => {
         });
         click('button', 'Editar convocatoria');
         await vi.waitFor(() => expect($('#teams-edit-panel')).not.toBeNull());
-        click('.edit-chip', 'Bea');
         $('.edit-chip:nth-child(3) .remove-btn').click();
         click('button', '＋ Añadir');
         type('#edit-add-search', 'e');
