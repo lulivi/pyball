@@ -18,7 +18,7 @@ Luego arranca PyBall como siempre: sigue siendo un solo comando.
 | Plugin | Qué hace | `command` |
 |---|---|---|
 | [activity](activity/README.es.md) | Publica en un chat de Telegram lo que pasa en cada convocatoria: altas y bajas, equipos, búsquedas de suplentes, resultados, y la convocatoria creada, cambiada de fecha o de lugar, cerrada o cancelada | `["activity"]` |
-| [siesta](siesta/README.es.md) | Decide de forma justa quién descansa cuando se apuntan más jugadores de los que caben en un partido, y hace los equipos | `["siesta", "run"]` |
+| [siesta](siesta/README.es.md) | Decide de forma justa quién descansa cuando se apuntan más jugadores de los que caben en un partido, hace los equipos y abre el siguiente partido cuando termina uno | `["siesta", "run"]` |
 | [telegram](telegram/README.es.md) | El bot de Telegram: convocatorias con botones para unirse o salir, la convocatoria de suplentes, resultados, estadísticas y comandos de administración | `["telegram"]` |
 
 ## Cómo ejecuta PyBall un plugin

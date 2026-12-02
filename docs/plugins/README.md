@@ -17,7 +17,7 @@ PyBall as usual: it is still one command.
 | Plugin | What it does | `command` |
 |---|---|---|
 | [activity](activity/README.md) | Posts what happens to each meetup to a Telegram chat: joins and leaves, teams, substitute searches, results, and the meetup created, moved, relocated, closed or cancelled | `["activity"]` |
-| [siesta](siesta/README.md) | Decides fairly who sits out when more players sign up than a meetup takes, and builds the teams | `["siesta", "run"]` |
+| [siesta](siesta/README.md) | Decides fairly who sits out when more players sign up than a meetup takes, builds the teams, and opens the next meetup when one ends | `["siesta", "run"]` |
 | [telegram](telegram/README.md) | The Telegram bot: callups with join/leave buttons, the substitutes callup, results, stats and admin commands | `["telegram"]` |
 
 ## How PyBall runs a plugin

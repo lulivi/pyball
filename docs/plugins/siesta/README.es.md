@@ -3,8 +3,9 @@
 🇬🇧 [English](README.md) | 🇪🇸 Español
 
 siesta decide, de forma justa, quién descansa cuando se apuntan más jugadores de los que
-caben en un partido, y hace los equipos. Es un [plugin incluido](../README.es.md#plugins-incluidos):
-la imagen de PyBall lo trae y se ejecuta en cuanto lo declaras.
+caben en un partido, hace los equipos y abre el siguiente partido cuando termina uno. Es
+un [plugin incluido](../README.es.md#plugins-incluidos): la imagen de PyBall lo trae y se
+ejecuta en cuanto lo declaras.
 
 ## La regla
 
@@ -39,6 +40,14 @@ En el primer arranque siesta solo recuerda la última hora programada, así que
 instalarlo nunca sortea en el momento: para eso está `siesta draw`. Un partido creado
 después de la hora programada espera a la siguiente.
 
+## El siguiente partido
+
+Cuando un partido termina, finalizado en `/match` o cerrado desde `/manage`, siesta abre
+el siguiente, salvo que ya haya otro activo: un partido vacío el próximo `meetup_weekday`
+a la hora `meetup_time`, nunca el mismo día, en la ubicación y con la capacidad del club.
+La convocatoria de Telegram y el feed de actividad lo anuncian como cualquier partido
+nuevo.
+
 ## Actívalo
 
 Añade su tabla a `config.toml` y reinicia PyBall:
@@ -58,7 +67,9 @@ chat_id = -1001234567890
 | `command`, `scopes` | Como arriba: cómo lo arranca PyBall y qué puede hacer | — |
 | `weekday` | Día del sorteo, en inglés: `monday` ... `sunday` | `monday` |
 | `time` | Hora del sorteo, `HH:MM` | `10:00` |
-| `timezone` | Zona horaria de `weekday` y `time`, un nombre IANA | `Europe/Madrid` |
+| `timezone` | Zona horaria de `weekday` y `time`, y del día desde el que cuenta `meetup_weekday`, un nombre IANA | `Europe/Madrid` |
+| `meetup_weekday` | Día del partido que siesta abre cuando termina uno, en inglés | `wednesday` |
+| `meetup_time` | Hora de inicio de ese partido, `HH:MM`, en la hora local de PyBall | `20:00` |
 | `team_algorithm` | Cómo se hacen los equipos: `balanceado` o `random` | `balanceado` |
 | `telegram.bot_token` | Bot que publica el sorteo; puede ser el mismo bot que el de PyBall | ninguno; obligatorio con un `chat_id` |
 | `telegram.chat_id` | Chat del sorteo (negativo para grupos; `0` = ninguno) | ninguno |

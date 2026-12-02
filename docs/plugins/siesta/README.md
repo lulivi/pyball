@@ -3,8 +3,9 @@
 🇬🇧 English | 🇪🇸 [Español](README.es.md)
 
 siesta decides, fairly, who sits out when more players sign up than a meetup can take,
-and builds the teams. It is a [bundled plugin](../README.md#bundled-plugins): every PyBall
-image includes it, and it runs once you declare it.
+builds the teams, and opens the next meetup when one ends. It is a
+[bundled plugin](../README.md#bundled-plugins): every PyBall image includes it, and it runs
+once you declare it.
 
 ## The rule
 
@@ -36,6 +37,13 @@ draw runs when siesta starts again; it never runs twice. On the very first start
 only remembers the latest scheduled time, so installing it never draws on the spot: run
 `siesta draw` for that. A meetup created after the scheduled time waits for the next one.
 
+## The next meetup
+
+When a meetup ends, its match finished in `/match` or the meetup closed from `/manage`,
+siesta opens the next one, unless another is already active: an empty meetup on the next
+`meetup_weekday` at `meetup_time`, never the same day, at the club's location and
+capacity. The Telegram callup and the activity feed announce it as any new meetup.
+
 ## Enable it
 
 Add its table to `config.toml` and restart PyBall:
@@ -55,7 +63,9 @@ chat_id = -1001234567890
 | `command`, `scopes` | As above: how PyBall starts it and what it may do | — |
 | `weekday` | Day of the draw, in English: `monday` ... `sunday` | `monday` |
 | `time` | Time of the draw, `HH:MM` | `10:00` |
-| `timezone` | Time zone of `weekday` and `time`, an IANA name | `Europe/Madrid` |
+| `timezone` | Time zone of `weekday` and `time`, and of the day `meetup_weekday` counts from, an IANA name | `Europe/Madrid` |
+| `meetup_weekday` | Day of the meetup siesta opens after one ends, in English | `wednesday` |
+| `meetup_time` | Start time of that meetup, `HH:MM`, in PyBall's local time | `20:00` |
 | `team_algorithm` | How teams are made: `balanceado` or `random` | `balanceado` |
 | `telegram.bot_token` | Bot that posts the draw; it may be the same bot as PyBall's | none; required with a `chat_id` |
 | `telegram.chat_id` | Chat for the draw (negative for groups; `0` = none) | none |

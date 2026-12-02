@@ -24,7 +24,8 @@
 //! default) it draws on the active meetup: above its capacity, the excess sits out
 //! by the siesta rule (see `draw.rs`) and the rest get teams; at capacity, everyone
 //! plays; below it, it opens the substitute search and builds the teams when the
-//! search closes with the roster full. It posts each draw to Telegram.
+//! search closes with the roster full. It posts each draw to Telegram. When a meetup
+//! ends and none is left active, it opens the next one.
 
 mod api;
 mod config;
@@ -308,8 +309,12 @@ fn check_schedule(ctx: &mut Ctx) -> Result<()> {
     ctx.save()
 }
 
-/// Remember the event, and build the teams when a search siesta opened closes full.
+/// Remember the event; build the teams when a search siesta opened closes full, and open
+/// the next meetup when one ends.
 fn on_event(ctx: &mut Ctx, event: Event) -> Result<()> {
+    if matches!(event.kind.as_str(), "match.closed" | "meetup.closed") {
+        open_next_meetup(ctx)?;
+    }
     let m = &event.meetup;
     let fills_search = event.kind == "substitute_search.closed"
         && !m.closed
@@ -323,6 +328,23 @@ fn on_event(ctx: &mut Ctx, event: Event) -> Result<()> {
         }
     }
     save_event_id(&ctx.cfg.event_id_file, event.id)
+}
+
+/// Create the meetup at the next `meetup_weekday` and `meetup_time`, unless one is active.
+fn open_next_meetup(ctx: &Ctx) -> Result<()> {
+    if ctx.api.active_meetup()?.is_some() {
+        return Ok(());
+    }
+    let tz = ctx.cfg.next_meetup.timezone;
+    let date = schedule::next_date(&ctx.cfg.next_meetup, chrono::Utc::now().with_timezone(&tz));
+    let date = date.format("%Y-%m-%dT%H:%M").to_string();
+    // A failure (say, a meetup already at that date) is only reported: failing would
+    // restart the plugin into the same event.
+    match ctx.api.create_meetup(&date) {
+        Ok(meetup) => println!("Opened the next meetup, {}.", meetup.date),
+        Err(err) => eprintln!("error: could not open the next meetup at {date}: {err:#}"),
+    }
+    Ok(())
 }
 
 /// Draw on `meetup`: at most once per meetup, so running it again changes nothing.
