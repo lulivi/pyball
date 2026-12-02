@@ -1,6 +1,8 @@
 // Pure HTML-builder and formatter functions for the manage page.
 // No imports from main.js — receives any needed state as parameters.
 
+import { formatDate } from '../dates.js';
+
 function chipClass(p) {
     if (p.excluded) return 'excl';
     if (p.player_id) return 'ok';
@@ -73,19 +75,10 @@ function escAttr(s) {
     return String(s).replace(/'/g, "\\'");
 }
 
-function _formatDate(iso) {
-    if (!iso) return '';
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return '';
-    const day = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-    const time = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-    return `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${time}`;
-}
-
 function buildConvocatoriaHeader(date, location) {
     return location
-        ? `📅 *Convocatoria: ${_formatDate(date)}*\n📍 *${location}*`
-        : `📅 *Convocatoria: ${_formatDate(date)}*`;
+        ? `📅 *Convocatoria: ${formatDate(date)}*\n📍 *${location}*`
+        : `📅 *Convocatoria: ${formatDate(date)}*`;
 }
 
 function buildRosterText(data) {
@@ -122,7 +115,7 @@ function buildConvocatoriaRow(item, open) {
     <button class="edit-chip" data-date="${escHtml(item.date)}"
       onclick="toggleConvocatoriaRow(this.dataset.date)">
       <div class="chip-text-col">
-        <div class="chip-primary">📅 ${escHtml(_formatDate(item.date))}</div>
+        <div class="chip-primary">📅 ${escHtml(formatDate(item.date))}</div>
         <div class="cand-score">${escHtml(item.location)}</div>
       </div>
       <span id="convocatoria-arrow-${escHtml(item.date)}">${open ? '▾' : '▸'}</span>
@@ -149,7 +142,7 @@ function buildConvocatoriaDetail(date, message) {
 function buildDateLocationEditor(data, open) {
     if (!open) {
         return `<button class="date-badge-btn" onclick="toggleDateLocationEdit()">
-      <span>📅 ${escHtml(_formatDate(data.date))} · ${escHtml(data.location || '')}</span>
+      <span>📅 ${escHtml(formatDate(data.date))} · ${escHtml(data.location || '')}</span>
       <span>✏️</span>
     </button>`;
     }
@@ -238,5 +231,5 @@ export {
     buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton,
     buildManualCreatePanel, buildConvocatoriaRow, buildConvocatoriaDetail,
     buildConvocatoriaHeader, buildRosterText,
-    escHtml, escAttr, _formatDate, _buildFreshFlowHTML,
+    escHtml, escAttr, _buildFreshFlowHTML,
 };

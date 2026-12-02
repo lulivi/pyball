@@ -29,7 +29,8 @@ A meetup is one scheduled session: a date, a time, a location, and a roster of p
 - **`/manage`:** paste the callup text (a line with its date, then a list of confirmed and
   reserve players, one per line) into the first box and click "🔍 Reconocer jugadores".
   PyBall reads the date from the first line written in `display_date_format`, with day and
-  month names in the `locale`'s language, and refuses a callup that has none. It
+  month names in the `locale`'s language, and refuses a callup that has none; `/manage`
+  writes the dates of the callups it copies the same way, so they paste back. It
   fuzzy-matches each name against your player database, flags anything ambiguous or
   unrecognized for you to resolve, and lets you exclude reserves. Confirming creates the meetup with that roster —
   if a Telegram regulars chat is configured, the callup message with "✔ Unirse" / "✖ Salir"

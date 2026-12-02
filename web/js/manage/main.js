@@ -5,8 +5,9 @@ import {
     buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton,
     buildManualCreatePanel, buildConvocatoriaRow, buildConvocatoriaDetail,
     buildConvocatoriaHeader, buildRosterText,
-    escHtml, escAttr, _formatDate, _buildFreshFlowHTML,
+    escHtml, escAttr, _buildFreshFlowHTML,
 } from './views.js';
+import { formatDate, loadSettings } from '../dates.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────────
 let allPlayers = [];        // [{id, name}, ...] from /api/players
@@ -102,7 +103,7 @@ async function parseCallup() {
         ]);
         allPlayers = playersRes;
         lastParsedDate = parseRes.date;
-        document.getElementById('parsed-date-text').textContent = _formatDate(lastParsedDate);
+        document.getElementById('parsed-date-text').textContent = formatDate(lastParsedDate);
         document.getElementById('parsed-date-display').style.display = 'flex';
         parsedPlayers = [
             ...parseRes.titulars.map(p => ({ ...p, excluded: false })),
@@ -658,6 +659,8 @@ async function bootstrap() {
     };
 
     showConnecting();
+    // A copied header must carry the club's date format.
+    await settingsLoaded;
 
     while (true) {
         if (!navigator.onLine) {
@@ -1011,4 +1014,5 @@ if ('serviceWorker' in navigator) {
         .catch(err => console.warn('SW registration failed:', err));
 }
 
+const settingsLoaded = loadSettings();
 bootstrap();
