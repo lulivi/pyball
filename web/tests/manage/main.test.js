@@ -1,0 +1,460 @@
+// /manage end to end over jsdom: the real page, a stubbed API, user clicks.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+    click, loadPage, reply, serveApi, startPage, stopPage, type,
+} from '../page.js';
+
+const DATE = '2026-12-02T20:00';
+const HEADER = '📅 *Convocatoria: 2026-12-02 20:00*\n📍 *Campo*';
+const PLAYERS = [
+    { id: 'p1', name: 'Ana' }, { id: 'p2', name: 'Bea' }, { id: 'p3', name: 'Carla' },
+    { id: 'p4', name: 'Dani' }, { id: 'p5', name: 'Eva' }, { id: 'p6', name: 'Fran' },
+];
+const ROSTER = {
+    date: DATE, location: 'Campo', capacity: 10, substituteSearch: false,
+    players: PLAYERS.slice(0, 4),
+};
+const TEAMS = {
+    nameA: 'Rojo', emojiA: '🔴', teamA: ['Ana', 'Bea'], goalkeeperA: 'p1',
+    nameB: 'Azul', emojiB: '🔵', teamB: ['Carla', 'Dani'], goalkeeperB: 'p4',
+    matchUrl: '/match?date=x', hasRecordedResults: false,
+};
+const TRIANGULAR = {
+    ...TEAMS, nameC: 'Verde', emojiC: '🟢', teamC: ['Eva', 'Fran'], goalkeeperC: null,
+};
+
+const $ = selector => document.querySelector(selector);
+const equipos = () => $('#tab-equipos').textContent;
+let clipboard;
+
+beforeEach(() => {
+    loadPage('manage');
+    clipboard = [];
+    Object.defineProperty(navigator, 'clipboard', {
+        configurable: true, value: { writeText: async text => { clipboard.push(text); } },
+    });
+    vi.stubGlobal('alert', vi.fn());
+    vi.stubGlobal('confirm', vi.fn(() => true));
+    vi.stubGlobal('prompt', vi.fn());
+});
+
+afterEach(() => {
+    stopPage();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+    delete navigator.clipboard;
+    localStorage.clear();
+});
+
+async function open(routes) {
+    const requests = serveApi(routes);
+    await startPage('../js/manage/main.js', '../js/manage/players.js');
+    await vi.waitFor(() => expect($('.spinner')).toBeNull());
+    return requests;
+}
+
+describe('bootstrap', () => {
+    it('offers the three ways to create a meetup when none is active', async () => {
+        await open({});
+        expect($('#step-paste').style.display).toBe('block');
+        expect(equipos()).toContain('📅 Siguiente convocatoria');
+        expect($('.load-warning')).toBeNull();
+    });
+
+    it('warns and still offers creation when the active meetup fails to load', async () => {
+        await open({ 'GET /api/meetup/active': () => { throw reply(500, { detail: 'boom' }); } });
+        expect($('.load-warning').textContent).toContain('Error al cargar el partido activo');
+        expect(equipos()).toContain('📋 Pegar convocatoria');
+    });
+
+    it('waits offline and loads once back online', async () => {
+        const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        serveApi({ 'GET /api/meetup/active': ROSTER });
+        await startPage('../js/manage/main.js');
+        expect(equipos()).toContain('Sin conexión.');
+        onLine.mockReturnValue(true);
+        window.dispatchEvent(new Event('online'));
+        await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());
+    });
+
+    it('retries every 5 s while the server is unreachable', async () => {
+        vi.useFakeTimers();
+        let up = false;
+        serveApi({ 'GET /api/meetup/active': () => ROSTER });
+        const fetch = globalThis.fetch;
+        vi.stubGlobal('fetch', vi.fn(async (...args) => {
+            if (!up && args[0] === '/api/meetup/active') throw new TypeError('down');
+            return fetch(...args);
+        }));
+        await startPage('../js/manage/main.js');
+        await vi.advanceTimersByTimeAsync(0);
+        expect(equipos()).toContain('Conectando con el servidor...');
+        await vi.advanceTimersByTimeAsync(15000);
+        expect(equipos()).toContain('Está tardando más de lo esperado...');
+        up = true;
+        await vi.advanceTimersByTimeAsync(5000);
+        expect($('#roster-text')).not.toBeNull();
+    });
+});
+
+describe('paste a callup through review to teams', () => {
+    it('recognises players, resolves the doubtful ones and generates teams', async () => {
+        const requests = await open({
+            'GET /api/players': PLAYERS,
+            'POST /api/meetup/parse-callup': {
+                date: DATE,
+                titulars: [
+                    { raw: 'ana', player_id: 'p1', name: 'Ana', candidates: [] },
+                    {
+                        raw: 'be', player_id: null, name: null,
+                        candidates: [{ player_id: 'p2', name: 'Bea', confidence: 0.8 }],
+                    },
+                    { raw: 'krla', player_id: null, name: null, candidates: [] },
+                    { raw: 'nadie', player_id: null, name: null, candidates: [] },
+                ],
+                reserves: [{ raw: 'dani', player_id: 'p4', name: 'Dani', candidates: [] }],
+            },
+            'POST /api/meetup/create': body => ({ ...ROSTER, players: body.player_ids.map(
+                id => PLAYERS.find(p => p.id === id),
+            ) }),
+            'POST /api/meetup/generate-teams': body => ({
+                ...ROSTER, teams: body.team_count === 3 ? TRIANGULAR : TEAMS,
+            }),
+        });
+
+        click('button', 'Pegar convocatoria');
+        $('#callup-input').value = '📅 *Convocatoria: Miércoles 2*\n1. ana\n2. be';
+        click('button', 'Reconocer jugadores');
+        await vi.waitFor(() => expect($('#step-review').style.display).toBe('block'));
+        expect($('#parsed-date-text').textContent).toBe('2026-12-02 20:00');
+        const labels = () => [...document.querySelectorAll('.chip-label')]
+            .map(el => el.textContent);
+        expect(labels()).toEqual(['✓ Ana', '⚠ be', '✗ krla', '✗ nadie', 'Dani']);
+
+        click('.chip', 'be');
+        click('.cand-item', 'Bea');
+        click('.chip', 'krla');
+        type('#search-2', 'car');
+        click('.cand-item', 'Carla');
+        click('.chip', 'nadie');
+        click('.skip-link', 'No incluir');
+        click('.chip.excl', 'Dani');
+        expect(labels()).toEqual(['✓ Ana', '✓ Bea', '✓ Carla', 'nadie', '✓ Dani']);
+
+        click('button', 'Generar equipos equilibrados');
+        await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());
+        expect(requests).toContainEqual(['POST /api/meetup/create',
+            { date: DATE, player_ids: ['p1', 'p2', 'p3', 'p4'] }]);
+        click('button', 'Copiar convocatoria');
+        await vi.waitFor(() => expect(clipboard).toHaveLength(1));
+        expect(clipboard[0]).toBe(`${HEADER}\n\n1. Ana\n2. Bea\n3. Carla\n4. Dani`);
+        expect(equipos()).toContain('👥 Jugadores: 4/10');
+
+        click('button', 'Crear 3 equipos');
+        await vi.waitFor(() => expect($('#teams-text')).not.toBeNull());
+        click('button', 'Copiar equipos');
+        await vi.waitFor(() => expect(clipboard).toHaveLength(2));
+        expect(clipboard[1]).toBe(`${HEADER}\n\n🔴 *Rojo*\n🧤 Ana\nBea\n\n`
+            + '🔵 *Azul*\nCarla\n🧤 Dani\n\n🟢 *Verde*\nEva\nFran');
+        expect(equipos()).toContain('Cerrar triangular');
+    });
+
+    it('asks before generating with unresolved players, and needs two', async () => {
+        const requests = await open({
+            'GET /api/players': PLAYERS,
+            'POST /api/meetup/parse-callup': {
+                date: DATE, reserves: [],
+                titulars: [
+                    { raw: 'ana', player_id: 'p1', name: 'Ana', candidates: [] },
+                    { raw: 'bea', player_id: 'p2', name: 'Bea', candidates: [] },
+                    { raw: 'x', player_id: null, name: null, candidates: [] },
+                ],
+            },
+        });
+        click('button', 'Pegar convocatoria');
+        click('button', 'Reconocer jugadores');
+        expect(alert).toHaveBeenCalledWith('Pega la convocatoria primero.');
+        $('#callup-input').value = 'texto';
+        click('button', 'Reconocer jugadores');
+        await vi.waitFor(() => expect($('.chip')).not.toBeNull());
+
+        confirm.mockReturnValue(false);
+        click('button', 'Generar equipos equilibrados');
+        expect(confirm).toHaveBeenLastCalledWith(
+            'Hay 1 jugador(es) sin resolver: x.\n¿Continuar igualmente?',
+        );
+        click('.chip', 'Bea');
+        click('.skip-link', 'No incluir');
+        click('button', 'Generar equipos equilibrados');
+        expect(alert).toHaveBeenLastCalledWith(
+            'Necesitas al menos 2 jugadores reconocidos para generar equipos.',
+        );
+        expect(requests.map(([route]) => route)).not.toContain('POST /api/meetup/create');
+    });
+
+    it('opens the next meetup or creates one by hand', async () => {
+        const requests = await open({
+            'POST /api/meetup/create-next': ROSTER,
+            'POST /api/meetup/create': body => ({ ...ROSTER, date: body.date, players: [] }),
+            'POST /api/meetup/location': {},
+        });
+        click('button', 'Nueva convocatoria');
+        type('#create-time-input', '8pm');
+        $('#create-location-input').value = 'Parque';
+        click('button', 'Crear');
+        expect(alert).toHaveBeenCalledWith('Hora inválida. Usa formato 24h HH:MM (ej. 20:00).');
+        $('#create-date-input').value = '2026-12-09';
+        $('#create-time-input').value = '21:00';
+        click('button', 'Crear');
+        await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());
+        expect($('#roster-text').textContent)
+            .toBe('📅 *Convocatoria: 2026-12-09 21:00*\n📍 *Parque*');
+        expect(requests).toContainEqual(['POST /api/meetup/location',
+            { date: '2026-12-09T21:00', location: 'Parque' }]);
+
+        await startPage('../js/manage/main.js');
+        await vi.waitFor(() => expect($('#step-paste')).not.toBeNull());
+        click('button', 'Siguiente convocatoria');
+        await vi.waitFor(() => expect($('#roster-text').textContent).toContain('Campo'));
+    });
+});
+
+describe('active meetup', () => {
+    it('edits the date and location', async () => {
+        const requests = await open({
+            'GET /api/meetup/active': ROSTER,
+            'GET /api/players': PLAYERS,
+            'POST /api/meetup/date': {},
+            'POST /api/meetup/location': {},
+        });
+        click('button', 'Editar convocatoria');
+        await vi.waitFor(() => expect($('.date-badge-btn')).not.toBeNull());
+        expect($('.date-badge-btn').textContent).toContain('2026-12-02 20:00 · Campo');
+        click('.date-badge-btn');
+        await vi.waitFor(() => expect($('#edit-date-input')).not.toBeNull());
+        $('#edit-location-input').value = '';
+        click('button', 'Guardar');
+        expect(alert).toHaveBeenCalledWith('Completa fecha, hora y ubicación.');
+        $('#edit-date-input').value = '2026-12-03';
+        $('#edit-time-input').value = '21:30';
+        $('#edit-location-input').value = 'Pista 2';
+        click('button', 'Guardar');
+        await vi.waitFor(() => expect($('.date-badge-btn')).not.toBeNull());
+        expect($('.date-badge-btn').textContent).toContain('2026-12-03 21:30 · Pista 2');
+        expect(requests.slice(-2)).toEqual([
+            ['POST /api/meetup/date', { old_date: DATE, new_date: '2026-12-03T21:30' }],
+            ['POST /api/meetup/location', { date: '2026-12-03T21:30', location: 'Pista 2' }],
+        ]);
+        click('button', 'Cancelar edición');
+        expect($('#roster-text').textContent).toContain('2026-12-03 21:30');
+    });
+
+    it('edits the roster: removes and adds players', async () => {
+        const requests = await open({
+            'GET /api/meetup/active': ROSTER,
+            'GET /api/players': PLAYERS,
+            'POST /api/meetup/create': body => ({ ...ROSTER, players: body.player_ids.map(
+                id => PLAYERS.find(p => p.id === id),
+            ) }),
+        });
+        click('button', 'Editar convocatoria');
+        await vi.waitFor(() => expect($('#teams-edit-panel')).not.toBeNull());
+        $('.edit-chip:nth-child(3) .remove-btn').click();
+        click('button', '＋ Añadir');
+        type('#edit-add-search', 'e');
+        expect([...document.querySelectorAll('#edit-add-results .cand-item')]
+            .map(el => el.textContent)).toEqual(['Bea', 'Eva']);
+        click('#edit-add-results .cand-item', 'Eva');
+        click('button', 'Guardar convocatoria');
+        await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());
+        expect(requests.at(-1)).toEqual(['POST /api/meetup/create',
+            { date: DATE, player_ids: ['p1', 'p3', 'p4', 'p5'] }]);
+    });
+
+    it('changes capacity and the substitute search', async () => {
+        const requests = await open({
+            'GET /api/meetup/active': ROSTER,
+            'POST /api/meetup/capacity': body => ({ ...ROSTER, capacity: body.capacity }),
+            'POST /api/meetup/substitute-search/open': { ...ROSTER, substituteSearch: true },
+        });
+        prompt.mockReturnValueOnce('1').mockReturnValueOnce('12');
+        click('button', 'Capacidad');
+        expect(alert).toHaveBeenCalledWith('La capacidad debe ser un número entero de al menos 2.');
+        click('button', 'Capacidad');
+        await vi.waitFor(() => expect(equipos()).toContain('Jugadores: 4/12'));
+        click('button', 'Buscar suplentes');
+        await vi.waitFor(() => expect(equipos()).toContain('Buscando suplentes: 4/10'));
+        expect(requests.map(([route]) => route)).toContain(
+            'POST /api/meetup/substitute-search/open',
+        );
+    });
+
+    it('edits teams: moves a player, blocks uneven teams, saves goalkeepers', async () => {
+        const requests = await open({
+            'GET /api/meetup/active': { ...ROSTER, teams: TEAMS },
+            'GET /api/players': PLAYERS,
+            'POST /api/meetup/assign-teams': { ...ROSTER, teams: TEAMS },
+        });
+        click('button', 'Editar convocatoria');
+        await vi.waitFor(() => expect($('#teams-edit-panel')).not.toBeNull());
+        // Ana, the Rojo goalkeeper, moves to Azul: Rojo loses its goalkeeper.
+        click('.edit-chip button', '→ Azul');
+        expect($('.load-warning').textContent).toContain('no pueden diferir en más de 1');
+        expect($('#teams-edit-panel .btn-green').disabled).toBe(true);
+        // Rojo, now Carla, Dani and Ana, keeps Azul's goalkeeper Dani and sends Carla back.
+        click('button', '🔄 Rojo ↔ Azul');
+        expect($('select[data-team="A"]').value).toBe('p4');
+        click('.edit-chip button', '→ Azul');
+        const select = $('select[data-team="A"]');
+        select.value = 'p1';
+        select.dispatchEvent(new Event('change'));
+        click('button', 'Guardar equipos');
+        await vi.waitFor(() => expect($('#teams-text')).not.toBeNull());
+        expect(requests.at(-1)).toEqual(['POST /api/meetup/assign-teams', {
+            date: DATE, team_a_ids: ['p4', 'p1'], team_b_ids: ['p2', 'p3'],
+            team_a_goalkeeper_id: 'p1', team_b_goalkeeper_id: null,
+        }]);
+    });
+
+    it('cancels a meetup after confirmation', async () => {
+        const requests = await open({
+            'GET /api/meetup/active': ROSTER, 'DELETE /api/meetup/active': {},
+        });
+        confirm.mockReturnValueOnce(false);
+        click('button', 'Cancelar partido');
+        expect(requests.map(([route]) => route)).not.toContain('DELETE /api/meetup/active');
+        click('button', 'Cancelar partido');
+        await vi.waitFor(() => expect($('#step-paste')).not.toBeNull());
+        expect(requests.at(-1)).toEqual(['DELETE /api/meetup/active', undefined]);
+    });
+
+    it('closes a triangular', async () => {
+        const requests = await open({
+            'GET /api/meetup/active': { ...ROSTER, teams: TRIANGULAR },
+            'POST /api/meetup/close': {},
+        });
+        click('button', 'Cerrar triangular');
+        await vi.waitFor(() => expect($('#step-paste')).not.toBeNull());
+        expect(requests.at(-1)[0]).toBe('POST /api/meetup/close');
+    });
+
+    it('destroys teams back to the roster, and hides it once results exist', async () => {
+        await open({
+            'GET /api/meetup/active': { ...ROSTER, teams: TEAMS },
+            'POST /api/meetup/destroy-teams': ROSTER,
+        });
+        click('button', 'Destruir equipos');
+        await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());
+
+        await open({ 'GET /api/meetup/active': {
+            ...ROSTER, teams: { ...TEAMS, hasRecordedResults: true },
+        } });
+        expect(equipos()).not.toContain('Destruir equipos');
+        expect(equipos()).not.toContain('Cancelar partido');
+        click('button', 'Copiar link partido');
+        await vi.waitFor(() => expect(clipboard).toEqual(['/match?date=x']));
+    });
+});
+
+describe('convocatorias tab', () => {
+    it('lists closed meetups and expands one into its summary', async () => {
+        await open({
+            'GET /api/meetup/history': [
+                { date: DATE, location: 'Campo' }, { date: '2026-11-25T20:00', location: 'Pista' },
+            ],
+            [`GET /api/match/${encodeURIComponent(DATE)}/summary`]: { message: 'Rojo 3 - 2 Azul' },
+        });
+        click('.tab-btn', 'Convocatorias');
+        await vi.waitFor(() => expect(document.querySelectorAll('.edit-chip')).toHaveLength(2));
+        click('.edit-chip', '2026-12-02');
+        await vi.waitFor(() => expect($('.summary-box')).not.toBeNull());
+        expect($('.summary-box').textContent).toBe('Rojo 3 - 2 Azul');
+        click('button', 'Copiar texto');
+        await vi.waitFor(() => expect(clipboard).toEqual(['Rojo 3 - 2 Azul']));
+        click('.edit-chip', '2026-11-25');
+        await vi.waitFor(() => expect($('.empty-state').textContent)
+            .toBe('Error al cargar el resumen.'));
+        expect($('.summary-box')).toBeNull();
+    });
+
+    it('says when there is no history', async () => {
+        await open({ 'GET /api/meetup/history': [] });
+        click('.tab-btn', 'Convocatorias');
+        await vi.waitFor(() => expect($('#convocatorias-content').textContent)
+            .toBe('Aún no hay convocatorias cerradas.'));
+    });
+});
+
+describe('jugadores tab', () => {
+    const SQUAD = [
+        { id: 'p1', name: 'Zoe', group: 'regular', position: 'portero' },
+        { id: 'p2', name: 'Ana', group: 'substitute', position: null },
+        { id: 'p3', name: 'Bruno', group: 'regular', position: 'defensa' },
+    ];
+    const rows = () => [...document.querySelectorAll('#player-list .edit-chip')]
+        .map(el => el.textContent.replace(/\s+/g, ' ').trim());
+
+    it('lists regulars first, filters, creates, edits and deletes', async () => {
+        const requests = await open({
+            'GET /api/players': SQUAD,
+            'POST /api/players': body => ({ id: 'p9', ...body }),
+            'POST /api/players/p3/edit': body => ({ id: 'p3', ...body }),
+            'DELETE /api/players/p2': {},
+        });
+        click('.tab-btn', 'Jugadores');
+        await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
+        expect($('#player-count-label').textContent).toBe('Jugadores (3)');
+        expect(rows()).toEqual([
+            'Bruno Regular · Defensa ✏️ ✕', 'Zoe Regular · Portero ✏️ ✕',
+            'Ana Suplente · — ✏️ ✕',
+        ]);
+        type('#player-search', ' BRU ');
+        expect(rows()).toEqual(['Bruno Regular · Defensa ✏️ ✕']);
+        type('#player-search', '');
+
+        click('button', 'Nuevo jugador');
+        click('#create-position .pill', 'Delantero');
+        click('button', 'Crear');
+        expect(alert).toHaveBeenCalledWith('El nombre no puede estar vacío.');
+        $('#create-name').value = 'Carmen';
+        click('button', 'Crear');
+        await vi.waitFor(() => expect($('#player-count-label').textContent)
+            .toBe('Jugadores (4)'));
+        expect(requests.at(-1)).toEqual(['POST /api/players',
+            { name: 'Carmen', group: 'substitute', position: 'delantero' }]);
+
+        $('#player-list [data-pid="p3"]').click();
+        click('#edit-group .pill', 'Suplente');
+        click('#edit-position .pill', 'Ninguna');
+        click('button', 'Guardar');
+        await vi.waitFor(() => expect(rows()).toContain('Bruno Suplente · — ✏️ ✕'));
+
+        confirm.mockReturnValueOnce(false);
+        $('.remove-btn[data-pid="p2"]').click();
+        expect(confirm).toHaveBeenCalledWith('¿Borrar a Ana? Esta acción no se puede deshacer.');
+        $('.remove-btn[data-pid="p2"]').click();
+        await vi.waitFor(() => expect($('#player-count-label').textContent)
+            .toBe('Jugadores (3)'));
+    });
+
+    it('shows a load error and alerts on a refused change', async () => {
+        await open({ 'GET /api/players': () => { throw reply(500, {}); } });
+        click('.tab-btn', 'Jugadores');
+        await vi.waitFor(() => expect($('#tab-jugadores').textContent)
+            .toBe('Error al cargar jugadores.'));
+
+        serveApi({
+            'GET /api/players': SQUAD,
+            'POST /api/players': () => { throw reply(409, { detail: 'ya existe' }); },
+        });
+        await window.loadJugadores();
+        click('button', 'Nuevo jugador');
+        $('#create-name').value = 'Ana';
+        click('button', 'Crear');
+        await vi.waitFor(() => expect(alert)
+            .toHaveBeenCalledWith('Error al crear jugador: ya existe'));
+    });
+});

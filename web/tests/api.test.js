@@ -1,0 +1,74 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiError, del, get, post } from '../js/api.js';
+
+function serve(status, body, statusText = '') {
+    const fetch = vi.fn(async () => new Response(
+        body === undefined ? null : JSON.stringify(body), { status, statusText },
+    ));
+    vi.stubGlobal('fetch', fetch);
+    return fetch;
+}
+
+async function rejection(promise) {
+    try {
+        await promise;
+    } catch (err) {
+        return err;
+    }
+    throw new Error('resolved');
+}
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+});
+
+describe('request', () => {
+    it('sends a JSON body and resolves with the parsed reply', async () => {
+        const fetch = serve(200, { ok: true });
+        expect(await post('/api/x', { a: 1 })).toEqual({ ok: true });
+        expect(fetch).toHaveBeenCalledWith('/api/x', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{"a":1}',
+        });
+    });
+
+    it('sends no body or content type without one', async () => {
+        const fetch = serve(200, []);
+        await get('/api/players');
+        await del('/api/players/1');
+        expect(fetch.mock.calls.map(([path, init]) => [path, init])).toEqual([
+            ['/api/players', { method: 'GET', headers: undefined, body: undefined }],
+            ['/api/players/1', { method: 'DELETE', headers: undefined, body: undefined }],
+        ]);
+    });
+
+    it('throws the reply detail on a non-2xx status', async () => {
+        serve(409, { detail: 'ya existe' });
+        const err = await rejection(get('/api/x'));
+        expect(err).toBeInstanceOf(ApiError);
+        expect(err).toMatchObject({ status: 409, detail: 'ya existe', message: 'ya existe' });
+    });
+
+    it('falls back to the status text when the reply has no detail', async () => {
+        serve(500, undefined, 'Internal Server Error');
+        expect(await rejection(get('/api/x')))
+            .toMatchObject({ status: 500, detail: 'Internal Server Error' });
+        serve(502, undefined);
+        expect((await rejection(get('/api/x'))).message).toBe('HTTP 502');
+    });
+
+    it('throws status 0 on a network failure', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+        expect(await rejection(get('/api/x'))).toMatchObject({ status: 0, detail: 'network' });
+    });
+
+    it('replaces the page with an unauthorized notice on 401', async () => {
+        document.body.innerHTML = '<div id="app">match</div>';
+        serve(401, { detail: 'no' });
+        expect(await rejection(get('/api/x'))).toMatchObject({ status: 401, detail: 'unauthorized' });
+        expect(document.body.textContent).toBe('Acceso no autorizado');
+    });
+});

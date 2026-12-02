@@ -11,8 +11,8 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - `core/` — the core, a Rust crate (see [Core](#core)).
 - `web/` — the `/manage` and `/match` pages, their service worker and icons: plain HTML
   and JavaScript, with no build step, built into the core. `web/tests/` holds their
-  Vitest tests, run over jsdom by `make web` and the `web` CI job; they, `package.json`
-  and `node_modules` stay out of the core's binary.
+  Vitest tests (see [Web tests](#web-tests)), run over jsdom by `make web` and the `web`
+  CI job; they, `package.json` and `node_modules` stay out of the core's binary.
 - `plugins/` — the bundled plugins, one folder each (see
   [Bundled plugins](#bundled-plugins)), and `openapi.json`, the plugin contract.
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
@@ -172,6 +172,23 @@ each file must save as the bytes it already holds, so a file in an older shape, 
 meetup without `capacity`, fails it.
 
 `make core` runs its format check, lint and tests, and so does the `core` CI job.
+
+## Web tests
+
+`make web` runs the `web/` tests with Vitest over jsdom and prints the coverage of
+`web/js`, with no threshold; the `web` CI job runs the same. It needs Node >= 22.12, or
+the CI image (see [CONTRIBUTING.md](../CONTRIBUTING.md)). One file, inside `web/`:
+`npx vitest run tests/match/main.test.js`.
+
+A test goes in `web/tests/` at the path of the module it covers: `js/match/timer.js` is
+tested by `tests/match/timer.test.js`, while a module only a page's flows reach, as
+`js/match/actions.js`, is tested by that page's `main.test.js`. A pure module or view
+builder is imported and called. A page's flows go in its `main.test.js`, through
+`tests/page.js`: `loadPage` puts the page's real markup in the document, `serveApi` stubs
+`fetch` with a route table, `startPage` imports the page's modules afresh, which start
+the page, and `stopPage`, in `afterEach`, removes the listeners they added. The test then
+clicks the page as a user would; a test of `/match` uses Vitest's fake timers for its
+clocks.
 
 ## Match formats
 
