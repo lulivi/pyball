@@ -2,6 +2,97 @@
 
 <!-- version list -->
 
+## v11.0.0 (2026-12-02)
+
+### Build System
+
+- Drop the Makefile aliases ([#60](https://github.com/lulivi/pyball/pull/60),
+  [`7e66cab`](https://github.com/lulivi/pyball/commit/7e66cab6ea69e30e654af6ccb29c8e1d6bbd6f2a))
+
+- Drop the Python core's pylintrc and FastAPI wording
+  ([#60](https://github.com/lulivi/pyball/pull/60),
+  [`7e66cab`](https://github.com/lulivi/pyball/commit/7e66cab6ea69e30e654af6ccb29c8e1d6bbd6f2a))
+
+- Name the validation error schemas after the core's
+  ([#60](https://github.com/lulivi/pyball/pull/60),
+  [`7e66cab`](https://github.com/lulivi/pyball/commit/7e66cab6ea69e30e654af6ccb29c8e1d6bbd6f2a))
+
+- Remove the Python core ([#60](https://github.com/lulivi/pyball/pull/60),
+  [`7e66cab`](https://github.com/lulivi/pyball/commit/7e66cab6ea69e30e654af6ccb29c8e1d6bbd6f2a))
+
+- **core**: Move the bootstrap templates to core/templates
+  ([#60](https://github.com/lulivi/pyball/pull/60),
+  [`7e66cab`](https://github.com/lulivi/pyball/commit/7e66cab6ea69e30e654af6ccb29c8e1d6bbd6f2a))
+
+- **deploy**: Run the local image on a bootstrapped workspace
+  ([#60](https://github.com/lulivi/pyball/pull/60),
+  [`7e66cab`](https://github.com/lulivi/pyball/commit/7e66cab6ea69e30e654af6ccb29c8e1d6bbd6f2a))
+
+### Continuous Integration
+
+- Pin semantic-release to the major uv.lock had ([#60](https://github.com/lulivi/pyball/pull/60),
+  [`7e66cab`](https://github.com/lulivi/pyball/commit/7e66cab6ea69e30e654af6ccb29c8e1d6bbd6f2a))
+
+### Documentation
+
+- Document every Rust item and lint missing docs ([#61](https://github.com/lulivi/pyball/pull/61),
+  [`0e4707a`](https://github.com/lulivi/pyball/commit/0e4707a16c3cd607868b0df295dda28a703a481a))
+
+- Drop the last Python core mentions and wrap long lines
+  ([#60](https://github.com/lulivi/pyball/pull/60),
+  [`7e66cab`](https://github.com/lulivi/pyball/commit/7e66cab6ea69e30e654af6ccb29c8e1d6bbd6f2a))
+
+- Require a doc comment on every Rust item ([#61](https://github.com/lulivi/pyball/pull/61),
+  [`0e4707a`](https://github.com/lulivi/pyball/commit/0e4707a16c3cd607868b0df295dda28a703a481a))
+
+- **activity**: Document every item and lint missing docs
+  ([#61](https://github.com/lulivi/pyball/pull/61),
+  [`0e4707a`](https://github.com/lulivi/pyball/commit/0e4707a16c3cd607868b0df295dda28a703a481a))
+
+- **client**: Document every item and lint missing docs
+  ([#61](https://github.com/lulivi/pyball/pull/61),
+  [`0e4707a`](https://github.com/lulivi/pyball/commit/0e4707a16c3cd607868b0df295dda28a703a481a))
+
+- **contract**: Document every item and lint missing docs
+  ([#61](https://github.com/lulivi/pyball/pull/61),
+  [`0e4707a`](https://github.com/lulivi/pyball/commit/0e4707a16c3cd607868b0df295dda28a703a481a))
+
+- **contract**: Give Core's base URL with its /api/v1 path
+  ([#61](https://github.com/lulivi/pyball/pull/61),
+  [`0e4707a`](https://github.com/lulivi/pyball/commit/0e4707a16c3cd607868b0df295dda28a703a481a))
+
+- **core**: Correct doc comments that misdescribed their items
+  ([#61](https://github.com/lulivi/pyball/pull/61),
+  [`0e4707a`](https://github.com/lulivi/pyball/commit/0e4707a16c3cd607868b0df295dda28a703a481a))
+
+- **core**: Document every item and lint missing docs
+  ([#61](https://github.com/lulivi/pyball/pull/61),
+  [`0e4707a`](https://github.com/lulivi/pyball/commit/0e4707a16c3cd607868b0df295dda28a703a481a))
+
+- **siesta**: Document every item and lint missing docs
+  ([#61](https://github.com/lulivi/pyball/pull/61),
+  [`0e4707a`](https://github.com/lulivi/pyball/commit/0e4707a16c3cd607868b0df295dda28a703a481a))
+
+### Features
+
+- Report teams, substitute search and meetup changes in the activity feed
+  ([#62](https://github.com/lulivi/pyball/pull/62),
+  [`dfd08a5`](https://github.com/lulivi/pyball/commit/dfd08a5b0c2845a40d0c331805394502568bbfb2))
+
+- **activity**: Post teams, substitute search and meetup changes
+  ([#62](https://github.com/lulivi/pyball/pull/62),
+  [`dfd08a5`](https://github.com/lulivi/pyball/commit/dfd08a5b0c2845a40d0c331805394502568bbfb2))
+
+- **core**: Emit a specific event for each meetup change
+  ([#62](https://github.com/lulivi/pyball/pull/62),
+  [`dfd08a5`](https://github.com/lulivi/pyball/commit/dfd08a5b0c2845a40d0c331805394502568bbfb2))
+
+### Testing
+
+- **contract**: Drop the per-area features ([#60](https://github.com/lulivi/pyball/pull/60),
+  [`7e66cab`](https://github.com/lulivi/pyball/commit/7e66cab6ea69e30e654af6ccb29c8e1d6bbd6f2a))
+
+
 ## v10.3.0 (2026-12-02)
 
 ### Build System
