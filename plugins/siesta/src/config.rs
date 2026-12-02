@@ -33,28 +33,38 @@ use crate::telegram::Telegram;
 /// The plugin's table and its folder under `data/plugins/`.
 const NAME: &str = "siesta";
 
+/// siesta's settings.
 #[derive(Debug)]
 pub struct Config {
     /// `PYBALL_API_URL`, ending in `/api/v1`.
     pub api_url: String,
     /// `PYBALL_API_TOKEN`: the plugin's own token, or the manage token by hand.
     pub api_token: String,
+    /// The algorithm PyBall builds the teams with, `balanceado` or `random`.
     pub team_algorithm: String,
+    /// When the weekly draw runs.
     pub schedule: Schedule,
+    /// Where the siesta list is kept.
     pub state_file: PathBuf,
+    /// Where the id of the last handled event is kept.
     pub event_id_file: PathBuf,
+    /// The chat draws are posted to; `None` prints them instead.
     pub telegram: Option<Telegram>,
 }
 
 /// When the weekly draw runs.
 #[derive(Debug, Clone, Copy)]
 pub struct Schedule {
+    /// The day of the week.
     pub weekday: Weekday,
+    /// The time of day.
     pub time: NaiveTime,
+    /// The time zone `time` is in.
     pub timezone: Tz,
 }
 
 impl Config {
+    /// Load the settings from `config_path` and the environment.
     pub fn load(config_path: &Path) -> Result<Self> {
         let table = plugin::table(config_path, NAME)?;
         Self::from_table(
@@ -64,6 +74,7 @@ impl Config {
         )
     }
 
+    /// The settings from the plugin's table `t` and the API's URL and token.
     fn from_table(
         t: Option<&toml::Table>,
         api_url: Option<String>,
@@ -112,6 +123,7 @@ impl Config {
     }
 }
 
+/// The text or number at `key` of the plugin's table.
 fn string(t: Option<&toml::Table>, key: &str) -> Result<Option<String>> {
     plugin::string(t, NAME, key)
 }

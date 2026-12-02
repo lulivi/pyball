@@ -50,19 +50,19 @@ use crate::config::Config;
 use crate::message::{DrawSummary, MeetupView, SiestaRow};
 use crate::state::{Draw, State};
 
+/// Fair sit-out draw for PyBall, run as a PyBall plugin
 #[derive(Parser)]
-#[command(
-    version,
-    about = "Fair sit-out draw for PyBall, run as a PyBall plugin"
-)]
+#[command(version)]
 struct Cli {
     /// PyBall's config.toml, for the [pyball.plugins.siesta] table.
     #[arg(short, long, default_value = "config.toml", global = true)]
     config: PathBuf,
+    /// The command to run.
     #[command(subcommand)]
     command: Command,
 }
 
+/// siesta's commands.
 #[derive(Subcommand)]
 enum Command {
     /// Run as a PyBall plugin: draw at the scheduled time and follow the event stream.
@@ -80,11 +80,17 @@ enum Command {
         /// Player who dropped out; removed from the meetup. Omit if they already left.
         #[arg(long)]
         instead_of: Option<String>,
+        /// Show what would happen without changing PyBall, the list, or Telegram.
         #[arg(long)]
         dry_run: bool,
     },
     /// Set a regular's count by hand, e.g. `set ivan 1`.
-    Set { player: String, outs: u32 },
+    Set {
+        /// Name (or start of the name) of the regular.
+        player: String,
+        /// Times the regular has been left out.
+        outs: u32,
+    },
     /// Print the siesta list.
     Status,
 }
@@ -97,6 +103,7 @@ fn main() {
     }
 }
 
+/// Run the command `cli` asks for.
 fn run(cli: Cli) -> Result<()> {
     let mut ctx = Ctx::load(&cli.config)?;
     match cli.command {
@@ -124,13 +131,18 @@ fn run(cli: Cli) -> Result<()> {
 
 /// Everything the commands need.
 struct Ctx {
+    /// siesta's settings.
     cfg: Config,
+    /// The plugin API.
     api: Api,
+    /// The siesta list and the draws.
     state: State,
+    /// Every player of the club, for their names.
     players: Vec<Player>,
 }
 
 impl Ctx {
+    /// Load the settings and the list, and read the players from PyBall.
     fn load(config_path: &std::path::Path) -> Result<Self> {
         let cfg = Config::load(config_path)?;
         let api = Api::new(&cfg.api_url, &cfg.api_token);
@@ -167,10 +179,12 @@ impl Ctx {
         Ok(())
     }
 
+    /// Save the siesta list.
     fn save(&self) -> Result<()> {
         self.state.save(&self.cfg.state_file)
     }
 
+    /// The name of the player `id`, or the id when PyBall has no such player.
     fn name(&self, id: &str) -> String {
         self.players
             .iter()
@@ -178,10 +192,12 @@ impl Ctx {
             .map_or_else(|| id.to_string(), |p| p.name.clone())
     }
 
+    /// The names of the players `ids`.
     fn names(&self, ids: &[String]) -> Vec<String> {
         ids.iter().map(|id| self.name(id)).collect()
     }
 
+    /// `meetup` with names instead of player ids.
     fn view(&self, meetup: &Meetup) -> MeetupView {
         MeetupView {
             date: meetup.date.clone(),
@@ -208,6 +224,7 @@ impl Ctx {
             .collect()
     }
 
+    /// Post the result of `draw` on `meetup`.
     fn announce_draw(&self, meetup: &Meetup, draw: &Draw) -> Result<()> {
         self.announce(&message::draw_message(&DrawSummary {
             meetup: &self.view(meetup),
@@ -421,6 +438,7 @@ fn draw(ctx: &mut Ctx, meetup: Meetup, dry_run: bool) -> Result<()> {
     ctx.announce_draw(&fresh, &record)
 }
 
+/// Give `player`, left out of the active meetup, a spot, removing `instead_of` from it.
 fn cmd_reinstate(
     ctx: &mut Ctx,
     player: &str,
@@ -498,6 +516,7 @@ fn cmd_reinstate(
     ))
 }
 
+/// Set the count of the regular `player` to `outs`.
 fn cmd_set(ctx: &mut Ctx, player: &str, outs: u32) -> Result<()> {
     let regulars: Vec<(String, String)> = ctx
         .players
@@ -512,6 +531,7 @@ fn cmd_set(ctx: &mut Ctx, player: &str, outs: u32) -> Result<()> {
     Ok(())
 }
 
+/// Print the siesta list and the last draw.
 fn cmd_status(ctx: &Ctx) {
     let mut rows = ctx.siesta_rows(&ctx.state);
     rows.sort_by(|a, b| {
@@ -533,6 +553,7 @@ fn cmd_status(ctx: &Ctx) {
     }
 }
 
+/// `names`, comma-separated, or `nobody` when empty.
 fn list_or_nobody(names: &[String]) -> String {
     if names.is_empty() {
         "nobody".into()

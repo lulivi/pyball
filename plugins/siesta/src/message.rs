@@ -24,8 +24,11 @@ use chrono::{Datelike, NaiveDateTime};
 
 /// A meetup as the messages show it: names, not ids.
 pub struct MeetupView {
+    #[allow(clippy::missing_docs_in_private_items)]
     pub date: String,
+    #[allow(clippy::missing_docs_in_private_items)]
     pub location: String,
+    /// The players' names.
     pub players: Vec<String>,
     /// Each team's name and its players' names.
     pub teams: Option<Vec<(String, Vec<String>)>>,
@@ -33,17 +36,25 @@ pub struct MeetupView {
 
 /// One row of the siesta list as shown to the group.
 pub struct SiestaRow {
+    /// The regular's name.
     pub name: String,
+    /// Times the regular was left out.
     pub outs: u32,
 }
 
+/// What a draw message reports.
 pub struct DrawSummary<'a> {
+    /// The meetup drawn on.
     pub meetup: &'a MeetupView,
+    /// How many players had signed up.
     pub signed_up: usize,
+    /// The names of the players left out.
     pub left_out: Vec<String>,
+    /// The siesta list after the draw.
     pub siesta: Vec<SiestaRow>,
 }
 
+/// The message announcing a draw.
 pub fn draw_message(d: &DrawSummary) -> String {
     let mut s = header("🎲", "Sorteo", d.meetup);
     let out = d.left_out.len();
@@ -65,6 +76,7 @@ pub fn draw_message(d: &DrawSummary) -> String {
     s
 }
 
+/// The message saying the meetup is not full and the substitute search opens.
 pub fn not_full_message(meetup: &MeetupView, capacity: usize) -> String {
     let mut s = header("📣", "Convocatoria", meetup);
     s += &format!(
@@ -74,6 +86,7 @@ pub fn not_full_message(meetup: &MeetupView, capacity: usize) -> String {
     s
 }
 
+/// The message announcing that `player_in` got a spot, instead of `player_out` if given.
 pub fn reinstate_message(
     meetup: &MeetupView,
     player_in: &str,
@@ -111,6 +124,7 @@ pub fn to_plain(html: &str) -> String {
         .replace("&amp;", "&")
 }
 
+/// The message's first lines: `emoji`, `title`, the meetup's date and its location.
 fn header(emoji: &str, title: &str, meetup: &MeetupView) -> String {
     let mut s = format!(
         "{emoji} <b>{title} · {}</b>\n",
@@ -122,10 +136,12 @@ fn header(emoji: &str, title: &str, meetup: &MeetupView) -> String {
     s
 }
 
+/// `names` as a bulleted list.
 fn bullets(names: &[String]) -> String {
     names.iter().map(|n| format!("• {}\n", esc(n))).collect()
 }
 
+/// The meetup's teams, or its players before there are teams.
 fn lineup(meetup: &MeetupView) -> String {
     match &meetup.teams {
         Some(teams) => {
@@ -140,6 +156,7 @@ fn lineup(meetup: &MeetupView) -> String {
     }
 }
 
+/// The regulars left out at least once, most often first.
 fn siesta_table(rows: &[SiestaRow]) -> String {
     let mut rows: Vec<&SiestaRow> = rows.iter().filter(|r| r.outs > 0).collect();
     if rows.is_empty() {
@@ -157,6 +174,7 @@ fn siesta_table(rows: &[SiestaRow]) -> String {
     s
 }
 
+/// The ISO date `iso` written in Spanish, or `iso` itself if it does not parse.
 fn spanish_date(iso: &str) -> String {
     const DAYS: [&str; 7] = [
         "lunes",
@@ -211,6 +229,7 @@ pub fn fold(s: &str) -> String {
         .collect()
 }
 
+/// `s` with HTML's special characters escaped.
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")

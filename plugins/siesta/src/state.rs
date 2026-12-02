@@ -30,6 +30,7 @@ use anyhow::{Context, Result};
 use pyball_client::plugin::write_atomic;
 use serde::{Deserialize, Serialize};
 
+/// The siesta list and the draws, as saved in `state.json`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct State {
     /// Regular's player ID -> times left out.
@@ -46,6 +47,7 @@ pub struct State {
     pub searches: Vec<String>,
 }
 
+/// One draw on a meetup.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Draw {
     /// PyBall meetup ID.
@@ -54,6 +56,7 @@ pub struct Draw {
     pub meetup_date: String,
     /// When the draw ran (local time, RFC 3339).
     pub drawn_at: String,
+    /// Players signed up when the draw ran.
     pub signed_up: Vec<String>,
     /// Players left out (each got +1).
     pub left_out: Vec<String>,
@@ -65,6 +68,7 @@ pub struct Draw {
 }
 
 impl State {
+    /// The state saved at `path`, or an empty one before the first save.
     pub fn load(path: &Path) -> Result<Self> {
         if !path.exists() {
             return Ok(Self::default());
@@ -99,24 +103,29 @@ impl State {
         added
     }
 
+    /// Every regular's count, by player id.
     pub fn outs_map(&self) -> HashMap<String, u32> {
         self.outs.iter().map(|(id, n)| (id.clone(), *n)).collect()
     }
 
+    /// Count one more time left out for the player `id`.
     pub fn add_out(&mut self, id: &str) {
         *self.outs.entry(id.to_string()).or_default() += 1;
     }
 
+    /// Take back one time left out from the player `id`.
     pub fn refund_out(&mut self, id: &str) {
         if let Some(n) = self.outs.get_mut(id) {
             *n = n.saturating_sub(1);
         }
     }
 
+    /// The latest draw on `meetup`.
     pub fn draw_for(&self, meetup: &str) -> Option<&Draw> {
         self.draws.iter().rev().find(|d| d.meetup == meetup)
     }
 
+    /// The latest draw on `meetup`, to change it.
     pub fn draw_for_mut(&mut self, meetup: &str) -> Option<&mut Draw> {
         self.draws.iter_mut().rev().find(|d| d.meetup == meetup)
     }
