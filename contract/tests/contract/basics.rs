@@ -79,13 +79,13 @@ fn a_last_line_torn_by_a_crash_is_dropped() {
     assert_eq!(stream.next_event()["id"], 2);
 }
 
-/// One `events.jsonl` line per id: a `meetup.updated` of a meetup with no players.
+/// One `events.jsonl` line per id: a `meetup.created` of a meetup with no players.
 fn log(ids: &[u64]) -> String {
     ids.iter()
         .map(|id| {
             let event = json!({
                 "id": id,
-                "type": "meetup.updated",
+                "type": "meetup.created",
                 "occurred_at": "2026-11-20T10:00:00.000000+01:00",
                 "meetup": {
                     "id": "20000000-0000-4000-8000-000000000001",

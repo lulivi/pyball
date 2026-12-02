@@ -243,6 +243,17 @@ pub fn record_search_opened(state: &ApiState, meetup: &Meetup) -> Result<(), Api
     append(state, "substitute_search.opened", meetup, Map::new())
 }
 
+/// Close `meetup`'s substitute search, save it and record `substitute_search.closed`;
+/// closing a search that is not open changes nothing and announces nothing.
+pub fn close_search_of(state: &ApiState, meetup: &mut Meetup) -> Result<(), ApiError> {
+    if meetup.substitute_search {
+        meetup.substitute_search = false;
+        state.data.save_meetup(meetup)?;
+        append(state, "substitute_search.closed", meetup, Map::new())?;
+    }
+    Ok(())
+}
+
 /// The `/api/v1` shape of `meetup`, a `MeetupOut`: its i-th team wears the club's i-th
 /// color.
 pub fn meetup_out(meetup: &Meetup, config: &Config) -> Value {
@@ -435,9 +446,12 @@ async fn set_capacity(
     let capacity = capacity(body.get("capacity").ok_or_else(|| missing("capacity"))?)?;
     let _lock = state.data.lock_meetups();
     let mut meetup = by_id(&state, &meetup_id)?;
+    let previous = meetup.capacity;
     meetup.set_capacity(capacity).map_err(conflict)?;
     state.data.save_meetup(&meetup)?;
-    record(&state, "meetup.updated", &meetup, Map::new())?;
+    if meetup.capacity != previous {
+        record(&state, "meetup.capacity_changed", &meetup, Map::new())?;
+    }
     Ok(Json(out(&state, &meetup)))
 }
 
@@ -459,7 +473,7 @@ async fn open_search(
     Ok(Json(out(&state, &meetup)))
 }
 
-/// Close the substitute search.
+/// Close the substitute search; closing one that is not open announces nothing.
 async fn close_search(
     State(state): State<ApiState>,
     headers: HeaderMap,
@@ -468,9 +482,7 @@ async fn close_search(
     state.credentials.require(&headers, Some("meetups:write"))?;
     let _lock = state.data.lock_meetups();
     let mut meetup = by_id(&state, &meetup_id)?;
-    meetup.substitute_search = false;
-    state.data.save_meetup(&meetup)?;
-    record(&state, "meetup.updated", &meetup, Map::new())?;
+    close_search_of(&state, &mut meetup)?;
     Ok(Json(out(&state, &meetup)))
 }
 

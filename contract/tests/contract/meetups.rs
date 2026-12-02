@@ -414,10 +414,9 @@ fn each_write_records_its_event_with_the_meetup_after_it() {
             "player.joined",
             "substitute_search.opened",
             "player.joined",
-            "meetup.updated",
             "substitute_search.closed",
             "player.left",
-            "meetup.updated",
+            "meetup.capacity_changed",
             "meetup.cancelled",
         ]
     );
@@ -425,9 +424,9 @@ fn each_write_records_its_event_with_the_meetup_after_it() {
         .iter()
         .map(|event| event["id"].as_u64().unwrap())
         .collect();
-    assert_eq!(ids, (1..=9).collect::<Vec<_>>());
+    assert_eq!(ids, (1..=8).collect::<Vec<_>>());
     // The meetup of each event is the one the write that recorded it answered with.
-    let after = [0, 1, 3, 5, 6, 6, 7, 8, 9];
+    let after = [0, 1, 3, 5, 6, 7, 8, 9];
     for (event, write) in log.iter().zip(after) {
         assert_eq!(event["meetup"], meetups[write], "{event}");
     }

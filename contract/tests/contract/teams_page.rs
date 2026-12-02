@@ -71,7 +71,7 @@ fn generating_teams_splits_the_roster_and_opens_the_first_match() {
             keepers.sort_by_key(|keeper| keeper.to_string());
             assert_eq!(keepers, [json!(player(1)), json!(player(7))], "{body}");
         }
-        assert_updated(&core);
+        assert_recorded(&core, "teams.set");
     }
 }
 
@@ -168,7 +168,7 @@ fn assigning_teams_sets_them_and_the_roster() {
         saved["matches"],
         json!([{ "teams_playing": ["A", "B"], "result": null }])
     );
-    assert_updated(&core);
+    assert_recorded(&core, "teams.set");
 }
 
 #[test]
@@ -298,7 +298,7 @@ fn destroying_teams_reopens_signup() {
         (&saved["teams"], &saved["matches"], &saved["players"]),
         (&Value::Null, &json!([]), &meetup["players"])
     );
-    assert_updated(&core);
+    assert_recorded(&core, "teams.dropped");
 }
 
 #[test]
@@ -382,11 +382,11 @@ fn assert_teams(meetup: &Value, ids: &[String], count: usize) {
     assert!(playing[0] != playing[1] && playing.iter().all(|team| names.contains(&team)));
 }
 
-/// The one write recorded the meetup as `/api/v1/meetups/active` shows it.
-fn assert_updated(core: &Core) {
+/// The one write recorded `kind` with the meetup as `/api/v1/meetups/active` shows it.
+fn assert_recorded(core: &Core, kind: &str) {
     let log = core.event_log();
     let last = log.last().unwrap();
-    assert_eq!(last["type"], "meetup.updated");
+    assert_eq!(last["type"], kind);
     assert_eq!(
         last["meetup"],
         core.call("GET", "/meetups/active", &[], None).json

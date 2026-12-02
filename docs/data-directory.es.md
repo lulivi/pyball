@@ -154,9 +154,23 @@ estuvo caído pueda ponerse al día.
 ```
 
 - `id` — sube de uno en uno por evento; un plugin continúa desde el último id que vio.
-- `type` — `meetup.created`, `meetup.updated`, `meetup.date_changed`, `meetup.cancelled`,
-  `match.closed`, `match.edited`, `player.joined`, `player.left`,
-  `substitute_search.opened` o `substitute_search.closed`.
+- `type` — qué pasó, un evento por cambio:
+
+  | Tipo | Cuándo |
+  |---|---|
+  | `meetup.created` | Se crea una convocatoria. |
+  | `meetup.roster_replaced` | Se sustituye su lista de jugadores entera. |
+  | `meetup.date_changed` | Cambia de fecha. |
+  | `meetup.location_changed` | Cambia de lugar. |
+  | `meetup.capacity_changed` | Cambia su número de plazas. |
+  | `meetup.cancelled` | Se cancela. |
+  | `meetup.closed` | Se cierra a mano. |
+  | `player.joined`, `player.left` | Un jugador se apunta o se desapunta. |
+  | `substitute_search.opened`, `substitute_search.closed` | Se abre o se cierra su búsqueda de suplentes. |
+  | `teams.set` | Se generan o asignan sus equipos. |
+  | `teams.dropped` | Se deshacen sus equipos y vuelven a abrirse las altas. |
+  | `match.closed` | Se registra el resultado de una convocatoria de dos equipos, lo que la cierra. |
+  | `match.edited` | Se corrige un resultado ya registrado. |
 - `meetup` — el partido justo después del evento, con la misma forma que
   `GET /api/v1/meetups/active`.
 - `player` e `is_substitute` — solo en `player.joined` y `player.left`;
