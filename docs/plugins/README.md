@@ -64,6 +64,7 @@ match its schema, a list of the fields at fault, each with its `loc`, `msg` and 
 | `GET /stats?scope=season&until={id}` | `meetups:read` | The stats of the season, or of all time with `scope=alltime`: standings, top 10 chemistry pairs and top 5 winning pairs; as of a finished meetup with `until` |
 | `GET /stats.png?scope=season` | `meetups:read` | The stats image of the season, or of all time with `scope=alltime` |
 | `POST /meetups` | `meetups:write` | Create a meetup; `location` and `capacity` are optional |
+| `POST /meetups/next` | `meetups:write` | Create an empty meetup on the next `default_week_day` at `default_hour`, never today; 409 if one exists there |
 | `DELETE /meetups/{id}` | `meetups:write` | Cancel the active meetup |
 | `PUT` / `DELETE /meetups/{id}/players/{player_id}` | `meetups:write` | Add or remove a player |
 | `PUT /meetups/{id}/lineup` | `meetups:write` | Set the roster and, with `team_algorithm` (`balanceado` or `random`), make the teams |

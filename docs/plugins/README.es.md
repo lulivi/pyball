@@ -68,6 +68,7 @@ cuando la petición no encaja con su esquema, la lista de campos erróneos, cada
 | `GET /stats?scope=season&until={id}` | `meetups:read` | Las estadísticas de la temporada, o de siempre con `scope=alltime`: clasificación, las 10 mejores conexiones letales y las 5 mejores parejas ganadoras; a fecha de un partido cerrado con `until` |
 | `GET /stats.png?scope=season` | `meetups:read` | La imagen de estadísticas de la temporada, o de siempre con `scope=alltime` |
 | `POST /meetups` | `meetups:write` | Crea un partido; `location` y `capacity` son opcionales |
+| `POST /meetups/next` | `meetups:write` | Crea un partido vacío el próximo `default_week_day` a la hora `default_hour`, nunca hoy; 409 si ya hay uno ahí |
 | `DELETE /meetups/{id}` | `meetups:write` | Cancela el partido activo |
 | `PUT` / `DELETE /meetups/{id}/players/{player_id}` | `meetups:write` | Apunta o quita a un jugador |
 | `PUT /meetups/{id}/lineup` | `meetups:write` | Fija la convocatoria y, con `team_algorithm` (`balanceado` o `random`), hace los equipos |

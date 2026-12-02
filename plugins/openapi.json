@@ -551,6 +551,60 @@
         ]
       }
     },
+    "/meetups/next": {
+      "post": {
+        "summary": "Create Next Meetup",
+        "description": "Create an empty meetup at the club's next default weekday and hour, never today, with its location and capacity; 409 if one exists at that date.",
+        "operationId": "create_next_meetup_meetups_next_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetupOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A meetup exists at that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/meetups/{meetup_id}": {
       "delete": {
         "summary": "Cancel Meetup",
