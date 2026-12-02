@@ -18,8 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! activity: post PyBall's activity feed (joins, leaves, meetups created, closed or
-//! cancelled) from the event stream, run as a PyBall plugin.
+//! activity: post PyBall's activity feed (joins and leaves, teams, substitute searches,
+//! results and each meetup's changes) from the event stream, run as a PyBall plugin.
 
 mod api;
 mod config;
@@ -123,9 +123,11 @@ mod tests {
             kind: kind.to_string(),
             meetup: Meetup {
                 date: "2026-11-25T20:00:00".to_string(),
+                ..Meetup::default()
             },
             player: None,
             is_substitute: None,
+            previous_date: None,
         }
     }
 
@@ -147,7 +149,7 @@ mod tests {
 
         let chat = Chat::default();
         handle(&chat, &event(1, "meetup.created"), &id_file).unwrap();
-        handle(&chat, &event(2, "meetup.updated"), &id_file).unwrap();
+        handle(&chat, &event(2, "meetup.capacity_changed"), &id_file).unwrap();
         assert_eq!(*chat.posted.borrow(), vec![1]);
         assert_eq!(load_event_id(&id_file).unwrap(), Some(2));
         std::fs::remove_dir_all(dir).unwrap();

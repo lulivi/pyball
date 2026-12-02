@@ -23,16 +23,25 @@
 use anyhow::{Result, bail};
 use chrono::NaiveDateTime;
 
-use crate::api::Event;
+use crate::api::{Event, Meetup};
 use crate::telegram::Telegram;
 
-/// The event types in the activity feed; the rest of the stream is skipped.
-pub const FEED: [&str; 5] = [
+/// The event types in the activity feed; the rest of the stream, a capacity change or a
+/// roster replaced as a whole, is skipped.
+pub const FEED: &[&str] = &[
     "player.joined",
     "player.left",
     "meetup.created",
-    "match.closed",
+    "meetup.date_changed",
+    "meetup.location_changed",
     "meetup.cancelled",
+    "meetup.closed",
+    "substitute_search.opened",
+    "substitute_search.closed",
+    "teams.set",
+    "teams.dropped",
+    "match.closed",
+    "match.edited",
 ];
 
 /// Somewhere the activity feed is posted.
@@ -76,9 +85,10 @@ impl Target for LogTarget {
     }
 }
 
-/// The message the Telegram notifier in the core used to send for `event`.
+/// The MarkdownV2 message for `event`, one line built from the event alone.
 pub fn markdown(event: &Event, date_format: &str) -> Result<String> {
     let date = code(&display_date(&event.meetup.date, date_format));
+    let results = code(&results(&event.meetup));
     let player = || match (&event.player, event.is_substitute) {
         (Some(player), Some(sub)) => {
             Ok((code(&player.name), if sub { "suplente" } else { "titular" }))
@@ -92,8 +102,57 @@ pub fn markdown(event: &Event, date_format: &str) -> Result<String> {
         "meetup.cancelled" => {
             format!("🚫 *Convocatoria cancelada* — se ha cancelado la convocatoria del `{date}`\\.")
         }
-        "match.closed" => {
+        "meetup.closed" if results.is_empty() => {
             format!("🏁 *Convocatoria cerrada* — la convocatoria del `{date}` ha finalizado\\.")
+        }
+        "meetup.closed" => format!(
+            "🏁 *Convocatoria cerrada* — la convocatoria del `{date}` ha finalizado con \
+             `{results}`\\."
+        ),
+        "meetup.date_changed" => match &event.previous_date {
+            Some(previous) => {
+                let previous = code(&display_date(previous, date_format));
+                format!(
+                    "📅 *Cambio de fecha* — la convocatoria del `{previous}` pasa al `{date}`\\."
+                )
+            }
+            None => format!("📅 *Cambio de fecha* — la convocatoria pasa al `{date}`\\."),
+        },
+        "meetup.location_changed" => {
+            let location = code(&event.meetup.location);
+            format!("📍 *Cambio de lugar* — la convocatoria del `{date}` será en `{location}`\\.")
+        }
+        "substitute_search.opened" => {
+            format!(
+                "🔎 *Se buscan suplentes* — faltan jugadores para la convocatoria del `{date}`\\."
+            )
+        }
+        "substitute_search.closed" => format!(
+            "🔒 *Búsqueda de suplentes cerrada* — la convocatoria del `{date}` ya no busca \
+             suplentes\\."
+        ),
+        "teams.set" => {
+            format!("⚽ *Equipos hechos* — ya están los equipos de la convocatoria del `{date}`\\.")
+        }
+        "teams.dropped" => format!(
+            "♻️ *Equipos deshechos* — la convocatoria del `{date}` vuelve a admitir altas y \
+             bajas\\."
+        ),
+        "match.closed" if results.is_empty() => {
+            format!("🏆 *Partido terminado* — la convocatoria del `{date}` ha terminado\\.")
+        }
+        "match.closed" => {
+            format!(
+                "🏆 *Partido terminado* — la convocatoria del `{date}` acaba con `{results}`\\."
+            )
+        }
+        "match.edited" if results.is_empty() => {
+            format!("✏️ *Resultado corregido* — en la convocatoria del `{date}`\\.")
+        }
+        "match.edited" => {
+            format!(
+                "✏️ *Resultado corregido* — la convocatoria del `{date}` queda con `{results}`\\."
+            )
         }
         "player.joined" => {
             let (name, status) = player()?;
@@ -109,6 +168,29 @@ pub fn markdown(event: &Event, date_format: &str) -> Result<String> {
         }
         other => bail!("no activity message for {other}"),
     })
+}
+
+/// Every scored match of `meetup` as `Rojo 3-2 Azul`, comma-separated, each team by its
+/// color; empty when none has a score.
+fn results(meetup: &Meetup) -> String {
+    let color = |name: &String| {
+        let team = meetup
+            .teams
+            .iter()
+            .flatten()
+            .find(|team| &team.name == name);
+        team.map_or(name.as_str(), |team| team.color.as_str())
+            .to_owned()
+    };
+    meetup
+        .matches
+        .iter()
+        .filter_map(|m| match (&m.teams[..], m.score.as_deref()) {
+            ([a, b], Some([x, y])) => Some(format!("{} {x}-{y} {}", color(a), color(b))),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// `date` in `format`, or as PyBall sent it if it is not a plain local date and time.
@@ -127,7 +209,7 @@ fn code(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::{Meetup, Player};
+    use crate::api::{Match, Meetup, Player, Team};
 
     fn event(kind: &str, player: Option<(&str, bool)>) -> Event {
         Event {
@@ -135,12 +217,42 @@ mod tests {
             kind: kind.to_string(),
             meetup: Meetup {
                 date: "2026-11-25T20:00:00".to_string(),
+                location: "Pista `2`".to_string(),
+                ..Meetup::default()
             },
             player: player.map(|(name, _)| Player {
                 name: name.to_string(),
             }),
             is_substitute: player.map(|(_, sub)| sub),
+            previous_date: None,
         }
+    }
+
+    /// A triangular meetup: A-B and B-C played, A-C still being played.
+    fn played(kind: &str) -> Event {
+        let mut event = event(kind, None);
+        event.meetup.teams = Some(
+            [("A", "Rojo"), ("B", "Azul"), ("C", "Verde")]
+                .map(|(name, color)| Team {
+                    name: name.to_string(),
+                    color: color.to_string(),
+                })
+                .to_vec(),
+        );
+        let game = |a: &str, b: &str, score: Option<Vec<u32>>| Match {
+            teams: vec![a.to_string(), b.to_string()],
+            score,
+        };
+        event.meetup.matches = vec![
+            game("A", "B", Some(vec![3, 2])),
+            game("B", "C", Some(vec![1, 1])),
+            game("A", "C", None),
+        ];
+        event
+    }
+
+    fn written(event: &Event) -> String {
+        markdown(event, "%Y-%m-%d %H:%M").unwrap()
     }
 
     fn text(kind: &str, player: Option<(&str, bool)>) -> String {
@@ -159,9 +271,83 @@ mod tests {
              `2026-11-25 20:00`\\."
         );
         assert_eq!(
-            text("match.closed", None),
+            text("meetup.closed", None),
             "🏁 *Convocatoria cerrada* — la convocatoria del `2026-11-25 20:00` ha finalizado\\."
         );
+        assert_eq!(
+            text("meetup.location_changed", None),
+            "📍 *Cambio de lugar* — la convocatoria del `2026-11-25 20:00` será en \
+             `Pista \\`2\\``\\."
+        );
+        let mut moved = event("meetup.date_changed", None);
+        assert_eq!(
+            written(&moved),
+            "📅 *Cambio de fecha* — la convocatoria pasa al `2026-11-25 20:00`\\."
+        );
+        moved.previous_date = Some("2026-11-24T20:00:00".to_string());
+        assert_eq!(
+            written(&moved),
+            "📅 *Cambio de fecha* — la convocatoria del `2026-11-24 20:00` pasa al \
+             `2026-11-25 20:00`\\."
+        );
+    }
+
+    #[test]
+    fn writes_teams_and_substitute_searches() {
+        assert_eq!(
+            text("teams.set", None),
+            "⚽ *Equipos hechos* — ya están los equipos de la convocatoria del \
+             `2026-11-25 20:00`\\."
+        );
+        assert_eq!(
+            text("teams.dropped", None),
+            "♻️ *Equipos deshechos* — la convocatoria del `2026-11-25 20:00` vuelve a admitir \
+             altas y bajas\\."
+        );
+        assert_eq!(
+            text("substitute_search.opened", None),
+            "🔎 *Se buscan suplentes* — faltan jugadores para la convocatoria del \
+             `2026-11-25 20:00`\\."
+        );
+        assert_eq!(
+            text("substitute_search.closed", None),
+            "🔒 *Búsqueda de suplentes cerrada* — la convocatoria del `2026-11-25 20:00` ya no \
+             busca suplentes\\."
+        );
+    }
+
+    #[test]
+    fn writes_every_scored_match_by_team_color() {
+        assert_eq!(
+            written(&played("match.closed")),
+            "🏆 *Partido terminado* — la convocatoria del `2026-11-25 20:00` acaba con \
+             `Rojo 3-2 Azul, Azul 1-1 Verde`\\."
+        );
+        assert_eq!(
+            written(&played("match.edited")),
+            "✏️ *Resultado corregido* — la convocatoria del `2026-11-25 20:00` queda con \
+             `Rojo 3-2 Azul, Azul 1-1 Verde`\\."
+        );
+        assert_eq!(
+            written(&played("meetup.closed")),
+            "🏁 *Convocatoria cerrada* — la convocatoria del `2026-11-25 20:00` ha finalizado \
+             con `Rojo 3-2 Azul, Azul 1-1 Verde`\\."
+        );
+    }
+
+    #[test]
+    fn writes_results_without_scores_or_teams_plainly() {
+        assert_eq!(
+            text("match.closed", None),
+            "🏆 *Partido terminado* — la convocatoria del `2026-11-25 20:00` ha terminado\\."
+        );
+        assert_eq!(
+            text("match.edited", None),
+            "✏️ *Resultado corregido* — en la convocatoria del `2026-11-25 20:00`\\."
+        );
+        let mut teamless = played("match.closed");
+        teamless.meetup.teams = None;
+        assert!(written(&teamless).contains("`A 3-2 B, B 1-1 C`"));
     }
 
     #[test]
@@ -183,7 +369,7 @@ mod tests {
         let created = event("meetup.created", None);
         assert!(markdown(&created, "%d/%m").unwrap().contains("`25/11`"));
         assert!(markdown(&event("player.joined", None), "%d").is_err());
-        assert!(markdown(&event("meetup.updated", None), "%d").is_err());
+        assert!(markdown(&event("meetup.capacity_changed", None), "%d").is_err());
         assert_eq!(display_date("not a date", "%d"), "not a date");
     }
 }
