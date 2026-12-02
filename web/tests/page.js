@@ -8,6 +8,8 @@ import { vi } from 'vitest';
 const SETTINGS = { display_date_format: '%Y-%m-%d %H:%M', locale: 'C' };
 const BASELINE = new Set(Object.keys(globalThis));
 const HANDLER_WINDOW = _handlerWindow();
+const ADDERS = [document, window].map(target => [target, target.addEventListener]);
+const listeners = [];
 
 // Put the body of web/<name>.html, without its scripts, in the document at `url`.
 export function loadPage(name, url = `/${name}`) {
@@ -47,15 +49,32 @@ export function reply(status, body) {
 }
 
 // Import the page's modules afresh, starting the page, and expose the functions they put
-// on window to the markup's onclick="" attributes.
+// on window to the markup's onclick="" attributes. Listeners the page adds to document
+// and window are kept for stopPage.
 export async function startPage(...modules) {
     vi.resetModules();
+    for (const [target, add] of ADDERS) {
+        target.addEventListener = function addEventListener(...args) {
+            listeners.push([target, args]);
+            return add.apply(this, args);
+        };
+    }
     for (const module of modules) await import(/* @vite-ignore */ module);
     for (const key of Object.keys(globalThis)) {
         if (!BASELINE.has(key) && typeof globalThis[key] === 'function') {
             HANDLER_WINDOW[key] = globalThis[key];
         }
     }
+}
+
+// Remove the listeners of every page started, so a page's modules stop reacting once its
+// test ends.
+export function stopPage() {
+    for (const [target, [type, listener, options]] of listeners) {
+        target.removeEventListener(type, listener, options);
+    }
+    listeners.length = 0;
+    for (const [target, add] of ADDERS) target.addEventListener = add;
 }
 
 // Click the first element matching `selector` whose text contains `text`.

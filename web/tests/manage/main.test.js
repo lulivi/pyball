@@ -2,7 +2,9 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { click, loadPage, reply, serveApi, startPage, type } from '../page.js';
+import {
+    click, loadPage, reply, serveApi, startPage, stopPage, type,
+} from '../page.js';
 
 const DATE = '2026-12-02T20:00';
 const HEADER = '📅 *Convocatoria: 2026-12-02 20:00*\n📍 *Campo*';
@@ -39,6 +41,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    stopPage();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     vi.useRealTimers();
