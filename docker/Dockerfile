@@ -18,17 +18,23 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# --- builder: compile the wheel from source ---
-FROM python:3.12.13-slim-trixie AS builder
+# --- core: the PyBall core, a static (musl) binary with web/ built in ---
+# Same Rust version as core/rust-toolchain.toml.
+FROM rust:1.97-alpine AS core
+
+RUN apk add --no-cache musl-dev
 
 ARG VERSION
-ENV SETUPTOOLS_SCM_PRETEND_VERSION=${VERSION}
-
-RUN pip install uv --no-cache-dir
+ENV PYBALL_VERSION=${VERSION}
 
 WORKDIR /src
-COPY . .
-RUN uv build --wheel --out-dir /dist
+COPY core/Cargo.toml core/Cargo.lock core/
+COPY core/src core/src
+COPY core/assets core/assets
+COPY web web
+COPY pyball/templates pyball/templates
+COPY plugins/openapi.json plugins/openapi.json
+RUN cd core && cargo build --release --locked
 
 
 # --- siesta: the bundled siesta plugin, a static (musl) binary ---
@@ -71,47 +77,29 @@ RUN cd plugins/telegram \
     && UV_PROJECT_ENVIRONMENT=/opt/telegram uv sync --locked --no-dev --no-editable
 
 
-# --- base: shared system deps, locale, venv, unprivileged user ---
-FROM python:3.12.13-slim-trixie AS base
+# --- pyball: the PyBall image, its bundled plugins included ---
+# Python only for the telegram plugin's venv; its locales let the plugin sort and format
+# dates in the club's language, and the emoji font draws the stats image's emoji.
+FROM python:3.12.13-slim-trixie AS pyball
 
-ENV VIRTUAL_ENV=/opt/venv \
-    PATH=/opt/venv/bin:${PATH} \
-    HOME=/tmp
+ENV HOME=/tmp
 
 ARG DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install --no-install-recommends -y \
     locales \
-    libpango-1.0-0 \
-    libpangocairo-1.0-0 \
-    libcairo2 \
-    libgdk-pixbuf-2.0-0 \
-    fonts-noto-core \
     fonts-noto-color-emoji \
     && rm -rf /var/lib/apt/lists/* \
     && localedef -i en_US -c -f UTF-8 -A /usr/share/locale/locale.alias en_US.UTF-8 \
     && localedef -i es_ES -c -f UTF-8 -A /usr/share/locale/locale.alias es_ES.UTF-8 \
-    && groupadd -r pyballgroup && useradd -r -g pyballgroup pyballuser \
-    && /usr/local/bin/python3 -m venv $VIRTUAL_ENV \
-    && $VIRTUAL_ENV/bin/python3 -m pip install -U pip wheel \
-    && fc-cache -f \
-    && chown -R pyballuser:pyballgroup $VIRTUAL_ENV
+    && groupadd -r pyballgroup && useradd -r -g pyballgroup pyballuser
 
 # Bundled plugins go outside /pyball/plugins, which the workspace mounts over.
+COPY --from=core /src/core/target/release/pyball /usr/local/bin/pyball
 COPY --from=siesta /src/plugins/siesta/target/release/siesta /usr/local/bin/siesta
 COPY --from=activity /src/plugins/activity/target/release/activity /usr/local/bin/activity
 COPY --from=telegram /opt/telegram /opt/telegram
 RUN ln -s /opt/telegram/bin/telegram /usr/local/bin/telegram
-
-WORKDIR /builder
-COPY --from=builder /dist/*.whl .
-
-
-# --- pyball: the PyBall image, its bundled plugins included ---
-FROM base AS pyball
-
-RUN $VIRTUAL_ENV/bin/pip install --no-cache /builder/*.whl \
-    && rm -rf /builder
 
 WORKDIR /pyball
 RUN chown -R pyballuser:pyballgroup /pyball

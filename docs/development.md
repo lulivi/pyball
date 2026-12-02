@@ -8,7 +8,12 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Layers
 
-PyBall follows a clean architecture with strict layer boundaries:
+The image runs the Rust core, `core/` (see [Rust core](#rust-core)). `pyball/` is the
+Python core: no club runs it, and it stays as a second implementation the contract suite
+runs against until it is removed. This section, [Startup](#startup) and the classes
+[Plugins](#plugins) names describe it.
+
+It follows a clean architecture with strict layer boundaries:
 
 ```
 pyball/
@@ -23,7 +28,7 @@ pyball/
 │   ├── images/        #   Stats image rendering (WeasyPrint + Jinja2)
 │   ├── plugins/       #   Plugin API (/api/v1), event log, credentials, supervisor
 │   ├── alerts.py      #   Core warnings and errors sent to the alert chat
-│   └── http/          #   FastAPI app, routes, token auth, static web pages
+│   └── http/          #   FastAPI app, routes, token auth
 ├── cmd/               # The entrypoint, run_pyball.py — the Composition Root
 ├── templates/         # The workspace files --bootstrap writes, shared with the Rust core
 └── settings.py        # AppSettings and the config.toml loader
@@ -35,7 +40,6 @@ pyball/
   `init_workspace.py` (the `--bootstrap` workspace generator).
 - `templates/` holds the files `--bootstrap` writes (`config.toml`, `compose.yaml`,
   `README.md`), read by both cores.
-- `infrastructure/http/static/` is plain HTML and JavaScript, with no build step.
 
 Outside `pyball/`:
 
@@ -43,7 +47,9 @@ Outside `pyball/`:
 - `plugins/` — the bundled plugins, one folder each (see [Bundled plugins](#bundled-plugins)).
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
   them is a plugin.
-- `core/` — the Rust core that will replace the Python one (see [Rust core](#rust-core)).
+- `web/` — the `/manage` and `/match` pages, their service worker and icons: plain HTML
+  and JavaScript, with no build step, served by both cores.
+- `core/` — the Rust core, the one the image runs (see [Rust core](#rust-core)).
 - `contract/` — the contract suite both cores pass (see [Contract suite](#contract-suite)).
 
 ## Startup
@@ -105,8 +111,8 @@ uses only the plugin API, like any other plugin. Each one:
 `siesta` and `activity` are written in Rust: each `rust-toolchain.toml` pins the same Rust
 version, and `docker/Dockerfile.ci` and their stages in `docker/Dockerfile` use it too.
 `telegram` is written in Python: its stage installs it with its locked dependencies into
-its own venv, `/opt/telegram`, linked as `/usr/local/bin/telegram`, so it shares nothing
-with PyBall's own environment.
+its own venv, `/opt/telegram`, linked as `/usr/local/bin/telegram`: the only Python in the
+image.
 
 A Rust plugin talks to PyBall through `clients/pyball-client-rs`, a path dependency: the
 plugin API client and its event stream, the `endpoints!` table every call goes through,
@@ -146,21 +152,22 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
 - Each area is a Cargo feature, all on by default: `core` (settings, bearer tokens,
   `openapi.json` and the event stream over a given log), `players`, `meetups`, `teams`,
   `matches`, `stats`, `events`, `plugins` (starting, restarting and stopping the declared
-  plugins, and their tokens) and `alerts` (posts to a stand-in Bot API, `FakeTelegram`). A
+  plugins, and their tokens), `alerts` (posts to a stand-in Bot API, `FakeTelegram`) and
+  `pages` (the health check `/`, `/match`, `/manage`, the service worker, the manifests
+  and the files of `web/`, the icons overridden by `icons_dir`). A
   core that implements only some areas runs those:
   `cargo test --no-default-features --features core`.
 
-`make contract` builds the Rust core and runs the suite's format check, lint and the areas
-the Rust core implements against it; `make contract-py` runs the whole suite against the
-Python core. The `contract` and `contract-py` CI jobs run them. A change to `/api/v1`, the
-page API or the `data/` formats updates these tests in the same change.
+`make contract` builds the Rust core and runs the suite's format check, lint and every
+area against it; `make contract-py` runs the whole suite against the Python core. The
+`contract` and `contract-py` CI jobs run them. A change to `/api/v1`, the page API or the
+`data/` formats updates these tests in the same change.
 
 ## Rust core
 
-`core/` is the `pyball` crate, the core rewritten in Rust one area at a time (see
-[ADR 0001](adr/0001-rust-core-behind-contract-suite.md)); the Python core serves the clubs
-until it does everything. It reads the same `config.toml`, owns the same `data/` files and
-answers the same `/api/v1`:
+`core/` is the `pyball` crate, the core the image runs (see
+[ADR 0001](adr/0001-rust-core-behind-contract-suite.md)). It reads the same `config.toml`,
+owns the same `data/` files and answers the same `/api/v1`:
 
 - `config.rs` loads `config.toml`, with its defaults and env overrides; `bootstrap.rs` is
   `--bootstrap`, writing `pyball/templates/`.
@@ -169,8 +176,10 @@ answers the same `/api/v1`:
   another, held until its event is recorded; `events.rs` is `events.jsonl` and its live
   subscribers.
 - `api.rs` is `/api/v1`, its bearer scopes and each plugin's random token; `pages.rs` the
-  page tokens of `/manage` and `/match`; `server.rs` wires them and serves until SIGINT or
-  SIGTERM.
+  page tokens of `/manage` and `/match`; `web.rs` serves `web/`, built into the binary, and
+  the manifests; `server.rs` wires them and serves until SIGINT or SIGTERM.
+- `VERSION`, in `lib.rs`, is `PYBALL_VERSION` at build time, which the image build sets
+  to the release; `/sw.js` names its cache after it. Unset, it is `0.0.0`.
 - `plugins.rs` runs the declared plugins: it starts, restarts and stops them like
   `PluginSupervisor`; `alerts.rs` is a `tracing` layer that sends the core's warnings and
   errors to the alert chat from a thread of its own.

@@ -25,6 +25,7 @@ use std::process::ExitCode;
 
 use pyball::config::Config;
 use pyball::{alerts, bootstrap, server};
+use tracing_subscriber::filter::LevelFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
@@ -78,15 +79,17 @@ fn main() -> ExitCode {
     };
     let (layer, sender) = config.alerts.clone().map(alerts::start).unzip();
     tracing_subscriber::registry()
+        .with(LevelFilter::INFO)
         .with(
             tracing_subscriber::fmt::layer()
                 .with_target(false)
+                .with_ansi(false)
                 .with_writer(std::io::stderr),
         )
         .with(layer)
         .init();
     match sender {
-        Some(_) => tracing::warn!("PyBall v{} arrancado.", env!("CARGO_PKG_VERSION")),
+        Some(_) => tracing::warn!("PyBall v{} arrancado.", pyball::VERSION),
         None => tracing::warn!(
             "pyball.alerts.telegram no está configurado: las alertas no se enviarán."
         ),

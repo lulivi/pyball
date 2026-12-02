@@ -9,7 +9,12 @@ comprobaciones y las convenciones de commits y pull requests, consulta
 
 ## Capas
 
-PyBall sigue una arquitectura limpia con límites de capa estrictos:
+La imagen ejecuta el núcleo en Rust, `core/` (ver [Núcleo en Rust](#núcleo-en-rust)).
+`pyball/` es el núcleo de Python: ninguna peña lo ejecuta, y se mantiene como segunda
+implementación contra la que corre la suite de contrato hasta que se elimine. Esta sección,
+[Arranque](#arranque) y las clases que nombra [Plugins](#plugins) lo describen.
+
+Sigue una arquitectura limpia con límites de capa estrictos:
 
 ```
 pyball/
@@ -24,7 +29,7 @@ pyball/
 │   ├── images/        #   Renderizado de la imagen de estadísticas (WeasyPrint + Jinja2)
 │   ├── plugins/       #   API de plugins (/api/v1), registro de eventos, credenciales, supervisor
 │   ├── alerts.py      #   Avisos y errores del núcleo enviados al chat de alertas
-│   └── http/          #   App FastAPI, rutas, autenticación por token, páginas web estáticas
+│   └── http/          #   App FastAPI, rutas, autenticación por token
 ├── cmd/               # El punto de entrada, run_pyball.py — el Composition Root
 ├── templates/         # Los archivos que escribe --bootstrap, compartidos con el núcleo en Rust
 └── settings.py        # AppSettings y el cargador de config.toml
@@ -37,7 +42,6 @@ pyball/
   `--bootstrap`).
 - `templates/` contiene los archivos que escribe `--bootstrap` (`config.toml`,
   `compose.yaml`, `README.md`), que leen los dos núcleos.
-- `infrastructure/http/static/` es HTML y JavaScript sin más, sin paso de compilación.
 
 Fuera de `pyball/`:
 
@@ -45,7 +49,9 @@ Fuera de `pyball/`:
 - `plugins/` — los plugins incluidos, una carpeta cada uno (ver [Plugins incluidos](#plugins-incluidos)).
 - `clients/` — los clientes de la API de plugins que comparten los plugins incluidos, uno por
   lenguaje; ninguno es un plugin.
-- `core/` — el núcleo en Rust que sustituirá al de Python (ver [Núcleo en Rust](#núcleo-en-rust)).
+- `web/` — las páginas `/manage` y `/match`, su service worker e iconos: HTML y JavaScript
+  sin más, sin paso de compilación, que sirven los dos núcleos.
+- `core/` — el núcleo en Rust, el que ejecuta la imagen (ver [Núcleo en Rust](#núcleo-en-rust)).
 - `contract/` — la suite de contrato que pasan los dos núcleos (ver
   [Suite de contrato](#suite-de-contrato)).
 
@@ -112,8 +118,8 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
 `siesta` y `activity` están escritos en Rust: cada `rust-toolchain.toml` fija la misma
 versión de Rust, y `docker/Dockerfile.ci` y sus etapas de `docker/Dockerfile` la usan también.
 `telegram` está escrito en Python: su etapa lo instala con sus dependencias fijadas en su
-propio venv, `/opt/telegram`, enlazado como `/usr/local/bin/telegram`, así que no comparte
-nada con el entorno de PyBall.
+propio venv, `/opt/telegram`, enlazado como `/usr/local/bin/telegram`: el único Python de la
+imagen.
 
 Un plugin en Rust habla con PyBall a través de `clients/pyball-client-rs`, una dependencia por
 ruta: el cliente de la API de plugins y su flujo de eventos, la tabla `endpoints!` por la
@@ -156,23 +162,22 @@ que los mismos tests valen para cualquier núcleo, esté en el lenguaje que est�
 - Cada área es una feature de Cargo, todas activas por defecto: `core` (ajustes, tokens
   bearer, `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`,
   `teams`, `matches`, `stats`, `events`, `plugins` (arrancar, reiniciar y detener los
-  plugins declarados, y sus tokens) y `alerts` (envíos a una Bot API de pega,
-  `FakeTelegram`). Un núcleo que implementa solo algunas áreas
-  ejecuta esas:
+  plugins declarados, y sus tokens), `alerts` (envíos a una Bot API de pega,
+  `FakeTelegram`) y `pages` (el health check `/`, `/match`, `/manage`, el service worker,
+  los manifiestos y los ficheros de `web/`, con los iconos sustituidos por `icons_dir`).
+  Un núcleo que implementa solo algunas áreas ejecuta esas:
   `cargo test --no-default-features --features core`.
 
 `make contract` compila el núcleo en Rust y ejecuta contra él la comprobación de formato,
-el lint y las áreas de la suite que implementa; `make contract-py` ejecuta la suite entera
-contra el núcleo de Python. Los jobs `contract` y `contract-py` de CI las ejecutan. Un
-cambio en `/api/v1`, en la API de páginas o en los formatos de `data/` actualiza estos
-tests en el mismo cambio.
+el lint y todas las áreas; `make contract-py` ejecuta la suite entera contra el núcleo de
+Python. Los jobs `contract` y `contract-py` de CI las ejecutan. Un cambio en `/api/v1`, en
+la API de páginas o en los formatos de `data/` actualiza estos tests en el mismo cambio.
 
 ## Núcleo en Rust
 
-`core/` es el crate `pyball`, el núcleo reescrito en Rust área a área (ver
-[ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)); el núcleo de Python sirve a
-las peñas hasta que lo haga todo. Lee el mismo `config.toml`, es dueño de los mismos
-ficheros de `data/` y responde la misma `/api/v1`:
+`core/` es el crate `pyball`, el núcleo que ejecuta la imagen (ver
+[ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)). Lee el mismo
+`config.toml`, es dueño de los mismos ficheros de `data/` y responde la misma `/api/v1`:
 
 - `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno;
   `bootstrap.rs` es `--bootstrap`, que escribe `pyball/templates/`.
@@ -181,8 +186,11 @@ ficheros de `data/` y responde la misma `/api/v1`:
   que dura hasta registrar su evento; `events.rs` es `events.jsonl` y sus suscriptores en
   vivo.
 - `api.rs` es `/api/v1`, sus scopes de bearer y el token aleatorio de cada plugin;
-  `pages.rs` los tokens de las páginas `/manage` y `/match`; `server.rs` los conecta y
-  sirve hasta SIGINT o SIGTERM.
+  `pages.rs` los tokens de las páginas `/manage` y `/match`; `web.rs` sirve `web/`,
+  incluido en el binario, y los manifiestos; `server.rs` los conecta y sirve hasta SIGINT
+  o SIGTERM.
+- `VERSION`, en `lib.rs`, es `PYBALL_VERSION` al compilar, que la construcción de la
+  imagen fija a la release; `/sw.js` nombra su caché con ella. Sin fijar, es `0.0.0`.
 - `plugins.rs` ejecuta los plugins declarados: los arranca, reinicia y detiene como
   `PluginSupervisor`; `alerts.rs` es una capa de `tracing` que envía los avisos y errores
   del núcleo al chat de alertas desde un hilo propio.

@@ -70,14 +70,13 @@ plugins-build:
 core:
 	$(MAKE) -C core check
 
-# The contract suite: against the Rust core for the areas it implements, and in full
-# against the Python core
+# The contract suite, in full against each core
 
 .PHONY: contract
 contract:
 	cargo build --manifest-path core/Cargo.toml --locked
 	PYBALL_CORE_CMD="$(CURDIR)/core/target/debug/pyball" \
-		$(MAKE) -C contract check FEATURES="--no-default-features --features core,players,meetups,teams,matches,stats,events,plugins,alerts"
+		$(MAKE) -C contract check
 
 .PHONY: contract-py
 contract-py:

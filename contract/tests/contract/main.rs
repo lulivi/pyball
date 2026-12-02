@@ -56,3 +56,6 @@ mod plugins;
 
 #[cfg(feature = "alerts")]
 mod alerts;
+
+#[cfg(feature = "pages")]
+mod pages;

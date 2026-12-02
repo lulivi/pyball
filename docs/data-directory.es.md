@@ -8,8 +8,8 @@ de seguridad de tus datos, inspeccionarlos directamente, o migrarlos a otro siti
 
 ## Estructura del espacio de trabajo
 
-El espacio de trabajo es la carpeta que contiene `config.toml`: PyBall busca ahí `data/`,
-`logs/` y `plugins/`, y ejecuta los plugins desde ella, lo arranques desde donde lo
+El espacio de trabajo es la carpeta que contiene `config.toml`: PyBall busca ahí `data/` y
+`plugins/`, y ejecuta los plugins desde ella, lo arranques desde donde lo
 arranques. Después de ejecutar `--bootstrap` (ver [docs/setup.es.md](setup.es.md)),
 queda así:
 
@@ -30,8 +30,6 @@ pyball/
 │   │   └── ...         # un archivo por partido, nombrado según su fecha/hora
 │   └── plugins/
 │       └── <nombre>/   # el estado propio de cada plugin — ver docs/plugins/README.es.md
-└── logs/
-    └── ...             # archivos de log de la aplicación
 ```
 
 Cada archivo es JSON plano, escrito con sangrado de 2 espacios, seguro de leer (o incluso

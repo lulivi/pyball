@@ -19,7 +19,7 @@ docker compose up -d
 ```
 
 `--bootstrap` genera `config.toml`, `compose.yaml`, `.env` y los directorios
-`data/`, `logs/` y `plugins/` en la carpeta actual — consulta
+`data/` y `plugins/` en la carpeta actual — consulta
 **[docs/setup.es.md](docs/setup.es.md)** para la guía completa: configurar
 `config.toml`, para qué sirven `/manage` y `/match`, los tokens de acceso y los plugins,
 entre ellos el bot de Telegram.

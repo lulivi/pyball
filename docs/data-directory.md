@@ -8,8 +8,8 @@ directly, or migrate it somewhere else.
 
 ## Workspace layout
 
-The workspace is the folder holding `config.toml`: PyBall finds `data/`, `logs/` and
-`plugins/` there, and runs plugins from it, wherever it is started from. After running
+The workspace is the folder holding `config.toml`: PyBall finds `data/` and `plugins/`
+there, and runs plugins from it, wherever it is started from. After running
 `--bootstrap` (see [docs/setup.md](setup.md)), it looks like this:
 
 ```
@@ -29,8 +29,6 @@ pyball/
 │   │   └── ...         # one file per meetup, named after its date/time
 │   └── plugins/
 │       └── <name>/     # each plugin's own state — see docs/plugins/README.md
-└── logs/
-    └── ...             # application log files
 ```
 
 Every file is plain JSON, written with 2-space indentation, safe to read (or even hand-

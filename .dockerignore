@@ -11,3 +11,5 @@ test_data
 docs
 clients/*/target
 plugins/*/target
+core/target
+contract/target

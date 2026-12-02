@@ -6,7 +6,7 @@ description = "Black-box contract suite for a PyBall core, over HTTP and data/"
 publish = false
 
 [features]
-default = ["core", "players", "meetups", "teams", "matches", "stats", "events", "plugins", "alerts"]
+default = ["core", "players", "meetups", "teams", "matches", "stats", "events", "plugins", "alerts", "pages"]
 core = []
 players = []
 meetups = []
@@ -16,6 +16,7 @@ stats = []
 events = []
 plugins = []
 alerts = []
+pages = []
 
 [dependencies]
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }

@@ -18,8 +18,8 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$(pwd):/pyball" lulivi/pyball --b
 docker compose up -d
 ```
 
-`--bootstrap` generates `config.toml`, `compose.yaml`, `.env`, and the `data/`, `logs/`
-and `plugins/` directories in the current folder — see **[docs/setup.md](docs/setup.md)** for the full
+`--bootstrap` generates `config.toml`, `compose.yaml`, `.env`, and the `data/` and
+`plugins/` directories in the current folder — see **[docs/setup.md](docs/setup.md)** for the full
 walkthrough: configuring `config.toml`, what `/manage` and `/match` are for, access
 tokens, and plugins, the Telegram bot among them.
 
