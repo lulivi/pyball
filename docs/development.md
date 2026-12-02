@@ -111,14 +111,12 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
   its tests compare whole reply bodies.
 - After each write, the tests read the files the core keeps: `data/players.json`,
   `data/meetups/*.json` and `data/events.jsonl`.
-- Each area is a Cargo feature, all on by default: `core` (settings, bearer tokens,
+- Each area is a module of `contract/tests/contract/`: `basics` (settings, bearer tokens,
   `openapi.json` and the event stream over a given log), `players`, `meetups`, `teams`,
   `matches`, `stats`, `events`, `plugins` (starting, restarting and stopping the declared
   plugins, and their tokens), `alerts` (posts to a stand-in Bot API, `FakeTelegram`) and
   `pages` (the health check `/`, `/match`, `/manage`, the service worker, the manifests
-  and the files of `web/`, the icons overridden by `icons_dir`). A
-  core that implements only some areas runs those:
-  `cargo test --no-default-features --features core`.
+  and the files of `web/`, the icons overridden by `icons_dir`).
 
 `make contract` builds the core and runs the suite's format check, lint and tests against
 it, and so does the `contract` CI job. A change to `/api/v1`, the page API or the

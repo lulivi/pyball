@@ -18,44 +18,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! The contract suite: one module per area, each behind the Cargo feature of that name.
+//! The contract suite: one module per area.
 
-// `core` would shadow the core crate: its module is `basics`.
-#[cfg(feature = "core")]
-mod basics;
-
-#[cfg(feature = "players")]
-mod players;
-
-#[cfg(feature = "meetups")]
-mod meetups;
-
-#[cfg(feature = "meetups")]
-mod meetups_page;
-
-#[cfg(feature = "teams")]
-mod teams;
-
-#[cfg(feature = "teams")]
-mod teams_page;
-
-#[cfg(feature = "matches")]
-mod matches;
-
-#[cfg(feature = "matches")]
-mod matches_page;
-
-#[cfg(feature = "stats")]
-mod stats;
-
-#[cfg(feature = "events")]
-mod events;
-
-#[cfg(feature = "plugins")]
-mod plugins;
-
-#[cfg(feature = "alerts")]
 mod alerts;
-
-#[cfg(feature = "pages")]
+mod basics;
+mod events;
+mod matches;
+mod matches_page;
+mod meetups;
+mod meetups_page;
 mod pages;
+mod players;
+mod plugins;
+mod stats;
+mod teams;
+mod teams_page;

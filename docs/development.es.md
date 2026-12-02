@@ -121,14 +121,12 @@ que los mismos tests valen para cualquier núcleo, esté en el lenguaje que est�
   de manage, y sus tests comparan las respuestas enteras.
 - Tras cada escritura, los tests leen los ficheros que guarda el núcleo:
   `data/players.json`, `data/meetups/*.json` y `data/events.jsonl`.
-- Cada área es una feature de Cargo, todas activas por defecto: `core` (ajustes, tokens
-  bearer, `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`,
-  `teams`, `matches`, `stats`, `events`, `plugins` (arrancar, reiniciar y detener los
-  plugins declarados, y sus tokens), `alerts` (envíos a una Bot API de pega,
-  `FakeTelegram`) y `pages` (el health check `/`, `/match`, `/manage`, el service worker,
-  los manifiestos y los ficheros de `web/`, con los iconos sustituidos por `icons_dir`).
-  Un núcleo que implementa solo algunas áreas ejecuta esas:
-  `cargo test --no-default-features --features core`.
+- Cada área es un módulo de `contract/tests/contract/`: `basics` (ajustes, tokens bearer,
+  `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`, `teams`,
+  `matches`, `stats`, `events`, `plugins` (arrancar, reiniciar y detener los plugins
+  declarados, y sus tokens), `alerts` (envíos a una Bot API de pega, `FakeTelegram`) y
+  `pages` (el health check `/`, `/match`, `/manage`, el service worker, los manifiestos y
+  los ficheros de `web/`, con los iconos sustituidos por `icons_dir`).
 
 `make contract` compila el núcleo y ejecuta contra él la comprobación de formato, el lint
 y los tests de la suite, igual que el job `contract` de CI. Un cambio en `/api/v1`, en
