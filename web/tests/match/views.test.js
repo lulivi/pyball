@@ -1,0 +1,188 @@
+// The /match views over a set ctx and store; dates use the default `%Y-%m-%d %H:%M`.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ctx, store } from '../../js/match/state.js';
+import {
+    renderApp, renderIdleScreen, renderNoMatch, renderOffline, renderStaleMatchChoice,
+} from '../../js/match/views.js';
+
+const INITIAL = store.get();
+const NOW = new Date(2026, 11, 2, 20, 17, 30).getTime();
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const texts = selector => $$(selector).map(el => el.textContent.trim());
+
+const GOAL = { type: 'gol', scorer: 'Ana', assistant: 'Bea', team: 'A', timestamp: '20:05' };
+const OWN_GOAL = {
+    scorer: 'Dani', assistant: null, team: 'A', timestamp: '20:09', is_own_goal: true,
+};
+
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    document.body.innerHTML = '<div id="app"></div>';
+    Object.assign(ctx, {
+        teamA: ['Ana', 'Bea'], teamB: ['Carla', 'Dani'], nameA: 'Rojo', nameB: 'Azul',
+        meetupDate: '2026-12-02T20:00', isEditMode: false,
+    });
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+    store.set(INITIAL);
+});
+
+function show(state) {
+    store.set(state);
+    renderApp();
+}
+
+describe('players tab', () => {
+    it('shows the score and every player to pick a scorer', () => {
+        show({ activeTab: 'players', events: [GOAL, OWN_GOAL, { ...GOAL, team: 'B' }] });
+        expect($('.match-date').textContent).toBe('2026-12-02 20:00');
+        expect(texts('.team-name')).toEqual(['Rojo', 'Azul']);
+        expect(texts('.score-number')).toEqual(['2', '1']);
+        expect($('.instruction').textContent).toBe('¿Quién ha marcado gol?');
+        expect(texts('.player-btn')).toEqual(['Ana', 'Bea', 'Carla', 'Dani']);
+        expect($('.btn-b').getAttribute('onclick')).toBe("selectPlayer('Carla', 'B')");
+    });
+
+    it('asks for the assistant among the scorer team and parks the other side', () => {
+        show({ activeTab: 'players', currentStep: 2, tempScorer: 'Carla', tempScorerTeam: 'B' });
+        expect($('.instruction').textContent).toBe('⚽ Carla marcó — ¿quién asistió?');
+        const [colA, colB] = $$('.team-col');
+        expect(colA.className).toBe('team-col waiting');
+        expect(colA.textContent).toContain('🥅 Propia puerta');
+        expect([...colB.querySelectorAll('.player-btn')].map(b => b.textContent))
+            .toEqual(['Sin asistente', 'Dani']);
+        expect(colB.querySelector('.player-btn').getAttribute('onclick'))
+            .toBe('registerGoal(null)');
+    });
+});
+
+describe('events tab', () => {
+    it('says when there are no events yet', () => {
+        show({ activeTab: 'events' });
+        expect($('#event-list').textContent).toContain('No hay eventos aún...');
+        expect($('#save-btn').textContent).toBe('💾 CONFIRMAR Y GUARDAR PARTIDO');
+    });
+
+    it('lists goals with scorer and assistant, and own goals with a badge', () => {
+        show({ activeTab: 'events', events: [GOAL, OWN_GOAL] });
+        const rows = $$('.event-log.team-a');
+        expect(rows).toHaveLength(2);
+        expect(rows[0].querySelector('.event-time').textContent).toBe('20:05');
+        expect([...rows[0].querySelectorAll('.truncate-text')].map(el => el.textContent))
+            .toEqual(['Ana', 'Bea']);
+        expect(rows[1].querySelector('.own-goal-badge').textContent).toBe('En propia 🔴');
+        expect(rows[1].querySelector('.delete-btn').getAttribute('onclick'))
+            .toContain('deleteEvent(1)');
+    });
+
+    it('opens a scorer picker from the scoring team, the other one for an own goal', () => {
+        show({
+            activeTab: 'events', events: [GOAL, OWN_GOAL],
+            editingEvent: { eventIndex: 0, field: 'scorer' },
+        });
+        expect(texts('.picker-item')).toEqual(['Ana', 'Bea']);
+        expect($('.picker-item.selected').textContent).toBe('Ana');
+        show({ editingEvent: { eventIndex: 1, field: 'scorer' } });
+        expect(texts('.picker-item')).toEqual(['Carla', 'Dani']);
+    });
+
+    it('opens an assistant picker without the scorer, plus no assistant', () => {
+        show({
+            activeTab: 'events', events: [{ ...GOAL, assistant: null }],
+            editingEvent: { eventIndex: 0, field: 'assistant' },
+        });
+        expect(texts('.picker-item')).toEqual(['Bea', 'Sin asistente']);
+        expect($('.picker-item.selected').textContent).toBe('Sin asistente');
+        expect($('.event-log.editing')).not.toBeNull();
+    });
+
+    it('labels the save button by state and shows the last error', () => {
+        show({ activeTab: 'events', saveArmed: true });
+        expect($('#save-btn').className).toBe('save-btn save-btn-armed');
+        expect($('#save-btn').textContent).toBe('⚠️ Pulsa otra vez para guardar el partido');
+        show({ saveArmed: false, saving: true });
+        expect($('#save-btn').disabled).toBe(true);
+        expect($('#save-btn').textContent).toBe('Enviando datos...');
+        show({ saving: false, saveError: '❌ <500>' });
+        expect($('.save-error').textContent).toBe('❌ <500>');
+    });
+
+    it('in edit mode, drops the timer tab and saves a correction', () => {
+        ctx.isEditMode = true;
+        show({ activeTab: 'events', saveArmed: true, timerRunning: true, timerStartedAt: NOW });
+        expect(texts('.tab-btn')).toEqual(['Jugadores', 'Resultados']);
+        expect($('.edit-mode-banner')).not.toBeNull();
+        expect($('#save-btn').textContent).toBe('⚠️ Pulsa otra vez para guardar la corrección');
+        show({ saveArmed: false });
+        expect($('#save-btn').textContent).toBe('💾 GUARDAR CORRECCIÓN');
+    });
+});
+
+describe('timer tab', () => {
+    it('sets the period and the end warning while stopped', () => {
+        show({ activeTab: 'timer', timerMinutes: 7, hourWarnMinutes: 4 });
+        expect(texts('.timer-card-title')).toEqual(['Cronómetro', 'Aviso de fin de partido']);
+        expect(texts('.timer-step-value')).toEqual(['7min', '4min']);
+        expect($('.timer-btn-start')).not.toBeNull();
+        expect($('.hourwarn-btn-off').textContent).toBe('🔔 Activar aviso');
+        expect($('.timer-pill')).toBeNull();
+    });
+
+    it('counts down while running, offering sound until audio is armed', () => {
+        show({
+            activeTab: 'timer', timerRunning: true, timerMinutes: 6,
+            timerStartedAt: NOW - 90000, hourWarnEnabled: true,
+        });
+        expect($('#timer-countdown-value').textContent).toBe('4:30');
+        expect($$('.timer-sound-btn')).toHaveLength(2);
+        expect($('.hourwarn-btn-on').textContent).toBe('🔕 Desactivar aviso');
+        show({ audioArmed: true });
+        expect($('.timer-sound-btn')).toBeNull();
+    });
+
+    it('shows a pill on the other tabs, muted until audio is armed', () => {
+        show({ activeTab: 'players', timerRunning: true, timerStartedAt: NOW - 1000 });
+        expect($('.timer-pill').className).toBe('timer-pill timer-pill-muted');
+        expect($('.timer-pill').textContent).toBe('🔇 5:59');
+        show({ audioArmed: true });
+        expect($('.timer-pill').textContent).toBe('⏱ 5:59');
+        expect($('.timer-pill').getAttribute('onclick')).toBe("setTab('timer')");
+    });
+});
+
+describe('other screens', () => {
+    it('renders no match and offline', () => {
+        renderNoMatch();
+        expect($('.no-match-msg').textContent).toContain('No hay partido activo.');
+        expect($('button').getAttribute('onclick')).toBe('waitForMatch()');
+        renderOffline();
+        expect($('.no-match-msg').textContent).toContain('Sin conexión.');
+    });
+
+    it('offers to keep a stale saved match or start fresh', () => {
+        const onKeep = vi.fn();
+        const onFresh = vi.fn();
+        renderStaleMatchChoice('<lunes>', onKeep, onFresh);
+        expect($('strong').textContent).toBe('<lunes>');
+        $('#stale-keep').click();
+        $('#stale-fresh').click();
+        expect([onKeep.mock.calls.length, onFresh.mock.calls.length]).toEqual([1, 1]);
+    });
+
+    it('draws the idle screen: minute, countdown when running, and score', () => {
+        store.set({ events: [GOAL] });
+        document.body.innerHTML = renderIdleScreen();
+        expect($('.idle-minute').textContent).toBe("17'");
+        expect($('.idle-countdown')).toBeNull();
+        expect(texts('.idle-goals')).toEqual(['1', '0']);
+        store.set({ timerRunning: true, timerStartedAt: NOW - 60000 });
+        document.body.innerHTML = renderIdleScreen();
+        expect($('.idle-countdown').textContent).toBe('🧤 5:00');
+    });
+});
