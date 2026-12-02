@@ -91,7 +91,6 @@ function _buildFreshFlowHTML() {
     document.getElementById('tab-equipos').innerHTML = `
     <div id="step-paste">
       <div class="step-label">Crear convocatoria</div>
-      <button class="btn btn-green" onclick="createNextMeetup()">📅 Siguiente convocatoria</button>
       <button class="btn btn-blue" onclick="toggleManualCreate()">🆕 Nueva convocatoria</button>
       <button class="btn btn-teal" onclick="togglePasteFlow()">📋 Pegar convocatoria</button>
       <div id="manual-create-container"></div>

@@ -579,7 +579,6 @@ fn config(port: u16, token: &str) -> String {
         r#"[pyball.core]
 location = "Campo"
 name = "Contrato"
-default_week_day = "wednesday"
 default_hour = "20:00"
 base_url = "http://localhost"
 team_colors = ["blanco", "negro", "rojo"]

@@ -50,10 +50,9 @@ pub const COLOR_PALETTE: [(&str, &str, &str, &str); 9] = [
 ];
 
 /// The `[pyball.core]` keys, required unless they have a default.
-const CORE_KEYS: [&str; 15] = [
+const CORE_KEYS: [&str; 14] = [
     "location",
     "name",
-    "default_week_day",
     "default_hour",
     "base_url",
     "team_colors",
@@ -78,8 +77,6 @@ pub struct Config {
     pub location: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub name: String,
-    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
-    pub default_week_day: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub default_hour: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
@@ -224,7 +221,6 @@ impl Config {
         Ok(Config {
             location: text_of("location", "")?,
             name: text_of("name", "")?,
-            default_week_day: text_of("default_week_day", "")?,
             default_hour: text_of("default_hour", "")?,
             base_url: text_of("base_url", "")?,
             team_colors: team_colors(&raw("team_colors").unwrap())?,
@@ -495,7 +491,6 @@ pub(crate) mod tests {
     const FULL: &str = r#"[pyball.core]
 location = "Campo"
 name = "Contrato"
-default_week_day = "wednesday"
 default_hour = "20:00"
 base_url = "http://localhost"
 team_colors = ["blanco", "negro", "rojo"]

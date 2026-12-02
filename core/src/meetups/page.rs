@@ -30,7 +30,7 @@ use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::{get, post};
-use chrono::{Datelike, Duration, Local, NaiveDateTime, NaiveTime, Weekday};
+use chrono::{Local, NaiveDateTime};
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
@@ -48,7 +48,6 @@ pub fn router(state: ApiState) -> axum::Router {
         .route("/api/meetup/close", post(close))
         .route("/api/meetup/parse-callup", post(parse_callup))
         .route("/api/meetup/create", post(create))
-        .route("/api/meetup/create-next", post(create_next))
         .route("/api/meetup/date", post(move_date))
         .route("/api/meetup/location", post(relocate))
         .route("/api/meetup/capacity", post(set_capacity))
@@ -166,20 +165,6 @@ async fn create(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value
     meetup.replace_players(ids, config.meetup_capacity);
     state.data.save_meetup(&meetup)?;
     record(&state, kind, &meetup, Map::new())?;
-    Ok(Json(present(&state, &meetup)?))
-}
-
-/// Create an empty meetup at the next default weekday and hour, never today.
-async fn create_next(State(state): State<ApiState>) -> Result<Json<Value>, ApiError> {
-    let config = &state.config;
-    let date = next_default_date(&config.default_week_day, &config.default_hour);
-    let _lock = state.data.lock_meetups();
-    if state.data.meetup_at(date)?.is_some() {
-        return Err(conflict("A meetup already exists at the next default date"));
-    }
-    let meetup = Meetup::new(date, config.location.clone(), config.meetup_capacity);
-    state.data.save_meetup(&meetup)?;
-    record(&state, "meetup.created", &meetup, Map::new())?;
     Ok(Json(present(&state, &meetup)?))
 }
 
@@ -347,16 +332,6 @@ pub fn present(state: &ApiState, meetup: &Meetup) -> Result<Value, ApiError> {
         "teams": teams, "signupOpen": meetup.signup_open(), "capacity": meetup.capacity,
         "substituteSearch": meetup.substitute_search,
     }))
-}
-
-/// The next `default_week_day` (Wednesday if unknown) at `default_hour`, never today.
-fn next_default_date(default_week_day: &str, default_hour: &str) -> NaiveDateTime {
-    let target = default_week_day.parse::<Weekday>().unwrap_or(Weekday::Wed);
-    let today = Local::now().date_naive();
-    let ahead = (target.num_days_from_monday() + 7 - today.weekday().num_days_from_monday()) % 7;
-    let ahead = if ahead == 0 { 7 } else { ahead };
-    let time = NaiveTime::parse_from_str(default_hour, "%H:%M").unwrap_or(NaiveTime::MIN);
-    (today + Duration::days(ahead.into())).and_time(time)
 }
 
 /// A date of the page API body, or the 422 `/manage` shows.
