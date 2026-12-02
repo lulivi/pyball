@@ -114,7 +114,7 @@ impl Config {
     }
 }
 
-/// The weekday at `day_key` and `HH:MM` time at `time_key` of the plugin's table, both
+/// The weekday at `day_key` (1 = Monday ... 7 = Sunday) and `HH:MM` time at `time_key` of the plugin's table, both
 /// or neither.
 fn schedule_at(
     t: Option<&toml::Table>,
@@ -128,9 +128,12 @@ fn schedule_at(
         (Some(_), None) => bail!("plugins.siesta.{day_key} needs plugins.siesta.{time_key}"),
         (None, Some(_)) => bail!("plugins.siesta.{time_key} needs plugins.siesta.{day_key}"),
     };
-    let weekday = day.parse::<Weekday>().ok().with_context(|| {
-        format!("plugins.siesta.{day_key} must be a day in English, e.g. \"monday\"")
-    })?;
+    let weekday = day
+        .parse::<u8>()
+        .ok()
+        .filter(|n| (1..=7).contains(n))
+        .and_then(|n| Weekday::try_from(n - 1).ok())
+        .with_context(|| format!("plugins.siesta.{day_key} must be 1 (Monday) to 7 (Sunday)"))?;
     let time = NaiveTime::parse_from_str(&hm, "%H:%M")
         .with_context(|| format!("plugins.siesta.{time_key} must be HH:MM, e.g. \"10:00\""))?;
     Ok(Some(Schedule {
@@ -168,7 +171,7 @@ mod tests {
     fn reads_its_own_table() {
         let cfg = load(
             r#"
-weekday = "tuesday"
+weekday = 2
 time = "09:30"
 timezone = "America/Lima"
 open_next_meetup = true
@@ -183,6 +186,8 @@ message_thread_id = 0
         .unwrap();
         let draw = cfg.schedule.unwrap();
         assert_eq!(draw.weekday, Weekday::Tue);
+        let sunday = load("weekday = 7\ntime = \"10:00\"").unwrap();
+        assert_eq!(sunday.schedule.unwrap().weekday, Weekday::Sun);
         assert_eq!(draw.time.to_string(), "09:30:00");
         assert_eq!(draw.timezone, chrono_tz::America::Lima);
         assert!(cfg.open_next_meetup);
@@ -193,12 +198,11 @@ message_thread_id = 0
 
     #[test]
     fn rejects_bad_values_and_a_missing_token() {
-        assert!(load("weekday = \"lunes\"\ntime = \"10:00\"").is_err());
-        assert!(load("weekday = \"monday\"\ntime = \"10h\"").is_err());
-        assert!(
-            load("weekday = \"monday\"").is_err(),
-            "a day without a time"
-        );
+        assert!(load("weekday = \"monday\"\ntime = \"10:00\"").is_err());
+        assert!(load("weekday = 0\ntime = \"10:00\"").is_err());
+        assert!(load("weekday = 8\ntime = \"10:00\"").is_err());
+        assert!(load("weekday = 1\ntime = \"10h\"").is_err());
+        assert!(load("weekday = 1").is_err(), "a day without a time");
         assert!(load("time = \"10:00\"").is_err(), "a time without a day");
         assert!(load("open_next_meetup = \"yes\"").is_err());
         assert!(load("timezone = \"Madrid\"").is_err());

@@ -54,7 +54,7 @@ Add its table to `config.toml` and restart PyBall:
 [pyball.plugins.siesta]
 command = ["siesta", "run"]
 scopes = ["players:read", "meetups:read", "meetups:write"]
-weekday = "monday"
+weekday = 1
 time = "10:00"
 open_next_meetup = true
 
@@ -66,7 +66,7 @@ chat_id = -1001234567890
 | Key | Description | Default |
 |---|---|---|
 | `command`, `scopes` | As above: how PyBall starts it and what it may do | — |
-| `weekday` | Day of the draw, in English: `monday` ... `sunday`; set it together with `time` | none: no scheduled draw |
+| `weekday` | Day of the draw, `1` (Monday) to `7` (Sunday); set it together with `time` | none: no scheduled draw |
 | `time` | Time of the draw, `HH:MM` | none |
 | `timezone` | Time zone of `weekday` and `time`, an IANA name | `Europe/Madrid` |
 | `open_next_meetup` | Open the club's next meetup when one ends: `true` or `false` | `false` |

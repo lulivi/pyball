@@ -57,7 +57,7 @@ Añade su tabla a `config.toml` y reinicia PyBall:
 [pyball.plugins.siesta]
 command = ["siesta", "run"]
 scopes = ["players:read", "meetups:read", "meetups:write"]
-weekday = "monday"
+weekday = 1
 time = "10:00"
 open_next_meetup = true
 
@@ -69,7 +69,7 @@ chat_id = -1001234567890
 | Clave | Descripción | Por defecto |
 |---|---|---|
 | `command`, `scopes` | Como arriba: cómo lo arranca PyBall y qué puede hacer | — |
-| `weekday` | Día del sorteo, en inglés: `monday` ... `sunday`; se define junto con `time` | ninguno: sin sorteo programado |
+| `weekday` | Día del sorteo, de `1` (lunes) a `7` (domingo); se define junto con `time` | ninguno: sin sorteo programado |
 | `time` | Hora del sorteo, `HH:MM` | ninguna |
 | `timezone` | Zona horaria de `weekday` y `time`, un nombre IANA | `Europe/Madrid` |
 | `open_next_meetup` | Abrir el siguiente partido del club cuando termina uno: `true` o `false` | `false` |
