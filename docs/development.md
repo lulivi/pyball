@@ -181,12 +181,14 @@ the CI image (see [CONTRIBUTING.md](../CONTRIBUTING.md)). One file, inside `web/
 `npx vitest run tests/match/main.test.js`.
 
 A test goes in `web/tests/` at the path of the module it covers: `js/match/timer.js` is
-tested by `tests/match/timer.test.js`. A pure module or view builder is imported and
-called. A page's flows go in its `main.test.js`, through `tests/page.js`: `loadPage` puts
-the page's real markup in the document, `serveApi` stubs `fetch` with a route table,
-`startPage` imports the page's modules afresh, which start the page, and `stopPage`, in
-`afterEach`, removes the listeners they added. The test then clicks the page as a user
-would; a test of `/match` uses Vitest's fake timers for its clocks.
+tested by `tests/match/timer.test.js`, while a module only a page's flows reach, as
+`js/match/actions.js`, is tested by that page's `main.test.js`. A pure module or view
+builder is imported and called. A page's flows go in its `main.test.js`, through
+`tests/page.js`: `loadPage` puts the page's real markup in the document, `serveApi` stubs
+`fetch` with a route table, `startPage` imports the page's modules afresh, which start
+the page, and `stopPage`, in `afterEach`, removes the listeners they added. The test then
+clicks the page as a user would; a test of `/match` uses Vitest's fake timers for its
+clocks.
 
 ## Match formats
 

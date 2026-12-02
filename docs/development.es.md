@@ -194,13 +194,15 @@ imagen de la CI (ver [CONTRIBUTING.es.md](../CONTRIBUTING.es.md)). Un solo fiche
 dentro de `web/`: `npx vitest run tests/match/main.test.js`.
 
 Un test va en `web/tests/`, en la ruta del módulo que cubre: `js/match/timer.js` se
-prueba en `tests/match/timer.test.js`. Un módulo puro o un constructor de vistas se
-importa y se llama. Los flujos de una página van en su `main.test.js`, con
-`tests/page.js`: `loadPage` pone el HTML real de la página en el documento, `serveApi`
-sustituye `fetch` por una tabla de rutas, `startPage` importa de nuevo los módulos de la
-página, que la arrancan, y `stopPage`, en `afterEach`, quita los listeners que añadieron.
-El test hace clic en la página como lo haría un usuario; un test de `/match` usa los
-temporizadores falsos de Vitest para sus relojes.
+prueba en `tests/match/timer.test.js`, mientras que un módulo al que solo llegan los
+flujos de una página, como `js/match/actions.js`, se prueba en el `main.test.js` de esa
+página. Un módulo puro o un constructor de vistas se importa y se llama. Los flujos de
+una página van en su `main.test.js`, con `tests/page.js`: `loadPage` pone el HTML real de
+la página en el documento, `serveApi` sustituye `fetch` por una tabla de rutas,
+`startPage` importa de nuevo los módulos de la página, que la arrancan, y `stopPage`, en
+`afterEach`, quita los listeners que añadieron. El test hace clic en la página como lo
+haría un usuario; un test de `/match` usa los temporizadores falsos de Vitest para sus
+relojes.
 
 ## Formatos de partido
 
