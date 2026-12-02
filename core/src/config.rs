@@ -26,6 +26,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+use chrono::Weekday;
 use toml::{Table, Value};
 
 /// The scopes a plugin may be granted.
@@ -78,8 +79,8 @@ pub struct Config {
     pub location: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub name: String,
-    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
-    pub default_week_day: String,
+    /// Read as `1` (Monday) to `7` (Sunday).
+    pub default_week_day: Weekday,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub default_hour: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
@@ -224,7 +225,7 @@ impl Config {
         Ok(Config {
             location: text_of("location", "")?,
             name: text_of("name", "")?,
-            default_week_day: text_of("default_week_day", "")?,
+            default_week_day: week_day(&raw("default_week_day").unwrap())?,
             default_hour: text_of("default_hour", "")?,
             base_url: text_of("base_url", "")?,
             team_colors: team_colors(&raw("team_colors").unwrap())?,
@@ -347,6 +348,19 @@ fn team_colors(value: &Value) -> Result<[String; 3], ConfigError> {
             .to_owned(),
     };
     Ok([names[0].clone(), names[1].clone(), third])
+}
+
+/// `default_week_day`: `1` (Monday) to `7` (Sunday).
+fn week_day(value: &Value) -> Result<Weekday, ConfigError> {
+    integer(value)
+        .filter(|n| (1..=7).contains(n))
+        .and_then(|n| Weekday::try_from(u8::try_from(n - 1).ok()?).ok())
+        .ok_or_else(|| {
+            error(format!(
+                "default_week_day debe ser un número del 1 (lunes) al 7 (domingo), se recibió: \
+                 {value}."
+            ))
+        })
 }
 
 /// `meetup_capacity`, 10 when unset.
@@ -495,7 +509,7 @@ pub(crate) mod tests {
     const FULL: &str = r#"[pyball.core]
 location = "Campo"
 name = "Contrato"
-default_week_day = "wednesday"
+default_week_day = 3
 default_hour = "20:00"
 base_url = "http://localhost"
 team_colors = ["blanco", "negro", "rojo"]
@@ -531,6 +545,7 @@ manage_token = "secret"
         assert_eq!(config.theme_color, "#0f172a");
         assert_eq!(config.icons_dir, None);
         assert_eq!(config.meetup_capacity, 10);
+        assert_eq!(config.default_week_day, Weekday::Wed);
         assert_eq!(config.plugins, []);
         assert_eq!(config.alerts, None);
         assert_eq!(config.data_dir, config.workspace.join("data"));
@@ -584,6 +599,7 @@ manage_token = "secret"
                 ("PYBALL_CORE_MEETUP_CAPACITY", "12"),
                 ("PYBALL_CORE_API_PORT", "9000"),
                 ("PYBALL_CORE_MATCH_TOKEN", "m"),
+                ("PYBALL_CORE_DEFAULT_WEEK_DAY", "7"),
             ],
         )
         .unwrap();
@@ -592,6 +608,7 @@ manage_token = "secret"
         assert_eq!(config.meetup_capacity, 12);
         assert_eq!(config.api_port, 9000);
         assert_eq!(config.match_token, "m");
+        assert_eq!(config.default_week_day, Weekday::Sun);
     }
 
     #[test]
@@ -623,6 +640,22 @@ manage_token = "secret"
         assert!(message(&unknown, &[]).starts_with("Color de equipo desconocido: 'rosa'"));
         let scalar = FULL.replace(r#"["blanco", "negro", "rojo"]"#, "3");
         assert!(message(&scalar, &[]).starts_with("team_colors debe ser una lista"));
+    }
+
+    #[test]
+    fn the_week_day_is_a_number_from_one_to_seven() {
+        let monday = load(
+            &FULL.replace("default_week_day = 3", "default_week_day = 1"),
+            &[],
+        );
+        assert_eq!(monday.unwrap().default_week_day, Weekday::Mon);
+        for value in ["0", "8", "wednesday"] {
+            let error = message(FULL, &[("PYBALL_CORE_DEFAULT_WEEK_DAY", value)]);
+            assert!(
+                error.starts_with("default_week_day debe ser"),
+                "{value}: {error}"
+            );
+        }
     }
 
     #[test]

@@ -3,8 +3,9 @@
 🇬🇧 [English](README.md) | 🇪🇸 Español
 
 siesta decide, de forma justa, quién descansa cuando se apuntan más jugadores de los que
-caben en un partido, y hace los equipos. Es un [plugin incluido](../README.es.md#plugins-incluidos):
-la imagen de PyBall lo trae y se ejecuta en cuanto lo declaras.
+caben en un partido, hace los equipos y abre el siguiente partido cuando termina uno. Es
+un [plugin incluido](../README.es.md#plugins-incluidos): la imagen de PyBall lo trae y se
+ejecuta en cuanto lo declaras.
 
 ## La regla
 
@@ -20,8 +21,8 @@ alcanzar a los demás. La lista solo muestra a los jugadores `regular`.
 
 ## El sorteo semanal
 
-A la hora programada (lunes a las 10:00, Europe/Madrid, por defecto) siesta sortea sobre
-el partido activo, según su capacidad:
+Con `weekday` y `time` definidos, a esa hora siesta sortea sobre el partido activo, según
+su capacidad; sin ellos solo sortea cuando ejecutas `siesta draw`:
 
 - **Más apuntados que la capacidad:** el exceso descansa según la regla, y el resto
   tiene sus equipos.
@@ -39,6 +40,15 @@ En el primer arranque siesta solo recuerda la última hora programada, así que
 instalarlo nunca sortea en el momento: para eso está `siesta draw`. Un partido creado
 después de la hora programada espera a la siguiente.
 
+## El siguiente partido
+
+Con `open_next_meetup = true`, cuando un partido termina, finalizado en `/match` o
+cerrado desde `/manage`, siesta abre el siguiente, salvo que ya haya otro activo. PyBall
+lo crea vacío el próximo `default_week_day` del club a la hora `default_hour` (mira la
+[configuración](../../setup.es.md#3-configura-configtoml)), nunca el mismo día, en su ubicación y con su
+capacidad, igual que el botón "📅 Siguiente convocatoria" de `/manage`. La convocatoria de
+Telegram y el feed de actividad lo anuncian como cualquier partido nuevo.
+
 ## Actívalo
 
 Añade su tabla a `config.toml` y reinicia PyBall:
@@ -47,6 +57,9 @@ Añade su tabla a `config.toml` y reinicia PyBall:
 [pyball.plugins.siesta]
 command = ["siesta", "run"]
 scopes = ["players:read", "meetups:read", "meetups:write"]
+weekday = 1
+time = "10:00"
+open_next_meetup = true
 
 [pyball.plugins.siesta.telegram]
 bot_token = "123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
@@ -56,9 +69,10 @@ chat_id = -1001234567890
 | Clave | Descripción | Por defecto |
 |---|---|---|
 | `command`, `scopes` | Como arriba: cómo lo arranca PyBall y qué puede hacer | — |
-| `weekday` | Día del sorteo, en inglés: `monday` ... `sunday` | `monday` |
-| `time` | Hora del sorteo, `HH:MM` | `10:00` |
+| `weekday` | Día del sorteo, de `1` (lunes) a `7` (domingo); se define junto con `time` | ninguno: sin sorteo programado |
+| `time` | Hora del sorteo, `HH:MM` | ninguna |
 | `timezone` | Zona horaria de `weekday` y `time`, un nombre IANA | `Europe/Madrid` |
+| `open_next_meetup` | Abrir el siguiente partido del club cuando termina uno: `true` o `false` | `false` |
 | `team_algorithm` | Cómo se hacen los equipos: `balanceado` o `random` | `balanceado` |
 | `telegram.bot_token` | Bot que publica el sorteo; puede ser el mismo bot que el de PyBall | ninguno; obligatorio con un `chat_id` |
 | `telegram.chat_id` | Chat del sorteo (negativo para grupos; `0` = ninguno) | ninguno |

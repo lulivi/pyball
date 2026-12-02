@@ -35,7 +35,7 @@ use axum::extract::{Path, RawQuery, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
-use chrono::{DateTime, NaiveDateTime};
+use chrono::{DateTime, Datelike, Duration, Local, NaiveDateTime, NaiveTime, Weekday};
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
@@ -60,6 +60,7 @@ pub fn routes() -> Router<ApiState> {
     Router::new()
         .route("/meetups", get(find).post(create))
         .route("/meetups/active", get(active))
+        .route("/meetups/next", post(create_next))
         .route("/meetups/{meetup_id}", delete(cancel))
         .route(
             "/meetups/{meetup_id}/players/{player_id}",
@@ -217,6 +218,22 @@ impl fmt::Display for Refusal {
     }
 }
 
+/// Create an empty meetup at the next `default_week_day` and `default_hour`, never today,
+/// with the club's location and capacity; 409 if one exists at that date.
+pub fn create_next_meetup(state: &ApiState) -> Result<Meetup, ApiError> {
+    let config = &state.config;
+    let date = next_default_date(config.default_week_day, &config.default_hour);
+    let _lock = state.data.lock_meetups();
+    if state.data.meetup_at(date)?.is_some() {
+        let detail = "A meetup already exists at the next default date";
+        return Err(ApiError::new(StatusCode::CONFLICT, detail));
+    }
+    let meetup = Meetup::new(date, config.location.clone(), config.meetup_capacity);
+    state.data.save_meetup(&meetup)?;
+    record(state, "meetup.created", &meetup, Map::new())?;
+    Ok(meetup)
+}
+
 /// The active meetup: the latest one not closed yet.
 pub fn active_meetup(meetups: Vec<Meetup>) -> Option<Meetup> {
     meetups.into_iter().rev().find(|m| !m.closed)
@@ -309,6 +326,16 @@ async fn find(
     let found = state.data.meetup_at(date)?;
     let found: Vec<Value> = found.iter().map(|m| out(&state, m)).collect();
     Ok(Json(json!(found)))
+}
+
+/// Create the meetup at the club's next default date; 409 if one exists there.
+async fn create_next(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    state.credentials.require(&headers, Some("meetups:write"))?;
+    let meetup = create_next_meetup(&state)?;
+    Ok((StatusCode::CREATED, Json(out(&state, &meetup))).into_response())
 }
 
 /// Create an empty meetup; 409 if one exists at that date.
@@ -568,6 +595,15 @@ fn conflict(refusal: Refusal) -> ApiError {
 /// The 404 when no meetup is active.
 fn no_active() -> ApiError {
     ApiError::new(StatusCode::NOT_FOUND, "No active meetup")
+}
+
+/// The next `target` weekday at `default_hour`, never today.
+fn next_default_date(target: Weekday, default_hour: &str) -> NaiveDateTime {
+    let today = Local::now().date_naive();
+    let ahead = (target.num_days_from_monday() + 7 - today.weekday().num_days_from_monday()) % 7;
+    let ahead = if ahead == 0 { 7 } else { ahead };
+    let time = NaiveTime::parse_from_str(default_hour, "%H:%M").unwrap_or(NaiveTime::MIN);
+    (today + Duration::days(ahead.into())).and_time(time)
 }
 
 #[cfg(test)]

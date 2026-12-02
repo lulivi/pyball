@@ -56,7 +56,7 @@ out of `config.toml` or overriding a value per-deployment without editing the fi
 |---|---|---|
 | `location` | Default meetup location | *(required)* |
 | `name` | Instance name shown in the UI | *(required)* |
-| `default_week_day` | Default day (`monday`–`sunday`) for new meetups | `wednesday` |
+| `default_week_day` | Default day of new meetups, `1` (Monday) to `7` (Sunday) | `3` |
 | `default_hour` | Default start time (`HH:MM`) | `20:00` |
 | `meetup_capacity` | Players a new meetup plays with; each meetup's capacity can then be changed from `/manage` | `10` |
 | `display_date_format` | Date format of messages, of the dates `/manage` and `/match` show, and of the date line of a pasted callup, served to plugins by `GET /api/v1/settings`; a pasted callup reads `%d %m %Y %y %H %M %A %a %B %b` | `%Y-%m-%d %H:%M` |
@@ -169,7 +169,7 @@ Pin a specific version instead of always tracking `latest` by setting `TAG=4.13.
 A plugin is an optional, long-running program that extends PyBall without touching its
 code. Some come bundled in the PyBall image:
 [telegram](plugins/telegram/README.md), the Telegram bot;
-[siesta](plugins/siesta/README.md), the fair sit-out draw; and
+[siesta](plugins/siesta/README.md), the fair sit-out draw that can also open the next meetup; and
 [activity](plugins/activity/README.md), the activity feed. You can also add your own to
 the workspace's `plugins/` folder. Either kind runs only once you declare it under
 [`[pyball.plugins.<name>]`](#pyballpluginsname--optional-plugins).

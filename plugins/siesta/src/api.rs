@@ -27,6 +27,7 @@ use serde::{Deserialize, Serialize};
 endpoints! {
     PLAYERS: GET "/players" -> Vec<Player>;
     ACTIVE_MEETUP: GET "/meetups/active" -> Meetup;
+    NEXT_MEETUP: POST "/meetups/next" -> Meetup;
     LINEUP: PUT "/meetups/{meetup_id}/lineup" (LineupBody) -> Meetup;
     SUBSTITUTE_SEARCH: POST "/meetups/{meetup_id}/substitute-search" -> Meetup;
     EVENTS: GET "/events" -> Event;
@@ -143,6 +144,11 @@ impl Api {
         self.0
             .call_optional(&ACTIVE_MEETUP, "")
             .context("decoding the active meetup")
+    }
+
+    /// Create the meetup at the club's next default date, and answer with it.
+    pub fn create_next_meetup(&self) -> Result<Meetup> {
+        self.0.call(&NEXT_MEETUP, "").context("decoding the meetup")
     }
 
     /// Replace the roster with exactly `players` and build teams with `algorithm`.

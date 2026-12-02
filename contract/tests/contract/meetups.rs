@@ -23,6 +23,8 @@
 //! too.
 
 use pyball_contract::{CLOSED_MEETUP, Core, player};
+
+use crate::meetups_page::next_wednesday;
 use serde_json::{Value, json};
 
 const DATE: &str = "2026-12-02T20:00:00";
@@ -39,6 +41,29 @@ fn a_new_meetup_takes_the_club_defaults_and_is_saved() {
     });
     assert_eq!(meetup, expected);
     assert_eq!(core.meetup_file(&meetup), meetup);
+}
+
+#[test]
+fn the_next_meetup_is_created_at_the_club_weekday_and_hour() {
+    let core = Core::start();
+    let after = format!("{}:00", next_wednesday());
+    let reply = core.call("POST", "/meetups/next", &[], None);
+    assert_eq!(reply.status, 201, "{reply:?}");
+    // Either side of midnight, should the call cross it.
+    let date = reply.json["date"].as_str().unwrap().to_owned();
+    assert!(
+        [after, format!("{}:00", next_wednesday())].contains(&date),
+        "{date}"
+    );
+    let expected = json!({
+        "id": reply.json["id"], "date": date, "location": "Campo", "capacity": 10,
+        "substitute_search": false, "players": [], "teams": null, "matches": [],
+        "closed": false,
+    });
+    assert_eq!(reply.json, expected);
+    assert_eq!(core.meetup_file(&reply.json), reply.json);
+    assert_eq!(core.event_log()[0]["type"], "meetup.created");
+    assert_eq!(core.call("POST", "/meetups/next", &[], None).status, 409);
 }
 
 #[test]
@@ -361,6 +386,7 @@ fn meetup_operations_need_a_token() {
         ("GET", format!("/meetups?date={DATE}")),
         ("POST", "/meetups".to_owned()),
         ("GET", "/meetups/active".to_owned()),
+        ("POST", "/meetups/next".to_owned()),
         ("DELETE", format!("/meetups/{id}")),
         ("PUT", roster.clone()),
         ("DELETE", roster),

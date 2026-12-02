@@ -3,8 +3,9 @@
 🇬🇧 English | 🇪🇸 [Español](README.es.md)
 
 siesta decides, fairly, who sits out when more players sign up than a meetup can take,
-and builds the teams. It is a [bundled plugin](../README.md#bundled-plugins): every PyBall
-image includes it, and it runs once you declare it.
+builds the teams, and opens the next meetup when one ends. It is a
+[bundled plugin](../README.md#bundled-plugins): every PyBall image includes it, and it runs
+once you declare it.
 
 ## The rule
 
@@ -19,8 +20,8 @@ the list.
 
 ## The weekly draw
 
-At the scheduled time (Monday 10:00, Europe/Madrid, by default) siesta draws on the
-active meetup, against the meetup's capacity:
+With `weekday` and `time` set, at that time siesta draws on the active meetup, against
+the meetup's capacity; without them it draws only when you run `siesta draw`:
 
 - **More signed up than the capacity:** the excess sits out by the rule above, and the
   rest get their teams.
@@ -36,6 +37,15 @@ draw runs when siesta starts again; it never runs twice. On the very first start
 only remembers the latest scheduled time, so installing it never draws on the spot: run
 `siesta draw` for that. A meetup created after the scheduled time waits for the next one.
 
+## The next meetup
+
+With `open_next_meetup = true`, when a meetup ends, its match finished in `/match` or
+the meetup closed from `/manage`, siesta opens the next one, unless another is already
+active. PyBall creates it empty on the club's next `default_week_day` at `default_hour`
+(see [setup](../../setup.md#3-configure-configtoml)), never the same day, at its location and capacity, as the
+"📅 Siguiente convocatoria" button in `/manage` does. The Telegram callup and the
+activity feed announce it as any new meetup.
+
 ## Enable it
 
 Add its table to `config.toml` and restart PyBall:
@@ -44,6 +54,9 @@ Add its table to `config.toml` and restart PyBall:
 [pyball.plugins.siesta]
 command = ["siesta", "run"]
 scopes = ["players:read", "meetups:read", "meetups:write"]
+weekday = 1
+time = "10:00"
+open_next_meetup = true
 
 [pyball.plugins.siesta.telegram]
 bot_token = "123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
@@ -53,9 +66,10 @@ chat_id = -1001234567890
 | Key | Description | Default |
 |---|---|---|
 | `command`, `scopes` | As above: how PyBall starts it and what it may do | — |
-| `weekday` | Day of the draw, in English: `monday` ... `sunday` | `monday` |
-| `time` | Time of the draw, `HH:MM` | `10:00` |
+| `weekday` | Day of the draw, `1` (Monday) to `7` (Sunday); set it together with `time` | none: no scheduled draw |
+| `time` | Time of the draw, `HH:MM` | none |
 | `timezone` | Time zone of `weekday` and `time`, an IANA name | `Europe/Madrid` |
+| `open_next_meetup` | Open the club's next meetup when one ends: `true` or `false` | `false` |
 | `team_algorithm` | How teams are made: `balanceado` or `random` | `balanceado` |
 | `telegram.bot_token` | Bot that posts the draw; it may be the same bot as PyBall's | none; required with a `chat_id` |
 | `telegram.chat_id` | Chat for the draw (negative for groups; `0` = none) | none |

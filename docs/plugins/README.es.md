@@ -18,7 +18,7 @@ Luego arranca PyBall como siempre: sigue siendo un solo comando.
 | Plugin | Qué hace | `command` |
 |---|---|---|
 | [activity](activity/README.es.md) | Publica en un chat de Telegram lo que pasa en cada convocatoria: altas y bajas, equipos, búsquedas de suplentes, resultados, y la convocatoria creada, cambiada de fecha o de lugar, cerrada o cancelada | `["activity"]` |
-| [siesta](siesta/README.es.md) | Decide de forma justa quién descansa cuando se apuntan más jugadores de los que caben en un partido, y hace los equipos | `["siesta", "run"]` |
+| [siesta](siesta/README.es.md) | Decide de forma justa quién descansa cuando se apuntan más jugadores de los que caben en un partido, hace los equipos y abre el siguiente partido cuando termina uno | `["siesta", "run"]` |
 | [telegram](telegram/README.es.md) | El bot de Telegram: convocatorias con botones para unirse o salir, la convocatoria de suplentes, resultados, estadísticas y comandos de administración | `["telegram"]` |
 
 ## Cómo ejecuta PyBall un plugin
@@ -68,6 +68,7 @@ cuando la petición no encaja con su esquema, la lista de campos erróneos, cada
 | `GET /stats?scope=season&until={id}` | `meetups:read` | Las estadísticas de la temporada, o de siempre con `scope=alltime`: clasificación, las 10 mejores conexiones letales y las 5 mejores parejas ganadoras; a fecha de un partido cerrado con `until` |
 | `GET /stats.png?scope=season` | `meetups:read` | La imagen de estadísticas de la temporada, o de siempre con `scope=alltime` |
 | `POST /meetups` | `meetups:write` | Crea un partido; `location` y `capacity` son opcionales |
+| `POST /meetups/next` | `meetups:write` | Crea un partido vacío el próximo `default_week_day` a la hora `default_hour`, nunca hoy; 409 si ya hay uno ahí |
 | `DELETE /meetups/{id}` | `meetups:write` | Cancela el partido activo |
 | `PUT` / `DELETE /meetups/{id}/players/{player_id}` | `meetups:write` | Apunta o quita a un jugador |
 | `PUT /meetups/{id}/lineup` | `meetups:write` | Fija la convocatoria y, con `team_algorithm` (`balanceado` o `random`), hace los equipos |

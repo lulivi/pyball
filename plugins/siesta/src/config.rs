@@ -42,8 +42,10 @@ pub struct Config {
     pub api_token: String,
     /// The algorithm PyBall builds the teams with, `balanceado` or `random`.
     pub team_algorithm: String,
-    /// When the weekly draw runs.
-    pub schedule: Schedule,
+    /// When the weekly draw runs; `None` draws only by hand.
+    pub schedule: Option<Schedule>,
+    /// Whether to open the club's next meetup when one ends.
+    pub open_next_meetup: bool,
     /// Where the siesta list is kept.
     pub state_file: PathBuf,
     /// Where the id of the last handled event is kept.
@@ -87,18 +89,6 @@ impl Config {
             bail!("plugins.siesta.team_algorithm must be \"balanceado\" or \"random\"");
         }
 
-        let weekday = match string(t, "weekday")? {
-            Some(day) => day
-                .parse::<Weekday>()
-                .ok()
-                .context("plugins.siesta.weekday must be a day in English, e.g. \"monday\"")?,
-            None => Weekday::Mon,
-        };
-        let time = match string(t, "time")? {
-            Some(hm) => NaiveTime::parse_from_str(&hm, "%H:%M")
-                .context("plugins.siesta.time must be HH:MM, e.g. \"10:00\"")?,
-            None => NaiveTime::from_hms_opt(10, 0, 0).expect("valid time"),
-        };
         let timezone = match string(t, "timezone")? {
             Some(tz) => tz
                 .parse::<Tz>()
@@ -111,16 +101,46 @@ impl Config {
             api_url: plugin::api_url(api_url),
             api_token,
             team_algorithm,
-            schedule: Schedule {
-                weekday,
-                time,
-                timezone,
+            schedule: schedule_at(t, "weekday", "time", timezone)?,
+            open_next_meetup: match t.and_then(|t| t.get("open_next_meetup")) {
+                None => false,
+                Some(toml::Value::Boolean(on)) => *on,
+                Some(_) => bail!("plugins.siesta.open_next_meetup must be true or false"),
             },
             state_file: plugin::data_dir(NAME).join("state.json"),
             event_id_file: plugin::data_dir(NAME).join("last_event_id"),
             telegram: Telegram::from_table(t, NAME)?,
         })
     }
+}
+
+/// The weekday at `day_key` (1 = Monday ... 7 = Sunday) and `HH:MM` time at `time_key` of the plugin's table, both
+/// or neither.
+fn schedule_at(
+    t: Option<&toml::Table>,
+    day_key: &str,
+    time_key: &str,
+    timezone: Tz,
+) -> Result<Option<Schedule>> {
+    let (day, hm) = match (string(t, day_key)?, string(t, time_key)?) {
+        (None, None) => return Ok(None),
+        (Some(day), Some(hm)) => (day, hm),
+        (Some(_), None) => bail!("plugins.siesta.{day_key} needs plugins.siesta.{time_key}"),
+        (None, Some(_)) => bail!("plugins.siesta.{time_key} needs plugins.siesta.{day_key}"),
+    };
+    let weekday = day
+        .parse::<u8>()
+        .ok()
+        .filter(|n| (1..=7).contains(n))
+        .and_then(|n| Weekday::try_from(n - 1).ok())
+        .with_context(|| format!("plugins.siesta.{day_key} must be 1 (Monday) to 7 (Sunday)"))?;
+    let time = NaiveTime::parse_from_str(&hm, "%H:%M")
+        .with_context(|| format!("plugins.siesta.{time_key} must be HH:MM, e.g. \"10:00\""))?;
+    Ok(Some(Schedule {
+        weekday,
+        time,
+        timezone,
+    }))
 }
 
 /// The text or number at `key` of the plugin's table.
@@ -138,12 +158,11 @@ mod tests {
     }
 
     #[test]
-    fn defaults_to_monday_ten_in_madrid_without_telegram() {
+    fn draws_and_opens_nothing_on_its_own_by_default() {
         let cfg = load("").unwrap();
         assert_eq!(cfg.api_url, plugin::DEFAULT_API_URL);
-        assert_eq!(cfg.schedule.weekday, Weekday::Mon);
-        assert_eq!(cfg.schedule.time.to_string(), "10:00:00");
-        assert_eq!(cfg.schedule.timezone, chrono_tz::Europe::Madrid);
+        assert!(cfg.schedule.is_none());
+        assert!(!cfg.open_next_meetup);
         assert_eq!(cfg.team_algorithm, "balanceado");
         assert!(cfg.telegram.is_none());
     }
@@ -152,9 +171,10 @@ mod tests {
     fn reads_its_own_table() {
         let cfg = load(
             r#"
-weekday = "tuesday"
+weekday = 2
 time = "09:30"
 timezone = "America/Lima"
+open_next_meetup = true
 team_algorithm = "random"
 
 [telegram]
@@ -164,9 +184,13 @@ message_thread_id = 0
 "#,
         )
         .unwrap();
-        assert_eq!(cfg.schedule.weekday, Weekday::Tue);
-        assert_eq!(cfg.schedule.time.to_string(), "09:30:00");
-        assert_eq!(cfg.schedule.timezone, chrono_tz::America::Lima);
+        let draw = cfg.schedule.unwrap();
+        assert_eq!(draw.weekday, Weekday::Tue);
+        let sunday = load("weekday = 7\ntime = \"10:00\"").unwrap();
+        assert_eq!(sunday.schedule.unwrap().weekday, Weekday::Sun);
+        assert_eq!(draw.time.to_string(), "09:30:00");
+        assert_eq!(draw.timezone, chrono_tz::America::Lima);
+        assert!(cfg.open_next_meetup);
         let tg = cfg.telegram.unwrap();
         assert_eq!(tg.chat_id, "-1001234");
         assert_eq!(tg.thread_id, None, "0 is the group's main chat");
@@ -174,8 +198,13 @@ message_thread_id = 0
 
     #[test]
     fn rejects_bad_values_and_a_missing_token() {
-        assert!(load("weekday = \"lunes\"").is_err());
-        assert!(load("time = \"10h\"").is_err());
+        assert!(load("weekday = \"monday\"\ntime = \"10:00\"").is_err());
+        assert!(load("weekday = 0\ntime = \"10:00\"").is_err());
+        assert!(load("weekday = 8\ntime = \"10:00\"").is_err());
+        assert!(load("weekday = 1\ntime = \"10h\"").is_err());
+        assert!(load("weekday = 1").is_err(), "a day without a time");
+        assert!(load("time = \"10:00\"").is_err(), "a time without a day");
+        assert!(load("open_next_meetup = \"yes\"").is_err());
         assert!(load("timezone = \"Madrid\"").is_err());
         assert!(load("team_algorithm = \"aleatorio\"").is_err());
         assert!(Config::from_table(None, None, None).is_err());

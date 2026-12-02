@@ -506,7 +506,7 @@ fn name(core: &Core, n: u32) -> Value {
 
 /// The coming Wednesday at 20:00 in the local time zone, never today, as the page API
 /// writes dates.
-fn next_wednesday() -> String {
+pub fn next_wednesday() -> String {
     let today = Local::now().date_naive();
     let days =
         (Weekday::Wed.num_days_from_monday() + 7 - today.weekday().num_days_from_monday()) % 7;
