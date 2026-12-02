@@ -27,7 +27,7 @@
 use pyball_client::contract::{Sample, operation};
 use serde_json::Value;
 
-use crate::api::{ACTIVE_MEETUP, CreateMeetupBody, EVENTS, LineupBody, check_endpoints};
+use crate::api::{ACTIVE_MEETUP, EVENTS, LineupBody, check_endpoints};
 
 const SCHEMA: &str = include_str!("../../openapi.json");
 
@@ -78,14 +78,6 @@ impl Sample for LineupBody {
         Some(LineupBody {
             players: vec!["p1".to_string()],
             team_algorithm: "balanceado".to_string(),
-        })
-    }
-}
-
-impl Sample for CreateMeetupBody {
-    fn sample() -> Option<Self> {
-        Some(CreateMeetupBody {
-            date: "2026-12-02T20:00".to_string(),
         })
     }
 }

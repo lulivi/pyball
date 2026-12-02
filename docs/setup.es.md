@@ -174,7 +174,7 @@ Fija una versión concreta en vez de seguir siempre `latest` poniendo `TAG=4.13.
 Un plugin es un programa opcional y de larga duración que amplía PyBall sin tocar su
 código. Algunos vienen incluidos en la imagen de PyBall:
 [telegram](plugins/telegram/README.es.md), el bot de Telegram;
-[siesta](plugins/siesta/README.es.md), el sorteo justo de quién descansa; y
+[siesta](plugins/siesta/README.es.md), el sorteo justo de quién descansa, que también puede abrir el siguiente partido; y
 [activity](plugins/activity/README.es.md), la actividad de las convocatorias. También puedes
 añadir los tuyos en la carpeta `plugins/` del espacio de trabajo. Los dos tipos solo se
 ejecutan cuando los declaras en

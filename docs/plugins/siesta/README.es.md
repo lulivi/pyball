@@ -42,11 +42,12 @@ después de la hora programada espera a la siguiente.
 
 ## El siguiente partido
 
-Con `meetup_weekday` y `meetup_time` definidos, cuando un partido termina, finalizado en
-`/match` o cerrado desde `/manage`, siesta abre el siguiente, salvo que ya haya otro activo: un partido vacío el próximo `meetup_weekday`
-a la hora `meetup_time`, nunca el mismo día, en la ubicación y con la capacidad del club.
-La convocatoria de Telegram y el feed de actividad lo anuncian como cualquier partido
-nuevo.
+Con `open_next_meetup = true`, cuando un partido termina, finalizado en `/match` o
+cerrado desde `/manage`, siesta abre el siguiente, salvo que ya haya otro activo. PyBall
+lo crea vacío el próximo `default_week_day` del club a la hora `default_hour` (mira la
+[configuración](../../setup.es.md#3-configura-configtoml)), nunca el mismo día, en su ubicación y con su
+capacidad, igual que el botón "📅 Siguiente convocatoria" de `/manage`. La convocatoria de
+Telegram y el feed de actividad lo anuncian como cualquier partido nuevo.
 
 ## Actívalo
 
@@ -58,8 +59,7 @@ command = ["siesta", "run"]
 scopes = ["players:read", "meetups:read", "meetups:write"]
 weekday = "monday"
 time = "10:00"
-meetup_weekday = "wednesday"
-meetup_time = "20:00"
+open_next_meetup = true
 
 [pyball.plugins.siesta.telegram]
 bot_token = "123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
@@ -71,9 +71,8 @@ chat_id = -1001234567890
 | `command`, `scopes` | Como arriba: cómo lo arranca PyBall y qué puede hacer | — |
 | `weekday` | Día del sorteo, en inglés: `monday` ... `sunday`; se define junto con `time` | ninguno: sin sorteo programado |
 | `time` | Hora del sorteo, `HH:MM` | ninguna |
-| `timezone` | Zona horaria de `weekday` y `time`, y del día desde el que cuenta `meetup_weekday`, un nombre IANA | `Europe/Madrid` |
-| `meetup_weekday` | Día del partido que siesta abre cuando termina uno, en inglés; se define junto con `meetup_time` | ninguno: no abre partidos |
-| `meetup_time` | Hora de inicio de ese partido, `HH:MM`, en la hora local de PyBall | ninguna |
+| `timezone` | Zona horaria de `weekday` y `time`, un nombre IANA | `Europe/Madrid` |
+| `open_next_meetup` | Abrir el siguiente partido del club cuando termina uno: `true` o `false` | `false` |
 | `team_algorithm` | Cómo se hacen los equipos: `balanceado` o `random` | `balanceado` |
 | `telegram.bot_token` | Bot que publica el sorteo; puede ser el mismo bot que el de PyBall | ninguno; obligatorio con un `chat_id` |
 | `telegram.chat_id` | Chat del sorteo (negativo para grupos; `0` = ninguno) | ninguno |

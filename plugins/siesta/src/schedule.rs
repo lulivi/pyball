@@ -18,9 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! Weekly times: the latest draw due, and the date of the next meetup.
+//! The weekly draw time: which scheduled draw is the latest one due.
 
-use chrono::{DateTime, Datelike, Days, NaiveDate, NaiveDateTime, TimeZone};
+use chrono::{DateTime, Datelike, Days, NaiveDate, TimeZone};
 use chrono_tz::Tz;
 
 use crate::config::Schedule;
@@ -36,14 +36,6 @@ pub fn latest_slot(schedule: &Schedule, now: DateTime<Tz>) -> DateTime<Tz> {
     } else {
         at(schedule, date - Days::new(7))
     }
-}
-
-/// The next `schedule` weekday at its time, local to its time zone, never `now`'s day.
-pub fn next_date(schedule: &Schedule, now: DateTime<Tz>) -> NaiveDateTime {
-    let ahead =
-        (7 + schedule.weekday.num_days_from_monday() - now.weekday().num_days_from_monday()) % 7;
-    let ahead = if ahead == 0 { 7 } else { ahead };
-    (now.date_naive() + Days::new(ahead.into())).and_time(schedule.time)
 }
 
 /// The draw time on `date`; inside a daylight-saving gap, an instant an hour or so off.
@@ -72,31 +64,6 @@ mod tests {
         chrono_tz::Europe::Madrid
             .with_ymd_and_hms(y, m, d, h, min, 0)
             .unwrap()
-    }
-
-    #[test]
-    fn the_next_date_is_the_coming_weekday_never_today() {
-        let wednesday = Schedule {
-            weekday: Weekday::Wed,
-            time: NaiveTime::from_hms_opt(20, 0, 0).unwrap(),
-            timezone: chrono_tz::Europe::Madrid,
-        };
-        let at = |m: u32, d: u32| {
-            NaiveDate::from_ymd_opt(2026, m, d)
-                .unwrap()
-                .and_hms_opt(20, 0, 0)
-                .unwrap()
-        };
-        // Wednesday 2026-11-25, after its match: a week later.
-        assert_eq!(
-            next_date(&wednesday, madrid(2026, 11, 25, 22, 0)),
-            at(12, 2)
-        );
-        assert_eq!(next_date(&wednesday, madrid(2026, 11, 26, 9, 0)), at(12, 2));
-        assert_eq!(
-            next_date(&wednesday, madrid(2026, 11, 24, 23, 0)),
-            at(11, 25)
-        );
     }
 
     #[test]

@@ -169,7 +169,7 @@ Pin a specific version instead of always tracking `latest` by setting `TAG=4.13.
 A plugin is an optional, long-running program that extends PyBall without touching its
 code. Some come bundled in the PyBall image:
 [telegram](plugins/telegram/README.md), the Telegram bot;
-[siesta](plugins/siesta/README.md), the fair sit-out draw; and
+[siesta](plugins/siesta/README.md), the fair sit-out draw that can also open the next meetup; and
 [activity](plugins/activity/README.md), the activity feed. You can also add your own to
 the workspace's `plugins/` folder. Either kind runs only once you declare it under
 [`[pyball.plugins.<name>]`](#pyballpluginsname--optional-plugins).

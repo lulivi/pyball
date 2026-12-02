@@ -270,13 +270,8 @@ fn cmd_run(ctx: &mut Ctx) -> Result<()> {
         ),
         None => println!("No weekday and time set: draws only by hand."),
     }
-    match ctx.cfg.next_meetup {
-        Some(s) => println!(
-            "Opens the next meetup on {} at {} when one ends.",
-            s.weekday,
-            s.time.format("%H:%M")
-        ),
-        None => println!("No meetup_weekday and meetup_time set: opens no meetup."),
+    if ctx.cfg.open_next_meetup {
+        println!("Opens the club's next meetup when one ends.");
     }
     loop {
         check_schedule(ctx)?;
@@ -342,23 +337,16 @@ fn on_event(ctx: &mut Ctx, event: Event) -> Result<()> {
     save_event_id(&ctx.cfg.event_id_file, event.id)
 }
 
-/// Create the meetup at the next `meetup_weekday` and `meetup_time`, unless they are unset
-/// or a meetup is active.
+/// Create the club's next meetup, unless `open_next_meetup` is off or a meetup is active.
 fn open_next_meetup(ctx: &Ctx) -> Result<()> {
-    let Some(next) = ctx.cfg.next_meetup else {
-        return Ok(());
-    };
-    if ctx.api.active_meetup()?.is_some() {
+    if !ctx.cfg.open_next_meetup || ctx.api.active_meetup()?.is_some() {
         return Ok(());
     }
-    let now = chrono::Utc::now().with_timezone(&next.timezone);
-    let date = schedule::next_date(&next, now);
-    let date = date.format("%Y-%m-%dT%H:%M").to_string();
     // A failure (say, a meetup already at that date) is only reported: failing would
     // restart the plugin into the same event.
-    match ctx.api.create_meetup(&date) {
+    match ctx.api.create_next_meetup() {
         Ok(meetup) => println!("Opened the next meetup, {}.", meetup.date),
-        Err(err) => eprintln!("error: could not open the next meetup at {date}: {err:#}"),
+        Err(err) => eprintln!("error: could not open the next meetup: {err:#}"),
     }
     Ok(())
 }

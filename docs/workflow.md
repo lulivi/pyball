@@ -37,9 +37,9 @@ A meetup is one scheduled session: a date, a time, a location, and a roster of p
   buttons is posted there automatically, so players can join or leave the roster
   themselves by tapping a button. The substitutes chat is **not** notified at this point —
   see [step 2](#2-manage-the-roster) for opening it up to subs when you're ready.
-- **[siesta](plugins/siesta/README.md#the-next-meetup):** with `meetup_weekday` and
-  `meetup_time` set, the next meetup is created empty on that day and time as soon as one
-  ends.
+- **[siesta](plugins/siesta/README.md#the-next-meetup):** with `open_next_meetup = true`,
+  the next meetup is created as soon as one ends, as "📅 Siguiente convocatoria" in
+  `/manage` would.
 
 ## 2. Manage the roster
 

@@ -44,8 +44,8 @@ pub struct Config {
     pub team_algorithm: String,
     /// When the weekly draw runs; `None` draws only by hand.
     pub schedule: Option<Schedule>,
-    /// When the meetup siesta opens after one ends takes place; `None` opens none.
-    pub next_meetup: Option<Schedule>,
+    /// Whether to open the club's next meetup when one ends.
+    pub open_next_meetup: bool,
     /// Where the siesta list is kept.
     pub state_file: PathBuf,
     /// Where the id of the last handled event is kept.
@@ -54,7 +54,7 @@ pub struct Config {
     pub telegram: Option<Telegram>,
 }
 
-/// A weekly day and time: the draw's, or the next meetup's.
+/// When the weekly draw runs.
 #[derive(Debug, Clone, Copy)]
 pub struct Schedule {
     /// The day of the week.
@@ -102,7 +102,11 @@ impl Config {
             api_token,
             team_algorithm,
             schedule: schedule_at(t, "weekday", "time", timezone)?,
-            next_meetup: schedule_at(t, "meetup_weekday", "meetup_time", timezone)?,
+            open_next_meetup: match t.and_then(|t| t.get("open_next_meetup")) {
+                None => false,
+                Some(toml::Value::Boolean(on)) => *on,
+                Some(_) => bail!("plugins.siesta.open_next_meetup must be true or false"),
+            },
             state_file: plugin::data_dir(NAME).join("state.json"),
             event_id_file: plugin::data_dir(NAME).join("last_event_id"),
             telegram: Telegram::from_table(t, NAME)?,
@@ -155,7 +159,7 @@ mod tests {
         let cfg = load("").unwrap();
         assert_eq!(cfg.api_url, plugin::DEFAULT_API_URL);
         assert!(cfg.schedule.is_none());
-        assert!(cfg.next_meetup.is_none());
+        assert!(!cfg.open_next_meetup);
         assert_eq!(cfg.team_algorithm, "balanceado");
         assert!(cfg.telegram.is_none());
     }
@@ -167,8 +171,7 @@ mod tests {
 weekday = "tuesday"
 time = "09:30"
 timezone = "America/Lima"
-meetup_weekday = "thursday"
-meetup_time = "19:30"
+open_next_meetup = true
 team_algorithm = "random"
 
 [telegram]
@@ -182,10 +185,7 @@ message_thread_id = 0
         assert_eq!(draw.weekday, Weekday::Tue);
         assert_eq!(draw.time.to_string(), "09:30:00");
         assert_eq!(draw.timezone, chrono_tz::America::Lima);
-        let next = cfg.next_meetup.unwrap();
-        assert_eq!(next.weekday, Weekday::Thu);
-        assert_eq!(next.time.to_string(), "19:30:00");
-        assert_eq!(next.timezone, chrono_tz::America::Lima);
+        assert!(cfg.open_next_meetup);
         let tg = cfg.telegram.unwrap();
         assert_eq!(tg.chat_id, "-1001234");
         assert_eq!(tg.thread_id, None, "0 is the group's main chat");
@@ -199,12 +199,8 @@ message_thread_id = 0
             load("weekday = \"monday\"").is_err(),
             "a day without a time"
         );
-        assert!(
-            load("meetup_time = \"20:00\"").is_err(),
-            "a time without a day"
-        );
-        assert!(load("meetup_weekday = \"miercoles\"\nmeetup_time = \"20:00\"").is_err());
-        assert!(load("meetup_weekday = \"wednesday\"\nmeetup_time = \"8pm\"").is_err());
+        assert!(load("time = \"10:00\"").is_err(), "a time without a day");
+        assert!(load("open_next_meetup = \"yes\"").is_err());
         assert!(load("timezone = \"Madrid\"").is_err());
         assert!(load("team_algorithm = \"aleatorio\"").is_err());
         assert!(Config::from_table(None, None, None).is_err());

@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 endpoints! {
     PLAYERS: GET "/players" -> Vec<Player>;
     ACTIVE_MEETUP: GET "/meetups/active" -> Meetup;
-    CREATE_MEETUP: POST "/meetups" (CreateMeetupBody) -> Meetup;
+    NEXT_MEETUP: POST "/meetups/next" -> Meetup;
     LINEUP: PUT "/meetups/{meetup_id}/lineup" (LineupBody) -> Meetup;
     SUBSTITUTE_SEARCH: POST "/meetups/{meetup_id}/substitute-search" -> Meetup;
     EVENTS: GET "/events" -> Event;
@@ -112,13 +112,6 @@ pub struct LineupBody {
     pub team_algorithm: String,
 }
 
-/// Body of `POST /meetups`: the rest takes the club's defaults.
-#[derive(Serialize)]
-pub struct CreateMeetupBody {
-    /// `YYYY-MM-DDTHH:MM`, PyBall's local time.
-    pub date: String,
-}
-
 /// One server-sent event: its id, its type and the meetup as it was right after.
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(test, derive(Serialize))]
@@ -153,14 +146,9 @@ impl Api {
             .context("decoding the active meetup")
     }
 
-    /// Create an empty meetup at `date` (`YYYY-MM-DDTHH:MM`).
-    pub fn create_meetup(&self, date: &str) -> Result<Meetup> {
-        let body = CreateMeetupBody {
-            date: date.to_string(),
-        };
-        self.0
-            .call_with(&CREATE_MEETUP, "", &body)
-            .context("decoding the meetup")
+    /// Create the meetup at the club's next default date, and answer with it.
+    pub fn create_next_meetup(&self) -> Result<Meetup> {
+        self.0.call(&NEXT_MEETUP, "").context("decoding the meetup")
     }
 
     /// Replace the roster with exactly `players` and build teams with `algorithm`.
