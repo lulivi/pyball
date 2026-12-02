@@ -72,5 +72,5 @@ publish:
 	./deploy/docker_build.sh --push
 
 .PHONY: run
-run: build
+run:
 	./deploy/run_locally.sh
