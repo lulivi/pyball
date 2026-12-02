@@ -23,6 +23,7 @@
 //! capacity and substitute search, and reading a pasted callup. Every write is checked in
 //! `data/meetups/` and `data/events.jsonl` too.
 
+use chrono::{Datelike, Duration, Local, NaiveTime, Weekday};
 use pyball_contract::{Core, assert_error, open_meetup, player};
 use serde_json::{Value, json};
 
@@ -167,6 +168,31 @@ fn creating_is_refused_when_it_cannot_apply() {
         "Meetup has a recorded result, cannot reset the roster",
     );
     assert!(core.event_log().is_empty());
+}
+
+#[test]
+fn the_next_meetup_is_created_at_the_club_weekday_and_hour() {
+    let core = Core::start();
+    let reply = core.page("POST", "/api/meetup/create-next", None);
+    assert_eq!(reply.status, 200, "{reply:?}");
+    // Either side of midnight, should the call cross it.
+    let after = next_wednesday();
+    let date = reply.json["date"].as_str().unwrap().to_owned();
+    assert!([after.clone(), next_wednesday()].contains(&date), "{date}");
+    assert_eq!(
+        reply.json,
+        json!({
+            "date": date, "location": "Campo", "players": [], "teams": null,
+            "signupOpen": true, "capacity": 10, "substituteSearch": false,
+        })
+    );
+    assert_eq!(core.event_log()[0]["type"], "meetup.created");
+    let again = core.page("POST", "/api/meetup/create-next", None);
+    assert_error(
+        &again,
+        409,
+        "A meetup already exists at the next default date",
+    );
 }
 
 #[test]
@@ -453,6 +479,7 @@ fn the_meetups_page_api_needs_the_manage_cookie() {
     for (method, path) in [
         ("GET", "/api/meetup/active"),
         ("GET", "/api/meetup/history"),
+        ("POST", "/api/meetup/create-next"),
     ] {
         let response = core.page_request(method, path).send().unwrap();
         assert_eq!(response.status(), 401, "{method} {path}");
@@ -475,4 +502,15 @@ fn entry(core: &Core, n: u32) -> Value {
 
 fn name(core: &Core, n: u32) -> Value {
     core.data("players.json")["players"][n as usize - 1]["name"].clone()
+}
+
+/// The coming Wednesday at 20:00 in the local time zone, never today, as the page API
+/// writes dates.
+fn next_wednesday() -> String {
+    let today = Local::now().date_naive();
+    let days =
+        (Weekday::Wed.num_days_from_monday() + 7 - today.weekday().num_days_from_monday()) % 7;
+    let date = today + Duration::days(if days == 0 { 7 } else { days.into() });
+    let time = NaiveTime::from_hms_opt(20, 0, 0).unwrap();
+    date.and_time(time).format("%Y-%m-%dT%H:%M").to_string()
 }

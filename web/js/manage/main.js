@@ -39,6 +39,20 @@ function switchTab(name, btn) {
 }
 
 // ── NO ACTIVE MEETUP: three creation actions ─────────────────────────────────
+async function createNextMeetup() {
+    let data;
+    try {
+        data = await post('/api/meetup/create-next', {});
+    } catch (err) {
+        alert('Error: ' + (err.detail || err.message));
+        return;
+    }
+    activeMatchData = data;
+    manualCreateOpen = false;
+    pasteFlowOpen = false;
+    renderState1(activeMatchData);
+}
+
 function toggleManualCreate() {
     manualCreateOpen = !manualCreateOpen;
     if (manualCreateOpen) { pasteFlowOpen = false; _renderPasteContainer(); }
@@ -969,6 +983,7 @@ Object.assign(window, {
     pickEditAdd,
     saveTeams,
     saveRosterEdit,
+    createNextMeetup,
     toggleManualCreate,
     confirmManualCreate,
     togglePasteFlow,

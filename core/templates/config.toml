@@ -9,7 +9,10 @@ location = "Parque Central"
 # Override with PYBALL_CORE_NAME
 name = "PyBall"
 
-# Start time of a pasted callup without one; override with PYBALL_CORE_DEFAULT_HOUR (HH:MM)
+# Override with PYBALL_CORE_DEFAULT_WEEK_DAY (monday-sunday)
+default_week_day = "wednesday"
+
+# Override with PYBALL_CORE_DEFAULT_HOUR (HH:MM)
 default_hour = "20:00"
 
 # Players a new meetup plays with; change it per meetup from /manage
