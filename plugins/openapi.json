@@ -624,7 +624,7 @@
             }
           },
           "422": {
-            "description": "Invalid request: FastAPI's validation list, or the core's own detail",
+            "description": "Invalid request: the list of fields at fault, or the core's own detail",
             "content": {
               "application/json": {
                 "schema": {
@@ -725,7 +725,7 @@
             }
           },
           "422": {
-            "description": "Invalid request: FastAPI's validation list, or the core's own detail",
+            "description": "Invalid request: the list of fields at fault, or the core's own detail",
             "content": {
               "application/json": {
                 "schema": {
@@ -824,7 +824,7 @@
             }
           },
           "422": {
-            "description": "Invalid request: FastAPI's validation list, or the core's own detail",
+            "description": "Invalid request: the list of fields at fault, or the core's own detail",
             "content": {
               "application/json": {
                 "schema": {
@@ -926,7 +926,7 @@
             }
           },
           "422": {
-            "description": "Invalid request: FastAPI's validation list, or the core's own detail",
+            "description": "Invalid request: the list of fields at fault, or the core's own detail",
             "content": {
               "application/json": {
                 "schema": {
@@ -1028,7 +1028,7 @@
             }
           },
           "422": {
-            "description": "Invalid request: FastAPI's validation list, or the core's own detail",
+            "description": "Invalid request: the list of fields at fault, or the core's own detail",
             "content": {
               "application/json": {
                 "schema": {
@@ -1120,7 +1120,7 @@
             }
           },
           "422": {
-            "description": "Invalid request: FastAPI's validation list, or the core's own detail",
+            "description": "Invalid request: the list of fields at fault, or the core's own detail",
             "content": {
               "application/json": {
                 "schema": {
@@ -1210,7 +1210,7 @@
             }
           },
           "422": {
-            "description": "Invalid request: FastAPI's validation list, or the core's own detail",
+            "description": "Invalid request: the list of fields at fault, or the core's own detail",
             "content": {
               "application/json": {
                 "schema": {

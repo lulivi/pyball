@@ -363,7 +363,7 @@ impl Core {
 }
 
 impl Drop for Core {
-    /// Stop the whole process group: `sh`, a wrapper such as `uv run`, and the core.
+    /// Stop the whole process group: `sh`, any wrapper, and the core.
     fn drop(&mut self) {
         let group = self.child.id();
         signal_group("TERM", group);
