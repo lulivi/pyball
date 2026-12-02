@@ -135,7 +135,7 @@ fn creating_over_a_meetup_resets_its_roster_and_teams() {
             &Value::Null
         )
     );
-    assert_eq!(core.event_log()[0]["type"], "meetup.updated");
+    assert_eq!(core.event_log()[0]["type"], "meetup.roster_replaced");
 }
 
 #[test]
@@ -254,7 +254,14 @@ fn the_location_changes_trimmed_and_is_recorded() {
         core.data("meetups/2026-12-02T20:00.json")["location"],
         "Pista 2"
     );
-    assert_eq!(core.event_log()[1]["type"], "meetup.updated");
+    assert_eq!(core.event_log()[1]["type"], "meetup.location_changed");
+    let same = json!({ "date": DATE, "location": "Pista 2" });
+    core.page("POST", "/api/meetup/location", Some(same));
+    assert_eq!(
+        core.event_log().len(),
+        2,
+        "an unchanged location announces nothing"
+    );
 }
 
 #[test]
@@ -315,7 +322,7 @@ fn closing_drops_the_pending_match_and_records_it() {
     assert_eq!(saved["closed"], true);
     assert_eq!(saved["matches"], open_meetup(3, true)["matches"]);
     let log = core.event_log();
-    assert_eq!(log[0]["type"], "match.closed");
+    assert_eq!(log[0]["type"], "meetup.closed");
     assert_eq!(log[0]["meetup"]["closed"], true);
     let again = core.page("POST", "/api/meetup/close", None);
     assert_error(&again, 404, "No active meetup to close");
@@ -330,7 +337,13 @@ fn the_capacity_changes_and_answers_the_active_meetup() {
     assert_eq!(reply.status, 200, "{reply:?}");
     assert_eq!(reply.json["capacity"], 12);
     assert_eq!(core.data("meetups/2026-12-02T20:00.json")["capacity"], 12);
-    assert_eq!(core.event_log()[1]["type"], "meetup.updated");
+    assert_eq!(core.event_log()[1]["type"], "meetup.capacity_changed");
+    core.page("POST", "/api/meetup/capacity", body(12));
+    assert_eq!(
+        core.event_log().len(),
+        2,
+        "an unchanged capacity announces nothing"
+    );
     let small = core.page("POST", "/api/meetup/capacity", body(1));
     assert_error(&small, 422, "La capacidad debe ser al menos 2");
     let missing = core.page(
@@ -345,7 +358,7 @@ fn the_capacity_changes_and_answers_the_active_meetup() {
 }
 
 #[test]
-fn the_substitute_search_opens_once_and_closes() {
+fn the_substitute_search_opens_once_and_closes_once() {
     let core = Core::start();
     create(&core, DATE, &[player(1)]);
     let body = Some(json!({ "date": DATE }));
@@ -353,15 +366,16 @@ fn the_substitute_search_opens_once_and_closes() {
     assert_eq!(open.json["substituteSearch"], true, "{open:?}");
     let again = core.page("POST", "/api/meetup/substitute-search/open", body.clone());
     assert_eq!(again.json, open.json);
-    let closed = core.page("POST", "/api/meetup/substitute-search/close", body);
+    let closed = core.page("POST", "/api/meetup/substitute-search/close", body.clone());
     assert_eq!(closed.json["substituteSearch"], false);
+    let again = core.page("POST", "/api/meetup/substitute-search/close", body);
+    assert_eq!(again.json, closed.json);
     let types: Vec<Value> = core.event_log().iter().map(|e| e["type"].clone()).collect();
     assert_eq!(
         types,
         [
             "meetup.created",
             "substitute_search.opened",
-            "meetup.updated",
             "substitute_search.closed"
         ]
     );

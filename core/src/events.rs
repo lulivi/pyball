@@ -268,7 +268,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let log = EventLog::open(&dir.path().join("events.jsonl")).unwrap();
         for _ in 0..3 {
-            log.append("meetup.updated", meetup(), Map::new()).unwrap();
+            log.append("meetup.created", meetup(), Map::new()).unwrap();
         }
         let mut replay = log.subscribe(Some(1));
         let mut live = log.subscribe(None);
@@ -278,7 +278,7 @@ mod tests {
         tokio::spawn(async move {
             tokio::time::sleep(Duration::from_millis(20)).await;
             writer
-                .append("meetup.updated", meetup(), Map::new())
+                .append("meetup.created", meetup(), Map::new())
                 .unwrap();
             writer.close();
         });
@@ -293,7 +293,7 @@ mod tests {
         let log = EventLog::open(&dir.path().join("events.jsonl")).unwrap();
         let mut live = log.subscribe(None);
         for _ in 0..100 {
-            log.append("meetup.updated", meetup(), Map::new()).unwrap();
+            log.append("meetup.created", meetup(), Map::new()).unwrap();
         }
         for id in 1..=100 {
             assert_eq!(live.next().await.unwrap()["id"], id);

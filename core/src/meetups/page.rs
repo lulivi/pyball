@@ -37,7 +37,7 @@ use uuid::Uuid;
 use crate::api::{ApiError, ApiState, json_object, missing};
 use crate::data::{IsoDateTime, Meetup};
 use crate::meetups::callup;
-use crate::meetups::{Refusal, active_meetup, record, record_search_opened};
+use crate::meetups::{Refusal, active_meetup, close_search_of, record, record_search_opened};
 use crate::players::name_order;
 
 /// The `/api/meetup` routes of the page API.
@@ -93,7 +93,7 @@ async fn close(State(state): State<ApiState>) -> Result<Json<Value>, ApiError> {
         .ok_or_else(|| not_found("No active meetup to close"))?;
     meetup.close();
     state.data.save_meetup(&meetup)?;
-    record(&state, "match.closed", &meetup, Map::new())?;
+    record(&state, "meetup.closed", &meetup, Map::new())?;
     Ok(Json(
         json!({ "status": "closed", "date": minute(meetup.date.0) }),
     ))
@@ -160,7 +160,7 @@ async fn create(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value
         }
         Some(mut meetup) => {
             meetup.clear_teams();
-            ("meetup.updated", meetup)
+            ("meetup.roster_replaced", meetup)
         }
     };
     meetup.replace_players(ids, config.meetup_capacity);
@@ -221,9 +221,11 @@ async fn relocate(State(state): State<ApiState>, body: Bytes) -> Result<Json<Val
     if location.is_empty() {
         return Err(invalid("Location cannot be empty"));
     }
-    meetup.location = location.to_owned();
-    state.data.save_meetup(&meetup)?;
-    record(&state, "meetup.updated", &meetup, Map::new())?;
+    if meetup.location != location {
+        meetup.location = location.to_owned();
+        state.data.save_meetup(&meetup)?;
+        record(&state, "meetup.location_changed", &meetup, Map::new())?;
+    }
     Ok(Json(where_and_when(&meetup)))
 }
 
@@ -248,9 +250,12 @@ async fn set_capacity(State(state): State<ApiState>, body: Bytes) -> Result<Json
         return Err(invalid("La capacidad debe ser al menos 2"));
     }
     let capacity = u32::try_from(capacity).unwrap_or(u32::MAX);
+    let previous = meetup.capacity;
     meetup.set_capacity(capacity).map_err(refused)?;
     state.data.save_meetup(&meetup)?;
-    record(&state, "meetup.updated", &meetup, Map::new())?;
+    if meetup.capacity != previous {
+        record(&state, "meetup.capacity_changed", &meetup, Map::new())?;
+    }
     active_reply(&state)
 }
 
@@ -268,14 +273,13 @@ async fn open_search(State(state): State<ApiState>, body: Bytes) -> Result<Json<
     active_reply(&state)
 }
 
-/// Close a meetup's substitute search, and answer the active meetup.
+/// Close a meetup's substitute search, and answer the active meetup; closing one that is
+/// not open announces nothing.
 async fn close_search(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
     let date = page_date(&text(&json_object(&body)?, "date")?)?;
     let _lock = state.data.lock_meetups();
     let mut meetup = state.data.meetup_at(date)?.ok_or_else(no_meetup)?;
-    meetup.substitute_search = false;
-    state.data.save_meetup(&meetup)?;
-    record(&state, "meetup.updated", &meetup, Map::new())?;
+    close_search_of(&state, &mut meetup)?;
     active_reply(&state)
 }
 

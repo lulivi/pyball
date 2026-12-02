@@ -42,14 +42,42 @@ pub struct Event {
     pub player: Option<Player>,
     /// Only on `player.joined` and `player.left`.
     pub is_substitute: Option<bool>,
+    /// Only on `meetup.date_changed`: the date it moved from, like [`Meetup::date`].
+    pub previous_date: Option<String>,
 }
 
 /// The meetup an event is about.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
 pub struct Meetup {
     /// `YYYY-MM-DDTHH:MM:SS`, PyBall's local time.
     pub date: String,
+    #[allow(clippy::missing_docs_in_private_items)]
+    pub location: String,
+    /// `None` until its teams are made.
+    pub teams: Option<Vec<Team>>,
+    #[allow(clippy::missing_docs_in_private_items)]
+    pub matches: Vec<Match>,
+}
+
+/// One team of the meetup.
+#[derive(Debug, Clone, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
+pub struct Team {
+    /// Its positional name, `A`, `B` or `C`, which [`Match::teams`] refers to.
+    pub name: String,
+    /// The club color it wears, the name players know it by.
+    pub color: String,
+}
+
+/// One match of the meetup.
+#[derive(Debug, Clone, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
+pub struct Match {
+    /// The names of the two teams playing.
+    pub teams: Vec<String>,
+    /// Goals of each team in [`Match::teams`] order, `None` while it is played.
+    pub score: Option<Vec<u32>>,
 }
 
 /// The player who joined or left.

@@ -26,7 +26,7 @@ import pytest
 
 from pyball_telegram.api import Event
 from pyball_telegram.state import TrackedMessage
-from tests.conftest import DATE, meetup
+from tests.conftest import DATE, LUIS, meetup
 
 
 def _event(kind, raw, **extra):
@@ -58,13 +58,16 @@ async def test_a_join_edits_both_callups(callups, bot):
 
 
 @pytest.mark.asyncio
-async def test_a_closed_match_shows_the_summary_untracks_and_posts_stats(callups, bot, core):
-    """match.closed edits in the core's summary, forgets the messages, posts the stats."""
+@pytest.mark.parametrize("kind", ["match.closed", "meetup.closed"])
+async def test_a_closed_meetup_shows_the_summary_untracks_and_posts_stats(
+    callups, bot, core, kind
+):
+    """A closed meetup edits in the core's summary, forgets the messages, posts the stats."""
     core.routes[("GET", "/api/v1/meetups/m1/summary")] = {"text": "*Blanco - 1*"}
     core.routes[("GET", "/api/v1/stats.png")] = b"png"
     callups.messages.save(DATE, "regular", TrackedMessage(-10, 1))
 
-    await callups.handle(_event("match.closed", meetup(closed=True)))
+    await callups.handle(_event(kind, meetup(closed=True)))
 
     edit = bot.edit_message_text.call_args.kwargs
     assert edit["text"] == "*Blanco \\- 1*" and edit["reply_markup"] is None
@@ -123,8 +126,20 @@ async def test_a_corrected_result_is_a_new_message(callups, bot, core):
 
 
 @pytest.mark.asyncio
+async def test_any_other_change_edits_the_callup_with_buttons_while_signup_is_open(callups, bot):
+    """teams.set, like every change without a case of its own, edits the callup."""
+    callups.messages.save(DATE, "regular", TrackedMessage(-10, 1))
+    teams = [{"name": "A", "color": "Blanco", "emoji": "⚪", "players": [LUIS]}] * 2
+
+    await callups.handle(_event("meetup.location_changed", meetup(location="Pista 2")))
+    assert bot.edit_message_text.call_args.kwargs["reply_markup"] is not None
+    await callups.handle(_event("teams.set", meetup(teams=teams)))
+    assert bot.edit_message_text.call_args.kwargs["reply_markup"] is None
+
+
+@pytest.mark.asyncio
 async def test_untracked_meetups_ask_nothing(callups, bot, core):
-    """An update to a meetup with no message edits nothing and calls nothing."""
-    await callups.handle(_event("meetup.updated", meetup()))
+    """A change to a meetup with no message edits nothing and calls nothing."""
+    await callups.handle(_event("meetup.roster_replaced", meetup()))
     bot.edit_message_text.assert_not_awaited()
     assert not core.calls

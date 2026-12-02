@@ -38,6 +38,7 @@ fn a_lineup_alone_replaces_the_roster() {
         (&players, &Value::Null)
     );
     assert_eq!(core.meetup_file(&reply.json), reply.json);
+    assert_eq!(core.event_log()[1]["type"], "meetup.roster_replaced");
 }
 
 #[test]
@@ -108,7 +109,7 @@ fn a_lineup_is_refused_once_the_meetup_has_teams() {
 }
 
 #[test]
-fn a_lineup_records_one_meetup_update() {
+fn a_lineup_with_an_algorithm_records_one_teams_set() {
     let core = Core::start();
     let id = new_meetup(&core);
     let players: Vec<String> = (1..=10).map(player).collect();
@@ -116,7 +117,7 @@ fn a_lineup_records_one_meetup_update() {
     let reply = core.call("PUT", LINEUP, &[&id], Some(body));
     let log = core.event_log();
     assert_eq!(log.len(), 2);
-    assert_eq!(log[1]["type"], "meetup.updated");
+    assert_eq!(log[1]["type"], "teams.set");
     assert_eq!(log[1]["meetup"], reply.json);
 }
 

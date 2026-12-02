@@ -70,15 +70,13 @@ class Callups:
         match event.kind:
             case "meetup.created":
                 await self.send_regulars(meetup)
-            case "meetup.updated":
-                await self.refresh(meetup, keyboard=meetup.signup_open())
             case "meetup.date_changed" if event.previous_date is not None:
                 self.messages.rename_date(event.previous_date, meetup.date)
                 await self.refresh(meetup, keyboard=meetup.signup_open())
             case "meetup.cancelled":
                 await self.refresh(meetup, keyboard=False, prefix=_CANCELLED)
                 self._untrack(meetup)
-            case "match.closed":
+            case "match.closed" | "meetup.closed":
                 await self.refresh(meetup, keyboard=False)
                 self._untrack(meetup)
                 await self.post_stats()
@@ -88,6 +86,8 @@ class Callups:
                 await self.send_substitutes(meetup)
             case "player.joined" | "player.left":
                 await self.refresh(meetup)
+            case _:
+                await self.refresh(meetup, keyboard=meetup.signup_open())
 
     async def send_regulars(self, meetup: Meetup) -> None:
         """Post a new regulars callup for ``meetup`` and track it."""

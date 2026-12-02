@@ -338,11 +338,15 @@ async fn lineup(
     }
     meetup.clear_teams();
     meetup.replace_players(players, state.config.meetup_capacity);
-    if let Some(algorithm) = algorithm {
-        build_teams(&state, &mut meetup, algorithm, count)?;
-    }
+    let kind = match algorithm {
+        Some(algorithm) => {
+            build_teams(&state, &mut meetup, algorithm, count)?;
+            "teams.set"
+        }
+        None => "meetup.roster_replaced",
+    };
     state.data.save_meetup(&meetup)?;
-    record(&state, "meetup.updated", &meetup, Map::new())?;
+    record(&state, kind, &meetup, Map::new())?;
     Ok(Json(meetup_out(&meetup, &state.config)))
 }
 

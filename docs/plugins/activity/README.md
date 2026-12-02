@@ -3,7 +3,8 @@
 🇬🇧 English | 🇪🇸 [Español](README.es.md)
 
 activity posts the meetup activity feed to a Telegram chat: who joins or leaves a
-meetup, and each meetup created, closed or cancelled. It is a
+meetup, its teams, substitute searches and results, and each meetup created, moved,
+relocated, closed or cancelled. It is a
 [bundled plugin](../README.md#bundled-plugins): the PyBall image includes it, and it
 runs once you declare it, with or without the Telegram bot.
 
@@ -16,8 +17,19 @@ One message per event, in Spanish:
 | A player signs up | ✅ **Alta** — `Ana` se apunta como titular a la convocatoria del `2026-11-25 20:00`. |
 | A player leaves | ❌ **Baja** — `Ana` se desapunta como suplente de la convocatoria del `2026-11-25 20:00`. |
 | A meetup is created | 🆕 **Convocatoria creada** — nueva convocatoria para el `2026-11-25 20:00`. |
-| A meetup is closed | 🏁 **Convocatoria cerrada** — la convocatoria del `2026-11-25 20:00` ha finalizado. |
+| A meetup moves to another date | 📅 **Cambio de fecha** — la convocatoria del `2026-11-24 20:00` pasa al `2026-11-25 20:00`. |
+| A meetup changes location | 📍 **Cambio de lugar** — la convocatoria del `2026-11-25 20:00` será en `Pista 2`. |
+| A substitute search opens | 🔎 **Se buscan suplentes** — faltan jugadores para la convocatoria del `2026-11-25 20:00`. |
+| A substitute search closes | 🔒 **Búsqueda de suplentes cerrada** — la convocatoria del `2026-11-25 20:00` ya no busca suplentes. |
+| Teams are generated or assigned | ⚽ **Equipos hechos** — ya están los equipos de la convocatoria del `2026-11-25 20:00`. |
+| Teams are dropped | ♻️ **Equipos deshechos** — la convocatoria del `2026-11-25 20:00` vuelve a admitir altas y bajas. |
+| A result closes a two-team meetup | 🏆 **Partido terminado** — la convocatoria del `2026-11-25 20:00` acaba con `Rojo 3-2 Azul`. |
+| A result is corrected | ✏️ **Resultado corregido** — la convocatoria del `2026-11-25 20:00` queda con `Rojo 3-2 Azul, Azul 1-1 Verde`. |
+| A meetup is closed by hand | 🏁 **Convocatoria cerrada** — la convocatoria del `2026-11-25 20:00` ha finalizado con `Rojo 3-2 Azul, Azul 1-1 Verde`. |
 | A meetup is cancelled | 🚫 **Convocatoria cancelada** — se ha cancelado la convocatoria del `2026-11-25 20:00`. |
+
+Results list every match with a score, each team by its color; a meetup closed with
+none leaves them out. Capacity changes and a roster replaced as a whole are not posted.
 
 Every message is posted once and in order. If activity is stopped, or Telegram cannot be
 reached, it posts what it missed when it runs again: a message that fails stops the

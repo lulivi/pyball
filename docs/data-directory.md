@@ -147,9 +147,23 @@ happened to a meetup, in order, kept forever so a plugin that was down can catch
 ```
 
 - `id` — increases by one per event; a plugin resumes from the last id it saw.
-- `type` — `meetup.created`, `meetup.updated`, `meetup.date_changed`, `meetup.cancelled`,
-  `match.closed`, `match.edited`, `player.joined`, `player.left`,
-  `substitute_search.opened` or `substitute_search.closed`.
+- `type` — what happened, one event per change:
+
+  | Type | When |
+  |---|---|
+  | `meetup.created` | A meetup is created. |
+  | `meetup.roster_replaced` | Its roster is replaced as a whole. |
+  | `meetup.date_changed` | It moves to another date. |
+  | `meetup.location_changed` | Its location changes. |
+  | `meetup.capacity_changed` | Its capacity changes. |
+  | `meetup.cancelled` | It is cancelled. |
+  | `meetup.closed` | It is closed by hand. |
+  | `player.joined`, `player.left` | A player joins or leaves it. |
+  | `substitute_search.opened`, `substitute_search.closed` | Its substitute search opens or closes. |
+  | `teams.set` | Its teams are generated or assigned. |
+  | `teams.dropped` | Its teams are dropped and signup reopens. |
+  | `match.closed` | The result of a two-team meetup is recorded, which closes it. |
+  | `match.edited` | A recorded result is corrected. |
 - `meetup` — the meetup right after the event, in the same shape as
   `GET /api/v1/meetups/active`.
 - `player` and `is_substitute` — only on `player.joined` and `player.left`;

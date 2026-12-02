@@ -107,9 +107,9 @@ async def test_events_resume_after_the_last_id_and_skip_keepalives():
     """The stream sends Last-Event-ID and yields each event's data, not the pings."""
     sent = []
     body = (
-        'id: 8\nevent: meetup.updated\ndata: {"id": "a"}\n\n'
+        'id: 8\nevent: meetup.created\ndata: {"id": "a"}\n\n'
         ": ping\n\n"
-        'id: 9\nevent: meetup.updated\ndata: {"id":\ndata: "b"}\n\n'
+        'id: 9\nevent: meetup.created\ndata: {"id":\ndata: "b"}\n\n'
     )
 
     def handler(request: httpx.Request) -> httpx.Response:

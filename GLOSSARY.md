@@ -35,8 +35,10 @@ resume from the last one it saw.
 it while signup is open. A meetup has a regulars callup and, once a substitute search
 opens, a substitutes callup.
 
-**Activity feed**: the messages announcing that a player joined or left a meetup, or that
-a meetup was created, closed or cancelled, posted to a chat the club chooses.
+**Activity feed**: the messages announcing what happens to a meetup, posted to a chat the
+club chooses: players joining or leaving, its teams made or dropped, its substitute
+search opening or closing, its date or location changing, its results, and the meetup
+created, closed or cancelled.
 
 **Alert**: a warning or error about the PyBall deployment itself, including a plugin that
 crashes, sent to the club's alert channel whether or not any plugin is running.

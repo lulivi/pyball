@@ -65,7 +65,7 @@ async fn generate(State(state): State<ApiState>, body: Bytes) -> Result<Json<Val
         ));
     }
     build_teams(&state, &mut meetup, algorithm, count as usize)?;
-    updated(&state, &meetup)
+    updated(&state, &meetup, "teams.set")
 }
 
 /// Set the teams of the meetup at `date` by hand; its roster becomes their players.
@@ -124,7 +124,7 @@ async fn assign(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value
         .set_teams(teams)
         .map_err(|_| conflict("Meetup has a recorded result, cannot change the number of teams"))?;
     meetup.open_first_round(&mut rand::rng());
-    updated(&state, &meetup)
+    updated(&state, &meetup, "teams.set")
 }
 
 /// Drop the teams of the meetup at `date`, reopening signup.
@@ -142,13 +142,13 @@ async fn destroy(State(state): State<ApiState>, body: Bytes) -> Result<Json<Valu
         ));
     }
     meetup.clear_teams();
-    updated(&state, &meetup)
+    updated(&state, &meetup, "teams.dropped")
 }
 
-/// Save `meetup`, record it updated, and answer the active meetup.
-fn updated(state: &ApiState, meetup: &Meetup) -> Result<Json<Value>, ApiError> {
+/// Save `meetup`, record `kind` about it, and answer the active meetup.
+fn updated(state: &ApiState, meetup: &Meetup, kind: &str) -> Result<Json<Value>, ApiError> {
     state.data.save_meetup(meetup)?;
-    record(state, "meetup.updated", meetup, Map::new())?;
+    record(state, kind, meetup, Map::new())?;
     active_reply(state)
 }
 
