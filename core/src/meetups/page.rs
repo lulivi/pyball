@@ -282,6 +282,7 @@ async fn close_search(State(state): State<ApiState>, body: Bytes) -> Result<Json
 /// The name a roster or team shows for a player no longer in `players.json`.
 const UNKNOWN_PLAYER: &str = "(desconocido)";
 
+/// The active meetup, as the page API answers it.
 pub fn active_reply(state: &ApiState) -> Result<Json<Value>, ApiError> {
     let meetup =
         active_meetup(state.data.meetups()?).ok_or_else(|| not_found("No active meetup found"))?;
@@ -374,10 +375,12 @@ pub fn text(body: &Map<String, Value>, name: &str) -> Result<String, ApiError> {
     }
 }
 
+/// The date and location of `meetup`.
 fn where_and_when(meetup: &Meetup) -> Value {
     json!({ "date": minute(meetup.date.0), "location": meetup.location })
 }
 
+/// `date` to the minute, `YYYY-MM-DDTHH:MM`.
 pub fn minute(date: NaiveDateTime) -> String {
     date.format("%Y-%m-%dT%H:%M").to_string()
 }
@@ -401,18 +404,22 @@ fn refused(refusal: Refusal) -> ApiError {
     }
 }
 
+/// The 404 for a date with no meetup.
 fn no_meetup() -> ApiError {
     not_found("No meetup found at the given date")
 }
 
+/// A 404 with `detail`.
 pub fn not_found(detail: &str) -> ApiError {
     ApiError::new(StatusCode::NOT_FOUND, detail)
 }
 
+/// A 409 with `detail`.
 pub fn conflict(detail: &str) -> ApiError {
     ApiError::new(StatusCode::CONFLICT, detail)
 }
 
+/// A 422 with `detail`.
 pub fn invalid(detail: &str) -> ApiError {
     ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, detail)
 }

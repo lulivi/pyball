@@ -23,8 +23,11 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
+/// The `config.toml` template.
 const CONFIG: &str = include_str!("../templates/config.toml");
+/// The `compose.yaml` template.
 const COMPOSE: &str = include_str!("../templates/compose.yaml");
+/// The workspace's `README.md`.
 const README: &str = include_str!("../templates/README.md");
 
 /// Write `config.toml` at `config_path` and the rest of a workspace beside it, and return

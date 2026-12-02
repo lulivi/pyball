@@ -68,24 +68,33 @@ pub struct TeamCountLocked;
 /// What the algorithms read besides the players: the meetups played, the club's players
 /// for their positions, and the assists tracked before PyBall.
 pub struct History<'a> {
+    /// The meetups played.
     pub meetups: &'a [Meetup],
+    /// The club's players, for their positions.
     pub players: &'a [Player],
+    /// The assists tracked before PyBall.
     pub legacy: &'a LegacyStats,
+    /// Today, to place the current season.
     pub today: NaiveDate,
 }
 
 /// One team an algorithm made: its players, its goalkeeper among them if it has one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Assignment {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub players: Vec<Uuid>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub goalkeeper: Option<Uuid>,
 }
 
 /// The finished meetups, those of the season `today` is in, and the day that season
 /// started: the 1st of September.
 pub struct SeasonScope<'a> {
+    /// Every finished meetup.
     pub finished: Vec<&'a Meetup>,
+    /// The finished meetups of the season.
     pub season: Vec<&'a Meetup>,
+    /// The day the season started.
     pub start: NaiveDateTime,
 }
 

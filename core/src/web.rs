@@ -37,6 +37,7 @@ use serde_json::{Value, json};
 use crate::VERSION;
 use crate::config::Config;
 
+/// The files of `web/`, embedded in the binary.
 #[derive(RustEmbed)]
 #[folder = "../web/"]
 struct Web;
@@ -113,11 +114,13 @@ async fn icon(State(dir): State<PathBuf>, extract::Path(name): extract::Path<Str
     }
 }
 
+/// `bytes` answered with the content type of `path`.
 fn file_response(path: &str, bytes: Vec<u8>) -> Response {
     let mime = mime_guess::from_path(path).first_or_octet_stream();
     ([(header::CONTENT_TYPE, mime.to_string())], bytes).into_response()
 }
 
+/// The 404 for a path with no file.
 fn not_found() -> Response {
     (
         StatusCode::NOT_FOUND,

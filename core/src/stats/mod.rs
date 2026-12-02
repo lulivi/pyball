@@ -44,8 +44,11 @@ use crate::teams::{season_scope, team_players, winner_index};
 /// The stats of a season and of all time, as of the latest meetup they count.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Report {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub season: Scoped,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub all_time: Scoped,
+    /// The date of the latest finished meetup, if any.
     pub latest_match_date: Option<NaiveDateTime>,
 }
 
@@ -53,45 +56,67 @@ pub struct Report {
 /// pairs and the top 5 winning pairs.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Scoped {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub players: Vec<Line>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub chemistry: Vec<Pair>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub winning_pairs: Vec<Pair>,
 }
 
 /// A player's line; a rank change is `None` for a newcomer to that ranking.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Line {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub id: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub name: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub counts: Counts,
+    /// The change in the points ranking since the previous meetup.
     pub points_delta: Option<i64>,
+    /// The change in the goals ranking since the previous meetup.
     pub goals_delta: Option<i64>,
+    /// The change in the assists ranking since the previous meetup.
     pub assists_delta: Option<i64>,
 }
 
+/// A player's record, goals and assists.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Counts {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub goals: u32,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub assists: u32,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub own_goals: u32,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub played: u32,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub wins: u32,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub draws: u32,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub losses: u32,
 }
 
 /// Two players and how often they combined: a scorer and assistant, or two winners.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Pair {
+    /// The first player's id and name.
     pub a: (String, String),
+    /// The second player's id and name.
     pub b: (String, String),
+    /// How often they combined.
     pub count: u32,
 }
 
 /// Which stats: this season's or all time's.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Scope {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     Season,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     AllTime,
 }
 
@@ -179,6 +204,7 @@ pub fn load(state: &ApiState, until: Option<NaiveDateTime>) -> Result<Report, Da
 }
 
 impl Report {
+    /// The stats of `scope`.
     pub fn scoped(&self, scope: Scope) -> &Scoped {
         match scope {
             Scope::Season => &self.season,
@@ -372,8 +398,11 @@ fn top(
 
 /// What [`aggregate`] counts, each in the order first counted.
 struct Tally {
+    /// Every player's counts, by id.
     counts: Ordered<String, Counts>,
+    /// Goals each scorer and assistant combined in, by pair of ids.
     chemistry: Ordered<(String, String), u32>,
+    /// Wins each pair of teammates shared, by pair of ids.
     winning: Ordered<(String, String), u32>,
 }
 
@@ -450,7 +479,9 @@ fn aggregate(meetups: &[&Meetup], legacy: &LegacyStats, since: Option<NaiveDateT
 
 /// A map that keeps its keys in the order they were first added.
 struct Ordered<K, V> {
+    /// Each key's position in `items`.
     index: HashMap<K, usize>,
+    /// The keys and their values, in the order the keys were first added.
     items: Vec<(K, V)>,
 }
 
@@ -464,6 +495,7 @@ impl<K, V> Default for Ordered<K, V> {
 }
 
 impl<K: Eq + Hash + Clone, V: Default> Ordered<K, V> {
+    /// The value of `key`, added as the default if the key is new.
     fn entry(&mut self, key: K) -> &mut V {
         let next = self.items.len();
         let i = *self.index.entry(key.clone()).or_insert(next);

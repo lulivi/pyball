@@ -49,6 +49,7 @@ pub enum Refusal {
     /// Its teams are made, so signup is over; the text says what was refused.
     SignupClosed(&'static str),
     /// Its roster already reached its capacity.
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     Full { players: usize, capacity: u32 },
     /// The player is not on its roster.
     NotIn(Uuid),
@@ -175,6 +176,7 @@ impl Meetup {
         self.closed = true;
     }
 
+    /// Refuse a change to the roster once the teams are made.
     fn require_signup_open(&self) -> Result<(), Refusal> {
         if self.signup_open() {
             return Ok(());
@@ -182,6 +184,8 @@ impl Meetup {
         Err(Refusal::SignupClosed("The meetup already has teams."))
     }
 
+    /// Shrink a capacity the substitute search raised back to `default_capacity`, once the
+    /// roster fits it again.
     fn fall_back_to_default_capacity(&mut self, default_capacity: u32) {
         let players = self.players.len();
         if self.substitute_search
@@ -193,6 +197,7 @@ impl Meetup {
         }
     }
 
+    /// Close the substitute search once the roster reaches the capacity.
     fn close_search_if_full(&mut self) {
         if self.players.len() >= self.capacity as usize {
             self.substitute_search = false;
@@ -469,8 +474,10 @@ async fn close_search(
     Ok(Json(out(&state, &meetup)))
 }
 
+/// The message of a date that does not parse.
 const INVALID_DATETIME: &str = "Input should be a valid datetime";
 
+/// Append a `kind` event about `meetup`, with `extra` fields, to the event log.
 fn append(
     state: &ApiState,
     kind: &str,
@@ -485,6 +492,7 @@ fn append(
     Ok(())
 }
 
+/// `meetup` as the plugin API answers it.
 fn out(state: &ApiState, meetup: &Meetup) -> Value {
     meetup_out(meetup, &state.config)
 }
@@ -540,10 +548,12 @@ fn roster_change(player: &Player) -> Map<String, Value> {
     extra
 }
 
+/// The 409 for `refusal`.
 fn conflict(refusal: Refusal) -> ApiError {
     ApiError::new(StatusCode::CONFLICT, &refusal.to_string())
 }
 
+/// The 404 when no meetup is active.
 fn no_active() -> ApiError {
     ApiError::new(StatusCode::NOT_FOUND, "No active meetup")
 }

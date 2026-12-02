@@ -169,6 +169,7 @@ fn text(body: &Map<String, Value>, name: &str) -> Result<Option<String>, ApiErro
     }
 }
 
+/// `player_id` as a UUID, or a 422 for a malformed one.
 fn parse_id(player_id: &str) -> Result<Uuid, ApiError> {
     Uuid::parse_str(player_id).map_err(|_| {
         let detail = format!("Invalid player ID format: '{player_id}'");

@@ -106,6 +106,7 @@ fn names(locale: &str) -> &'static Names {
 /// Month and weekday names, folded, January and Monday first.
 type Names = ([&'static str; 12], [&'static str; 7]);
 
+/// The Spanish month and weekday names.
 const SPANISH: Names = (
     [
         "enero",
@@ -132,6 +133,7 @@ const SPANISH: Names = (
     ],
 );
 
+/// The English month and weekday names.
 const ENGLISH: Names = (
     [
         "january",
@@ -158,14 +160,22 @@ const ENGLISH: Names = (
     ],
 );
 
+/// A line opening the reserves: `reserva` or `reservas`.
 static RESERVES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^reservas?").unwrap());
+/// A numbered line, `1. name`, capturing the name.
 static NUMBERED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d+\.\s*(.+)").unwrap());
+/// A bulleted line, `- name` or `• name`, capturing the name.
 static BULLETED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[-•]\s*(.+)").unwrap());
+/// A parenthetical, with the spaces before it.
 static PARENTHETICAL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*\([^)]*\)").unwrap());
+/// A zero-width character.
 static ZERO_WIDTH: LazyLock<Regex> =
     LazyLock::new(|| Regex::new("[\u{2060}\u{200b}\u{200c}\u{200d}\u{feff}]").unwrap());
+/// A character a name does not have.
 static NOT_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\w\s\-]").unwrap());
+/// The non-word characters opening a line.
 static LEADING_NON_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\W+").unwrap());
+/// A label opening a line, such as `Fecha: `.
 static LABEL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[^\W\d_][^:]*:\s+").unwrap());
 
 /// A score at which a candidate is sure.
@@ -173,9 +183,13 @@ const CONFIDENT: f64 = 0.9;
 /// The least score a candidate needs.
 const CANDIDATE: f64 = 0.5;
 
+/// Reads the meetup date of a call-up's lines.
 struct DateReader<'a> {
+    /// The month and weekday names of the call-up's language.
     names: &'a Names,
+    /// The hour of a date with none, `HH:MM`.
     default_hour: &'a str,
+    /// Now: a date with no year takes the one after it, or up to 7 days before it.
     now: NaiveDateTime,
 }
 
@@ -315,6 +329,7 @@ fn score(query: &str, name: &str) -> f64 {
     words.fold(ratio(query, name), f64::max)
 }
 
+/// A name matched to `player`.
 fn found(raw: &str, player: &Player, confidence: f64) -> Value {
     json!({
         "raw": raw, "player_id": player.id, "name": player.name, "confidence": confidence,
@@ -322,6 +337,7 @@ fn found(raw: &str, player: &Player, confidence: f64) -> Value {
     })
 }
 
+/// A name matched to no player, with its closest `candidates`.
 fn unmatched(raw: &str, confidence: f64, candidates: Vec<Value>) -> Value {
     json!({
         "raw": raw, "player_id": null, "name": null, "confidence": confidence,

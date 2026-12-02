@@ -35,6 +35,7 @@ use serde_json::json;
 
 use crate::api::same;
 
+/// The paths open without a token.
 const PUBLIC_PATHS: [&str; 5] = [
     "/",
     "/favicon.ico",
@@ -42,7 +43,9 @@ const PUBLIC_PATHS: [&str; 5] = [
     "/manifest-match.json",
     "/manifest-manage.json",
 ];
+/// The path prefixes open without a page token.
 const PUBLIC_PREFIXES: [&str; 3] = ["/icons/", "/js/", "/api/v1/"];
+/// The page API routes the match token opens.
 const MATCH_API_ROUTES: [(Method, &str); 2] = [
     (Method::GET, "/api/match/active"),
     (Method::POST, "/api/match/finish"),
@@ -53,13 +56,18 @@ const TRUSTED_PROXY: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 /// The two page tokens; an empty one opens nothing.
 #[derive(Debug, Clone, Default)]
 pub struct PageTokens {
+    /// The token opening `/match`.
     pub match_token: String,
+    /// The token opening `/match` and `/manage`.
     pub manage_token: String,
 }
 
+/// What a page token opens.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Scope {
+    /// `/match` and its API routes.
     Match,
+    /// Everything.
     Manage,
 }
 
@@ -124,6 +132,7 @@ pub async fn check(State(tokens): State<PageTokens>, request: Request, next: Nex
 }
 
 impl PageTokens {
+    /// What `token` opens, if anything.
     fn classify(&self, token: &str) -> Option<Scope> {
         if !self.manage_token.is_empty() && same(token, &self.manage_token) {
             Some(Scope::Manage)
@@ -135,6 +144,7 @@ impl PageTokens {
     }
 }
 
+/// The scope a request for `path` with `method` needs.
 fn required_scope(method: &Method, path: &str) -> Scope {
     let match_route = MATCH_API_ROUTES
         .iter()
@@ -146,6 +156,7 @@ fn required_scope(method: &Method, path: &str) -> Scope {
     }
 }
 
+/// The cookie holding the token of `scope`.
 fn cookie_name(scope: Scope) -> &'static str {
     match scope {
         Scope::Match => "pyball_match_token",
@@ -179,6 +190,7 @@ fn https(request: &Request) -> bool {
             .is_some_and(|v| v.trim().eq_ignore_ascii_case("https"))
 }
 
+/// A response with `status` and `{"detail": detail}`.
 fn refusal(status: StatusCode, detail: &str) -> Response {
     (status, Json(json!({ "detail": detail }))).into_response()
 }
