@@ -59,7 +59,7 @@ despliegue sin editar el archivo.
 |---|---|---|
 | `location` | Ubicación por defecto del partido | *(obligatorio)* |
 | `name` | Nombre de la instancia mostrado en la interfaz | *(obligatorio)* |
-| `default_week_day` | Día por defecto (`monday`–`sunday`) para nuevos partidos | `wednesday` |
+| `default_week_day` | Día por defecto de los nuevos partidos, de `1` (lunes) a `7` (domingo) | `3` |
 | `default_hour` | Hora de inicio por defecto (`HH:MM`) | `20:00` |
 | `meetup_capacity` | Jugadores con los que juega un partido nuevo; la capacidad de cada partido se cambia luego desde `/manage` | `10` |
 | `display_date_format` | Formato de fecha de los mensajes, de las fechas que muestran `/manage` y `/match` y de la línea de fecha de una convocatoria pegada, que los plugins leen de `GET /api/v1/settings`; una convocatoria pegada lee `%d %m %Y %y %H %M %A %a %B %b` | `%Y-%m-%d %H:%M` |

@@ -9,8 +9,8 @@ location = "Parque Central"
 # Override with PYBALL_CORE_NAME
 name = "PyBall"
 
-# Override with PYBALL_CORE_DEFAULT_WEEK_DAY (monday-sunday)
-default_week_day = "wednesday"
+# Day of new meetups, 1 (Monday) to 7 (Sunday); override with PYBALL_CORE_DEFAULT_WEEK_DAY
+default_week_day = 3
 
 # Override with PYBALL_CORE_DEFAULT_HOUR (HH:MM)
 default_hour = "20:00"

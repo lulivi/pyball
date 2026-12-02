@@ -222,7 +222,7 @@ impl fmt::Display for Refusal {
 /// with the club's location and capacity; 409 if one exists at that date.
 pub fn create_next_meetup(state: &ApiState) -> Result<Meetup, ApiError> {
     let config = &state.config;
-    let date = next_default_date(&config.default_week_day, &config.default_hour);
+    let date = next_default_date(config.default_week_day, &config.default_hour);
     let _lock = state.data.lock_meetups();
     if state.data.meetup_at(date)?.is_some() {
         let detail = "A meetup already exists at the next default date";
@@ -597,9 +597,8 @@ fn no_active() -> ApiError {
     ApiError::new(StatusCode::NOT_FOUND, "No active meetup")
 }
 
-/// The next `default_week_day` (Wednesday if unknown) at `default_hour`, never today.
-fn next_default_date(default_week_day: &str, default_hour: &str) -> NaiveDateTime {
-    let target = default_week_day.parse::<Weekday>().unwrap_or(Weekday::Wed);
+/// The next `target` weekday at `default_hour`, never today.
+fn next_default_date(target: Weekday, default_hour: &str) -> NaiveDateTime {
     let today = Local::now().date_naive();
     let ahead = (target.num_days_from_monday() + 7 - today.weekday().num_days_from_monday()) % 7;
     let ahead = if ahead == 0 { 7 } else { ahead };
