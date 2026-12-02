@@ -12,8 +12,9 @@ comprobaciones y las convenciones de commits y pull requests, consulta
 - `core/` — el núcleo, un crate de Rust (ver [Núcleo](#núcleo)).
 - `web/` — las páginas `/manage` y `/match`, su service worker e iconos: HTML y JavaScript
   sin más, sin paso de compilación, incluidos en el núcleo. `web/tests/` guarda sus tests
-  de Vitest, que `make web` y el job `web` de la CI ejecutan sobre jsdom; ellos,
-  `package.json` y `node_modules` quedan fuera del binario del núcleo.
+  de Vitest (ver [Tests web](#tests-web)), que `make web` y el job `web` de la CI
+  ejecutan sobre jsdom; ellos, `package.json` y `node_modules` quedan fuera del binario
+  del núcleo.
 - `plugins/` — los plugins incluidos, una carpeta cada uno (ver
   [Plugins incluidos](#plugins-incluidos)), y `openapi.json`, el contrato de plugins.
 - `clients/` — los clientes de la API de plugins que comparten los plugins incluidos, uno por
@@ -184,6 +185,22 @@ antigua, como un partido sin `capacity`, no la pasa.
 
 `make core` ejecuta su comprobación de formato, lint y tests, igual que el job `core` de
 CI.
+
+## Tests web
+
+`make web` ejecuta los tests de `web/` con Vitest sobre jsdom e imprime la cobertura de
+`web/js`, sin umbral; el job `web` de la CI hace lo mismo. Necesita Node >= 22.12, o la
+imagen de la CI (ver [CONTRIBUTING.es.md](../CONTRIBUTING.es.md)). Un solo fichero,
+dentro de `web/`: `npx vitest run tests/match/main.test.js`.
+
+Un test va en `web/tests/`, en la ruta del módulo que cubre: `js/match/timer.js` se
+prueba en `tests/match/timer.test.js`. Un módulo puro o un constructor de vistas se
+importa y se llama. Los flujos de una página van en su `main.test.js`, con
+`tests/page.js`: `loadPage` pone el HTML real de la página en el documento, `serveApi`
+sustituye `fetch` por una tabla de rutas, `startPage` importa de nuevo los módulos de la
+página, que la arrancan, y `stopPage`, en `afterEach`, quita los listeners que añadieron.
+El test hace clic en la página como lo haría un usuario; un test de `/match` usa los
+temporizadores falsos de Vitest para sus relojes.
 
 ## Formatos de partido
 
