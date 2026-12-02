@@ -2,6 +2,30 @@
 
 <!-- version list -->
 
+## v10.3.0 (2026-12-02)
+
+### Build System
+
+- **core**: Drop the logs/ folder from the workspace
+  ([#58](https://github.com/lulivi/pyball/pull/58),
+  [`e8e4638`](https://github.com/lulivi/pyball/commit/e8e4638089b5bb7ef2910743d05430ea9a359c93))
+
+- **core**: Serve the pages and web/ from the Rust core
+  ([#58](https://github.com/lulivi/pyball/pull/58),
+  [`e8e4638`](https://github.com/lulivi/pyball/commit/e8e4638089b5bb7ef2910743d05430ea9a359c93))
+
+### Features
+
+- **core**: Switch the image to the Rust core ([#58](https://github.com/lulivi/pyball/pull/58),
+  [`e8e4638`](https://github.com/lulivi/pyball/commit/e8e4638089b5bb7ef2910743d05430ea9a359c93))
+
+### Refactoring
+
+- **web**: Move the frontend to web/ at the repository root
+  ([#58](https://github.com/lulivi/pyball/pull/58),
+  [`e8e4638`](https://github.com/lulivi/pyball/commit/e8e4638089b5bb7ef2910743d05430ea9a359c93))
+
+
 ## v10.2.0 (2026-12-01)
 
 ### Build System
