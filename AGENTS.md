@@ -47,6 +47,13 @@ Order every Python module in two zones, callers above callees within each:
 The main class goes at the top even when it calls private helpers below it; add
 `from __future__ import annotations` when that creates a forward reference.
 
+Every Rust item carries a one-line doc comment saying what it is or does. Each crate's
+`Cargo.toml` enforces it with `[lints.clippy] missing_docs_in_private_items = "warn"`, and
+a library crate adds `[lints.rust] missing_docs = "warn"`. Fields and variants of plain
+data types whose names explain them (API replies, `config.toml` tables) take
+`#[allow(clippy::missing_docs_in_private_items)]` instead, `#[allow(missing_docs,
+clippy::missing_docs_in_private_items)]` in a library; the type keeps its doc comment.
+
 ## Tests
 
 - `pytest-asyncio` runs in strict mode: decorate every async test with
