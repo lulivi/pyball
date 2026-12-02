@@ -6,59 +6,25 @@ How PyBall's code is organised: its layers, how the process starts up, and the p
 hosts. For setting up a development environment, running the checks, and the commit
 and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-## Layers
+## Layout
 
-The image runs the Rust core, `core/` (see [Rust core](#rust-core)). `pyball/` is the
-Python core: no club runs it, and it stays as a second implementation the contract suite
-runs against until it is removed. This section, [Startup](#startup) and the classes
-[Plugins](#plugins) names describe it.
-
-It follows a clean architecture with strict layer boundaries:
-
-```
-pyball/
-├── domain/            # Core models and repository interfaces — depends on no other layer
-│   ├── player/
-│   └── meetup/        #   Meetup, Match, Team, ... and the triangular next-round rules
-├── application/       # Use cases — one file per action, injected with repository interfaces
-│   ├── player/
-│   └── meetup/        #   create_meetup, create_teams, finish_match, close_meetup, ...
-├── infrastructure/    # Concrete implementations of the domain interfaces
-│   ├── persistence/   #   JSON repositories
-│   ├── images/        #   Stats image rendering (WeasyPrint + Jinja2)
-│   ├── plugins/       #   Plugin API (/api/v1), event log, credentials, supervisor
-│   ├── alerts.py      #   Core warnings and errors sent to the alert chat
-│   └── http/          #   FastAPI app, routes, token auth
-├── cmd/               # The entrypoint, run_pyball.py — the Composition Root
-├── templates/         # The workspace files --bootstrap writes, shared with the Rust core
-└── settings.py        # AppSettings and the config.toml loader
-```
-
-- `domain/` imports nothing from the other layers.
-- `application/` holds one use case per file. Shared application pieces live at its top
-  level: `bootstrap.py`, the dependency container, the `MatchNotifier` interface, and
-  `init_workspace.py` (the `--bootstrap` workspace generator).
-- `templates/` holds the files `--bootstrap` writes (`config.toml`, `compose.yaml`,
-  `README.md`), read by both cores.
-
-Outside `pyball/`:
-
-- `docs/` — user-facing documentation, in English and Spanish.
-- `plugins/` — the bundled plugins, one folder each (see [Bundled plugins](#bundled-plugins)).
+- `core/` — the core, a Rust crate (see [Core](#core)).
+- `web/` — the `/manage` and `/match` pages, their service worker and icons: plain HTML
+  and JavaScript, with no build step, built into the core.
+- `plugins/` — the bundled plugins, one folder each (see
+  [Bundled plugins](#bundled-plugins)), and `openapi.json`, the plugin contract.
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
   them is a plugin.
-- `web/` — the `/manage` and `/match` pages, their service worker and icons: plain HTML
-  and JavaScript, with no build step, served by both cores.
-- `core/` — the Rust core, the one the image runs (see [Rust core](#rust-core)).
-- `contract/` — the contract suite both cores pass (see [Contract suite](#contract-suite)).
+- `contract/` — the contract suite the core passes (see [Contract suite](#contract-suite)).
+- `deploy/` and `docker/` — the image, its deployment, and the shared Caddy and
+  `funnelbot` (see [deployment.md](deployment.md)).
+- `docs/` — user-facing documentation, in English and Spanish.
 
 ## Startup
 
-`bootstrap_core()` (in `application/bootstrap.py`) loads `AppSettings`, configures logging,
-sets the locale and builds the dependency container. `cmd/run_pyball.py` is the
-Composition Root: it calls `bootstrap_core()`, wires the infrastructure components
-together, and handles graceful shutdown: plugins start once the HTTP server accepts
-connections, and stop first, before the event streams close and the server exits.
+`main.rs` reads the arguments, loads `config.toml`, starts the alert chat's sender and
+logging, and runs `server::run`. Plugins start once the HTTP server accepts connections,
+and stop first on SIGINT or SIGTERM, before the event streams close and the server exits.
 
 `pyball --bootstrap` only generates a deployment workspace (`config.toml`,
 `compose.yaml`, `.env`, ...) and exits. It never touches a running app.
@@ -75,20 +41,17 @@ remove or move a player between teams from `/manage`, with no plugin running.
 A plugin is a separate program, in any language, declared under `[pyball.plugins.<name>]`.
 PyBall hosts them like this:
 
-- `PluginSupervisor` runs each one as a child process, restarts it with backoff when it
-  exits, and stops it on shutdown.
-- `PluginCredentials` gives each plugin a random bearer token at every start, limited to
-  its declared scopes.
-- `create_plugin_api()` serves the contract at `/api/v1`, a FastAPI sub-application with
-  its own OpenAPI schema. Its routes return the models in `plugins/schemas.py`, separate
-  from the presenters `/manage` uses, so each can change on its own.
-- `EventLogNotifier` writes every `MatchNotifier` event to `data/events.jsonl`, and
-  `GET /api/v1/events` serves that log as server-sent events.
+- `plugins.rs` runs each one as a child process, restarts it with backoff when it exits,
+  and stops it on shutdown.
+- `api.rs` gives each plugin a random bearer token at every start, limited to its declared
+  scopes, and serves the contract at `/api/v1`. Its replies are their own types, separate
+  from the page API `/manage` uses, so each can change on its own.
+- `events.rs` appends every change to `data/events.jsonl`, and `GET /api/v1/events`
+  serves that log as server-sent events.
 
-`plugins/schemas.py` and the `/api/v1` routes are the plugin contract, committed as
-`plugins/openapi.json`. A change to either runs `make openapi` to regenerate that file
-and updates the plugins that call it and `docs/plugins/README.md`, all in the same change;
-a unit test fails while the committed file differs from what `create_plugin_api()` serves.
+`plugins/openapi.json` is the plugin contract, written by hand. A change to `/api/v1`
+updates it, the plugins that call it and `docs/plugins/README.md`, all in the same change;
+the contract suite fails on a reply the file does not describe.
 
 ### Bundled plugins
 
@@ -138,8 +101,8 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
 - Each test starts its own core on a temporary workspace: `data/` copied from
   `contract/fixtures/club`, and a `config.toml` with a free `api_port` and a fresh manage
   token. `PYBALL_CORE_CMD` is the shell command that starts it, run in the workspace; it
-  defaults to the Python core, `uv run --project <repo> pyball`, and a binary is given by
-  its absolute path. `Core::start_with_events` writes `data/events.jsonl` first, and
+  defaults to the core's debug build, `core/target/debug/pyball`.
+  `Core::start_with_events` writes `data/events.jsonl` first, and
   `Core::start_with_env` sets environment variables for the core, such as a
   `PYBALL_CORE_*` override; the suite's `config.toml` sets `locale = "en_US.UTF-8"`.
   `Core::write_data` writes a `data/` file, for a state an area's routes cannot make.
@@ -149,28 +112,24 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
   its tests compare whole reply bodies.
 - After each write, the tests read the files the core keeps: `data/players.json`,
   `data/meetups/*.json` and `data/events.jsonl`.
-- Each area is a Cargo feature, all on by default: `core` (settings, bearer tokens,
+- Each area is a module of `contract/tests/contract/`: `basics` (settings, bearer tokens,
   `openapi.json` and the event stream over a given log), `players`, `meetups`, `teams`,
   `matches`, `stats`, `events`, `plugins` (starting, restarting and stopping the declared
   plugins, and their tokens), `alerts` (posts to a stand-in Bot API, `FakeTelegram`) and
   `pages` (the health check `/`, `/match`, `/manage`, the service worker, the manifests
-  and the files of `web/`, the icons overridden by `icons_dir`). A
-  core that implements only some areas runs those:
-  `cargo test --no-default-features --features core`.
+  and the files of `web/`, the icons overridden by `icons_dir`).
 
-`make contract` builds the Rust core and runs the suite's format check, lint and every
-area against it; `make contract-py` runs the whole suite against the Python core. The
-`contract` and `contract-py` CI jobs run them. A change to `/api/v1`, the page API or the
+`make contract` builds the core and runs the suite's format check, lint and tests against
+it, and so does the `contract` CI job. A change to `/api/v1`, the page API or the
 `data/` formats updates these tests in the same change.
 
-## Rust core
+## Core
 
 `core/` is the `pyball` crate, the core the image runs (see
-[ADR 0001](adr/0001-rust-core-behind-contract-suite.md)). It reads the same `config.toml`,
-owns the same `data/` files and answers the same `/api/v1`:
+[ADR 0001](adr/0001-rust-core-behind-contract-suite.md)):
 
 - `config.rs` loads `config.toml`, with its defaults and env overrides; `bootstrap.rs` is
-  `--bootstrap`, writing `pyball/templates/`.
+  `--bootstrap`, writing `core/templates/`.
 - `data.rs` reads and writes `players.json`, `meetups/*.json` and `legacy_stats.json`,
   each update of `players.json` under one lock and each change of `meetups/` under
   another, held until its event is recorded; `events.rs` is `events.jsonl` and its live
@@ -180,9 +139,8 @@ owns the same `data/` files and answers the same `/api/v1`:
   the manifests; `server.rs` wires them and serves until SIGINT or SIGTERM.
 - `VERSION`, in `lib.rs`, is `PYBALL_VERSION` at build time, which the image build sets
   to the release; `/sw.js` names its cache after it. Unset, it is `0.0.0`.
-- `plugins.rs` runs the declared plugins: it starts, restarts and stops them like
-  `PluginSupervisor`; `alerts.rs` is a `tracing` layer that sends the core's warnings and
-  errors to the alert chat from a thread of its own.
+- `plugins.rs` runs the declared plugins; `alerts.rs` is a `tracing` layer that sends the
+  core's warnings and errors to the alert chat from a thread of its own.
 
 Each area of the contract suite has its folder: `mod.rs` holds its rules and routes, and
 `page.rs`, in an area with `/api/v1` routes too, its page API routes:
@@ -202,12 +160,12 @@ Each area of the contract suite has its folder: `mod.rs` holds its rules and rou
   `stats/image.rs` draws the image as SVG and rasterizes it with resvg, in the bundled
   Noto Sans of `core/assets/fonts/`, with the system's fonts for its emoji.
 
-Saving a file writes the bytes the Python core writes. `core/tests/fixtures/data/` holds
-one file of each shape, and `expected/` beside it the Python core's re-save of them, made
-with `uv run python core/tests/fixtures/regenerate.py`; a pytest checks that it is still
-what Python writes, and the Rust round-trip test compares against it. To check a club's
-real files, copy a backup's `data/` into an empty folder, run `regenerate.py <folder>`,
-then `PYBALL_ROUNDTRIP_DIR=<folder> cargo test --test roundtrip -- --ignored` in `core/`.
+Saving a file keeps its bytes: `core/tests/fixtures/data/` holds one file of each shape,
+and `expected/` beside it the bytes each saves as, which the round-trip test compares
+against. To check a club's real files, run
+`PYBALL_ROUNDTRIP_DIR=<backup>/data cargo test --test roundtrip -- --ignored` in `core/`:
+each file must save as the bytes it already holds, so a file in an older shape, such as a
+meetup without `capacity`, fails it.
 
 `make core` runs its format check, lint and tests, and so does the `core` CI job.
 

@@ -18,41 +18,25 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-default: format test lint
+default: fmt test lint
 
 # Every check CI runs
 .PHONY: check
-check: lint test core plugins-check contract contract-py
+check: lint test core plugins-check contract
 
 # Development
 
-.PHONY: format
-format:
-	uvx nox -e format
-
 .PHONY: fmt
-fmt: format
-
-.PHONY: f
-f: format
+fmt:
+	uvx nox -e format
 
 .PHONY: test
 test:
 	uvx nox -e test
 
-.PHONY: t
-t: test
-
 .PHONY: lint
 lint:
 	uvx nox -e lint
-
-.PHONY: l
-l: lint
-
-.PHONY: openapi
-openapi:
-	uv run python -m pyball.infrastructure.plugins.openapi
 
 # Bundled plugins and the clients they share: each folder's Makefile has check and build
 
@@ -70,17 +54,11 @@ plugins-build:
 core:
 	$(MAKE) -C core check
 
-# The contract suite, in full against each core
+# The contract suite, against the Rust core
 
 .PHONY: contract
 contract:
 	cargo build --manifest-path core/Cargo.toml --locked
-	PYBALL_CORE_CMD="$(CURDIR)/core/target/debug/pyball" \
-		$(MAKE) -C contract check
-
-.PHONY: contract-py
-contract-py:
-	uv sync --frozen
 	$(MAKE) -C contract check
 
 # Docker development
@@ -94,8 +72,5 @@ publish:
 	./deploy/docker_build.sh --push
 
 .PHONY: run
-run: build
+run:
 	./deploy/run_locally.sh
-
-.PHONY: up
-up: run

@@ -18,14 +18,14 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! `--bootstrap`: a deployment workspace from `pyball/templates/`.
+//! `--bootstrap`: a deployment workspace from `core/templates/`.
 
 use std::fmt::Write as _;
 use std::path::Path;
 
-const CONFIG: &str = include_str!("../../pyball/templates/config.toml");
-const COMPOSE: &str = include_str!("../../pyball/templates/compose.yaml");
-const README: &str = include_str!("../../pyball/templates/README.md");
+const CONFIG: &str = include_str!("../templates/config.toml");
+const COMPOSE: &str = include_str!("../templates/compose.yaml");
+const README: &str = include_str!("../templates/README.md");
 
 /// Write `config.toml` at `config_path` and the rest of a workspace beside it, and return
 /// what it did as the lines to print; `Err` lists the files that already exist.

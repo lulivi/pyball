@@ -21,11 +21,23 @@
 
 set -eu
 
+# Build the image from source and run it on a local workspace, .local/ by default,
+# bootstrapped by the image itself on the first run.
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
+WORKSPACE="${PYBALL_LOCAL_WORKSPACE:-${ROOT_DIR}/.local}"
 
 "${SCRIPT_DIR}/docker_build.sh"
 
 VERSION="$("${SCRIPT_DIR}/get_app_version.sh")"
-echo "-- Running pyball ${VERSION} locally..."
-TAG="${VERSION}" docker compose -f "${ROOT_DIR}/compose.yaml" run --remove-orphans bot
+IMAGE="${PYBALL_DOCKER_IMAGE:-lulivi/pyball}:${VERSION}"
+
+if [ ! -f "${WORKSPACE}/config.toml" ]; then
+    mkdir -p "${WORKSPACE}"
+    docker run --rm --user "$(id -u):$(id -g)" -v "${WORKSPACE}:/pyball" "${IMAGE}" --bootstrap
+fi
+
+echo "-- Running pyball ${VERSION} locally, workspace ${WORKSPACE}..."
+TAG="${VERSION}" docker compose --project-directory "${WORKSPACE}" \
+    -f "${WORKSPACE}/compose.yaml" up --remove-orphans

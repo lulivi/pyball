@@ -32,7 +32,7 @@ COPY core/Cargo.toml core/Cargo.lock core/
 COPY core/src core/src
 COPY core/assets core/assets
 COPY web web
-COPY pyball/templates pyball/templates
+COPY core/templates core/templates
 COPY plugins/openapi.json plugins/openapi.json
 RUN cd core && cargo build --release --locked
 

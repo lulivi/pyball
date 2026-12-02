@@ -29,16 +29,17 @@ use pyball::events::EventLog;
 
 #[test]
 fn every_fixture_round_trips_to_the_expected_bytes() {
-    round_trip(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures"));
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    round_trip(&fixtures.join("data"), &fixtures.join("expected"));
 }
 
-/// Round-trip a club's backup: `PYBALL_ROUNDTRIP_DIR` holds its `data/`, and in `expected/`
-/// the bytes each file must save as.
+/// Round-trip a club's backup: `PYBALL_ROUNDTRIP_DIR` is its `data/`, and each file must
+/// save as the bytes it already holds.
 #[test]
 #[ignore = "needs PYBALL_ROUNDTRIP_DIR"]
-fn a_backup_round_trips_to_the_expected_bytes() {
+fn a_backup_round_trips_to_its_own_bytes() {
     let dir = std::env::var("PYBALL_ROUNDTRIP_DIR").expect("set PYBALL_ROUNDTRIP_DIR");
-    round_trip(Path::new(&dir));
+    round_trip(Path::new(&dir), Path::new(&dir));
 }
 
 #[test]
@@ -64,9 +65,9 @@ fn a_missing_data_dir_reads_as_empty() {
     assert_eq!(data.legacy_stats().unwrap().players.len(), 0);
 }
 
-fn round_trip(dir: &Path) {
+fn round_trip(source: &Path, expected: &Path) {
     let work = tempfile::tempdir().unwrap();
-    copy_dir(&dir.join("data"), work.path());
+    copy_dir(source, work.path());
     let data = DataDir::new(work.path(), 10);
     data.save_players(&data.players().unwrap()).unwrap();
     let meetups = data.meetups().unwrap();
@@ -84,8 +85,7 @@ fn round_trip(dir: &Path) {
         let lines = fs::read_to_string(&events).unwrap().lines().count();
         assert_eq!(EventLog::open(&events).unwrap().last_id(), lines as u64);
     }
-    let expected = dir.join("expected");
-    let (mut written, mut wanted) = (files(work.path()), files(&expected));
+    let (mut written, mut wanted) = (files(work.path()), files(expected));
     written.sort();
     wanted.sort();
     assert_eq!(written, wanted);

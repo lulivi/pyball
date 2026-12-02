@@ -22,7 +22,8 @@
 //! talks to it only over HTTP and through its `data/` files.
 //!
 //! `PYBALL_CORE_CMD` is the shell command that starts the core, run with the workspace as
-//! its working directory; it must read `./config.toml` and serve on its `api_port`.
+//! its working directory; it must read `./config.toml` and serve on its `api_port`. It
+//! defaults to the Rust core's debug build, `core/target/debug/pyball`.
 
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -362,7 +363,7 @@ impl Core {
 }
 
 impl Drop for Core {
-    /// Stop the whole process group: `sh`, a wrapper such as `uv run`, and the core.
+    /// Stop the whole process group: `sh`, any wrapper, and the core.
     fn drop(&mut self) {
         let group = self.child.id();
         signal_group("TERM", group);
@@ -551,7 +552,7 @@ fn validate(schema: &Value, body: &Value, what: &str) {
 fn core_cmd() -> String {
     std::env::var("PYBALL_CORE_CMD").unwrap_or_else(|_| {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        format!("uv run --project '{}' pyball", repo.display())
+        format!("'{}'", repo.join("core/target/debug/pyball").display())
     })
 }
 

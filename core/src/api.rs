@@ -72,7 +72,7 @@ struct PluginToken {
     scopes: BTreeSet<String>,
 }
 
-/// A refusal, answered as `{"detail": ...}`: an `ErrorOut`, or an `HTTPValidationError`.
+/// A refusal, answered as `{"detail": ...}`: an `ErrorOut`, or an `ValidationErrorOut`.
 #[derive(Debug)]
 pub struct ApiError {
     status: StatusCode,
@@ -158,13 +158,13 @@ impl ApiError {
     }
 
     /// A 422 for parameter `name` in `location` (`query`, `header`), as an
-    /// `HTTPValidationError`.
+    /// `ValidationErrorOut`.
     pub fn invalid_query(location: &str, name: &str, message: &str, kind: &str) -> Self {
         Self::invalid(json!([location, name]), message, kind)
     }
 
     /// A 422 for what `loc` locates, such as `["body", "name"]`, as an
-    /// `HTTPValidationError`.
+    /// `ValidationErrorOut`.
     pub fn invalid(loc: Value, message: &str, kind: &str) -> Self {
         Self {
             status: StatusCode::UNPROCESSABLE_ENTITY,

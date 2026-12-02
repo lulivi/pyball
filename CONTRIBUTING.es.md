@@ -10,42 +10,43 @@ se integre un cambio. Para ver cómo está organizado el código, consulta
 
 Necesitas:
 
-- Python >= 3.11
-- [uv](https://docs.astral.sh/uv/) para gestión de dependencias
-- [rustup](https://rustup.rs/), solo para trabajar en los plugins de Rust de `plugins/`
+- [rustup](https://rustup.rs/) para el núcleo, la suite de contrato y los plugins de Rust
+- Python >= 3.11 y [uv](https://docs.astral.sh/uv/) para el plugin de telegram, su cliente
+  y `funnelbot`
 
 ```bash
-uv sync                         # instala PyBall y sus herramientas de desarrollo
+uv sync                         # instala las herramientas de desarrollo de Python
 ```
 
 ## Ejecutar desde el código fuente
 
 ```bash
-uv run pyball --bootstrap       # solo la primera vez, genera config.toml
-uv run pyball                   # /manage + /match y los plugins declarados
+# solo la primera vez, genera config.toml
+cargo run --manifest-path core/Cargo.toml -- --bootstrap
+# /manage + /match y los plugins declarados
+cargo run --manifest-path core/Cargo.toml
 
-make up                         # construye la imagen y la ejecuta con Docker Compose
+make run                        # construye la imagen y la ejecuta con Docker Compose
 ```
 
 ## Comprobaciones
 
-La CI ejecuta las sesiones de lint y tests, las comprobaciones del núcleo en Rust y de los
+La CI ejecuta las sesiones de lint y tests, las comprobaciones del núcleo y de los
 plugins y la suite de contrato en cada pull request; `make check` las ejecuta todas, así que
 ejecútalo antes de hacer push:
 
 ```bash
-make test        # alias: make t — suite completa de tests con cobertura
-make lint        # alias: make l — black, isort, pydocstyle, pycodestyle, mypy, pylint
-make format      # alias: make f — formatea el código (black + isort)
+make test        # suite completa de tests con cobertura
+make lint        # black, isort, pydocstyle, pycodestyle, mypy, pylint
+make fmt         # formatea el código (black + isort)
 make plugins-check  # formato, lint y tests de cada plugin de plugins/
 make plugins-build  # compilación release de cada plugin, para desarrollo local
-make core       # formato, lint y tests del núcleo en Rust, core/
-make contract    # la suite de contrato, contra el núcleo en Rust en las áreas que implementa
-make contract-py # la suite de contrato entera, contra el núcleo de Python
+make core        # formato, lint y tests del núcleo, core/
+make contract    # la suite de contrato, contra el núcleo
 make check       # todo lo anterior, como lo ejecuta la CI
 
 # Un solo archivo de tests, o cualquier opción de pytest
-uvx nox -e test -- tests/unit/domain/test_meetup.py -k test_name -v
+uvx nox -e test -- tests/unit/deploy/test_funnelbot.py -k test_name -v
 ```
 
 El lint exige líneas de 99 caracteres como máximo y una puntuación de pylint de 10.00/10.

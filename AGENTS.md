@@ -12,14 +12,12 @@ architecture; the rest of `docs/` and `README.md` are the user documentation.
 
 ```bash
 uv sync                                          # install, dev tools included
-make t                                           # tests, with coverage
-make l                                           # lint (black, isort, pydocstyle, mypy, ...)
-make f                                           # format
+make test                                        # tests, with coverage
+make lint                                        # lint (black, isort, pydocstyle, mypy, ...)
+make fmt                                         # format
 make plugins-check                               # format, lint and tests of plugins/*, clients/*
-make openapi                                     # regenerate plugins/openapi.json
 make core                                        # format check, lint and tests of the Rust core
 make contract                                    # contract suite against the Rust core
-make contract-py                                 # contract suite against the Python core
 make check                                       # everything CI runs
 uvx nox -e test -- tests/unit/<path>.py -k <name> -v # one test file or test
 ```
@@ -34,10 +32,7 @@ conventions: the release automation tags `main` from the commit types.
 
 ## Architecture rules
 
-- `domain/` depends on no other layer.
-- `application/` holds one use case per file, injected with repository interfaces.
-- `cmd/run_pyball.py` is the Composition Root: wiring lives there, never in `domain/` or
-  `application/`. Integrations are plugins on `/api/v1`.
+- The core is `core/`, a Rust crate. Integrations are plugins on `/api/v1`.
 - Every feature is reachable from `/manage` and `/match` alone. Telegram is a convenience
   layer over the same use cases, so a feature works with no Telegram bot configured.
 
@@ -54,8 +49,6 @@ The main class goes at the top even when it calls private helpers below it; add
 
 ## Tests
 
-- Unit tests (`tests/unit/`) replace repositories with in-memory fakes; integration tests
-  (`tests/integration/`) exercise JSON persistence in temp directories.
 - `pytest-asyncio` runs in strict mode: decorate every async test with
   `@pytest.mark.asyncio`.
 
@@ -71,8 +64,8 @@ The main class goes at the top even when it calls private helpers below it; add
 
 Skills live in `.agents/skills/`. Read the skill before the change it covers:
 
-- **Config keys** — adding, renaming or removing a `config.toml` key changes both cores'
-  loaders, the `pyball/templates/config.toml` template and the `docs/setup.md` tables together:
+- **Config keys** — adding, renaming or removing a `config.toml` key changes the core's
+  loader, the `core/templates/config.toml` template and the `docs/setup.md` tables together:
   [add-config-key](.agents/skills/add-config-key/SKILL.md).
 - **Plugins** — a new bundled plugin, or a new integration (WhatsApp, Slack, ...), follows
   [Bundled plugins](docs/development.md#bundled-plugins).
