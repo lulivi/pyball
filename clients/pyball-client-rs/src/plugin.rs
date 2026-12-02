@@ -94,6 +94,7 @@ pub fn load_event_id(path: &Path) -> Result<Option<u64>> {
     Ok(Some(id))
 }
 
+/// Save `id` as the last event the plugin handled, to `path`.
 pub fn save_event_id(path: &Path, id: u64) -> Result<()> {
     write_atomic(path, &format!("{id}\n"))
 }

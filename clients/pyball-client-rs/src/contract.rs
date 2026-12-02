@@ -33,6 +33,7 @@ use crate::Endpoint;
 
 /// A body a plugin sends, as the contract test sends it; `()` sends none.
 pub trait Sample: Serialize + Sized {
+    /// The body to send, `None` for no body.
     fn sample() -> Option<Self>;
 }
 
@@ -77,6 +78,7 @@ pub fn check<In: Sample, T: DeserializeOwned + Serialize>(
     }
 }
 
+/// The schema's operation for `endpoint`; panics if the schema lacks it.
 pub fn operation<'a, In, T>(schema: &'a Value, endpoint: &Endpoint<In, T>) -> &'a Value {
     let (method, path) = (endpoint.method, endpoint.path);
     let op = &schema["paths"][path][method.to_lowercase()];
@@ -155,6 +157,7 @@ fn accepts(schema: &Value, target: &Value, value: &Value) -> bool {
     }
 }
 
+/// `target`, following its `$ref` to the schema it names.
 fn resolve<'a>(schema: &'a Value, target: &'a Value) -> &'a Value {
     match target["$ref"].as_str() {
         Some(r) => {
