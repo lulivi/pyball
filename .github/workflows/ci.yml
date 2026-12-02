@@ -235,7 +235,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git checkout -B main "$GITHUB_SHA"
-          uvx --from "python-semantic-release>=9" semantic-release version
+          uvx --from "python-semantic-release>=10.5,<11" semantic-release version
           echo "tag=$(git tag --points-at HEAD 'v*')" >> "$GITHUB_OUTPUT"
 
   publish-deploy:
