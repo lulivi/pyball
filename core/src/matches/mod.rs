@@ -40,7 +40,7 @@ use crate::meetups::by_id;
 use crate::players::fuzzy;
 use crate::teams::winner_index;
 
-/// The line between the rounds of a triangular's summary.
+/// The line between the matches of a summary.
 const ROUND_SEPARATOR: &str = "➖➖➖➖➖➖➖➖➖➖";
 
 /// A result as `/match` sends it: the meetup's date, its goals and its final score.

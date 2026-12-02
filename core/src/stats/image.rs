@@ -61,9 +61,9 @@ static FONTS: LazyLock<Arc<fontdb::Database>> = LazyLock::new(|| {
 
 /// The texts of the image in the club's language.
 struct Labels {
-    /// The season tab's title.
+    /// The card's title for this season's stats.
     season: &'static str,
-    /// The all-time tab's title.
+    /// The card's title for all-time stats.
     all_time: &'static str,
     /// The standings panel's title.
     standings: &'static str,

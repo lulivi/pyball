@@ -184,8 +184,8 @@ impl Meetup {
         Err(Refusal::SignupClosed("The meetup already has teams."))
     }
 
-    /// Shrink a capacity the substitute search raised back to `default_capacity`, once the
-    /// roster fits it again.
+    /// During a substitute search, bring a capacity above `default_capacity` back down to it
+    /// once the roster fits it.
     fn fall_back_to_default_capacity(&mut self, default_capacity: u32) {
         let players = self.players.len();
         if self.substitute_search

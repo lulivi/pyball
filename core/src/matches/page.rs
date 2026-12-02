@@ -235,12 +235,12 @@ fn teams(
     fields
 }
 
-/// The 404 for a date with no meetup.
+/// The 404 for a meetup that is not found.
 fn no_meetup() -> ApiError {
     not_found("Meetup not found")
 }
 
-/// The 404 when no meetup is active.
+/// The 404 when no match is being played.
 fn no_active() -> ApiError {
     not_found("No active match found")
 }
