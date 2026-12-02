@@ -140,7 +140,7 @@ la API de páginas o en los formatos de `data/` actualiza estos tests en el mism
 [ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)):
 
 - `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno;
-  `bootstrap.rs` es `--bootstrap`, que escribe `pyball/templates/`.
+  `bootstrap.rs` es `--bootstrap`, que escribe `core/templates/`.
 - `data.rs` lee y escribe `players.json`, `meetups/*.json` y `legacy_stats.json`, cada
   actualización de `players.json` bajo un cerrojo y cada cambio de `meetups/` bajo otro,
   que dura hasta registrar su evento; `events.rs` es `events.jsonl` y sus suscriptores en

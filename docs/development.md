@@ -130,7 +130,7 @@ it, and so does the `contract` CI job. A change to `/api/v1`, the page API or th
 [ADR 0001](adr/0001-rust-core-behind-contract-suite.md)):
 
 - `config.rs` loads `config.toml`, with its defaults and env overrides; `bootstrap.rs` is
-  `--bootstrap`, writing `pyball/templates/`.
+  `--bootstrap`, writing `core/templates/`.
 - `data.rs` reads and writes `players.json`, `meetups/*.json` and `legacy_stats.json`,
   each update of `players.json` under one lock and each change of `meetups/` under
   another, held until its event is recorded; `events.rs` is `events.jsonl` and its live
