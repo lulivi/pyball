@@ -2,6 +2,31 @@
 
 <!-- version list -->
 
+## v12.0.0 (2026-12-02)
+
+### Features
+
+- Siesta opens the next meetup through the core; weekdays as 1–7
+  ([#66](https://github.com/lulivi/pyball/pull/66),
+  [`726a601`](https://github.com/lulivi/pyball/commit/726a60151e7def0d54c0f55626548009e6f46dcd))
+
+- **api**: Create the next meetup with POST /api/v1/meetups/next
+  ([#66](https://github.com/lulivi/pyball/pull/66),
+  [`726a601`](https://github.com/lulivi/pyball/commit/726a60151e7def0d54c0f55626548009e6f46dcd))
+
+- **core**: Give default_week_day as a number, 1 (Monday) to 7 (Sunday)
+  ([#66](https://github.com/lulivi/pyball/pull/66),
+  [`726a601`](https://github.com/lulivi/pyball/commit/726a60151e7def0d54c0f55626548009e6f46dcd))
+
+- **siesta**: Draw only when weekday and time are set, weekday as 1 (Monday) to 7 (Sunday)
+  ([#66](https://github.com/lulivi/pyball/pull/66),
+  [`726a601`](https://github.com/lulivi/pyball/commit/726a60151e7def0d54c0f55626548009e6f46dcd))
+
+- **siesta**: Open the next meetup through the core with open_next_meetup
+  ([#66](https://github.com/lulivi/pyball/pull/66),
+  [`726a601`](https://github.com/lulivi/pyball/commit/726a60151e7def0d54c0f55626548009e6f46dcd))
+
+
 ## v11.1.0 (2026-12-02)
 
 ### Features
