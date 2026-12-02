@@ -22,7 +22,7 @@ default: fmt test lint
 
 # Every check CI runs
 .PHONY: check
-check: lint test core plugins-check contract
+check: lint test core plugins-check contract web
 
 # Development
 
@@ -60,6 +60,12 @@ core:
 contract:
 	cargo build --manifest-path core/Cargo.toml --locked
 	$(MAKE) -C contract check
+
+# The /manage and /match JavaScript, web/: its Vitest tests
+
+.PHONY: web
+web:
+	cd web && npm ci && npm test
 
 # Docker development
 

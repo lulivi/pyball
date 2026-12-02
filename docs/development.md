@@ -10,7 +10,9 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 - `core/` — the core, a Rust crate (see [Core](#core)).
 - `web/` — the `/manage` and `/match` pages, their service worker and icons: plain HTML
-  and JavaScript, with no build step, built into the core.
+  and JavaScript, with no build step, built into the core. `web/tests/` holds their
+  Vitest tests, run over jsdom by `make web` and the `web` CI job; they, `package.json`
+  and `node_modules` stay out of the core's binary.
 - `plugins/` — the bundled plugins, one folder each (see
   [Bundled plugins](#bundled-plugins)), and `openapi.json`, the plugin contract.
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of

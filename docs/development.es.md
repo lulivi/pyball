@@ -11,7 +11,9 @@ comprobaciones y las convenciones de commits y pull requests, consulta
 
 - `core/` — el núcleo, un crate de Rust (ver [Núcleo](#núcleo)).
 - `web/` — las páginas `/manage` y `/match`, su service worker e iconos: HTML y JavaScript
-  sin más, sin paso de compilación, incluidos en el núcleo.
+  sin más, sin paso de compilación, incluidos en el núcleo. `web/tests/` guarda sus tests
+  de Vitest, que `make web` y el job `web` de la CI ejecutan sobre jsdom; ellos,
+  `package.json` y `node_modules` quedan fuera del binario del núcleo.
 - `plugins/` — los plugins incluidos, una carpeta cada uno (ver
   [Plugins incluidos](#plugins-incluidos)), y `openapi.json`, el contrato de plugins.
 - `clients/` — los clientes de la API de plugins que comparten los plugins incluidos, uno por

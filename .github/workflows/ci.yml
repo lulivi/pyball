@@ -167,6 +167,22 @@ jobs:
           key: contract-${{ hashFiles('core/Cargo.lock', 'contract/Cargo.lock', 'contract/rust-toolchain.toml') }}
       - run: make contract
 
+  # The web/ tests, Vitest over jsdom.
+  web:
+    needs: ci-image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/lulivi/pyball-ci:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: make web
+
   actionlint:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -193,7 +209,7 @@ jobs:
   # cancelled, and lets skipped ones through (workflow_dispatch skips them all).
   check:
     if: always()
-    needs: [ci-image, lint, test, plugins, core, contract, actionlint, caddyfiles]
+    needs: [ci-image, lint, test, plugins, core, contract, web, actionlint, caddyfiles]
     runs-on: ubuntu-latest
     steps:
       - env:

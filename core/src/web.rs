@@ -39,9 +39,13 @@ use crate::VERSION;
 use crate::api::display_settings;
 use crate::config::Config;
 
-/// The files of `web/`, embedded in the binary.
+/// The files of `web/`, embedded in the binary, without its test tooling.
 #[derive(RustEmbed)]
 #[folder = "../web/"]
+#[exclude = "node_modules/*"]
+#[exclude = "tests/*"]
+#[exclude = "package*.json"]
+#[exclude = "vitest.config.js"]
 struct Web;
 
 /// The page routes, with every other path answered from `web/`.
