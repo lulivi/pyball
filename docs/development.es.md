@@ -121,10 +121,11 @@ que los mismos tests valen para cualquier núcleo, esté en el lenguaje que est�
   de manage, y sus tests comparan las respuestas enteras.
 - Tras cada escritura, los tests leen los ficheros que guarda el núcleo:
   `data/players.json`, `data/meetups/*.json` y `data/events.jsonl`.
-- Cada área es un módulo de `contract/tests/contract/`: `basics` (ajustes, tokens bearer,
-  `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`, `teams`,
-  `matches`, `stats`, `events`, `plugins` (arrancar, reiniciar y detener los plugins
-  declarados, y sus tokens), `alerts` (envíos a una Bot API de pega, `FakeTelegram`) y
+- Cada área es un módulo de `contract/tests/contract/`: `basics` (ajustes, para los plugins
+  y para las páginas, tokens bearer, `openapi.json` y el stream de eventos sobre un log
+  dado), `players`, `meetups`, `teams`, `matches`, `stats`, `events`, `plugins` (arrancar,
+  reiniciar y detener los plugins declarados, y sus tokens), `alerts` (envíos a una Bot API
+  de pega, `FakeTelegram`) y
   `pages` (el health check `/`, `/match`, `/manage`, el service worker, los manifiestos y
   los ficheros de `web/`, con los iconos sustituidos por `icons_dir`).
 
@@ -145,8 +146,9 @@ la API de páginas o en los formatos de `data/` actualiza estos tests en el mism
   vivo.
 - `api.rs` es `/api/v1`, sus scopes de bearer y el token aleatorio de cada plugin;
   `pages.rs` los tokens de las páginas `/manage` y `/match`; `web.rs` sirve `web/`,
-  incluido en el binario, y los manifiestos; `server.rs` los conecta y sirve hasta SIGINT
-  o SIGTERM.
+  incluido en el binario, los manifiestos y `/api/settings`, los ajustes del club con los
+  que las páginas escriben las fechas; `server.rs` los conecta y sirve hasta SIGINT o
+  SIGTERM.
 - `VERSION`, en `lib.rs`, es `PYBALL_VERSION` al compilar, que la construcción de la
   imagen fija a la release; `/sw.js` nombra su caché con ella. Sin fijar, es `0.0.0`.
 - `plugins.rs` ejecuta los plugins declarados; `alerts.rs` es una capa de `tracing` que

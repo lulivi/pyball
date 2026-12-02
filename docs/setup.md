@@ -145,7 +145,7 @@ etc.) is up to you — these tokens work the same regardless.
 | Path | Required token |
 |---|---|
 | `/`, static assets, PWA manifests | None (always public) |
-| `/match`, `GET /api/match/active`, `POST /api/match/finish` | `match_token` **or** `manage_token` |
+| `/match`, `GET /api/settings`, `GET /api/match/active`, `POST /api/match/finish` | `match_token` **or** `manage_token` |
 | `/api/v1/*` (the plugin API) | `Authorization: Bearer` with a plugin's own token **or** `manage_token` — see [Plugins](#8-plugins) |
 | `/manage` and everything else under `/api/*` | `manage_token` only |
 

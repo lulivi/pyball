@@ -21,7 +21,8 @@
 //! The web pages, built into the binary from `web/`: `/` answers a health check, `/match`
 //! and `/manage` their pages, and every other file of `web/` is served at its path.
 //! `/sw.js` names its cache after the version, the manifests carry the club's name and
-//! theme colour, and a configured `icons_dir` serves `/icons/` in place of the bundled icons.
+//! theme colour, `/api/settings` the club's date settings, and a configured `icons_dir`
+//! serves `/icons/` in place of the bundled icons.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -35,6 +36,7 @@ use rust_embed::RustEmbed;
 use serde_json::{Value, json};
 
 use crate::VERSION;
+use crate::api::display_settings;
 use crate::config::Config;
 
 /// The files of `web/`, embedded in the binary.
@@ -54,6 +56,7 @@ pub fn router(config: &Config) -> Router {
         .route("/sw.js", get(service_worker))
         .route("/manifest-match.json", match_manifest)
         .route("/manifest-manage.json", manage_manifest)
+        .route("/api/settings", get(Json(display_settings(config))))
         .fallback(|uri: Uri| async move { embedded(uri.path().trim_start_matches('/')) });
     match config.icons_dir.clone().filter(|dir| dir.is_dir()) {
         Some(dir) => router.route("/icons/{*name}", get(icon).with_state(dir)),

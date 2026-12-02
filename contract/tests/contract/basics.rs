@@ -18,8 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! The `core` area, what a core serves before any player or meetup: its settings, its
-//! bearer check, `openapi.json`, and the event stream over an `events.jsonl` it was given.
+//! The `core` area, what a core serves before any player or meetup: its settings, to plugins
+//! and to the pages, its bearer check, `openapi.json`, and the event stream over an
+//! `events.jsonl` it was given.
 
 use pyball_contract::Core;
 use serde_json::{Value, json};
@@ -28,6 +29,17 @@ use serde_json::{Value, json};
 fn the_settings_are_the_club_display_ones() {
     let core = Core::start();
     let reply = core.call("GET", "/settings", &[], None);
+    assert_eq!(reply.status, 200);
+    assert_eq!(
+        reply.json,
+        json!({ "display_date_format": "%Y-%m-%d %H:%M", "locale": "en_US.UTF-8" })
+    );
+}
+
+#[test]
+fn the_pages_read_the_same_settings() {
+    let core = Core::start();
+    let reply = core.page("GET", "/api/settings", None);
     assert_eq!(reply.status, 200);
     assert_eq!(
         reply.json,
