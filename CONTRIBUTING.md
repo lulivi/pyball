@@ -25,7 +25,7 @@ cargo run --manifest-path core/Cargo.toml -- --bootstrap
 # /manage + /match and the declared plugins
 cargo run --manifest-path core/Cargo.toml
 
-make up                         # build the image from source and run it via Docker Compose
+make run                        # build the image from source and run it via Docker Compose
 ```
 
 ## Checks
@@ -34,9 +34,9 @@ CI runs the lint and test sessions, the core and plugin checks and the contract 
 on every pull request; `make check` runs them all, so run it before you push:
 
 ```bash
-make test        # alias: make t — full test suite with coverage
-make lint        # alias: make l — black, isort, pydocstyle, pycodestyle, mypy, pylint
-make format      # alias: make f — format code (black + isort)
+make test        # full test suite with coverage
+make lint        # black, isort, pydocstyle, pycodestyle, mypy, pylint
+make fmt         # format code (black + isort)
 make plugins-check  # format, lint and tests of every plugin in plugins/
 make plugins-build  # release build of every plugin, for local development
 make core        # format check, lint and tests of the core, core/

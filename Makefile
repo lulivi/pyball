@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-default: format test lint
+default: fmt test lint
 
 # Every check CI runs
 .PHONY: check
@@ -26,29 +26,17 @@ check: lint test core plugins-check contract
 
 # Development
 
-.PHONY: format
-format:
-	uvx nox -e format
-
 .PHONY: fmt
-fmt: format
-
-.PHONY: f
-f: format
+fmt:
+	uvx nox -e format
 
 .PHONY: test
 test:
 	uvx nox -e test
 
-.PHONY: t
-t: test
-
 .PHONY: lint
 lint:
 	uvx nox -e lint
-
-.PHONY: l
-l: lint
 
 # Bundled plugins and the clients they share: each folder's Makefile has check and build
 
@@ -86,6 +74,3 @@ publish:
 .PHONY: run
 run: build
 	./deploy/run_locally.sh
-
-.PHONY: up
-up: run

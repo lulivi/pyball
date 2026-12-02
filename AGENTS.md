@@ -12,9 +12,9 @@ architecture; the rest of `docs/` and `README.md` are the user documentation.
 
 ```bash
 uv sync                                          # install, dev tools included
-make t                                           # tests, with coverage
-make l                                           # lint (black, isort, pydocstyle, mypy, ...)
-make f                                           # format
+make test                                        # tests, with coverage
+make lint                                        # lint (black, isort, pydocstyle, mypy, ...)
+make fmt                                         # format
 make plugins-check                               # format, lint and tests of plugins/*, clients/*
 make core                                        # format check, lint and tests of the Rust core
 make contract                                    # contract suite against the Rust core

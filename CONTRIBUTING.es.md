@@ -26,7 +26,7 @@ cargo run --manifest-path core/Cargo.toml -- --bootstrap
 # /manage + /match y los plugins declarados
 cargo run --manifest-path core/Cargo.toml
 
-make up                         # construye la imagen y la ejecuta con Docker Compose
+make run                        # construye la imagen y la ejecuta con Docker Compose
 ```
 
 ## Comprobaciones
@@ -36,9 +36,9 @@ plugins y la suite de contrato en cada pull request; `make check` las ejecuta to
 ejecútalo antes de hacer push:
 
 ```bash
-make test        # alias: make t — suite completa de tests con cobertura
-make lint        # alias: make l — black, isort, pydocstyle, pycodestyle, mypy, pylint
-make format      # alias: make f — formatea el código (black + isort)
+make test        # suite completa de tests con cobertura
+make lint        # black, isort, pydocstyle, pycodestyle, mypy, pylint
+make fmt         # formatea el código (black + isort)
 make plugins-check  # formato, lint y tests de cada plugin de plugins/
 make plugins-build  # compilación release de cada plugin, para desarrollo local
 make core        # formato, lint y tests del núcleo, core/
