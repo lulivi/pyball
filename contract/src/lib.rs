@@ -106,7 +106,7 @@ pub fn assert_validation_error(reply: &Reply, loc: &Value, kind: &str) {
 pub struct Core {
     /// The core's process.
     child: Child,
-    /// The core's base URL, `http://127.0.0.1:<port>`.
+    /// The core's plugin API URL, `http://127.0.0.1:<port>/api/v1`.
     base: String,
     /// The core's manage token, unique to this core.
     token: String,
