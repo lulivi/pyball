@@ -22,7 +22,7 @@ default: format test lint
 
 # Every check CI runs
 .PHONY: check
-check: lint test core plugins-check contract contract-py
+check: lint test core plugins-check contract
 
 # Development
 
@@ -50,10 +50,6 @@ lint:
 .PHONY: l
 l: lint
 
-.PHONY: openapi
-openapi:
-	uv run python -m pyball.infrastructure.plugins.openapi
-
 # Bundled plugins and the clients they share: each folder's Makefile has check and build
 
 .PHONY: plugins-check
@@ -70,17 +66,11 @@ plugins-build:
 core:
 	$(MAKE) -C core check
 
-# The contract suite, in full against each core
+# The contract suite, against the Rust core
 
 .PHONY: contract
 contract:
 	cargo build --manifest-path core/Cargo.toml --locked
-	PYBALL_CORE_CMD="$(CURDIR)/core/target/debug/pyball" \
-		$(MAKE) -C contract check
-
-.PHONY: contract-py
-contract-py:
-	uv sync --frozen
 	$(MAKE) -C contract check
 
 # Docker development

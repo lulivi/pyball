@@ -144,7 +144,7 @@ jobs:
           key: core-${{ hashFiles('core/Cargo.lock', 'core/rust-toolchain.toml') }}
       - run: make core
 
-  # The contract suite against the Rust core, for the areas it implements.
+  # The contract suite against the Rust core.
   contract:
     needs: ci-image
     runs-on: ubuntu-latest
@@ -166,31 +166,6 @@ jobs:
             /usr/local/cargo/registry
           key: contract-${{ hashFiles('core/Cargo.lock', 'contract/Cargo.lock', 'contract/rust-toolchain.toml') }}
       - run: make contract
-
-  # The whole contract suite against the Python core.
-  contract-py:
-    needs: ci-image
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: read
-    container:
-      image: ghcr.io/lulivi/pyball-ci:latest
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
-    env:
-      UV_LINK_MODE: copy
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/cache@v6
-        with:
-          path: |
-            contract/target
-            /usr/local/cargo/registry
-          key: contract-py-${{ hashFiles('contract/Cargo.lock', 'contract/rust-toolchain.toml') }}
-      # make contract-py syncs the venv before the parallel tests.
-      - run: make contract-py
 
   actionlint:
     if: github.event_name != 'workflow_dispatch'
@@ -218,7 +193,7 @@ jobs:
   # cancelled, and lets skipped ones through (workflow_dispatch skips them all).
   check:
     if: always()
-    needs: [ci-image, lint, test, plugins, core, contract, contract-py, actionlint, caddyfiles]
+    needs: [ci-image, lint, test, plugins, core, contract, actionlint, caddyfiles]
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -260,7 +235,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git checkout -B main "$GITHUB_SHA"
-          uv run --only-group dev semantic-release version
+          uvx --from "python-semantic-release>=9" semantic-release version
           echo "tag=$(git tag --points-at HEAD 'v*')" >> "$GITHUB_OUTPUT"
 
   publish-deploy:

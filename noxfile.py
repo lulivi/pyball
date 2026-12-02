@@ -38,10 +38,8 @@ def lint(session: nox.Session):
     session.run("uv", "sync", "--group", "dev", external=True)
 
     targets = (
-        str(ROOT_DIRECTORY.joinpath("pyball")),
         str(ROOT_DIRECTORY.joinpath("tests")),
         str(ROOT_DIRECTORY.joinpath("deploy", "caddy", "funnelbot.py")),
-        str(ROOT_DIRECTORY.joinpath("core", "tests", "fixtures", "regenerate.py")),
     )
     if session.posargs:
         targets = session.posargs
@@ -72,7 +70,7 @@ def test(session: nox.Session):
     session.run("uv", "sync", "--group", "dev", external=True)
 
     target_dir = ROOT_DIRECTORY.joinpath("tests")
-    cov_dir = ROOT_DIRECTORY.joinpath("pyball")
+    cov_dir = ROOT_DIRECTORY.joinpath("deploy", "caddy")
     cov_parameters = [
         "--cov-report=term-missing",
         f"--cov={cov_dir}",
@@ -90,10 +88,8 @@ def format(session: nox.Session):
     session.run("uv", "sync", "--group", "dev", external=True)
 
     targets = [
-        ROOT_DIRECTORY.joinpath("pyball"),
         ROOT_DIRECTORY.joinpath("tests"),
         ROOT_DIRECTORY.joinpath("deploy", "caddy", "funnelbot.py"),
-        ROOT_DIRECTORY.joinpath("core", "tests", "fixtures", "regenerate.py"),
     ]
     if session.posargs:
         targets = session.posargs
