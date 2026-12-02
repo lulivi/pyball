@@ -11,8 +11,8 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - `core/` — the core, a Rust crate (see [Core](#core)).
 - `web/` — the `/manage` and `/match` pages, their service worker and icons: plain HTML
   and JavaScript, with no build step, built into the core.
-- `plugins/` — the bundled plugins, one folder each (see [Bundled plugins](#bundled-plugins)),
-  and `openapi.json`, the plugin contract.
+- `plugins/` — the bundled plugins, one folder each (see
+  [Bundled plugins](#bundled-plugins)), and `openapi.json`, the plugin contract.
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
   them is a plugin.
 - `contract/` — the contract suite the core passes (see [Contract suite](#contract-suite)).
@@ -101,7 +101,8 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
 - Each test starts its own core on a temporary workspace: `data/` copied from
   `contract/fixtures/club`, and a `config.toml` with a free `api_port` and a fresh manage
   token. `PYBALL_CORE_CMD` is the shell command that starts it, run in the workspace; it
-  defaults to the core's debug build, `core/target/debug/pyball`. `Core::start_with_events` writes `data/events.jsonl` first, and
+  defaults to the core's debug build, `core/target/debug/pyball`.
+  `Core::start_with_events` writes `data/events.jsonl` first, and
   `Core::start_with_env` sets environment variables for the core, such as a
   `PYBALL_CORE_*` override; the suite's `config.toml` sets `locale = "en_US.UTF-8"`.
   `Core::write_data` writes a `data/` file, for a state an area's routes cannot make.
@@ -138,8 +139,8 @@ it, and so does the `contract` CI job. A change to `/api/v1`, the page API or th
   the manifests; `server.rs` wires them and serves until SIGINT or SIGTERM.
 - `VERSION`, in `lib.rs`, is `PYBALL_VERSION` at build time, which the image build sets
   to the release; `/sw.js` names its cache after it. Unset, it is `0.0.0`.
-- `plugins.rs` runs the declared plugins; `alerts.rs` is a `tracing` layer that sends the core's warnings and
-  errors to the alert chat from a thread of its own.
+- `plugins.rs` runs the declared plugins; `alerts.rs` is a `tracing` layer that sends the
+  core's warnings and errors to the alert chat from a thread of its own.
 
 Each area of the contract suite has its folder: `mod.rs` holds its rules and routes, and
 `page.rs`, in an area with `/api/v1` routes too, its page API routes:
@@ -163,7 +164,8 @@ Saving a file keeps its bytes: `core/tests/fixtures/data/` holds one file of eac
 and `expected/` beside it the bytes each saves as, which the round-trip test compares
 against. To check a club's real files, run
 `PYBALL_ROUNDTRIP_DIR=<backup>/data cargo test --test roundtrip -- --ignored` in `core/`:
-each file must save as the bytes it already holds.
+each file must save as the bytes it already holds, so a file in an older shape, such as a
+meetup without `capacity`, fails it.
 
 `make core` runs its format check, lint and tests, and so does the `core` CI job.
 

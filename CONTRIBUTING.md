@@ -20,8 +20,10 @@ uv sync                         # install the Python dev tools
 ## Run from source
 
 ```bash
-cargo run --manifest-path core/Cargo.toml -- --bootstrap  # first run only, generates config.toml
-cargo run --manifest-path core/Cargo.toml                 # /manage + /match and the declared plugins
+# first run only, generates config.toml
+cargo run --manifest-path core/Cargo.toml -- --bootstrap
+# /manage + /match and the declared plugins
+cargo run --manifest-path core/Cargo.toml
 
 make up                         # build the image from source and run it via Docker Compose
 ```

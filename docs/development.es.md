@@ -12,8 +12,8 @@ comprobaciones y las convenciones de commits y pull requests, consulta
 - `core/` — el núcleo, un crate de Rust (ver [Núcleo](#núcleo)).
 - `web/` — las páginas `/manage` y `/match`, su service worker e iconos: HTML y JavaScript
   sin más, sin paso de compilación, incluidos en el núcleo.
-- `plugins/` — los plugins incluidos, una carpeta cada uno (ver [Plugins incluidos](#plugins-incluidos)),
-  y `openapi.json`, el contrato de plugins.
+- `plugins/` — los plugins incluidos, una carpeta cada uno (ver
+  [Plugins incluidos](#plugins-incluidos)), y `openapi.json`, el contrato de plugins.
 - `clients/` — los clientes de la API de plugins que comparten los plugins incluidos, uno por
   lenguaje; ninguno es un plugin.
 - `contract/` — la suite de contrato que pasa el núcleo (ver
@@ -149,8 +149,8 @@ la API de páginas o en los formatos de `data/` actualiza estos tests en el mism
   o SIGTERM.
 - `VERSION`, en `lib.rs`, es `PYBALL_VERSION` al compilar, que la construcción de la
   imagen fija a la release; `/sw.js` nombra su caché con ella. Sin fijar, es `0.0.0`.
-- `plugins.rs` ejecuta los plugins declarados; `alerts.rs` es una capa de `tracing` que envía los avisos y errores
-  del núcleo al chat de alertas desde un hilo propio.
+- `plugins.rs` ejecuta los plugins declarados; `alerts.rs` es una capa de `tracing` que
+  envía los avisos y errores del núcleo al chat de alertas desde un hilo propio.
 
 Cada área de la suite de contrato tiene su carpeta: `mod.rs` guarda sus reglas y rutas, y
 `page.rs`, en un área que también tiene rutas de `/api/v1`, sus rutas de la API de páginas:
@@ -175,7 +175,8 @@ Guardar un fichero conserva sus bytes: `core/tests/fixtures/data/` tiene un fich
 cada forma, y `expected/` a su lado los bytes con que se guarda cada uno, con los que se
 compara el test de ida y vuelta. Para comprobar los ficheros reales de una peña, ejecuta
 `PYBALL_ROUNDTRIP_DIR=<copia>/data cargo test --test roundtrip -- --ignored` en `core/`:
-cada fichero debe guardarse con los bytes que ya tiene.
+cada fichero debe guardarse con los bytes que ya tiene, así que un fichero con una forma
+antigua, como un partido sin `capacity`, no la pasa.
 
 `make core` ejecuta su comprobación de formato, lint y tests, igual que el job `core` de
 CI.

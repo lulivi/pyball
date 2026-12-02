@@ -21,8 +21,10 @@ uv sync                         # instala las herramientas de desarrollo de Pyth
 ## Ejecutar desde el código fuente
 
 ```bash
-cargo run --manifest-path core/Cargo.toml -- --bootstrap  # solo la primera vez, genera config.toml
-cargo run --manifest-path core/Cargo.toml                 # /manage + /match y los plugins declarados
+# solo la primera vez, genera config.toml
+cargo run --manifest-path core/Cargo.toml -- --bootstrap
+# /manage + /match y los plugins declarados
+cargo run --manifest-path core/Cargo.toml
 
 make up                         # construye la imagen y la ejecuta con Docker Compose
 ```

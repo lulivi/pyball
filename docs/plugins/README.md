@@ -52,7 +52,7 @@ from it or check its own types against it without a running PyBall.
 An error reply is JSON with a `detail` string saying why: `401` for a missing or wrong
 token, `403` for a token without the scope, `404` for an unknown meetup, `409` when the
 meetup refuses the change. A `422` has either that string or, when the request doesn't
-match its schema, FastAPI's list of the fields at fault.
+match its schema, a list of the fields at fault, each with its `loc`, `msg` and `type`.
 
 | Call | Scope | What it does |
 |---|---|---|
