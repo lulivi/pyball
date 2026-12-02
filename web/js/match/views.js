@@ -1,5 +1,6 @@
 import { ctx, store, getGoals } from './state.js';
 import { remainingMs, formatCountdown } from './timer.js';
+import { formatDate } from '../dates.js';
 
 function escHtml(s) {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -317,7 +318,7 @@ function renderApp() {
     const prevScrollTop = document.querySelector('.events-scroll')?.scrollTop ?? 0;
     document.getElementById('app').innerHTML = `
             <div style="height:100vh;height:100svh;display:flex;flex-direction:column;padding:8px 12px 12px;">
-                <div class="match-date">${formatMatchDate(ctx.meetupDate)}${renderTimerPill()}</div>
+                <div class="match-date">${formatDate(ctx.meetupDate)}${renderTimerPill()}</div>
                 <div class="tab-bar">
                     ${ctx.isEditMode ? '' : `<button class="tab-btn ${state.activeTab === 'timer' ? 'active' : ''}" onclick="setTab('timer')">Tiempo</button>`}
                     <button class="tab-btn ${state.activeTab === 'players' ? 'active' : ''}" onclick="setTab('players')">Jugadores</button>
@@ -332,13 +333,4 @@ function renderApp() {
     if (scrollEl) scrollEl.scrollTop = prevScrollTop;
 }
 
-function formatMatchDate(dateStr) {
-    if (!dateStr) return '';
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return '';
-    const day = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-    const time = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-    return `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${time}`;
-}
-
-export { renderApp, renderNoMatch, renderOffline, renderStaleMatchChoice, formatMatchDate, renderIdleScreen };
+export { renderApp, renderNoMatch, renderOffline, renderStaleMatchChoice, renderIdleScreen };

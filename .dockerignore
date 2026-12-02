@@ -13,3 +13,4 @@ clients/*/target
 plugins/*/target
 core/target
 contract/target
+web/node_modules

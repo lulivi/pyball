@@ -10,7 +10,9 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 - `core/` — the core, a Rust crate (see [Core](#core)).
 - `web/` — the `/manage` and `/match` pages, their service worker and icons: plain HTML
-  and JavaScript, with no build step, built into the core.
+  and JavaScript, with no build step, built into the core. `web/tests/` holds their
+  Vitest tests, run over jsdom by `make web` and the `web` CI job; they, `package.json`
+  and `node_modules` stay out of the core's binary.
 - `plugins/` — the bundled plugins, one folder each (see
   [Bundled plugins](#bundled-plugins)), and `openapi.json`, the plugin contract.
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
@@ -112,10 +114,11 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
   its tests compare whole reply bodies.
 - After each write, the tests read the files the core keeps: `data/players.json`,
   `data/meetups/*.json` and `data/events.jsonl`.
-- Each area is a module of `contract/tests/contract/`: `basics` (settings, bearer tokens,
-  `openapi.json` and the event stream over a given log), `players`, `meetups`, `teams`,
-  `matches`, `stats`, `events`, `plugins` (starting, restarting and stopping the declared
-  plugins, and their tokens), `alerts` (posts to a stand-in Bot API, `FakeTelegram`) and
+- Each area is a module of `contract/tests/contract/`: `basics` (settings, to plugins and
+  to the pages, bearer tokens, `openapi.json` and the event stream over a given log),
+  `players`, `meetups`, `teams`, `matches`, `stats`, `events`, `plugins` (starting,
+  restarting and stopping the declared plugins, and their tokens), `alerts` (posts to a
+  stand-in Bot API, `FakeTelegram`) and
   `pages` (the health check `/`, `/match`, `/manage`, the service worker, the manifests
   and the files of `web/`, the icons overridden by `icons_dir`).
 
@@ -135,8 +138,9 @@ it, and so does the `contract` CI job. A change to `/api/v1`, the page API or th
   another, held until its event is recorded; `events.rs` is `events.jsonl` and its live
   subscribers.
 - `api.rs` is `/api/v1`, its bearer scopes and each plugin's random token; `pages.rs` the
-  page tokens of `/manage` and `/match`; `web.rs` serves `web/`, built into the binary, and
-  the manifests; `server.rs` wires them and serves until SIGINT or SIGTERM.
+  page tokens of `/manage` and `/match`; `web.rs` serves `web/`, built into the binary, the
+  manifests and `/api/settings`, the club's settings the pages write dates with;
+  `server.rs` wires them and serves until SIGINT or SIGTERM.
 - `VERSION`, in `lib.rs`, is `PYBALL_VERSION` at build time, which the image build sets
   to the release; `/sw.js` names its cache after it. Unset, it is `0.0.0`.
 - `plugins.rs` runs the declared plugins; `alerts.rs` is a `tracing` layer that sends the

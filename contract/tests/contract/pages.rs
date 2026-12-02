@@ -113,6 +113,15 @@ fn the_web_files_are_served_without_a_token() {
     assert_eq!(get(&core, "/js/missing.js").status(), 404);
 }
 
+/// The test tooling of `web/` is not served.
+#[test]
+fn the_web_test_tooling_is_not_served() {
+    let core = Core::start();
+    for path in ["/package.json", "/vitest.config.js", "/tests/store.test.js"] {
+        assert_eq!(with_cookie(&core, path).status(), 404, "{path}");
+    }
+}
+
 /// `icons_dir` replaces the bundled icons: here `data/`, the only folder the workspace has.
 #[test]
 fn icons_dir_serves_the_icons_in_place_of_the_bundled_ones() {

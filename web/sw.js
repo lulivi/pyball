@@ -16,6 +16,7 @@ const PRECACHE_SHELLS = [
 const PRECACHE_ASSETS = [
     '/js/api.js',
     '/js/store.js',
+    '/js/dates.js',
     '/js/match/main.js',
     '/js/match/state.js',
     '/js/match/actions.js',

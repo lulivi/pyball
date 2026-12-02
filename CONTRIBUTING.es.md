@@ -13,6 +13,12 @@ Necesitas:
 - [rustup](https://rustup.rs/) para el núcleo, la suite de contrato y los plugins de Rust
 - Python >= 3.11 y [uv](https://docs.astral.sh/uv/) para el plugin de telegram, su cliente
   y `funnelbot`
+- Node >= 22.12 para los tests de `web/`; sin él, ejecuta `make web` en la imagen de la CI:
+
+  ```bash
+  docker build -f docker/Dockerfile.ci -t pyball-ci-local .
+  docker run --rm -u "$(id -u)" -e HOME=/tmp -v "$PWD:/repo" -w /repo pyball-ci-local make web
+  ```
 
 ```bash
 uv sync                         # instala las herramientas de desarrollo de Python
@@ -32,7 +38,7 @@ make run                        # construye la imagen y la ejecuta con Docker Co
 ## Comprobaciones
 
 La CI ejecuta las sesiones de lint y tests, las comprobaciones del núcleo y de los
-plugins y la suite de contrato en cada pull request; `make check` las ejecuta todas, así que
+plugins, la suite de contrato y los tests de `web/` en cada pull request; `make check` las ejecuta todas, así que
 ejecútalo antes de hacer push:
 
 ```bash
@@ -43,6 +49,7 @@ make plugins-check  # formato, lint y tests de cada plugin de plugins/
 make plugins-build  # compilación release de cada plugin, para desarrollo local
 make core        # formato, lint y tests del núcleo, core/
 make contract    # la suite de contrato, contra el núcleo
+make web         # los tests de web/ (Vitest sobre jsdom)
 make check       # todo lo anterior, como lo ejecuta la CI
 
 # Un solo archivo de tests, o cualquier opción de pytest

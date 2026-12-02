@@ -32,8 +32,9 @@ convocatoria de jugadores.
   lista de titulares y suplentes, uno por línea) en la primera caja y pulsa
   "🔍 Reconocer jugadores". PyBall lee la fecha de la primera línea escrita en
   `display_date_format`, con los nombres de días y meses en el idioma del `locale`, y
-  rechaza una convocatoria que no la tenga. Empareja cada nombre con tu base de datos de
-  jugadores mediante coincidencia difusa, marca cualquier cosa ambigua o no reconocida
+  rechaza una convocatoria que no la tenga; `/manage` escribe igual las fechas de las
+  convocatorias que copia, para que se puedan volver a pegar. Empareja cada nombre con tu
+  base de datos de jugadores mediante coincidencia difusa, marca cualquier cosa ambigua o no reconocida
   para que la resuelvas, y te deja excluir suplentes. Confirmar crea el partido con esa convocatoria — si hay un chat de
   Telegram de titulares configurado, el mensaje de convocatoria con botones
   "✔ Unirse" / "✖ Salir" se publica ahí automáticamente, para que los jugadores se

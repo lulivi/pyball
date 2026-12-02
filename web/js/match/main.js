@@ -10,9 +10,9 @@ import {
     remainingMs, formatCountdown, hourWarnFireAt, playHourCue,
 } from './timer.js';
 import {
-    renderApp, renderNoMatch, renderOffline, renderStaleMatchChoice, formatMatchDate,
-    renderIdleScreen,
+    renderApp, renderNoMatch, renderOffline, renderStaleMatchChoice, renderIdleScreen,
 } from './views.js';
+import { formatDate, loadSettings } from '../dates.js';
 
 function initializeApp() {
     const params = new URLSearchParams(window.location.search);
@@ -40,7 +40,7 @@ function initializeApp() {
             return;
         }
         renderStaleMatchChoice(
-            formatMatchDate(savedTeams.meetupDate),
+            formatDate(savedTeams.meetupDate),
             () => adoptSaved(savedState, savedTeams),
             () => { clearSaved(); startFreshFlow(); },
         );
@@ -329,4 +329,6 @@ armIdle();
 
 setInterval(timerTick, 1000);
 
+// The kept settings write dates until the fresh ones arrive: a saved match never waits.
+loadSettings();
 initializeApp();

@@ -18,6 +18,7 @@ make fmt                                         # format
 make plugins-check                               # format, lint and tests of plugins/*, clients/*
 make core                                        # format check, lint and tests of the Rust core
 make contract                                    # contract suite against the Rust core
+make web                                         # tests of web/, Vitest over jsdom (Node >= 22.12)
 make check                                       # everything CI runs
 uvx nox -e test -- tests/unit/<path>.py -k <name> -v # one test file or test
 ```

@@ -233,15 +233,18 @@ pub fn missing(name: &str) -> ApiError {
     ApiError::invalid(json!(["body", name]), "Field required", "missing")
 }
 
+/// The club settings dates are displayed with: `display_date_format` and `locale`.
+pub fn display_settings(config: &Config) -> Value {
+    json!({
+        "display_date_format": config.display_date_format,
+        "locale": config.locale,
+    })
+}
+
 /// Return the club settings a plugin displays with.
 async fn settings(State(state): State<ApiState>, headers: HeaderMap) -> Result<Response, ApiError> {
     state.credentials.require(&headers, None)?;
-    let config = &state.config;
-    Ok(Json(json!({
-        "display_date_format": config.display_date_format,
-        "locale": config.locale,
-    }))
-    .into_response())
+    Ok(Json(display_settings(&state.config)).into_response())
 }
 
 /// List every player.

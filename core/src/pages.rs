@@ -46,7 +46,8 @@ const PUBLIC_PATHS: [&str; 5] = [
 /// The path prefixes open without a page token.
 const PUBLIC_PREFIXES: [&str; 3] = ["/icons/", "/js/", "/api/v1/"];
 /// The page API routes the match token opens.
-const MATCH_API_ROUTES: [(Method, &str); 2] = [
+const MATCH_API_ROUTES: [(Method, &str); 3] = [
+    (Method::GET, "/api/settings"),
     (Method::GET, "/api/match/active"),
     (Method::POST, "/api/match/finish"),
 ];
@@ -215,6 +216,7 @@ mod tests {
             .route("/match", get(|| async { "ok" }))
             .route("/manage", get(|| async { "ok" }))
             .route("/js/app.js", get(|| async { "ok" }))
+            .route("/api/settings", get(|| async { "ok" }))
             .route("/api/match/active", get(|| async { "ok" }))
             .route("/api/match/finish", post(|| async { "ok" }))
             .route("/api/players", get(|| async { "ok" }))
@@ -300,10 +302,13 @@ mod tests {
             get_with_cookie("/match", matched).await.status,
             StatusCode::OK
         );
-        assert_eq!(
-            get_with_cookie("/api/match/active", matched).await.status,
-            StatusCode::OK
-        );
+        for path in ["/api/settings", "/api/match/active"] {
+            assert_eq!(
+                get_with_cookie(path, matched).await.status,
+                StatusCode::OK,
+                "{path}"
+            );
+        }
         let finish =
             Request::post("/api/match/finish").header(header::COOKIE, "pyball_match_token=m");
         assert_eq!(send(app("m", "M"), finish).await.status, StatusCode::OK);

@@ -373,6 +373,21 @@ mod tests {
         assert_eq!(read("mie 2 dic 19:30", format, "en_US.UTF-8"), None);
     }
 
+    /// The headers `/manage` copies, as web/tests/dates.test.js writes them.
+    #[test]
+    fn a_header_copied_from_manage_reads_back() {
+        let expected = Some(at("2026-12-02 20:00"));
+        let spanish = "📅 *Convocatoria: Miércoles 2 de diciembre · 20:00*\n📍 *Campo*\n\n1. Ana";
+        let read_es = read(spanish, "%A %-d de %B · %H:%M", "es_ES.UTF-8");
+        assert_eq!(read_es, expected);
+        let english = "📅 *Convocatoria: Wednesday, 2 December · 20:00*\n\n1. Ana";
+        assert_eq!(read(english, "%A, %-d %B · %H:%M", "en_US.UTF-8"), expected);
+        let format = "%a %-d %b %H:%M";
+        let september = Some(at("2027-09-05 09:05"));
+        assert_eq!(read("Sáb 5 sep 09:05", format, "es"), september);
+        assert_eq!(read("Sat 5 Sep 09:05", format, "en"), september);
+    }
+
     #[test]
     fn a_line_is_read_once_cleaned_of_markdown_and_its_label() {
         let text = "📅 *Convocatoria:* `2026-12-02 21:30`\n1. Ana";

@@ -12,6 +12,12 @@ You need:
 - [rustup](https://rustup.rs/) for the core, the contract suite and the Rust plugins
 - Python >= 3.11 and [uv](https://docs.astral.sh/uv/) for the telegram plugin, its client
   and `funnelbot`
+- Node >= 22.12 for the tests of `web/`; without it, run `make web` in the CI image:
+
+  ```bash
+  docker build -f docker/Dockerfile.ci -t pyball-ci-local .
+  docker run --rm -u "$(id -u)" -e HOME=/tmp -v "$PWD:/repo" -w /repo pyball-ci-local make web
+  ```
 
 ```bash
 uv sync                         # install the Python dev tools
@@ -30,8 +36,8 @@ make run                        # build the image from source and run it via Doc
 
 ## Checks
 
-CI runs the lint and test sessions, the core and plugin checks and the contract suite
-on every pull request; `make check` runs them all, so run it before you push:
+CI runs the lint and test sessions, the core and plugin checks, the contract suite and
+the `web/` tests on every pull request; `make check` runs them all, so run it before you push:
 
 ```bash
 make test        # full test suite with coverage
@@ -41,6 +47,7 @@ make plugins-check  # format, lint and tests of every plugin in plugins/
 make plugins-build  # release build of every plugin, for local development
 make core        # format check, lint and tests of the core, core/
 make contract    # the contract suite, against the core
+make web         # the web/ tests (Vitest over jsdom)
 make check       # all of the above, as CI runs them
 
 # A single test file, or any pytest flags
