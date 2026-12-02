@@ -2,6 +2,24 @@
 
 <!-- version list -->
 
+## v11.1.0 (2026-12-02)
+
+### Features
+
+- **core**: Serve the club's date settings to the pages
+  ([#64](https://github.com/lulivi/pyball/pull/64),
+  [`580e375`](https://github.com/lulivi/pyball/commit/580e375ad28ca05a803baaab2f2e618bd0334ca6))
+
+- **web**: Write /manage and /match dates with display_date_format
+  ([#64](https://github.com/lulivi/pyball/pull/64),
+  [`580e375`](https://github.com/lulivi/pyball/commit/580e375ad28ca05a803baaab2f2e618bd0334ca6))
+
+### Testing
+
+- **web**: Add a Vitest harness over jsdom ([#64](https://github.com/lulivi/pyball/pull/64),
+  [`580e375`](https://github.com/lulivi/pyball/commit/580e375ad28ca05a803baaab2f2e618bd0334ca6))
+
+
 ## v11.0.0 (2026-12-02)
 
 ### Build System
