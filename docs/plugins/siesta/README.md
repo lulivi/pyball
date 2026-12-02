@@ -20,8 +20,8 @@ the list.
 
 ## The weekly draw
 
-At the scheduled time (Monday 10:00, Europe/Madrid, by default) siesta draws on the
-active meetup, against the meetup's capacity:
+With `weekday` and `time` set, at that time siesta draws on the active meetup, against
+the meetup's capacity; without them it draws only when you run `siesta draw`:
 
 - **More signed up than the capacity:** the excess sits out by the rule above, and the
   rest get their teams.
@@ -39,8 +39,8 @@ only remembers the latest scheduled time, so installing it never draws on the sp
 
 ## The next meetup
 
-When a meetup ends, its match finished in `/match` or the meetup closed from `/manage`,
-siesta opens the next one, unless another is already active: an empty meetup on the next
+With `meetup_weekday` and `meetup_time` set, when a meetup ends, its match finished in
+`/match` or the meetup closed from `/manage`, siesta opens the next one, unless another is already active: an empty meetup on the next
 `meetup_weekday` at `meetup_time`, never the same day, at the club's location and
 capacity. The Telegram callup and the activity feed announce it as any new meetup.
 
@@ -52,6 +52,10 @@ Add its table to `config.toml` and restart PyBall:
 [pyball.plugins.siesta]
 command = ["siesta", "run"]
 scopes = ["players:read", "meetups:read", "meetups:write"]
+weekday = "monday"
+time = "10:00"
+meetup_weekday = "wednesday"
+meetup_time = "20:00"
 
 [pyball.plugins.siesta.telegram]
 bot_token = "123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
@@ -61,11 +65,11 @@ chat_id = -1001234567890
 | Key | Description | Default |
 |---|---|---|
 | `command`, `scopes` | As above: how PyBall starts it and what it may do | — |
-| `weekday` | Day of the draw, in English: `monday` ... `sunday` | `monday` |
-| `time` | Time of the draw, `HH:MM` | `10:00` |
+| `weekday` | Day of the draw, in English: `monday` ... `sunday`; set it together with `time` | none: no scheduled draw |
+| `time` | Time of the draw, `HH:MM` | none |
 | `timezone` | Time zone of `weekday` and `time`, and of the day `meetup_weekday` counts from, an IANA name | `Europe/Madrid` |
-| `meetup_weekday` | Day of the meetup siesta opens after one ends, in English | `wednesday` |
-| `meetup_time` | Start time of that meetup, `HH:MM`, in PyBall's local time | `20:00` |
+| `meetup_weekday` | Day of the meetup siesta opens after one ends, in English; set it together with `meetup_time` | none: no meetup opened |
+| `meetup_time` | Start time of that meetup, `HH:MM`, in PyBall's local time | none |
 | `team_algorithm` | How teams are made: `balanceado` or `random` | `balanceado` |
 | `telegram.bot_token` | Bot that posts the draw; it may be the same bot as PyBall's | none; required with a `chat_id` |
 | `telegram.chat_id` | Chat for the draw (negative for groups; `0` = none) | none |

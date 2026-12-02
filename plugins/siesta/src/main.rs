@@ -20,8 +20,7 @@
 
 //! siesta: decide fairly who sits out when more players sign up than a meetup takes.
 //!
-//! PyBall runs `siesta run` as a plugin. At the scheduled time (Monday 10:00 by
-//! default) it draws on the active meetup: above its capacity, the excess sits out
+//! PyBall runs `siesta run` as a plugin. At the scheduled time, if one is set, it draws on the active meetup: above its capacity, the excess sits out
 //! by the siesta rule (see `draw.rs`) and the rest get teams; at capacity, everyone
 //! plays; below it, it opens the substitute search and builds the teams when the
 //! search closes with the roster full. It posts each draw to Telegram. When a meetup
@@ -262,12 +261,23 @@ impl Ctx {
 /// often. Any error ends the process; PyBall starts it again, and the missed draw
 /// runs then.
 fn cmd_run(ctx: &mut Ctx) -> Result<()> {
-    println!(
-        "Draws every {} at {} ({}).",
-        ctx.cfg.schedule.weekday,
-        ctx.cfg.schedule.time.format("%H:%M"),
-        ctx.cfg.schedule.timezone
-    );
+    match ctx.cfg.schedule {
+        Some(s) => println!(
+            "Draws every {} at {} ({}).",
+            s.weekday,
+            s.time.format("%H:%M"),
+            s.timezone
+        ),
+        None => println!("No weekday and time set: draws only by hand."),
+    }
+    match ctx.cfg.next_meetup {
+        Some(s) => println!(
+            "Opens the next meetup on {} at {} when one ends.",
+            s.weekday,
+            s.time.format("%H:%M")
+        ),
+        None => println!("No meetup_weekday and meetup_time set: opens no meetup."),
+    }
     loop {
         check_schedule(ctx)?;
         let mut stream = ctx.api.events(load_event_id(&ctx.cfg.event_id_file)?)?;
@@ -282,12 +292,14 @@ fn cmd_run(ctx: &mut Ctx) -> Result<()> {
     }
 }
 
-/// Draw once for the latest scheduled time, unless it was already handled.
+/// Draw once for the latest scheduled time, unless it was already handled or none is set.
 ///
 /// The very first run only remembers the latest time, so installing siesta never
 /// draws on the spot; `siesta draw` does that by hand.
 fn check_schedule(ctx: &mut Ctx) -> Result<()> {
-    let schedule = ctx.cfg.schedule;
+    let Some(schedule) = ctx.cfg.schedule else {
+        return Ok(());
+    };
     let now = chrono::Utc::now().with_timezone(&schedule.timezone);
     let slot = schedule::latest_slot(&schedule, now).to_rfc3339();
     let last_slot = State::load(&ctx.cfg.state_file)?.last_slot;
@@ -330,13 +342,17 @@ fn on_event(ctx: &mut Ctx, event: Event) -> Result<()> {
     save_event_id(&ctx.cfg.event_id_file, event.id)
 }
 
-/// Create the meetup at the next `meetup_weekday` and `meetup_time`, unless one is active.
+/// Create the meetup at the next `meetup_weekday` and `meetup_time`, unless they are unset
+/// or a meetup is active.
 fn open_next_meetup(ctx: &Ctx) -> Result<()> {
+    let Some(next) = ctx.cfg.next_meetup else {
+        return Ok(());
+    };
     if ctx.api.active_meetup()?.is_some() {
         return Ok(());
     }
-    let tz = ctx.cfg.next_meetup.timezone;
-    let date = schedule::next_date(&ctx.cfg.next_meetup, chrono::Utc::now().with_timezone(&tz));
+    let now = chrono::Utc::now().with_timezone(&next.timezone);
+    let date = schedule::next_date(&next, now);
     let date = date.format("%Y-%m-%dT%H:%M").to_string();
     // A failure (say, a meetup already at that date) is only reported: failing would
     // restart the plugin into the same event.

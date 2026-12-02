@@ -41,9 +41,9 @@ convocatoria de jugadores.
   apunten o se bajen ellos mismos tocando un botón. El chat de suplentes **no** se
   avisa en este momento — mira el [paso 2](#2-gestionar-la-convocatoria) para abrirlo a
   los suplentes cuando estés listo.
-- **[siesta](plugins/siesta/README.es.md#el-siguiente-partido):** si está activo, el
-  siguiente partido se crea vacío en cuanto termina uno, en su `meetup_weekday` a la hora
-  `meetup_time`.
+- **[siesta](plugins/siesta/README.es.md#el-siguiente-partido):** con `meetup_weekday` y
+  `meetup_time` definidos, el siguiente partido se crea vacío ese día y a esa hora en
+  cuanto termina uno.
 
 ## 2. Gestionar la convocatoria
 
