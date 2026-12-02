@@ -44,12 +44,15 @@ pub const REPEAT_WINDOW: Duration = Duration::from_secs(600);
 
 /// The sending thread, which sends what was queued before [`AlertSender::stop`].
 pub struct AlertSender {
+    /// Where the layer queues alerts, and where `stop` queues its stop.
     queue: mpsc::Sender<Message>,
+    /// The sending thread.
     thread: JoinHandle<()>,
 }
 
 /// The `tracing` layer that queues each alert for the [`AlertSender`].
 pub struct AlertLayer {
+    /// Where alerts are queued for the sending thread.
     queue: mpsc::Sender<Message>,
 }
 
@@ -97,27 +100,39 @@ impl<S: Subscriber> Layer<S> for AlertLayer {
 /// which plugin.
 #[derive(Debug, Clone)]
 struct Alert {
+    /// The level it was logged at.
     level: Level,
+    /// Where it was logged: the target and the line.
     location: String,
+    /// What was logged.
     message: String,
+    /// The plugin it is about, if any.
     plugin: Option<String>,
 }
 
+/// What the sending thread receives.
 enum Message {
+    /// An alert to send.
     Alert(Alert),
+    /// Send what is queued, then stop.
     Stop,
 }
 
 /// When each alert was last sent and how many repeats of it were left out since.
 #[derive(Default)]
 struct Throttle {
+    /// When each alert was last sent, by location and plugin.
     last_sent: HashMap<(String, Option<String>), Instant>,
+    /// How many repeats of each alert were left out since it was last sent.
     suppressed: HashMap<(String, Option<String>), u32>,
 }
 
+/// The fields of a logged event an alert shows.
 #[derive(Default)]
 struct Fields {
+    /// The event's message.
     message: String,
+    /// The event's `plugin` field, if any.
     plugin: Option<String>,
 }
 

@@ -40,22 +40,32 @@ use crate::meetups::by_id;
 use crate::players::fuzzy;
 use crate::teams::winner_index;
 
+/// The line between the matches of a summary.
 const ROUND_SEPARATOR: &str = "➖➖➖➖➖➖➖➖➖➖";
 
 /// A result as `/match` sends it: the meetup's date, its goals and its final score.
 pub struct ResultInput {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub meetup_date: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub goals: Vec<GoalInput>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub score_a: u32,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub score_b: u32,
 }
 
 /// A goal as `/match` sends it: players by typed name, the time of day as text.
 pub struct GoalInput {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub scorer: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub assistant: Option<String>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub team: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub timestamp: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub is_own_goal: bool,
 }
 
@@ -208,19 +218,28 @@ pub fn summary_text(
 
 /// What the lines of a summary read.
 struct Summary<'a> {
+    /// The meetup summarized.
     meetup: &'a Meetup,
+    /// Its teams.
     teams: &'a [Team],
+    /// Every player's name, by id.
     names: HashMap<Uuid, &'a str>,
+    /// The club's team colors.
     colors: &'a [String; 3],
+    /// The emoji of each team color.
     emojis: [&'static str; 3],
+    /// The assists tracked before PyBall.
     legacy: &'a LegacyStats,
 }
 
 /// Goals, own goals and assists per player.
 #[derive(Default)]
 struct Tally {
+    /// Goals scored, by player.
     goals: HashMap<Uuid, usize>,
+    /// Own goals scored, by player.
     own_goals: HashMap<Uuid, usize>,
+    /// Assists given, by player.
     assists: HashMap<Uuid, usize>,
 }
 
@@ -371,10 +390,12 @@ impl Summary<'_> {
         }
     }
 
+    /// The team named `name`.
     fn team(&self, name: &str) -> &Team {
         self.teams.iter().find(|t| t.name == name).expect("a team")
     }
 
+    /// The name of the player `id`, or the id itself when unknown.
     fn name(&self, id: Uuid) -> String {
         self.names
             .get(&id)
@@ -383,6 +404,7 @@ impl Summary<'_> {
 }
 
 impl Tally {
+    /// The tally of `goals`.
     fn of(goals: &[Goal]) -> Self {
         let mut tally = Self::default();
         for goal in goals {

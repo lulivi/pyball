@@ -32,53 +32,71 @@ endpoints! {
     EVENTS: GET "/events" -> Event;
 }
 
+/// A meetup, as the plugin API sends it.
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(test, derive(Serialize))]
 pub struct Meetup {
+    #[allow(clippy::missing_docs_in_private_items)]
     pub id: String,
     /// `YYYY-MM-DDTHH:MM:SS`, PyBall's local time.
     pub date: String,
+    #[allow(clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub location: String,
+    #[allow(clippy::missing_docs_in_private_items)]
     pub capacity: usize,
+    #[allow(clippy::missing_docs_in_private_items)]
     pub substitute_search: bool,
     /// Player ids.
     pub players: Vec<String>,
+    #[allow(clippy::missing_docs_in_private_items)]
     pub teams: Option<Vec<Team>>,
+    #[allow(clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub matches: Vec<Match>,
+    #[allow(clippy::missing_docs_in_private_items)]
     pub closed: bool,
 }
 
 impl Meetup {
+    /// Whether any match of the meetup has a score.
     pub fn has_recorded_results(&self) -> bool {
         self.matches.iter().any(|m| m.score.is_some())
     }
 }
 
+/// A team of a meetup.
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(test, derive(Serialize))]
 pub struct Team {
+    #[allow(clippy::missing_docs_in_private_items)]
     pub name: String,
+    #[allow(clippy::missing_docs_in_private_items)]
     pub players: Vec<String>,
 }
 
+/// A match of a meetup, with only its score.
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(test, derive(Serialize))]
 pub struct Match {
+    #[allow(clippy::missing_docs_in_private_items)]
     pub score: Option<Vec<u32>>,
 }
 
+/// A player of the club.
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(test, derive(Serialize))]
 pub struct Player {
+    #[allow(clippy::missing_docs_in_private_items)]
     pub id: String,
+    #[allow(clippy::missing_docs_in_private_items)]
     pub name: String,
     /// Only "regular" players (club members) are on the siesta list.
     pub group: String,
 }
 
 impl Player {
+    /// Whether the player is a regular, and so on the siesta list.
     pub fn is_regular(&self) -> bool {
         self.group == "regular"
     }
@@ -87,7 +105,9 @@ impl Player {
 /// Body of `PUT /meetups/{id}/lineup`.
 #[derive(Serialize)]
 pub struct LineupBody {
+    #[allow(clippy::missing_docs_in_private_items)]
     pub players: Vec<String>,
+    #[allow(clippy::missing_docs_in_private_items)]
     pub team_algorithm: String,
 }
 
@@ -95,9 +115,12 @@ pub struct LineupBody {
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(test, derive(Serialize))]
 pub struct Event {
+    #[allow(clippy::missing_docs_in_private_items)]
     pub id: u64,
+    #[allow(clippy::missing_docs_in_private_items)]
     #[serde(rename = "type")]
     pub kind: String,
+    #[allow(clippy::missing_docs_in_private_items)]
     pub meetup: Meetup,
 }
 
@@ -105,10 +128,12 @@ pub struct Event {
 pub struct Api(pyball_client::Api);
 
 impl Api {
+    /// A client for the API at `base_url`, authenticated with `token`.
     pub fn new(base_url: &str, token: &str) -> Self {
         Self(pyball_client::Api::new(base_url, token))
     }
 
+    /// Every player of the club.
     pub fn players(&self) -> Result<Vec<Player>> {
         self.0.call(&PLAYERS, "").context("decoding players")
     }
@@ -136,6 +161,7 @@ impl Api {
             .context("decoding the meetup")
     }
 
+    /// Open the substitute search of `meetup_id`, and answer with the meetup.
     pub fn open_substitute_search(&self, meetup_id: &str) -> Result<Meetup> {
         self.0
             .call(&SUBSTITUTE_SEARCH, meetup_id)

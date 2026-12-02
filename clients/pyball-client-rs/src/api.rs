@@ -55,12 +55,16 @@ macro_rules! endpoints {
 
 /// One PyBall call, sending an `In` (`()` for no body) and answering with an `Out`.
 pub struct Endpoint<In, Out> {
+    /// The HTTP method, such as `GET`.
     pub method: &'static str,
+    /// The path under the API base, with a `{meetup_id}` placeholder where it takes one.
     pub path: &'static str,
+    /// Ties the endpoint to its body and answer types without holding either.
     types: PhantomData<fn(In) -> Out>,
 }
 
 impl<In, Out> Endpoint<In, Out> {
+    /// An endpoint called with `method` on `path`.
     pub const fn new(method: &'static str, path: &'static str) -> Self {
         Self {
             method,
@@ -77,15 +81,20 @@ impl<In, Out> Endpoint<In, Out> {
     }
 }
 
+/// A connection to PyBall's plugin API, authenticated with the plugin's token.
 pub struct Api {
+    /// The API base URL, without a trailing slash.
     base: String,
+    /// The plugin's API token, sent as a bearer token.
     token: String,
+    /// For plain calls, with a global timeout.
     http: Agent,
     /// Without a global timeout: the event stream stays open for as long as PyBall runs.
     stream: Agent,
 }
 
 impl Api {
+    /// A client for the API at `base_url`, authenticated with `token`.
     pub fn new(base_url: &str, token: &str) -> Self {
         let config = || {
             Agent::config_builder()
@@ -189,6 +198,7 @@ impl Api {
         sent.with_context(|| format!("cannot reach PyBall at {}", self.base))
     }
 
+    /// A request for `endpoint` on `path`, with the base URL and the token set.
     fn builder<In, Out>(&self, endpoint: &Endpoint<In, Out>, path: &str) -> request::Builder {
         Request::builder()
             .method(endpoint.method)
@@ -199,17 +209,22 @@ impl Api {
 
 /// Reads server-sent events one at a time, each decoded as its endpoint's `Out`.
 pub struct EventStream<Out> {
+    /// The stream's lines, read as they arrive.
     lines: std::io::Lines<BufReader<Box<dyn Read + Send + Sync + 'static>>>,
+    /// Ties the stream to the type its events decode into.
     out: PhantomData<fn() -> Out>,
 }
 
 /// What the stream gave: an event, or a keepalive comment (sent every 15 s when idle).
 pub enum Frame<Out> {
+    /// An event, decoded.
     Event(Box<Out>),
+    /// A keepalive comment.
     Keepalive,
 }
 
 impl<Out: DeserializeOwned> EventStream<Out> {
+    /// A stream reading server-sent events from `reader`.
     fn new(reader: impl Read + Send + Sync + 'static) -> Self {
         let boxed: Box<dyn Read + Send + Sync> = Box::new(reader);
         Self {
@@ -241,10 +256,13 @@ impl<Out: DeserializeOwned> EventStream<Out> {
     }
 }
 
+/// Decode the JSON body of `resp`.
 fn json_body<Out: DeserializeOwned>(mut resp: Response<Body>) -> Result<Out> {
     Ok(resp.body_mut().read_json()?)
 }
 
+/// `resp` if its status is a success, otherwise an error naming the call (`what`), the
+/// status and PyBall's detail.
 fn check(mut resp: Response<Body>, what: &str) -> Result<Response<Body>> {
     let status = resp.status();
     if status.is_success() {

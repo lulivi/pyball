@@ -51,9 +51,13 @@ static SERVED_OPENAPI: LazyLock<String> = LazyLock::new(|| {
 /// What every `/api/v1` handler shares.
 #[derive(Clone)]
 pub struct ApiState {
+    /// The loaded `config.toml`.
     pub config: Arc<Config>,
+    /// The tokens the API accepts.
     pub credentials: Arc<Credentials>,
+    /// The event log, for writing events and streaming them.
     pub events: EventLog,
+    /// The data folder.
     pub data: DataDir,
 }
 
@@ -61,21 +65,29 @@ pub struct ApiState {
 /// one per declared plugin with its own scopes, generated at each start and never stored.
 #[derive(Debug, Default)]
 pub struct Credentials {
+    /// The manage token, granting every scope.
     manage_token: String,
+    /// A token per declared plugin.
     plugins: Vec<PluginToken>,
 }
 
+/// A declared plugin's token and what it may do.
 #[derive(Debug)]
 struct PluginToken {
+    /// The plugin's name.
     name: String,
+    /// The token, random at each start.
     token: String,
+    /// The scopes the plugin declares.
     scopes: BTreeSet<String>,
 }
 
 /// A refusal, answered as `{"detail": ...}`: an `ErrorOut`, or an `ValidationErrorOut`.
 #[derive(Debug)]
 pub struct ApiError {
+    /// The status to answer with.
     status: StatusCode,
+    /// The `detail` to answer with: a message, or a list of validation problems.
     detail: Value,
 }
 
@@ -150,6 +162,7 @@ impl Credentials {
 }
 
 impl ApiError {
+    /// A refusal with `status` and the message `detail`.
     pub fn new(status: StatusCode, detail: &str) -> Self {
         Self {
             status,
@@ -300,11 +313,13 @@ fn position(location: &str, name: &str, value: Option<&str>) -> Result<Option<u6
     }
 }
 
+/// The plugin API's schema, served at `/api/v1/openapi.json`.
 async fn openapi() -> Response {
     let body = SERVED_OPENAPI.as_str();
     ([(header::CONTENT_TYPE, "application/json")], body).into_response()
 }
 
+/// The answer to a path no route matches.
 async fn not_found() -> ApiError {
     ApiError::new(StatusCode::NOT_FOUND, "Not Found")
 }

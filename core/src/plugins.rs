@@ -50,14 +50,20 @@ pub const LAST_LINES: usize = 10;
 /// The most characters of output a crash alert repeats, so it fits one Telegram message.
 pub const LAST_OUTPUT_CHARS: usize = 2000;
 
+/// The first wait before restarting a plugin that ended.
 const MIN_BACKOFF: Duration = Duration::from_secs(1);
+/// The longest wait before restarting a plugin: the wait doubles at each restart.
 const MAX_BACKOFF: Duration = Duration::from_secs(60);
+/// How long a plugin must run for its next restart to wait [`MIN_BACKOFF`] again.
 const STABLE_AFTER: Duration = Duration::from_secs(60);
+/// How long a plugin has to exit after SIGTERM before it is killed.
 const STOP_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// The running plugins, kept running until [`Supervisor::stop`].
 pub struct Supervisor {
+    /// Set to `true` to stop every plugin.
     stopping: watch::Sender<bool>,
+    /// One task per plugin, keeping it running.
     tasks: Vec<JoinHandle<()>>,
 }
 
@@ -116,14 +122,20 @@ pub fn ending(status: ExitStatus, lines: &VecDeque<String>) -> (String, String) 
 
 /// One plugin, and what it is started with.
 struct Run {
+    /// The declared plugin.
     plugin: Plugin,
+    /// Its API token.
     token: String,
+    /// The plugin API's URL, given as `PYBALL_API_URL`.
     api_url: String,
+    /// The workspace, which the plugin runs in.
     cwd: PathBuf,
+    /// Becomes `true` when the plugin must stop.
     stopping: watch::Receiver<bool>,
 }
 
 impl Run {
+    /// Run the plugin until it must stop, restarting it with a growing backoff when it ends.
     async fn keep_running(mut self) {
         let name = self.plugin.name.clone();
         let mut backoff = MIN_BACKOFF;

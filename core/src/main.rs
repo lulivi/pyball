@@ -29,6 +29,7 @@ use tracing_subscriber::filter::LevelFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
+/// The `--help` text.
 const USAGE: &str = "usage: pyball [--config PATH] [--bootstrap]
 
 PyBall server (manage, match)
@@ -109,6 +110,7 @@ fn main() -> ExitCode {
     code
 }
 
+/// Print `message` after the usage, and exit with status 2.
 fn usage_error(message: &str) -> ExitCode {
     eprintln!("{USAGE}\npyball: error: {message}");
     ExitCode::from(2)

@@ -231,6 +231,7 @@ fn team_count(body: &Map<String, Value>) -> Result<i64, ApiError> {
     }
 }
 
+/// The 404 for a date with no meetup.
 fn no_meetup() -> ApiError {
     not_found("No meetup found at the given date")
 }

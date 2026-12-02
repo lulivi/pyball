@@ -29,8 +29,9 @@ use unicode_normalization::char::canonical_combining_class;
 
 use crate::data::Player;
 
-/// The most close names considered, and how close a name must be.
+/// The most close names considered.
 const CLOSE_MATCHES: usize = 3;
+/// How close a name must be to be considered, from 0 to 1.
 const CUTOFF: f64 = 0.6;
 
 /// The one player `query` names, or why there is none: an empty query, no match, or more

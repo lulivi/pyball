@@ -34,12 +34,19 @@ use crate::stats::{Line, Pair, Report, Scope};
 const WIDTH: f32 = 390.0;
 /// Device pixels per CSS pixel.
 const SCALE: f32 = 3.0;
+/// The margin around the panels.
 const PAD: f32 = 20.0;
+/// The width inside the margins.
 const INNER: f32 = WIDTH - 2.0 * PAD;
+/// The card's background.
 const BACKGROUND: &str = "#0f0f1a";
+/// The panels' background.
 const PANEL: &str = "#0f0f20";
+/// The color of secondary text.
 const MUTED: &str = "#6c6c9a";
+/// The color of the highlights.
 const GOLD: &str = "#ffd166";
+/// The font family of every text.
 const FONT: &str = "Noto Sans, sans-serif";
 
 /// Noto Sans, then whatever the system has, for the emoji.
@@ -54,17 +61,27 @@ static FONTS: LazyLock<Arc<fontdb::Database>> = LazyLock::new(|| {
 
 /// The texts of the image in the club's language.
 struct Labels {
+    /// The card's title for this season's stats.
     season: &'static str,
+    /// The card's title for all-time stats.
     all_time: &'static str,
+    /// The standings panel's title.
     standings: &'static str,
+    /// The standings' column headers.
     columns: [&'static str; 7],
+    /// The goals panel's title.
     goals: &'static str,
+    /// The assists panel's title.
     assists: &'static str,
+    /// The chemistry panel's title.
     chemistry: &'static str,
+    /// The winning pairs panel's title.
     winning: &'static str,
+    /// What an empty panel shows.
     empty: &'static str,
 }
 
+/// The labels in Spanish.
 const SPANISH: Labels = Labels {
     season: "Esta temporada",
     all_time: "Histórico",
@@ -77,6 +94,7 @@ const SPANISH: Labels = Labels {
     empty: "Sin datos",
 };
 
+/// The labels in English.
 const ENGLISH: Labels = Labels {
     season: "This season",
     all_time: "All time",
@@ -272,6 +290,7 @@ fn svg(report: &Report, scope: Scope, labels: &Labels) -> (String, f32) {
     (svg, height)
 }
 
+/// The SVG gradients the bars are filled with, one per chart.
 const GRADIENTS: &str = concat!(
     r##"<linearGradient id="goals"><stop offset="0" stop-color="#f72585"/><stop offset="1" stop-color="#7209b7"/></linearGradient>"##,
     r##"<linearGradient id="assists"><stop offset="0" stop-color="#3a86ff"/><stop offset="1" stop-color="#4cc9f0"/></linearGradient>"##,
@@ -281,11 +300,15 @@ const GRADIENTS: &str = concat!(
 
 /// One row of a bar chart: a name, a trend for a player's ranking, and the value.
 struct Bar {
+    /// The rank change for a player's bar, `None` for a pair's.
     trend: Option<Option<i64>>,
+    /// The player's or pair's name.
     name: String,
+    /// The value the bar shows.
     value: u32,
 }
 
+/// The bar of `pair`.
 fn pair_bar(pair: &Pair) -> Bar {
     Bar {
         trend: None,
@@ -311,11 +334,14 @@ fn bars_height(rows: usize, step: f32) -> f32 {
 /// The card being drawn: its SVG so far and the top of what comes next.
 #[derive(Default)]
 struct Card {
+    /// The SVG so far.
     out: String,
+    /// The top of what comes next.
     y: f32,
 }
 
 impl Card {
+    /// Draw `text` at `x`, `y`.
     #[allow(clippy::too_many_arguments)]
     fn text(
         &mut self,
@@ -336,6 +362,7 @@ impl Card {
         );
     }
 
+    /// Draw a rectangle with rounded corners.
     #[allow(clippy::too_many_arguments)]
     fn rect(&mut self, x: f32, y: f32, width: f32, height: f32, radius: f32, fill: &str) {
         let _ = write!(
@@ -582,6 +609,7 @@ fn clip(text: &str, width: f32, size: f32) -> String {
     format!("{}…", kept.trim_end())
 }
 
+/// `text` with XML's special characters escaped.
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")

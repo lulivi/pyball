@@ -42,31 +42,52 @@ use uuid::Uuid;
 use crate::data::{LegacyStats, Meetup, Position};
 use crate::teams::{self, Assignment, History, team_players, winner_index};
 
+/// The matches a player needs this season for their season stats to rate them.
 const SEASON_MIN_MATCHES: u32 = 3;
+/// How much an uneven spread of positions weighs in a split's cost.
 const POSITION_WEIGHT: f64 = 0.15;
+/// The positions spread evenly across the teams.
 const OUTFIELD: [Position; 3] = [
     Position::Defensa,
     Position::Centrocampista,
     Position::Delantero,
 ];
+/// The weight of goals per match in a player's score.
 const W_GOALS: f64 = 0.40;
+/// The weight of assists per match in a player's score.
 const W_ASSISTS: f64 = 0.30;
+/// The weight of wins per match in a player's score.
 const W_WINS: f64 = 0.30;
+/// How much repeating pairs that won together weighs in a split's cost.
 const PAIR_WEIGHT: f64 = 1.0;
+/// The most players whose every split is tried; above, splits are sampled.
 const MAX_EXHAUSTIVE_PLAYERS: usize = 18;
+/// The splits sampled for a bigger roster.
 const SAMPLED_CANDIDATES: usize = 3000;
+/// The most random splits drawn to find [`SAMPLED_CANDIDATES`] distinct ones.
 const MAX_SAMPLE_ATTEMPTS: usize = 10 * SAMPLED_CANDIDATES;
+/// The fewest cheapest splits a split is drawn from.
 const MIN_SELECTION_POOL: usize = 8;
+/// The most cheapest splits a split is drawn from.
 const MAX_SELECTION_POOL: usize = 24;
+/// The share of every split drawn from, between the two bounds above.
 const SELECTION_POOL_FRACTION: f64 = 0.15;
+/// How far above the cheapest a split's cost may be to be drawn.
 const COST_EPSILON: f64 = 0.20;
+/// How flat the draw among the cheapest splits is: higher favours the cheapest less.
 const WEIGHTED_PICK_TEMPERATURE: f64 = 0.08;
+/// How flat the lottery of a draft pick is: higher favours the top ranks less.
 const DRAFT_PICK_TEMPERATURE: f64 = 1.5;
+/// How much likelier a draft pick is for a player of a position their team lacks.
 const POSITION_FIT_BOOST: f64 = 3.0;
 
+/// Each player's usual position, by id.
 type Positions = HashMap<Uuid, Option<Position>>;
+/// Each player's score, by id.
 type Scores = HashMap<Uuid, f64>;
+/// Wins shared by each pair of players, by pair of ids.
 type PairCounts = HashMap<(String, String), u32>;
+/// Two teams' players.
 type Split = (Vec<Uuid>, Vec<Uuid>);
 
 /// Deal `players` to `count` balanced teams, goalkeepers first; the refusal `/manage`
@@ -587,6 +608,7 @@ fn lottery_pick<R: Rng + ?Sized>(candidates: &mut Vec<Uuid>, weights: &[f64], rn
     candidates.remove(index.sample(rng))
 }
 
+/// `ids`, sorted.
 fn sorted(ids: &[Uuid]) -> Vec<Uuid> {
     let mut ids = ids.to_vec();
     ids.sort();

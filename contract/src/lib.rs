@@ -104,17 +104,24 @@ pub fn assert_validation_error(reply: &Reply, loc: &Value, kind: &str) {
 
 /// A core running on its own workspace, stopped when dropped.
 pub struct Core {
+    /// The core's process.
     child: Child,
+    /// The core's plugin API URL, `http://127.0.0.1:<port>/api/v1`.
     base: String,
+    /// The core's manage token, unique to this core.
     token: String,
+    /// The HTTP client the calls go through.
     client: Client,
+    /// The core's working directory, with its `config.toml` and `data/`, removed when dropped.
     workspace: TempDir,
 }
 
 /// The status and JSON body of a response; the body is `Null` when it is not JSON.
 #[derive(Debug)]
 pub struct Reply {
+    /// The HTTP status code.
     pub status: u16,
+    /// The JSON body, `Null` when it is not JSON.
     pub json: Value,
 }
 
@@ -141,6 +148,7 @@ impl Core {
         Self::start_with("", &[], tables)
     }
 
+    /// Start a core, retrying [`Core::try_start`] up to three times.
     fn start_with(events: &str, env: &[(&str, &str)], tables: &str) -> Self {
         let mut last = String::new();
         for _ in 0..3 {
@@ -295,10 +303,12 @@ impl Core {
         self.data_dir().join(relative)
     }
 
+    /// The core's `data/` directory.
     fn data_dir(&self) -> PathBuf {
         self.workspace.path().join("data")
     }
 
+    /// Start a core once, with its log as the error when it does not come up.
     fn try_start(events: &str, env: &[(&str, &str)], tables: &str) -> Result<Self, String> {
         let workspace = TempDir::new().unwrap();
         copy_dir(
@@ -400,7 +410,9 @@ pub fn wait_until(what: &str, seconds: u64, mut done: impl FnMut() -> bool) {
 /// A stand-in for the Telegram Bot API: it answers every request `{"ok": true}` and keeps
 /// each one's path and JSON body, in arrival order.
 pub struct FakeTelegram {
+    /// The URL it listens on.
     url: String,
+    /// Every `(path, body)` received, shared with the listening thread.
     requests: Arc<Mutex<Vec<(String, Value)>>>,
 }
 
@@ -470,6 +482,7 @@ fn answer(stream: TcpStream) -> Option<(String, Value)> {
 
 /// An open server-sent event stream.
 pub struct Events {
+    /// The stream's response, read line by line.
     reader: BufReader<Response>,
 }
 
@@ -510,6 +523,7 @@ impl Events {
     }
 }
 
+/// The plugin API's schema, `plugins/openapi.json`.
 static OPENAPI: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("../../plugins/openapi.json")).unwrap());
 
@@ -531,6 +545,7 @@ fn check_schema(method: &str, path: &str, status: u16, body: &Value) {
     }
 }
 
+/// Check `body` against the component schema `name` of `openapi.json`.
 fn check_schema_ref(name: &str, body: &Value) {
     validate(
         &json!({ "$ref": format!("#/components/schemas/{name}") }),
@@ -539,6 +554,7 @@ fn check_schema_ref(name: &str, body: &Value) {
     );
 }
 
+/// Check `body` against `schema`, panicking with `what` when it does not match.
 fn validate(schema: &Value, body: &Value, what: &str) {
     // The schema's $refs point into #/components, so it is validated with them beside it.
     let mut root = schema.clone();
@@ -549,6 +565,7 @@ fn validate(schema: &Value, body: &Value, what: &str) {
     }
 }
 
+/// The command that runs the core: `PYBALL_CORE_CMD`, or the debug build in `core/`.
 fn core_cmd() -> String {
     std::env::var("PYBALL_CORE_CMD").unwrap_or_else(|_| {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
@@ -556,6 +573,7 @@ fn core_cmd() -> String {
     })
 }
 
+/// The `config.toml` of a contract core, listening on `port` with `token` as its manage token.
 fn config(port: u16, token: &str) -> String {
     format!(
         r#"[pyball.core]
@@ -575,6 +593,7 @@ meetup_capacity = 10
     )
 }
 
+/// Copy the directory tree `from` into `to`.
 fn copy_dir(from: &Path, to: &Path) {
     fs::create_dir_all(to).unwrap();
     for entry in fs::read_dir(from).unwrap() {

@@ -39,6 +39,7 @@ use crate::meetups::page::{capitalize, conflict, invalid, minute, not_found};
 use crate::meetups::record;
 use crate::players::name_order;
 
+/// The name shown for a player no longer in `players.json`.
 const UNKNOWN_PLAYER: &str = "(desconocido)";
 
 /// The match routes of the page API.
@@ -234,10 +235,12 @@ fn teams(
     fields
 }
 
+/// The 404 for a meetup that is not found.
 fn no_meetup() -> ApiError {
     not_found("Meetup not found")
 }
 
+/// The 404 when no match is being played.
 fn no_active() -> ApiError {
     not_found("No active match found")
 }

@@ -85,6 +85,7 @@ pub fn app(config: &Config, events: EventLog, credentials: Arc<Credentials>) -> 
         .layer(from_fn_with_state(tokens, pages::check))
 }
 
+/// Log the version, the URL and the page links.
 fn log_startup(config: &Config) {
     let mut lines = vec![
         "Starting PyBall".to_owned(),
@@ -108,6 +109,7 @@ fn log_startup(config: &Config) {
     tracing::info!("{}", "*".repeat(40));
 }
 
+/// Wait for Ctrl-C or SIGTERM.
 async fn shutdown() {
     let mut term = signal(SignalKind::terminate()).expect("cannot listen for SIGTERM");
     tokio::select! {

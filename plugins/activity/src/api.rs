@@ -31,9 +31,12 @@ endpoints! {
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
 pub struct Event {
+    #[allow(clippy::missing_docs_in_private_items)]
     pub id: u64,
+    #[allow(clippy::missing_docs_in_private_items)]
     #[serde(rename = "type")]
     pub kind: String,
+    #[allow(clippy::missing_docs_in_private_items)]
     pub meetup: Meetup,
     /// Only on `player.joined` and `player.left`.
     pub player: Option<Player>,
@@ -41,6 +44,7 @@ pub struct Event {
     pub is_substitute: Option<bool>,
 }
 
+/// The meetup an event is about.
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
 pub struct Meetup {
@@ -48,8 +52,10 @@ pub struct Meetup {
     pub date: String,
 }
 
+/// The player who joined or left.
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
 pub struct Player {
+    #[allow(clippy::missing_docs_in_private_items)]
     pub name: String,
 }

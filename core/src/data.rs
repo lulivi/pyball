@@ -37,6 +37,7 @@ use uuid::Uuid;
 /// The `data/` folder of a workspace.
 #[derive(Debug, Clone)]
 pub struct DataDir {
+    /// The `data/` folder itself.
     root: PathBuf,
     /// The capacity of a stored meetup that has none yet: the club's `meetup_capacity`.
     default_capacity: u32,
@@ -49,10 +50,14 @@ pub struct DataDir {
 /// One entry of `players.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Player {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub id: Uuid,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub name: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub group: Group,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub position: Option<Position>,
 }
@@ -61,8 +66,10 @@ pub struct Player {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Group {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[default]
     Regular,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     Substitute,
 }
 
@@ -70,28 +77,41 @@ pub enum Group {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Position {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     Portero,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     Defensa,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     Centrocampista,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     Delantero,
 }
 
 /// One `meetups/<date>.json` file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Meetup {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub id: Uuid,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub date: IsoDateTime,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default = "parque_central")]
     pub location: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub players: Vec<Uuid>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default, deserialize_with = "falsy_as_none")]
     pub teams: Option<Vec<Team>>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub matches: Vec<Match>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub closed: bool,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub capacity: u32,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub substitute_search: bool,
 }
@@ -99,8 +119,11 @@ pub struct Meetup {
 /// A team of a meetup, named `A`, `B` or `C`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Team {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub name: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub players: Vec<Uuid>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default, deserialize_with = "falsy_as_none")]
     pub goalkeeper: Option<Uuid>,
 }
@@ -108,15 +131,21 @@ pub struct Team {
 /// A match between two teams of a meetup, named; its result is `None` while it is played.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Match {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub teams_playing: [String; 2],
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default, deserialize_with = "falsy_as_none")]
     pub result: Option<MatchResult>,
 }
 
+/// A played match's score and goals.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MatchResult {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub score_a: u32,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub score_b: u32,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub events: Vec<Goal>,
 }
@@ -124,11 +153,16 @@ pub struct MatchResult {
 /// A goal; `team` is `A` or `B` of its match's `teams_playing`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Goal {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub scorer_id: Uuid,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default, deserialize_with = "falsy_as_none")]
     pub assistant_id: Option<Uuid>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub team: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub timestamp: IsoTime,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub is_own_goal: bool,
 }
@@ -136,19 +170,25 @@ pub struct Goal {
 /// `legacy_stats.json`: assists tracked before PyBall, per player id. Read-only.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct LegacyStats {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub players: HashMap<String, LegacyPlayer>,
 }
 
+/// One player of `legacy_stats.json`.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct LegacyPlayer {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub assists_by_match: Vec<LegacyAssists>,
 }
 
+/// The assists of one player in one meetup before PyBall.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct LegacyAssists {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub date: IsoDateTime,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub count: u32,
 }
 
@@ -164,11 +204,14 @@ pub struct IsoTime(pub NaiveTime);
 /// A `data/` file that could not be read or written.
 #[derive(Debug)]
 pub struct DataError {
+    /// The file.
     pub path: PathBuf,
+    /// Why it could not be read or written.
     pub reason: String,
 }
 
 impl DataDir {
+    /// The `data/` folder at `root`, giving meetups with no capacity `default_capacity`.
     pub fn new(root: impl Into<PathBuf>, default_capacity: u32) -> Self {
         Self {
             root: root.into(),
@@ -178,6 +221,7 @@ impl DataDir {
         }
     }
 
+    /// The `data/` folder itself.
     pub fn root(&self) -> &Path {
         &self.root
     }
@@ -278,10 +322,12 @@ impl DataDir {
         read(&path)
     }
 
+    /// The `meetups/` folder.
     fn meetups_dir(&self) -> PathBuf {
         self.root.join("meetups")
     }
 
+    /// The file of the meetup on `date`.
     fn meetup_path(&self, date: NaiveDateTime) -> PathBuf {
         self.meetups_dir()
             .join(format!("{}.json", date.format("%Y-%m-%dT%H:%M")))
@@ -324,6 +370,7 @@ impl LegacyStats {
 }
 
 impl DataError {
+    /// The error for `path`, failing for `reason`.
     fn new(path: &Path, reason: impl fmt::Display) -> Self {
         Self {
             path: path.to_owned(),
@@ -426,10 +473,12 @@ where
         .map_err(serde::de::Error::custom)
 }
 
+/// The location of a meetup that has none.
 fn parque_central() -> String {
     "Parque Central".to_owned()
 }
 
+/// Read and decode the JSON file at `path`.
 fn read<T: DeserializeOwned>(path: &Path) -> Result<T, DataError> {
     let text = std::fs::read_to_string(path).map_err(|e| DataError::new(path, e))?;
     serde_json::from_str(&text).map_err(|e| DataError::new(path, e))

@@ -49,6 +49,7 @@ pub const COLOR_PALETTE: [(&str, &str, &str, &str); 9] = [
     ("marron", "#92400e", "#fef3c7", "🟤"),
 ];
 
+/// The `[pyball.core]` keys, required unless they have a default.
 const CORE_KEYS: [&str; 15] = [
     "location",
     "name",
@@ -67,47 +68,69 @@ const CORE_KEYS: [&str; 15] = [
     "meetup_capacity",
 ];
 
+/// How to get a sample `config.toml`, appended to the errors of a missing or incomplete one.
 const BOOTSTRAP_HINT: &str = "Ejecuta 'pyball --bootstrap' para generar un config.toml de ejemplo.";
 
 /// Everything `config.toml` configures, relative paths resolved against its folder.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Config {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub location: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub name: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub default_week_day: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub default_hour: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub base_url: String,
     /// Three color names from [`COLOR_PALETTE`]; the third only dresses a triangular.
     pub team_colors: [String; 3],
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub locale: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub display_date_format: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub api_port: u16,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub match_token: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub manage_token: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub theme_color: String,
     /// Absolute, or `None` when unset.
     pub icons_dir: Option<PathBuf>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub meetup_capacity: u32,
     /// The folder holding `config.toml`, which runs the plugins.
     pub workspace: PathBuf,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub data_dir: PathBuf,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub plugins: Vec<Plugin>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub alerts: Option<Alerts>,
 }
 
 /// A plugin declared under `[pyball.plugins.<name>]`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plugin {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub name: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub command: Vec<String>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub scopes: BTreeSet<String>,
 }
 
 /// The Telegram chat alerts go to, from `[pyball.alerts.telegram]`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Alerts {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub bot_token: String,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub chat_id: i64,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub message_thread_id: Option<i64>,
     /// The Bot API the alerts are sent to, with no trailing slash.
     pub api_url: String,
@@ -248,6 +271,7 @@ fn workspace_of(path: &Path) -> PathBuf {
         .unwrap_or_else(|_| parent.to_owned())
 }
 
+/// The [`COLOR_PALETTE`] entry of `color`.
 fn palette(color: &str) -> (&'static str, &'static str, &'static str, &'static str) {
     *COLOR_PALETTE
         .iter()
@@ -279,6 +303,7 @@ fn integer(value: &Value) -> Option<i64> {
     }
 }
 
+/// The three team colors of `value`, a list or a comma-separated text.
 fn team_colors(value: &Value) -> Result<[String; 3], ConfigError> {
     let names: Vec<String> = match value {
         Value::String(s) => s.split(',').map(str::trim).map(str::to_lowercase).collect(),
@@ -324,6 +349,7 @@ fn team_colors(value: &Value) -> Result<[String; 3], ConfigError> {
     Ok([names[0].clone(), names[1].clone(), third])
 }
 
+/// `meetup_capacity`, 10 when unset.
 fn meetup_capacity(value: Option<Value>) -> Result<u32, ConfigError> {
     let Some(value) = value else { return Ok(10) };
     let capacity = integer(&value).ok_or_else(|| {
@@ -340,6 +366,7 @@ fn meetup_capacity(value: Option<Value>) -> Result<u32, ConfigError> {
         .map_err(|_| error(format!("meetup_capacity es demasiado grande: {capacity}.")))
 }
 
+/// The plugins declared in the `[pyball.plugins]` section.
 fn plugins(section: &Table) -> Result<Vec<Plugin>, ConfigError> {
     section
         .iter()
@@ -449,6 +476,7 @@ fn alerts(
     }))
 }
 
+/// A config error with `message`.
 fn error(message: String) -> ConfigError {
     ConfigError(message)
 }

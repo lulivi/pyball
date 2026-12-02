@@ -35,21 +35,29 @@ use tokio::sync::watch;
 /// The log; clones share it.
 #[derive(Clone)]
 pub struct EventLog {
+    /// The log's file and events, shared by its clones.
     inner: Arc<Mutex<Inner>>,
     /// The last id appended, and whether the log closed: what wakes the subscribers.
     changes: watch::Sender<(u64, bool)>,
 }
 
+/// The log's file and the events it holds.
 struct Inner {
+    /// The `events.jsonl` file events are appended to.
     path: PathBuf,
+    /// Every event, in id order.
     events: Vec<Arc<Value>>,
 }
 
 /// A follower of the log from some id on: every later event, in order, exactly once.
 pub struct Subscription {
+    /// The log followed.
     log: EventLog,
+    /// The id of the last event delivered.
     seen: u64,
+    /// Events read from the log and not delivered yet.
     pending: VecDeque<Arc<Value>>,
+    /// Wakes the subscription when an event is appended or the log closes.
     changes: watch::Receiver<(u64, bool)>,
 }
 
@@ -154,6 +162,7 @@ impl EventLog {
         self.changes.send_modify(|(_, closed)| *closed = true);
     }
 
+    /// Every event after the id `seen`.
     fn after(&self, seen: u64) -> Vec<Arc<Value>> {
         let inner = self.inner.lock().unwrap();
         let start = inner.events.partition_point(|e| id_of(e) <= seen);
@@ -194,6 +203,7 @@ fn iso_timestamp<Tz: TimeZone>(now: DateTime<Tz>) -> String {
     }
 }
 
+/// The id of `event`, 0 if it has none.
 fn id_of(event: &Value) -> u64 {
     event["id"].as_u64().unwrap_or(0)
 }
