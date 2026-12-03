@@ -36,7 +36,7 @@ use rust_embed::RustEmbed;
 use serde_json::{Value, json};
 
 use crate::VERSION;
-use crate::api::display_settings;
+use crate::api::{ApiError, display_settings};
 use crate::config::Config;
 
 /// The files of `web/`, embedded in the binary, without its test tooling or the page
@@ -131,9 +131,5 @@ fn file_response(path: &str, bytes: Vec<u8>) -> Response {
 
 /// The 404 for a path with no file.
 fn not_found() -> Response {
-    (
-        StatusCode::NOT_FOUND,
-        Json(json!({ "detail": "Not Found" })),
-    )
-        .into_response()
+    ApiError::new(StatusCode::NOT_FOUND, "not_found").into_response()
 }

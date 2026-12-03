@@ -24,9 +24,12 @@
 
 use std::collections::HashMap;
 
+use axum::http::StatusCode;
+use serde_json::json;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::canonical_combining_class;
 
+use crate::api::ApiError;
 use crate::data::Player;
 
 /// The most close names considered.
@@ -36,10 +39,10 @@ const CUTOFF: f64 = 0.6;
 
 /// The one player `query` names, or why there is none: an empty query, no match, or more
 /// than one close match.
-pub fn match_player<'a>(query: &str, players: &'a [Player]) -> Result<&'a Player, String> {
+pub fn match_player<'a>(query: &str, players: &'a [Player]) -> Result<&'a Player, ApiError> {
     let query = query.trim().to_lowercase();
     if query.is_empty() {
-        return Err("Query cannot be empty".to_owned());
+        return Err(refused("query_empty"));
     }
     let lowered: Vec<String> = players.iter().map(|p| p.name.to_lowercase()).collect();
     let mut matches: Vec<&Player> = players
@@ -58,16 +61,18 @@ pub fn match_player<'a>(query: &str, players: &'a [Player]) -> Result<&'a Player
             .collect();
     }
     match matches[..] {
-        [] => Err(format!("Player not found: {query}")),
+        [] => Err(refused("player_no_match").with(json!({ "query": query }))),
         [player] => Ok(player),
         _ => {
             let names: Vec<&str> = matches.iter().map(|p| p.name.as_str()).collect();
-            Err(format!(
-                "Multiple players match '{query}': {}",
-                names.join(", ")
-            ))
+            Err(refused("player_ambiguous").with(json!({ "query": query, "names": names })))
         }
     }
+}
+
+/// The 422 `code` for a name that does not name one player.
+fn refused(code: &'static str) -> ApiError {
+    ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code)
 }
 
 /// `text` lowercased with its accents removed: decomposed, without its combining marks.
@@ -222,20 +227,40 @@ mod tests {
             ("Javier", Ok("Javi")),
             (
                 "carlo",
-                Err("Multiple players match 'carlo': Carlos, Carla, Juan Carlos"),
+                Err((
+                    "player_ambiguous",
+                    json!({ "query": "carlo", "names": ["Carlos", "Carla", "Juan Carlos"] }),
+                )),
             ),
-            ("Carl", Err("Multiple players match 'carl': Carlos, Carla")),
-            ("marc", Err("Multiple players match 'marc': Marcos, Marco")),
+            (
+                "Carl",
+                Err((
+                    "player_ambiguous",
+                    json!({ "query": "carl", "names": ["Carlos", "Carla"] }),
+                )),
+            ),
+            (
+                "marc",
+                Err((
+                    "player_ambiguous",
+                    json!({ "query": "marc", "names": ["Marcos", "Marco"] }),
+                )),
+            ),
             (
                 "Marcoss",
-                Err("Multiple players match 'marcoss': Carlos, Marcos, Marco"),
+                Err((
+                    "player_ambiguous",
+                    json!({ "query": "marcoss", "names": ["Carlos", "Marcos", "Marco"] }),
+                )),
             ),
-            ("juan", Err("Player not found: juan")),
-            ("zzz", Err("Player not found: zzz")),
-            ("   ", Err("Query cannot be empty")),
+            ("juan", Err(("player_no_match", json!({ "query": "juan" })))),
+            ("zzz", Err(("player_no_match", json!({ "query": "zzz" })))),
+            ("   ", Err(("query_empty", json!({})))),
         ] {
-            let got = match_player(query, &players).map(|p| p.name.as_str());
-            assert_eq!(got, expected.map_err(str::to_owned), "{query:?}");
+            let got = match_player(query, &players)
+                .map(|p| p.name.as_str())
+                .map_err(|e| (e.code, e.params));
+            assert_eq!(got, expected, "{query:?}");
         }
     }
 

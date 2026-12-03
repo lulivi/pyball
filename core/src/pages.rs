@@ -26,14 +26,12 @@
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
-use axum::Json;
 use axum::extract::{ConnectInfo, Request, State};
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Redirect, Response};
-use serde_json::json;
 
-use crate::api::same;
+use crate::api::{ApiError, same};
 
 /// The paths open without a token.
 const PUBLIC_PATHS: [&str; 5] = [
@@ -87,10 +85,10 @@ pub async fn check(State(tokens): State<PageTokens>, request: Request, next: Nex
         serde_urlencoded::from_str(request.uri().query().unwrap_or("")).unwrap_or_default();
     if let Some((_, token)) = query.iter().find(|(k, _)| k == "token") {
         let Some(scope) = tokens.classify(token) else {
-            return refusal(StatusCode::UNAUTHORIZED, "Invalid token");
+            return refusal(StatusCode::UNAUTHORIZED, "invalid_token");
         };
         if scope != Scope::Manage && scope != required {
-            return refusal(StatusCode::FORBIDDEN, "Forbidden");
+            return refusal(StatusCode::FORBIDDEN, "forbidden");
         }
         let rest: Vec<_> = query.iter().filter(|(k, _)| k != "token").collect();
         let clean = if rest.is_empty() {
@@ -120,10 +118,10 @@ pub async fn check(State(tokens): State<PageTokens>, request: Request, next: Nex
         if required == Scope::Match {
             return next.run(request).await;
         }
-        return refusal(StatusCode::FORBIDDEN, "Forbidden");
+        return refusal(StatusCode::FORBIDDEN, "forbidden");
     }
     if path.starts_with("/api/") {
-        return refusal(StatusCode::UNAUTHORIZED, "Unauthorized");
+        return refusal(StatusCode::UNAUTHORIZED, "unauthorized");
     }
     (
         StatusCode::UNAUTHORIZED,
@@ -200,9 +198,9 @@ fn https(request: &Request) -> bool {
             .is_some_and(|v| v.trim().eq_ignore_ascii_case("https"))
 }
 
-/// A response with `status` and `{"detail": detail}`.
-fn refusal(status: StatusCode, detail: &str) -> Response {
-    (status, Json(json!({ "detail": detail }))).into_response()
+/// A response with `status` and the refusal `code`, as an `ErrorOut`.
+fn refusal(status: StatusCode, code: &'static str) -> Response {
+    ApiError::new(status, code).into_response()
 }
 
 #[cfg(test)]
@@ -294,12 +292,15 @@ mod tests {
         let reply = send(app("m", "M"), Request::get("/manage?token=nope")).await;
         assert_eq!(
             (reply.status, reply.body.as_str()),
-            (StatusCode::UNAUTHORIZED, r#"{"detail":"Invalid token"}"#)
+            (
+                StatusCode::UNAUTHORIZED,
+                r#"{"code":"invalid_token","params":{}}"#
+            )
         );
         let reply = send(app("m", "M"), Request::get("/manage?token=m")).await;
         assert_eq!(
             (reply.status, reply.body.as_str()),
-            (StatusCode::FORBIDDEN, r#"{"detail":"Forbidden"}"#)
+            (StatusCode::FORBIDDEN, r#"{"code":"forbidden","params":{}}"#)
         );
     }
 
@@ -333,7 +334,7 @@ mod tests {
         let reply = get_with_cookie("/manage", matched).await;
         assert_eq!(
             (reply.status, reply.body.as_str()),
-            (StatusCode::FORBIDDEN, r#"{"detail":"Forbidden"}"#)
+            (StatusCode::FORBIDDEN, r#"{"code":"forbidden","params":{}}"#)
         );
     }
 
@@ -347,7 +348,10 @@ mod tests {
         let api = get_with_cookie("/api/players", Some("pyball_manage_token=wrong")).await;
         assert_eq!(
             (api.status, api.body.as_str()),
-            (StatusCode::UNAUTHORIZED, r#"{"detail":"Unauthorized"}"#)
+            (
+                StatusCode::UNAUTHORIZED,
+                r#"{"code":"unauthorized","params":{}}"#
+            )
         );
     }
 

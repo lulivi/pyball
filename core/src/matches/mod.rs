@@ -77,7 +77,7 @@ pub fn result_input(body: &Map<String, Value>) -> Result<ResultInput, ApiError> 
     let goals = match body.get("events") {
         None => return Err(missing("events")),
         Some(Value::Array(items)) => items,
-        Some(_) => return Err(invalid(&json!(["events"]), "a valid list", "list_type")),
+        Some(_) => return Err(invalid(&json!(["events"]), "list_type")),
     };
     let goals = goals
         .iter()
@@ -88,11 +88,7 @@ pub fn result_input(body: &Map<String, Value>) -> Result<ResultInput, ApiError> 
         None => return Err(missing("finalScore")),
         Some(Value::Object(score)) => score,
         Some(_) => {
-            return Err(invalid(
-                &json!(["finalScore"]),
-                "a valid dictionary or object to extract fields from",
-                "model_attributes_type",
-            ));
+            return Err(invalid(&json!(["finalScore"]), "model_attributes_type"));
         }
     };
     let side = |name: &str| -> Result<u32, ApiError> {
@@ -100,13 +96,12 @@ pub fn result_input(body: &Map<String, Value>) -> Result<ResultInput, ApiError> 
         match score.get(name) {
             None => Err(ApiError::invalid(
                 json!(["body", "finalScore", name]),
-                "Field required",
                 "missing",
             )),
             Some(value) => value
                 .as_u64()
                 .and_then(|n| u32::try_from(n).ok())
-                .ok_or_else(|| invalid(&loc, "a valid integer", "int_type")),
+                .ok_or_else(|| invalid(&loc, "int_type")),
         }
     };
     Ok(ResultInput {
@@ -118,21 +113,22 @@ pub fn result_input(body: &Map<String, Value>) -> Result<ResultInput, ApiError> 
 
 /// The goals `inputs` name, their players matched among `players`; the refusal `/match`
 /// shows when one cannot be read.
-pub fn goals(inputs: &[GoalInput], players: &[Player]) -> Result<Vec<Goal>, String> {
+pub fn goals(inputs: &[GoalInput], players: &[Player]) -> Result<Vec<Goal>, ApiError> {
     inputs
         .iter()
         .map(|input| {
             let assistant = input.assistant.as_deref().filter(|a| !a.is_empty());
             if input.is_own_goal && assistant.is_some() {
-                return Err("An own goal cannot have an assistant".to_owned());
+                return Err(refused("own_goal_with_assistant"));
             }
             let scorer = fuzzy::match_player(&input.scorer, players)?.id;
             let assistant = match assistant {
                 Some(name) if !input.is_own_goal => Some(fuzzy::match_player(name, players)?.id),
                 _ => None,
             };
-            let timestamp = time_of_day(&input.timestamp)
-                .ok_or_else(|| format!("Invalid isoformat string: '{}'", input.timestamp))?;
+            let timestamp = time_of_day(&input.timestamp).ok_or_else(|| {
+                refused("goal_time_invalid").with(json!({ "time": input.timestamp }))
+            })?;
             Ok(Goal {
                 scorer_id: scorer,
                 assistant_id: assistant,
@@ -148,14 +144,10 @@ pub fn goals(inputs: &[GoalInput], players: &[Player]) -> Result<Vec<Goal>, Stri
 pub fn finished_by_id(state: &ApiState, meetup_id: &str) -> Result<Meetup, ApiError> {
     let meetup = by_id(state, meetup_id)?;
     if !meetup.closed {
-        return Err(ApiError::new(
-            StatusCode::CONFLICT,
-            "The meetup is not closed",
-        ));
+        return Err(ApiError::new(StatusCode::CONFLICT, "meetup_not_closed"));
     }
     if !meetup.has_recorded_results() {
-        let detail = "The meetup has no result";
-        return Err(ApiError::new(StatusCode::CONFLICT, detail));
+        return Err(ApiError::new(StatusCode::CONFLICT, "meetup_has_no_result"));
     }
     Ok(meetup)
 }
@@ -443,32 +435,22 @@ fn time_of_day(text: &str) -> Option<NaiveTime> {
 /// Goal `i` of a body's `events`.
 fn goal_input(goal: &Value, i: usize) -> Result<GoalInput, ApiError> {
     let Some(goal) = goal.as_object() else {
-        return Err(invalid(
-            &json!(["events", i]),
-            "a valid dictionary or object to extract fields from",
-            "model_attributes_type",
-        ));
+        return Err(invalid(&json!(["events", i]), "model_attributes_type"));
     };
     let field = |name: &str| string(goal.get(name), &["events", &i.to_string(), name]);
     let required = |name: &str| {
-        field(name)?.ok_or_else(|| {
-            ApiError::invalid(
-                json!(["body", "events", i, name]),
-                "Field required",
-                "missing",
-            )
-        })
+        field(name)?.ok_or_else(|| ApiError::invalid(json!(["body", "events", i, name]), "missing"))
     };
     if !goal.contains_key("assistant") {
         let loc = json!(["body", "events", i, "assistant"]);
-        return Err(ApiError::invalid(loc, "Field required", "missing"));
+        return Err(ApiError::invalid(loc, "missing"));
     }
     let is_own_goal = match goal.get("is_own_goal") {
         None => false,
         Some(Value::Bool(own)) => *own,
         Some(_) => {
             let loc = json!(["events", i, "is_own_goal"]);
-            return Err(invalid(&loc, "a valid boolean", "bool_type"));
+            return Err(invalid(&loc, "bool_type"));
         }
     };
     Ok(GoalInput {
@@ -485,15 +467,20 @@ fn string(value: Option<&Value>, loc: &[&str]) -> Result<Option<String>, ApiErro
     match value {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(text)) => Ok(Some(text.clone())),
-        Some(_) => Err(invalid(&json!(loc), "a valid string", "string_type")),
+        Some(_) => Err(invalid(&json!(loc), "string_type")),
     }
 }
 
-/// A validation error at `loc` under the body: the input "should be" `what`.
-fn invalid(loc: &Value, what: &str, kind: &str) -> ApiError {
+/// The 422 `code` for a goal that cannot be read.
+fn refused(code: &'static str) -> ApiError {
+    ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code)
+}
+
+/// The 422 for field `loc` of a goal that is `kind` of wrong.
+fn invalid(loc: &Value, kind: &str) -> ApiError {
     let mut full = vec![json!("body")];
     full.extend(loc.as_array().cloned().unwrap_or_default());
-    ApiError::invalid(json!(full), &format!("Input should be {what}"), kind)
+    ApiError::invalid(json!(full), kind)
 }
 
 #[cfg(test)]

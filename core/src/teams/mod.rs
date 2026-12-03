@@ -119,20 +119,19 @@ pub fn build_teams(
         legacy: &legacy,
         today: Local::now().date_naive(),
     };
-    meetup
-        .build_teams(algorithm, count, &history, &mut rand::rng())
-        .map_err(|e| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, &e))
+    meetup.build_teams(algorithm, count, &history, &mut rand::rng())
 }
 
 impl Algorithm {
     /// The algorithm called `name`, or the refusal `/manage` shows.
-    pub fn parse(name: &str) -> Result<Self, String> {
+    pub fn parse(name: &str) -> Result<Self, ApiError> {
         match name {
             "balanceado" => Ok(Self::Balanced),
             "random" => Ok(Self::Random),
-            _ => Err(format!(
-                "Unknown algorithm '{name}'. Available: balanceado, random"
-            )),
+            _ => Err(
+                ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "algorithm_unknown")
+                    .with(json!({ "name": name })),
+            ),
         }
     }
 }
@@ -169,12 +168,13 @@ impl Meetup {
         count: usize,
         history: &History,
         rng: &mut R,
-    ) -> Result<(), String> {
+    ) -> Result<(), ApiError> {
+        let unprocessable = |code| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code);
         if !(2..=3).contains(&count) {
-            return Err("team_count must be 2 or 3".to_owned());
+            return Err(unprocessable("team_count_invalid"));
         }
         if self.players.len() < count {
-            return Err(format!("Need at least {count} players to create teams."));
+            return Err(unprocessable("players_missing").with(json!({ "needed": count })));
         }
         let assignments = match algorithm {
             Algorithm::Random => random_teams(&self.players, count, rng),
@@ -190,7 +190,7 @@ impl Meetup {
             })
             .collect();
         self.set_teams(teams)
-            .map_err(|_| "Meetup has a recorded result".to_owned())?;
+            .map_err(|_| ApiError::new(StatusCode::CONFLICT, "meetup_has_result"))?;
         self.open_first_round(rng);
         Ok(())
     }
@@ -322,19 +322,12 @@ async fn lineup(
         .iter()
         .map(|id| known_player(&state, id).map(|p| p.id))
         .collect::<Result<_, _>>()?;
-    let unprocessable = |detail: &str| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, detail);
-    let algorithm = algorithm
-        .map(|name| Algorithm::parse(&name))
-        .transpose()
-        .map_err(|e| unprocessable(&e))?;
+    let algorithm = algorithm.map(|name| Algorithm::parse(&name)).transpose()?;
     if meetup.closed {
-        let detail = "Match already finished, cannot change the lineup";
-        return Err(ApiError::new(StatusCode::CONFLICT, detail));
+        return Err(ApiError::new(StatusCode::CONFLICT, "meetup_closed"));
     }
     if meetup.has_recorded_results() {
-        let date = meetup.date.0.format("%Y-%m-%d %H:%M:%S");
-        let detail = format!("Meetup at {date} already has a recorded result.");
-        return Err(ApiError::new(StatusCode::CONFLICT, &detail));
+        return Err(ApiError::new(StatusCode::CONFLICT, "meetup_has_result"));
     }
     meetup.clear_teams();
     meetup.replace_players(players, state.config.meetup_capacity);
@@ -354,26 +347,19 @@ async fn lineup(
 fn lineup_body(
     body: &Map<String, Value>,
 ) -> Result<(Vec<String>, Option<String>, usize), ApiError> {
-    let invalid = |name: &str, message: &str, kind: &str| {
-        ApiError::invalid(json!(["body", name]), message, kind)
-    };
+    let invalid = |name: &str, kind: &str| ApiError::invalid(json!(["body", name]), kind);
     let players = match body.get("players") {
         None => return Err(missing("players")),
         Some(Value::Array(items)) => items,
         Some(_) => {
-            return Err(invalid(
-                "players",
-                "Input should be a valid list",
-                "list_type",
-            ));
+            return Err(invalid("players", "list_type"));
         }
     };
     let mut ids = vec![];
     for (i, item) in players.iter().enumerate() {
         let Some(id) = item.as_str() else {
             let loc = json!(["body", "players", i]);
-            let message = "Input should be a valid string";
-            return Err(ApiError::invalid(loc, message, "string_type"));
+            return Err(ApiError::invalid(loc, "string_type"));
         };
         ids.push(id.to_owned());
     }
@@ -381,24 +367,20 @@ fn lineup_body(
         None | Some(Value::Null) => None,
         Some(Value::String(name)) => Some(name.clone()),
         Some(_) => {
-            let message = "Input should be a valid string";
-            return Err(invalid("team_algorithm", message, "string_type"));
+            return Err(invalid("team_algorithm", "string_type"));
         }
     };
     let count = match body.get("team_count") {
         None => 2,
         Some(value) => {
             let Some(count) = value.as_i64() else {
-                let message = "Input should be a valid integer";
-                return Err(invalid("team_count", message, "int_type"));
+                return Err(invalid("team_count", "int_type"));
             };
             if count < 2 {
-                let message = "Input should be greater than or equal to 2";
-                return Err(invalid("team_count", message, "greater_than_equal"));
+                return Err(invalid("team_count", "greater_than_equal"));
             }
             if count > 3 {
-                let message = "Input should be less than or equal to 3";
-                return Err(invalid("team_count", message, "less_than_equal"));
+                return Err(invalid("team_count", "less_than_equal"));
             }
             count as usize
         }

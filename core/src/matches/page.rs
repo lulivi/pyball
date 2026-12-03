@@ -76,17 +76,16 @@ async fn finish(
     body: Bytes,
 ) -> Result<Json<Value>, ApiError> {
     let input = result_input(&json_object(&body)?)?;
-    let date = IsoDateTime::parse(&date_text)
-        .ok_or_else(|| invalid("Invalid date format. Use ISO format: YYYY-MM-DDTHH:MM"))?;
+    let date = IsoDateTime::parse(&date_text).ok_or_else(|| invalid("date_invalid"))?;
     let _lock = state.data.lock_meetups();
     let mut meetup = state.data.meetup_at(date.0)?.ok_or_else(no_meetup)?;
     if meetup.closed {
-        return Err(conflict("Match already closed"));
+        return Err(conflict("meetup_closed"));
     }
     let players = state.data.players()?;
-    let events = goals(&input.goals, &players).map_err(|e| invalid(&e))?;
+    let events = goals(&input.goals, &players)?;
     if meetup.current_match().is_none() {
-        return Err(invalid("No pending match to record a result for"));
+        return Err(invalid("no_pending_match"));
     }
     let result = MatchResult {
         score_a: input.score_a,
@@ -163,22 +162,20 @@ async fn edit(
     body: Bytes,
 ) -> Result<Json<Value>, ApiError> {
     let input = result_input(&json_object(&body)?)?;
-    let at = IsoDateTime::parse(&date).ok_or_else(|| invalid("Invalid date format"))?;
+    let at = IsoDateTime::parse(&date).ok_or_else(|| invalid("date_invalid"))?;
     let _lock = state.data.lock_meetups();
     let mut meetup = state.data.meetup_at(at.0)?.ok_or_else(no_meetup)?;
     if !meetup.closed {
-        return Err(conflict(
-            "Match is not closed; use POST /api/matches/{date}/result instead",
-        ));
+        return Err(conflict("meetup_not_closed"));
     }
     if meetup.teams.is_none() {
-        return Err(invalid("Cannot set result without teams"));
+        return Err(invalid("meetup_has_no_teams"));
     }
     if meetup.matches.is_empty() {
-        return Err(invalid("Cannot set result without a match"));
+        return Err(invalid("meetup_has_no_match"));
     }
     let players = state.data.players()?;
-    let events = goals(&input.goals, &players).map_err(|e| invalid(&e))?;
+    let events = goals(&input.goals, &players)?;
     meetup.matches.last_mut().unwrap().result = Some(MatchResult {
         score_a: input.score_a,
         score_b: input.score_b,
@@ -193,13 +190,13 @@ async fn edit(
 
 /// The meetup at `date` once closed with a result, or the page's refusal.
 pub fn finished(state: &ApiState, date: &str) -> Result<Meetup, ApiError> {
-    let date = IsoDateTime::parse(date).ok_or_else(|| invalid("Invalid date format"))?;
+    let date = IsoDateTime::parse(date).ok_or_else(|| invalid("date_invalid"))?;
     let meetup = state.data.meetup_at(date.0)?.ok_or_else(no_meetup)?;
     if !meetup.closed {
-        return Err(conflict("Match not finished yet"));
+        return Err(conflict("meetup_not_closed"));
     }
     if !meetup.has_recorded_results() {
-        return Err(conflict("Match has no result"));
+        return Err(conflict("meetup_has_no_result"));
     }
     Ok(meetup)
 }
@@ -240,10 +237,10 @@ fn teams(
 
 /// The 404 for a meetup that is not found.
 fn no_meetup() -> ApiError {
-    not_found("Meetup not found")
+    not_found("meetup_not_found")
 }
 
 /// The 404 when no match is being played.
 fn no_active() -> ApiError {
-    not_found("No active match found")
+    not_found("no_active_match")
 }

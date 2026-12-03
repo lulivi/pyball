@@ -48,7 +48,7 @@ fn only_a_meetup_closed_with_a_result_has_a_summary() {
     let summary = |id: &str| core.call("GET", "/meetups/{meetup_id}/summary", &[id], None);
     assert_eq!(
         summary(&id).json,
-        json!({ "detail": "The meetup is not closed" })
+        json!({ "code": "meetup_not_closed", "params": {} })
     );
     let mut unplayed = open_meetup(2, false);
     unplayed["closed"] = json!(true);
@@ -56,7 +56,7 @@ fn only_a_meetup_closed_with_a_result_has_a_summary() {
     let unplayed = summary(unplayed["id"].as_str().unwrap());
     assert_eq!(
         (unplayed.status, unplayed.json),
-        (409, json!({ "detail": "The meetup has no result" }))
+        (409, json!({ "code": "meetup_has_no_result", "params": {} }))
     );
     let unknown = "20000000-0000-4000-8000-000000000099";
     assert_eq!(summary(unknown).status, 404);
