@@ -30,7 +30,13 @@ const WEB: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../web");
 #[test]
 fn the_root_is_a_health_check() {
     let core = Core::start();
-    assert_eq!(core.page("GET", "/", None).json, json!({ "status": "ok" }));
+    let reply: Value = core
+        .page_request("GET", "/")
+        .send()
+        .unwrap()
+        .json()
+        .unwrap();
+    assert_eq!(reply, json!({ "status": "ok" }));
 }
 
 #[test]

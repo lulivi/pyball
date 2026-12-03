@@ -12,7 +12,8 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - `web/` — the `/manage` and `/match` pages, their service worker and icons: plain HTML
   and JavaScript, with no build step, built into the core. `web/tests/` holds their
   Vitest tests (see [Web tests](#web-tests)), run over jsdom by `make web` and the `web`
-  CI job; they, `package.json` and `node_modules` stay out of the core's binary.
+  CI job; they, `package.json`, `node_modules` and `openapi.json`, the page API's schema,
+  stay out of the core's binary.
 - `plugins/` — the bundled plugins, one folder each (see
   [Bundled plugins](#bundled-plugins)), and `openapi.json`, the plugin contract.
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
@@ -54,6 +55,12 @@ PyBall hosts them like this:
 `plugins/openapi.json` is the plugin contract, written by hand. A change to `/api/v1`
 updates it, the plugins that call it and `docs/plugins/README.md`, all in the same change;
 the contract suite fails on a reply the file does not describe.
+
+`web/openapi.json` documents the page API `/api/*`, written by hand too. It is unversioned
+and not part of the plugin contract, and the core does not serve it. A change to a page
+API route or reply updates it in the same change. Every object in it closes with
+`unevaluatedProperties: false`, so the contract suite also fails on a reply field it does
+not list.
 
 ### Bundled plugins
 
@@ -110,8 +117,8 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
   `Core::write_data` writes a `data/` file, for a state an area's routes cannot make.
 - Every `/api/v1` reply, success or error, is checked against the schema
   `plugins/openapi.json` documents for its status, and a status it doesn't document fails
-  the test. The page API has no schema: `Core::page` calls it with the manage cookie, and
-  its tests compare whole reply bodies.
+  the test. `Core::page` calls the page API with the manage cookie and checks each reply
+  the same way against `web/openapi.json`, through the path template its path matches.
 - After each write, the tests read the files the core keeps: `data/players.json`,
   `data/meetups/*.json` and `data/events.jsonl`.
 - Each area is a module of `contract/tests/contract/`: `basics` (settings, to plugins and

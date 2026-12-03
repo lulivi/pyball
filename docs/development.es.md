@@ -13,7 +13,8 @@ comprobaciones y las convenciones de commits y pull requests, consulta
 - `web/` — las páginas `/manage` y `/match`, su service worker e iconos: HTML y JavaScript
   sin más, sin paso de compilación, incluidos en el núcleo. `web/tests/` guarda sus tests
   de Vitest (ver [Tests web](#tests-web)), que `make web` y el job `web` de la CI
-  ejecutan sobre jsdom; ellos, `package.json` y `node_modules` quedan fuera del binario
+  ejecutan sobre jsdom; ellos, `package.json`, `node_modules` y `openapi.json`, el esquema
+  de la API de páginas, quedan fuera del binario
   del núcleo.
 - `plugins/` — los plugins incluidos, una carpeta cada uno (ver
   [Plugins incluidos](#plugins-incluidos)), y `openapi.json`, el contrato de plugins.
@@ -60,6 +61,12 @@ Un plugin es un programa aparte, en cualquier lenguaje, declarado en
 `plugins/openapi.json` es el contrato de plugins, escrito a mano. Un cambio en `/api/v1`
 lo actualiza, junto con los plugins que lo usan y `docs/plugins/README.es.md`, todo en el
 mismo cambio; la suite de contrato falla con una respuesta que el fichero no describe.
+
+`web/openapi.json` documenta la API de páginas `/api/*`, también escrito a mano. No tiene
+versión ni forma parte del contrato de plugins, y el núcleo no lo sirve. Un cambio en una
+ruta o respuesta de la API de páginas lo actualiza en el mismo cambio. Cada objeto cierra
+con `unevaluatedProperties: false`, así que la suite de contrato también falla con un
+campo de respuesta que no lista.
 
 ### Plugins incluidos
 
@@ -120,8 +127,9 @@ que los mismos tests valen para cualquier núcleo, esté en el lenguaje que est�
   estado que las rutas de un área no pueden crear.
 - Cada respuesta de `/api/v1`, correcta o de error, se valida contra el esquema que
   `plugins/openapi.json` documenta para su código, y un código que no documenta hace
-  fallar el test. La API de páginas no tiene esquema: `Core::page` la llama con la cookie
-  de manage, y sus tests comparan las respuestas enteras.
+  fallar el test. `Core::page` llama a la API de páginas con la cookie de manage y valida
+  cada respuesta igual contra `web/openapi.json`, por la plantilla de ruta que casa con su
+  ruta.
 - Tras cada escritura, los tests leen los ficheros que guarda el núcleo:
   `data/players.json`, `data/meetups/*.json` y `data/events.jsonl`.
 - Cada área es un módulo de `contract/tests/contract/`: `basics` (ajustes, para los plugins

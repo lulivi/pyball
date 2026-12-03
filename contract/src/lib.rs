@@ -182,7 +182,7 @@ impl Core {
         let response = request.send().expect("request failed");
         let status = response.status().as_u16();
         let json = response.json().unwrap_or(Value::Null);
-        check_schema(method, template.split('?').next().unwrap(), status, &json);
+        PLUGIN_API.check(method, template.split('?').next().unwrap(), status, &json);
         Reply { status, json }
     }
 
@@ -202,7 +202,7 @@ impl Core {
     }
 
     /// Call `path` of the page API, `/api/...`, as the `/manage` page does: with the manage
-    /// token's cookie and an optional JSON body. Its replies have no schema to check.
+    /// token's cookie and an optional JSON body, and check the reply against its schema.
     pub fn page(&self, method: &str, path: &str, body: Option<Value>) -> Reply {
         let cookie = format!("pyball_manage_token={}", self.token);
         let mut request = self
@@ -214,6 +214,8 @@ impl Core {
         let response = request.send().expect("request failed");
         let status = response.status().as_u16();
         let json = response.json().unwrap_or(Value::Null);
+        let template = PAGE_API.template(path.split('?').next().unwrap());
+        PAGE_API.check(method, template, status, &json);
         Reply { status, json }
     }
 
@@ -232,7 +234,7 @@ impl Core {
             .send()
             .expect("request failed");
         assert_eq!(response.status(), 401, "{method} {path} with {token:?}");
-        check_schema_ref("ErrorOut", &response.json().unwrap_or(Value::Null));
+        PLUGIN_API.check_ref("ErrorOut", &response.json().unwrap_or(Value::Null));
     }
 
     /// The URL of this core's `/api/v1`, as a plugin gets it in `PYBALL_API_URL`.
@@ -503,7 +505,7 @@ impl Events {
             if line.is_empty() {
                 if let Some(data) = data.take() {
                     let event: Value = serde_json::from_str(&data).unwrap();
-                    check_schema_ref("EventOut", &event);
+                    PLUGIN_API.check_ref("EventOut", &event);
                     assert_eq!(id, Some(event["id"].to_string()), "SSE id of {event}");
                     assert_eq!(
                         kind.as_deref(),
@@ -523,45 +525,88 @@ impl Events {
     }
 }
 
+/// An OpenAPI document replies are checked against.
+struct Document {
+    /// Its path in the repository, named when a reply does not match it.
+    name: &'static str,
+    /// Its JSON.
+    json: Value,
+}
+
 /// The plugin API's schema, `plugins/openapi.json`.
-static OPENAPI: LazyLock<Value> =
-    LazyLock::new(|| serde_json::from_str(include_str!("../../plugins/openapi.json")).unwrap());
+static PLUGIN_API: LazyLock<Document> = LazyLock::new(|| {
+    Document::new(
+        "plugins/openapi.json",
+        include_str!("../../plugins/openapi.json"),
+    )
+});
 
-/// Check `body` against the schema `openapi.json` documents for its `status`, if any.
-fn check_schema(method: &str, path: &str, status: u16, body: &Value) {
-    let operation = &OPENAPI["paths"][path][method.to_lowercase()];
-    assert!(
-        !operation.is_null(),
-        "{method} {path} is not in openapi.json"
-    );
-    let response = &operation["responses"][status.to_string()];
-    assert!(
-        !response.is_null(),
-        "{method} {path} {status} is not in openapi.json"
-    );
-    let schema = &response["content"]["application/json"]["schema"];
-    if !schema.is_null() {
-        validate(schema, body, &format!("{method} {path} {status}"));
+/// The page API's schema, `web/openapi.json`.
+static PAGE_API: LazyLock<Document> =
+    LazyLock::new(|| Document::new("web/openapi.json", include_str!("../../web/openapi.json")));
+
+impl Document {
+    /// The document `name`, parsed from `text`.
+    fn new(name: &'static str, text: &str) -> Self {
+        let json = serde_json::from_str(text).unwrap_or_else(|e| panic!("{name}: {e}"));
+        Self { name, json }
     }
-}
 
-/// Check `body` against the component schema `name` of `openapi.json`.
-fn check_schema_ref(name: &str, body: &Value) {
-    validate(
-        &json!({ "$ref": format!("#/components/schemas/{name}") }),
-        body,
-        name,
-    );
-}
+    /// The path template `path` is called through: `path` itself if listed, else the one
+    /// whose `{...}` segments stand for its segments.
+    fn template<'a>(&'a self, path: &'a str) -> &'a str {
+        let paths = self.json["paths"].as_object().unwrap();
+        if paths.contains_key(path) {
+            return path;
+        }
+        let segments: Vec<&str> = path.split('/').collect();
+        let matches = |template: &str| {
+            let parts: Vec<&str> = template.split('/').collect();
+            parts.len() == segments.len()
+                && parts
+                    .iter()
+                    .zip(&segments)
+                    .all(|(t, s)| t == s || t.starts_with('{'))
+        };
+        let found = paths.keys().find(|template| matches(template));
+        found.unwrap_or_else(|| panic!("{path} is not in {}", self.name))
+    }
 
-/// Check `body` against `schema`, panicking with `what` when it does not match.
-fn validate(schema: &Value, body: &Value, what: &str) {
-    // The schema's $refs point into #/components, so it is validated with them beside it.
-    let mut root = schema.clone();
-    root["components"] = OPENAPI["components"].clone();
-    let validator = jsonschema::draft202012::new(&root).expect("invalid schema");
-    if let Err(error) = validator.validate(body) {
-        panic!("{what} does not match openapi.json: {error}\n{body:#}");
+    /// Check `body` against the schema this document gives for its `status`, if any.
+    fn check(&self, method: &str, path: &str, status: u16, body: &Value) {
+        let operation = &self.json["paths"][path][method.to_lowercase()];
+        assert!(
+            !operation.is_null(),
+            "{method} {path} is not in {}",
+            self.name
+        );
+        let response = &operation["responses"][status.to_string()];
+        assert!(
+            !response.is_null(),
+            "{method} {path} {status} is not in {}",
+            self.name
+        );
+        let schema = &response["content"]["application/json"]["schema"];
+        if !schema.is_null() {
+            self.validate(schema, body, &format!("{method} {path} {status}"));
+        }
+    }
+
+    /// Check `body` against this document's component schema `name`.
+    fn check_ref(&self, name: &str, body: &Value) {
+        let schema = json!({ "$ref": format!("#/components/schemas/{name}") });
+        self.validate(&schema, body, name);
+    }
+
+    /// Check `body` against `schema`, panicking with `what` when it does not match.
+    fn validate(&self, schema: &Value, body: &Value, what: &str) {
+        // The schema's $refs point into #/components, so it is validated with them beside it.
+        let mut root = schema.clone();
+        root["components"] = self.json["components"].clone();
+        let validator = jsonschema::draft202012::new(&root).expect("invalid schema");
+        if let Err(error) = validator.validate(body) {
+            panic!("{what} does not match {}: {error}\n{body:#}", self.name);
+        }
     }
 }
 
@@ -611,15 +656,35 @@ mod tests {
     use super::*;
 
     #[test]
-    #[should_panic(expected = "does not match openapi.json")]
+    #[should_panic(expected = "does not match plugins/openapi.json")]
     fn a_body_off_the_schema_fails() {
-        check_schema("GET", "/players", 200, &json!([{ "id": 1, "name": "Ana" }]));
+        let body = json!([{ "id": 1, "name": "Ana" }]);
+        PLUGIN_API.check("GET", "/players", 200, &body);
     }
 
     #[test]
     fn a_body_on_the_schema_passes() {
         let body =
             json!([{ "id": player(1), "name": "Ana", "group": "regular", "position": null }]);
-        check_schema("GET", "/players", 200, &body);
+        PLUGIN_API.check("GET", "/players", 200, &body);
+    }
+
+    #[test]
+    fn a_page_path_is_checked_through_its_template() {
+        assert_eq!(
+            PAGE_API.template("/api/meetups/2026-12-02T20:00/teams"),
+            "/api/meetups/{date}/teams"
+        );
+        assert_eq!(
+            PAGE_API.template("/api/meetups/active"),
+            "/api/meetups/active"
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "does not match web/openapi.json")]
+    fn a_page_reply_with_an_undocumented_field_fails() {
+        let body = json!({ "display_date_format": "%d", "locale": "es_ES", "theme": "dark" });
+        PAGE_API.check("GET", "/api/settings", 200, &body);
     }
 }
