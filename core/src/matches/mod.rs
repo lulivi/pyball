@@ -43,10 +43,8 @@ use crate::teams::winner_index;
 /// The line between the matches of a summary.
 const ROUND_SEPARATOR: &str = "➖➖➖➖➖➖➖➖➖➖";
 
-/// A result as `/match` sends it: the meetup's date, its goals and its final score.
+/// A result as `/match` sends it: its goals and its final score.
 pub struct ResultInput {
-    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
-    pub meetup_date: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub goals: Vec<GoalInput>,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
@@ -76,8 +74,6 @@ pub fn routes() -> Router<ApiState> {
 
 /// Read a `FinishMatchInput` body, or the validation error of its first problem.
 pub fn result_input(body: &Map<String, Value>) -> Result<ResultInput, ApiError> {
-    let meetup_date =
-        string(body.get("meetup_date"), &["meetup_date"])?.ok_or_else(|| missing("meetup_date"))?;
     let goals = match body.get("events") {
         None => return Err(missing("events")),
         Some(Value::Array(items)) => items,
@@ -114,7 +110,6 @@ pub fn result_input(body: &Map<String, Value>) -> Result<ResultInput, ApiError> 
         }
     };
     Ok(ResultInput {
-        meetup_date,
         goals,
         score_a: side("A")?,
         score_b: side("B")?,

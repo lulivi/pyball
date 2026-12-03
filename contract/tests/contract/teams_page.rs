@@ -22,16 +22,16 @@
 //! assigning them by hand and destroying them. Every write is checked in `data/meetups/`
 //! and `data/events.jsonl` too.
 
-use pyball_contract::{Core, Reply, assert_error, assert_validation_error, open_meetup, player};
+use pyball_contract::{Core, Reply, assert_error, open_meetup, player};
 use serde_json::{Value, json};
 
 const DATE: &str = "2026-12-02T20:00";
 const FILE: &str = "meetups/2026-12-02T20:00.json";
 const CLOSED_DATE: &str = "2026-11-25T20:00";
 const UNKNOWN_DATE: &str = "2026-12-09T20:00";
-const GENERATE: &str = "/api/meetup/generate-teams";
-const ASSIGN: &str = "/api/meetup/assign-teams";
-const DESTROY: &str = "/api/meetup/destroy-teams";
+const GENERATE: &str = "POST";
+const ASSIGN: &str = "PUT";
+const DESTROY: &str = "DELETE";
 
 #[test]
 fn generating_teams_splits_the_roster_and_opens_the_first_match() {
@@ -54,7 +54,7 @@ fn generating_teams_splits_the_roster_and_opens_the_first_match() {
         let core = Core::start();
         let ids: Vec<String> = (1..=10).map(player).collect();
         create(&core, &ids);
-        let reply = core.page("POST", GENERATE, Some(body.clone()));
+        let reply = teams(&core, GENERATE, body.clone());
         assert_active(&core, &reply);
         let saved = core.data(FILE);
         assert_eq!(saved["players"], json!(ids), "{body}");
@@ -81,9 +81,9 @@ fn generating_teams_again_makes_new_ones() {
     let ids: Vec<String> = (1..=10).map(player).collect();
     create(&core, &ids);
     let three = json!({ "date": DATE, "algorithm": "random", "team_count": 3 });
-    core.page("POST", GENERATE, Some(three));
+    teams(&core, GENERATE, three);
     let two = json!({ "date": DATE, "algorithm": "random", "team_count": 2 });
-    let reply = core.page("POST", GENERATE, Some(two));
+    let reply = teams(&core, GENERATE, two);
     assert_active(&core, &reply);
     assert_teams(&core.data(FILE), &ids, 2);
 }
@@ -125,11 +125,6 @@ fn generating_teams_is_refused_without_a_meetup_to_make_them_for() {
         ),
     ];
     assert_refusals(&core, GENERATE, &refusals);
-    assert_validation_error(
-        &core.page("POST", GENERATE, Some(json!({}))),
-        &json!(["body", "date"]),
-        "missing",
-    );
 }
 
 #[test]
@@ -152,7 +147,7 @@ fn assigning_teams_sets_them_and_the_roster() {
         "date": DATE, "team_a_ids": [player(1), player(2), player(3)],
         "team_b_ids": [player(4), player(5)], "team_a_goalkeeper_id": player(1),
     });
-    let reply = core.page("POST", ASSIGN, Some(body));
+    let reply = teams(&core, ASSIGN, body);
     assert_active(&core, &reply);
     let saved = core.data(FILE);
     let ids: Vec<String> = (1..=5).map(player).collect();
@@ -179,7 +174,7 @@ fn assigning_three_teams_opens_a_round_of_two_of_them() {
         "date": DATE, "team_a_ids": [player(1), player(2)], "team_b_ids": [player(3)],
         "team_c_ids": [player(4), player(5)], "team_c_goalkeeper_id": player(5),
     });
-    let reply = core.page("POST", ASSIGN, Some(body));
+    let reply = teams(&core, ASSIGN, body);
     assert_active(&core, &reply);
     let saved = core.data(FILE);
     let ids: Vec<String> = (1..=5).map(player).collect();
@@ -196,7 +191,7 @@ fn assigning_teams_again_makes_new_ones() {
     let body = json!({
         "date": DATE, "team_a_ids": [player(1), player(2)], "team_b_ids": [player(3)],
     });
-    let reply = core.page("POST", ASSIGN, Some(body));
+    let reply = teams(&core, ASSIGN, body);
     assert_active(&core, &reply);
     assert_teams(&core.data(FILE), &[player(1), player(2), player(3)], 2);
 }
@@ -215,7 +210,7 @@ fn assigning_teams_after_a_result_keeps_the_rounds_and_their_number() {
         "date": DATE, "team_a_ids": ids([1, 2, 4]), "team_b_ids": ids([3, 5, 6]),
         "team_c_ids": ids([7, 8, 9]),
     });
-    let reply = core.page("POST", ASSIGN, Some(body));
+    let reply = teams(&core, ASSIGN, body);
     assert_active(&core, &reply);
     let saved = core.data(FILE);
     assert_eq!(saved["matches"], meetup["matches"]);
@@ -254,12 +249,12 @@ fn assigning_teams_is_refused_unless_they_are_even_and_disjoint() {
         (
             body(&[1, 2, 3], &[4], None, None),
             422,
-            "Los equipos deben tener un tamaño similar, máximo 1 de diferencia (3 vs 1)".into(),
+            "Team sizes may differ by at most 1 player (3 vs 1)".into(),
         ),
         (
             body(&[1, 2], &[3, 4], None, Some(1)),
             422,
-            "El portero debe ser uno de los jugadores de su equipo".into(),
+            "A goalkeeper must be a player of their team".into(),
         ),
         (
             json!({ "date": DATE, "team_a_ids": ["x"], "team_b_ids": [player(1)] }),
@@ -290,7 +285,7 @@ fn destroying_teams_reopens_signup() {
     let mut meetup = open_meetup(2, false);
     meetup["matches"] = json!([{ "teams_playing": ["A", "B"], "result": null }]);
     core.write_data(FILE, &meetup);
-    let reply = core.page("POST", DESTROY, Some(json!({ "date": DATE })));
+    let reply = teams(&core, DESTROY, json!({ "date": DATE }));
     assert_active(&core, &reply);
     assert_eq!(reply.json["signupOpen"], true);
     let saved = core.data(FILE);
@@ -336,7 +331,7 @@ fn destroying_teams_is_refused_without_teams_or_once_a_result_is_recorded() {
 /// Create the meetup on [`DATE`] with `ids` signed up.
 fn create(core: &Core, ids: &[String]) {
     let body = json!({ "date": DATE, "player_ids": ids });
-    let reply = core.page("POST", "/api/meetup/create", Some(body));
+    let reply = core.page("POST", "/api/meetups", Some(body));
     assert_eq!(reply.status, 200, "{reply:?}");
 }
 
@@ -345,7 +340,7 @@ fn assert_active(core: &Core, reply: &Reply) {
     assert_eq!(reply.status, 200, "{reply:?}");
     assert_eq!(
         reply.json,
-        core.page("GET", "/api/meetup/active", None).json
+        core.page("GET", "/api/meetups/active", None).json
     );
 }
 
@@ -393,16 +388,19 @@ fn assert_recorded(core: &Core, kind: &str) {
     );
 }
 
-/// Each body posted to `path` is refused as given, and none changes the meetup or records
-/// an event.
-fn assert_refusals(core: &Core, path: &str, refusals: &[(Value, u16, &str)]) {
+/// Each body sent with `method` to its meetup's teams is refused as given, and none changes
+/// the meetup or records an event.
+fn assert_refusals(core: &Core, method: &str, refusals: &[(Value, u16, &str)]) {
     let (before, log) = (core.data(FILE), core.event_log());
     for (body, status, detail) in refusals {
-        assert_error(
-            &core.page("POST", path, Some(body.clone())),
-            *status,
-            detail,
-        );
+        assert_error(&teams(core, method, body.clone()), *status, detail);
     }
     assert_eq!((core.data(FILE), core.event_log()), (before, log));
+}
+
+/// Send `method` to the teams of the meetup at `body`'s `date`, with the rest of `body`.
+fn teams(core: &Core, method: &str, mut body: Value) -> Reply {
+    let date = body.as_object_mut().unwrap().remove("date").unwrap();
+    let path = format!("/api/meetups/{}/teams", date.as_str().unwrap());
+    core.page(method, &path, Some(body))
 }

@@ -163,16 +163,16 @@ Cada área de la suite de contrato tiene su carpeta: `mod.rs` guarda sus reglas 
 - `players/` es `/api/players` de la API de páginas; `players/fuzzy.rs` empareja un nombre
   escrito con un jugador, un port de `get_close_matches` de difflib.
 - `meetups/` guarda las reglas de un partido, los eventos que registran sus cambios,
-  `/api/v1/meetups` y `/api/meetup/*` de la API de páginas; `meetups/callup.rs` lee los
-  jugadores y la fecha de una convocatoria pegada.
+  `/api/v1/meetups`, y `/api/meetups/*` y `/api/callups/parse` de la API de páginas;
+  `meetups/callup.rs` lee los jugadores y la fecha de una convocatoria pegada.
 - `teams/` fija los equipos de un partido, los hace con el algoritmo aleatorio, elige la
   siguiente ronda de un triangular, y sirve `/api/v1/meetups/{id}/lineup` y
-  `/api/meetup/*-teams` de la API de páginas; `teams/balanced.rs` es el algoritmo
+  `/api/meetups/{date}/teams` de la API de páginas; `teams/balanced.rs` es el algoritmo
   equilibrado.
 - `matches/` lee los goles de un resultado, escribe el resumen de un partido terminado, y
-  sirve `/api/v1/meetups/{id}/summary` y `/api/match/*` de la API de páginas.
+  sirve `/api/v1/meetups/{id}/summary` y `/api/matches/*` de la API de páginas.
 - `stats/` cuenta las estadísticas de la temporada y de siempre a fecha de un partido, y
-  sirve `/api/v1/stats`, `/api/v1/stats.png` y `/api/match/{date}/stats.png` de la API de
+  sirve `/api/v1/stats`, `/api/v1/stats.png` y `/api/matches/{date}/stats.png` de la API de
   páginas; `stats/image.rs` dibuja la imagen como SVG y la rasteriza con resvg, en la Noto
   Sans incluida en `core/assets/fonts/`, con las fuentes del sistema para sus emojis.
 

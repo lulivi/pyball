@@ -19,7 +19,7 @@
 // SOFTWARE.
 
 //! The stats of the season or of all time, as JSON on `/api/v1/stats` and as an image on
-//! `/api/v1/stats.png` and `/api/match/{date}/stats.png`.
+//! `/api/v1/stats.png` and `/api/matches/{date}/stats.png`.
 //!
 //! The season is the one of today unless `until` names a meetup, so only stats as of a
 //! meetup are pinned by season.
@@ -183,7 +183,7 @@ fn the_stats_image_grows_with_the_stats() {
 fn a_finished_match_downloads_its_stats_image() {
     let core = club();
     let response = core
-        .page_request("GET", &format!("/api/match/{CLOSED_DATE}/stats.png"))
+        .page_request("GET", &format!("/api/matches/{CLOSED_DATE}/stats.png"))
         .header(
             reqwest::header::COOKIE,
             format!("pyball_manage_token={}", core.token()),
@@ -209,7 +209,7 @@ fn only_a_match_finished_with_a_result_has_a_stats_image() {
         ("2026-12-02T20:00", 409, "Match not finished yet"),
         ("2026-12-16T20:00", 409, "Match has no result"),
     ] {
-        let reply = core.page("GET", &format!("/api/match/{date}/stats.png"), None);
+        let reply = core.page("GET", &format!("/api/matches/{date}/stats.png"), None);
         assert_error(&reply, status, detail);
     }
 }
@@ -217,7 +217,7 @@ fn only_a_match_finished_with_a_result_has_a_stats_image() {
 #[test]
 fn the_match_stats_image_needs_a_token() {
     let core = Core::start();
-    let path = format!("/api/match/{CLOSED_DATE}/stats.png");
+    let path = format!("/api/matches/{CLOSED_DATE}/stats.png");
     let response = core.page_request("GET", &path).send().unwrap();
     assert_eq!(response.status(), 401);
 }

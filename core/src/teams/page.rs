@@ -22,30 +22,34 @@
 
 use axum::Json;
 use axum::body::Bytes;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::routing::post;
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
 use crate::api::{ApiError, ApiState, json_object, missing};
 use crate::data::{Meetup, Team};
-use crate::meetups::page::{active_reply, conflict, invalid, not_found, page_date, text};
+use crate::meetups::page::{active_reply, conflict, invalid, not_found, optional_text, page_date};
 use crate::meetups::record;
 use crate::teams::{Algorithm, TEAM_NAMES, build_teams};
 
 /// The team routes of the page API.
 pub fn router(state: ApiState) -> axum::Router {
     axum::Router::new()
-        .route("/api/meetup/generate-teams", post(generate))
-        .route("/api/meetup/assign-teams", post(assign))
-        .route("/api/meetup/destroy-teams", post(destroy))
+        .route(
+            "/api/meetups/{date}/teams",
+            post(generate).put(assign).delete(destroy),
+        )
         .with_state(state)
 }
 
 /// Make the teams of the meetup at `date` with `algorithm`, `balanceado` by default.
-async fn generate(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
+async fn generate(
+    State(state): State<ApiState>,
+    Path(date): Path<String>,
+    body: Bytes,
+) -> Result<Json<Value>, ApiError> {
     let body = json_object(&body)?;
-    let date = text(&body, "date")?;
     let algorithm = optional_text(&body, "algorithm")?;
     let count = team_count(&body)?;
     let date = page_date(&date)?;
@@ -69,9 +73,12 @@ async fn generate(State(state): State<ApiState>, body: Bytes) -> Result<Json<Val
 }
 
 /// Set the teams of the meetup at `date` by hand; its roster becomes their players.
-async fn assign(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
+async fn assign(
+    State(state): State<ApiState>,
+    Path(date): Path<String>,
+    body: Bytes,
+) -> Result<Json<Value>, ApiError> {
     let body = json_object(&body)?;
-    let date = text(&body, "date")?;
     let mut groups = vec![ids(&body, "team_a_ids")?, ids(&body, "team_b_ids")?];
     if let Some(c) = optional_ids(&body, "team_c_ids")? {
         groups.push(c);
@@ -98,7 +105,7 @@ async fn assign(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value
     if largest - smallest > 1 {
         let sizes: Vec<String> = sizes.iter().map(ToString::to_string).collect();
         return Err(invalid(&format!(
-            "Los equipos deben tener un tamaño similar, máximo 1 de diferencia ({})",
+            "Team sizes may differ by at most 1 player ({})",
             sizes.join(" vs ")
         )));
     }
@@ -109,9 +116,7 @@ async fn assign(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value
             .map(|k| player_id(&k))
             .transpose()?;
         if keeper.is_some_and(|k| !group.contains(&k)) {
-            return Err(invalid(
-                "El portero debe ser uno de los jugadores de su equipo",
-            ));
+            return Err(invalid("A goalkeeper must be a player of their team"));
         }
         teams.push(Team {
             name: name.to_owned(),
@@ -128,9 +133,11 @@ async fn assign(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value
 }
 
 /// Drop the teams of the meetup at `date`, reopening signup.
-async fn destroy(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
-    let body = json_object(&body)?;
-    let date = page_date(&text(&body, "date")?)?;
+async fn destroy(
+    State(state): State<ApiState>,
+    Path(date): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    let date = page_date(&date)?;
     let _lock = state.data.lock_meetups();
     let mut meetup = state.data.meetup_at(date)?.ok_or_else(no_meetup)?;
     if meetup.teams.is_none() {
@@ -178,14 +185,6 @@ fn refuse_duplicates(all: &[Uuid], three_teams: bool) -> Result<(), ApiError> {
 /// A player id as `/manage` sends it, or the 422 it shows.
 fn player_id(text: &str) -> Result<Uuid, ApiError> {
     Uuid::parse_str(text).map_err(|_| invalid(&format!("Invalid player ID format: '{text}'")))
-}
-
-/// Optional string field `name` of `body`, `None` when null.
-fn optional_text(body: &Map<String, Value>, name: &str) -> Result<Option<String>, ApiError> {
-    match body.get(name) {
-        None | Some(Value::Null) => Ok(None),
-        Some(_) => text(body, name).map(Some),
-    }
 }
 
 /// Required list of strings `name` of `body`.

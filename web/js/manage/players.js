@@ -1,4 +1,4 @@
-import { get, post, del } from '../api.js';
+import { get, post, patch, del } from '../api.js';
 import { escHtml, escAttr } from './views.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────
@@ -162,7 +162,7 @@ async function savePlayerEdit(id) {
     const position = document.getElementById('edit-position').dataset.selected || null;
     let updated;
     try {
-        updated = await post(`/api/players/${id}/edit`, { name, group, position });
+        updated = await patch(`/api/players/${id}`, { name, group, position });
     } catch (err) {
         alert('Error al guardar: ' + (err.detail || err.message));
         return;

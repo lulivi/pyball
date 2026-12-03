@@ -33,7 +33,7 @@ use crate::stats::{Scope, png};
 /// The stats routes of the page API.
 pub fn router(state: ApiState) -> axum::Router {
     axum::Router::new()
-        .route("/api/match/{date}/stats.png", get(match_stats_png))
+        .route("/api/matches/{date}/stats.png", get(match_stats_png))
         .with_state(state)
 }
 

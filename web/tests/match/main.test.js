@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, loadPage, reply, serveApi, startPage, stopPage } from '../page.js';
 
 const DATE = '2026-12-02T20:00';
+const RESULT = `/api/matches/${encodeURIComponent(DATE)}/result`;
 const FRESH_URL = `/match?date=${DATE}&teamA=Ana,Bea&teamB=Carla,Dani&nameA=Rojo&nameB=Azul`
     + '&colorA=%23f00&colorTextA=%23fff&colorB=%2300f&colorTextB=%23000';
 const ACTIVE = {
@@ -95,7 +96,7 @@ describe('a fresh match from the URL', () => {
 
     it('corrects, deletes and saves events, then shows the next round', async () => {
         const requests = await open(FRESH_URL, {
-            'POST /api/match/finish': {
+            [`POST ${RESULT}`]: {
                 next_round: { ...ACTIVE, nameA: 'Verde', teamA: ['Eva', 'Fran'] },
             },
         });
@@ -126,8 +127,8 @@ describe('a fresh match from the URL', () => {
         click('#save-btn');
         click('#save-btn');
         await flush();
-        expect(requests.at(-1)).toEqual(['POST /api/match/finish', {
-            meetup_date: DATE, finalScore: { A: 1, B: 0 },
+        expect(requests.at(-1)).toEqual([`POST ${RESULT}`, {
+            finalScore: { A: 1, B: 0 },
             events: [{ ...GOAL, assistant: null, timestamp: expect.any(String) }],
         }]);
         click('.tab-btn', 'Jugadores');
@@ -139,7 +140,7 @@ describe('a fresh match from the URL', () => {
     it('closes the match on the last save, and keeps it on a failed one', async () => {
         let up = false;
         await open(FRESH_URL, {
-            'POST /api/match/finish': () => {
+            [`POST ${RESULT}`]: () => {
                 if (!up) throw reply(500, { detail: 'boom' });
                 return {};
             },
@@ -174,9 +175,9 @@ describe('a saved match', () => {
     it('restores the saved events and refreshes the teams from the server', async () => {
         save({ events: [GOAL], activeTab: 'players', saving: true });
         const requests = await open('/match', {
-            'GET /api/match/active': { ...ACTIVE, nameB: 'Celeste' },
+            'GET /api/matches/active': { ...ACTIVE, nameB: 'Celeste' },
         });
-        expect(requests.map(([route]) => route)).toContain('GET /api/match/active');
+        expect(requests.map(([route]) => route)).toContain('GET /api/matches/active');
         expect(texts('.team-name')).toEqual(['Rojo', 'Celeste']);
         expect(score()).toEqual(['1', '0']);
         expect(saved(STATE_KEY).saving).toBe(false);
@@ -212,7 +213,7 @@ describe('a saved match', () => {
         vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
         save({ events: [GOAL] });
         const requests = await open(`/match?date=${DATE}`);
-        expect(requests.map(([route]) => route)).not.toContain('GET /api/match/active');
+        expect(requests.map(([route]) => route)).not.toContain('GET /api/matches/active');
         click('.player-btn', 'Carla');
         click('.player-btn', 'Dani');
         expect(score()).toEqual(['1', '1']);
@@ -224,7 +225,7 @@ describe('a saved match', () => {
             events: [], activeTab: 'players', timerRunning: true, audioArmed: true,
             timerStartedAt: Date.now() - 60000, timerMinutes: 99,
         });
-        await open('/match', { 'GET /api/match/active': ACTIVE });
+        await open('/match', { 'GET /api/matches/active': ACTIVE });
         expect($('.timer-pill').textContent).toBe('🔇 14:00');
         document.body.click();
         expect($('.timer-pill').textContent).toBe('⏱ 14:00');
@@ -234,7 +235,7 @@ describe('a saved match', () => {
 describe('no match yet', () => {
     it('waits offline, then loads the active match once online', async () => {
         const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-        await open('/match', { 'GET /api/match/active': ACTIVE });
+        await open('/match', { 'GET /api/matches/active': ACTIVE });
         expect($('.no-match-msg').textContent).toContain('Sin conexión.');
         onLine.mockReturnValue(true);
         window.dispatchEvent(new Event('online'));
@@ -245,7 +246,7 @@ describe('no match yet', () => {
     it('shows no match on 404 and retries on request', async () => {
         await open('/match');
         expect($('.no-match-msg').textContent).toContain('No hay partido activo.');
-        serveApi({ 'GET /api/match/active': ACTIVE });
+        serveApi({ 'GET /api/matches/active': ACTIVE });
         click('button', 'Reintentar');
         await flush();
         expect(saved(TEAMS_KEY).nameA).toBe('Rojo');
@@ -259,7 +260,7 @@ describe('no match yet', () => {
         expect($('.no-match-msg').textContent).toBe('Conectando con el servidor...');
         await vi.advanceTimersByTimeAsync(15000);
         expect($('.no-match-msg').textContent).toBe('Está tardando más de lo esperado...');
-        serveApi({ 'GET /api/match/active': ACTIVE });
+        serveApi({ 'GET /api/matches/active': ACTIVE });
         await vi.advanceTimersByTimeAsync(5000);
         expect(texts('.team-name')).toEqual(['Rojo', 'Azul']);
     });
@@ -267,12 +268,12 @@ describe('no match yet', () => {
 
 describe('edit mode', () => {
     const URL = `/match?edit=1&date=${encodeURIComponent(DATE)}`;
-    const EVENTS = `/api/match/${encodeURIComponent(DATE)}`;
+    const EVENTS = `/api/matches/${encodeURIComponent(DATE)}`;
 
     it('loads the recorded events and saves a correction, never to localStorage', async () => {
         const requests = await open(URL, {
             [`GET ${EVENTS}/events`]: { ...ACTIVE, events: [GOAL] },
-            [`POST ${EVENTS}/edit`]: {},
+            [`PUT ${EVENTS}/result`]: {},
         });
         expect(texts('.tab-btn')).toEqual(['Jugadores', 'Resultados']);
         click('.tab-btn', 'Resultados');
@@ -280,8 +281,8 @@ describe('edit mode', () => {
         click('#save-btn');
         click('#save-btn');
         await flush();
-        expect(requests.at(-1)).toEqual([`POST ${EVENTS}/edit`, {
-            meetup_date: DATE, events: [GOAL], finalScore: { A: 1, B: 0 },
+        expect(requests.at(-1)).toEqual([`PUT ${EVENTS}/result`, {
+            events: [GOAL], finalScore: { A: 1, B: 0 },
         }]);
         expect($('.success-banner').textContent).toBe('✅ Corrección guardada');
         expect(localStorage.getItem(STATE_KEY)).toBeNull();
