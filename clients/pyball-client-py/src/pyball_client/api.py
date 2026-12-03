@@ -70,10 +70,21 @@ class Endpoint(Generic[Out]):
 class ApiError(Exception):
     """PyBall refused a call or could not be reached."""
 
-    def __init__(self, message: str, status: int | None = None) -> None:
-        """Keep the HTTP status, None when PyBall could not be reached."""
+    def __init__(
+        self,
+        message: str,
+        status: int | None = None,
+        code: str | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> None:
+        """Keep the HTTP status and the refusal's code and params.
+
+        All three are None when PyBall could not be reached.
+        """
         super().__init__(message)
         self.status = status
+        self.code = code
+        self.params = params or {}
 
 
 class Api:
@@ -183,12 +194,15 @@ def _checked(
         return response
     what = f"{endpoint.method} {endpoint.url(path_params)}"
     try:
-        detail = json.dumps(response.json().get("detail", ""), ensure_ascii=False)
-    except (ValueError, AttributeError):
-        detail = ""
+        body = response.json()
+        code, params = str(body["code"]), dict(body["params"])
+    except (ValueError, KeyError, TypeError):
+        code, params = None, {}
+    detail = f"{code} {json.dumps(params, ensure_ascii=False)}" if code else ""
     hint = (
         " — check PYBALL_API_TOKEN and the plugin's scopes"
         if response.status_code in (401, 403)
         else ""
     )
-    raise ApiError(f"{what}: {response.status_code} {detail}{hint}", response.status_code)
+    message = f"{what}: {response.status_code} {detail}{hint}"
+    raise ApiError(message, response.status_code, code, params)

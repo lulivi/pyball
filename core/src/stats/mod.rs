@@ -168,12 +168,7 @@ pub fn scope(value: Option<&str>) -> Result<Scope, ApiError> {
     match value {
         None | Some("season") => Ok(Scope::Season),
         Some("alltime") => Ok(Scope::AllTime),
-        Some(_) => Err(ApiError::invalid_query(
-            "query",
-            "scope",
-            "Input should be 'season' or 'alltime'",
-            "literal_error",
-        )),
+        Some(_) => Err(ApiError::invalid_query("query", "scope", "literal_error")),
     }
 }
 

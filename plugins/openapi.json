@@ -1486,18 +1486,64 @@
         "description": "Body of POST /meetups; location and capacity default to the club's."
       },
       "ErrorOut": {
+        "description": "A refusal: what was refused in `code`, one of the codes below, and the values to word it with in `params`. Clients word it in their language; the core sends no prose.",
+        "type": "object",
         "properties": {
-          "detail": {
-            "type": "string",
-            "title": "Detail"
+          "code": {
+            "enum": [
+              "algorithm_unknown",
+              "callup_date_unreadable",
+              "date_invalid",
+              "forbidden",
+              "goal_time_invalid",
+              "goalkeeper_not_in_team",
+              "internal_error",
+              "invalid_token",
+              "meetup_capacity_too_low",
+              "meetup_closed",
+              "meetup_date_taken",
+              "meetup_full",
+              "meetup_has_no_match",
+              "meetup_has_no_result",
+              "meetup_has_no_teams",
+              "meetup_has_result",
+              "meetup_location_empty",
+              "meetup_not_active",
+              "meetup_not_closed",
+              "meetup_not_found",
+              "missing_scope",
+              "no_active_match",
+              "no_active_meetup",
+              "no_pending_match",
+              "not_found",
+              "own_goal_with_assistant",
+              "player_ambiguous",
+              "player_group_invalid",
+              "player_id_invalid",
+              "player_name_empty",
+              "player_name_taken",
+              "player_no_match",
+              "player_not_found",
+              "player_not_in_meetup",
+              "player_position_invalid",
+              "players_missing",
+              "players_repeated",
+              "query_empty",
+              "signup_closed",
+              "team_count_invalid",
+              "team_sizes_unbalanced",
+              "unauthorized"
+            ]
+          },
+          "params": {
+            "type": "object"
           }
         },
-        "type": "object",
         "required": [
-          "detail"
+          "code",
+          "params"
         ],
-        "title": "ErrorOut",
-        "description": "An error the core raised itself: why it refused, in ``detail``."
+        "unevaluatedProperties": false
       },
       "EventOut": {
         "properties": {
@@ -1562,8 +1608,10 @@
         "description": "Something that happened to a meetup, with the meetup as it was right after."
       },
       "FieldError": {
+        "type": "object",
         "properties": {
           "loc": {
+            "type": "array",
             "items": {
               "anyOf": [
                 {
@@ -1573,33 +1621,17 @@
                   "type": "integer"
                 }
               ]
-            },
-            "type": "array",
-            "title": "Location"
-          },
-          "msg": {
-            "type": "string",
-            "title": "Message"
+            }
           },
           "type": {
-            "type": "string",
-            "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "loc",
-          "msg",
           "type"
         ],
-        "title": "FieldError"
+        "unevaluatedProperties": false
       },
       "LineupBody": {
         "properties": {
@@ -2003,17 +2035,21 @@
         "description": "One team of a meetup: its positional name, its club color, its players and goalkeeper."
       },
       "ValidationErrorOut": {
+        "description": "A body or parameter the core cannot read: `params` locates the field at fault and says its `type` of problem.",
+        "type": "object",
         "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/FieldError"
-            },
-            "type": "array",
-            "title": "Detail"
+          "code": {
+            "const": "invalid_field"
+          },
+          "params": {
+            "$ref": "#/components/schemas/FieldError"
           }
         },
-        "type": "object",
-        "title": "ValidationErrorOut"
+        "required": [
+          "code",
+          "params"
+        ],
+        "unevaluatedProperties": false
       },
       "WinningPairOut": {
         "properties": {

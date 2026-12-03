@@ -93,35 +93,36 @@ fn generating_teams_is_refused_without_a_meetup_to_make_them_for() {
     let core = Core::start();
     create(&core, &[player(1)]);
     let refusals = [
-        (
-            json!({ "date": "x" }),
-            422,
-            "Invalid date format. Use ISO 8601: YYYY-MM-DDTHH:MM",
-        ),
+        (json!({ "date": "x" }), 422, "date_invalid", json!({})),
         (
             json!({ "date": UNKNOWN_DATE }),
             404,
-            "No meetup found at the given date",
+            "meetup_not_found",
+            json!({}),
         ),
         (
             json!({ "date": CLOSED_DATE }),
             409,
-            "Match already finished, cannot regenerate teams",
+            "meetup_closed",
+            json!({}),
         ),
         (
             json!({ "date": DATE, "algorithm": "a dedo" }),
             422,
-            "Unknown algorithm 'a dedo'. Available: balanceado, random",
+            "algorithm_unknown",
+            json!({ "name": "a dedo" }),
         ),
         (
             json!({ "date": DATE, "team_count": 4 }),
             422,
-            "team_count must be 2 or 3",
+            "team_count_invalid",
+            json!({}),
         ),
         (
             json!({ "date": DATE }),
             422,
-            "Need at least 2 players to create teams.",
+            "players_missing",
+            json!({ "needed": 2 }),
         ),
     ];
     assert_refusals(&core, GENERATE, &refusals);
@@ -131,11 +132,7 @@ fn generating_teams_is_refused_without_a_meetup_to_make_them_for() {
 fn generating_teams_is_refused_once_a_result_is_recorded() {
     let core = Core::start();
     core.write_data(FILE, &open_meetup(3, true));
-    let refusals = [(
-        json!({ "date": DATE }),
-        409,
-        "Meetup has a recorded result, cannot regenerate teams",
-    )];
+    let refusals = [(json!({ "date": DATE }), 409, "meetup_has_result", json!({}))];
     assert_refusals(&core, GENERATE, &refusals);
 }
 
@@ -216,11 +213,7 @@ fn assigning_teams_after_a_result_keeps_the_rounds_and_their_number() {
     assert_eq!(saved["matches"], meetup["matches"]);
     assert_eq!(saved["teams"][0]["players"], json!(ids([1, 2, 4])));
     let two = json!({ "date": DATE, "team_a_ids": ids([1, 2, 3]), "team_b_ids": ids([4, 5, 6]) });
-    let refusals = [(
-        two,
-        409,
-        "Meetup has a recorded result, cannot change the number of teams",
-    )];
+    let refusals = [(two, 409, "meetup_has_result", json!({}))];
     assert_refusals(&core, ASSIGN, &refusals);
 }
 
@@ -239,43 +232,46 @@ fn assigning_teams_is_refused_unless_they_are_even_and_disjoint() {
         (
             body(&[1, 2], &[2, 3], None, None),
             422,
-            format!("Jugadores asignados a los dos equipos: {}", player(2)),
+            "players_repeated",
+            json!({ "ids": [player(2)] }),
         ),
         (
             body(&[1, 2], &[3], Some(&[4, 1]), None),
             422,
-            format!("Jugadores asignados a más de un equipo: {}", player(1)),
+            "players_repeated",
+            json!({ "ids": [player(1)] }),
         ),
         (
             body(&[1, 2, 3], &[4], None, None),
             422,
-            "Team sizes may differ by at most 1 player (3 vs 1)".into(),
+            "team_sizes_unbalanced",
+            json!({ "sizes": [3, 1] }),
         ),
         (
             body(&[1, 2], &[3, 4], None, Some(1)),
             422,
-            "A goalkeeper must be a player of their team".into(),
+            "goalkeeper_not_in_team",
+            json!({}),
         ),
         (
             json!({ "date": DATE, "team_a_ids": ["x"], "team_b_ids": [player(1)] }),
             422,
-            "Invalid player ID format: 'x'".into(),
+            "player_id_invalid",
+            json!({ "id": "x" }),
         ),
         (
             json!({ "date": UNKNOWN_DATE, "team_a_ids": [], "team_b_ids": [] }),
             404,
-            "No meetup found at the given date".into(),
+            "meetup_not_found",
+            json!({}),
         ),
         (
             json!({ "date": CLOSED_DATE, "team_a_ids": [], "team_b_ids": [] }),
             409,
-            "Match already finished, cannot reassign teams".into(),
+            "meetup_closed",
+            json!({}),
         ),
     ];
-    let refusals: Vec<_> = refusals
-        .iter()
-        .map(|(body, status, detail)| (body.clone(), *status, detail.as_str()))
-        .collect();
     assert_refusals(&core, ASSIGN, &refusals);
 }
 
@@ -301,30 +297,24 @@ fn destroying_teams_is_refused_without_teams_or_once_a_result_is_recorded() {
     let core = Core::start();
     create(&core, &[player(1)]);
     let refusals = [
-        (
-            json!({ "date": "x" }),
-            422,
-            "Invalid date format. Use ISO 8601: YYYY-MM-DDTHH:MM",
-        ),
+        (json!({ "date": "x" }), 422, "date_invalid", json!({})),
         (
             json!({ "date": UNKNOWN_DATE }),
             404,
-            "No meetup found at the given date",
+            "meetup_not_found",
+            json!({}),
         ),
         (
             json!({ "date": DATE }),
             409,
-            "Cannot destroy teams: meetup has no teams",
+            "meetup_has_no_teams",
+            json!({}),
         ),
     ];
     assert_refusals(&core, DESTROY, &refusals);
     let core = Core::start();
     core.write_data(FILE, &open_meetup(2, true));
-    let refusals = [(
-        json!({ "date": DATE }),
-        409,
-        "Cannot destroy teams: a match result is already recorded",
-    )];
+    let refusals = [(json!({ "date": DATE }), 409, "meetup_has_result", json!({}))];
     assert_refusals(&core, DESTROY, &refusals);
 }
 
@@ -390,10 +380,11 @@ fn assert_recorded(core: &Core, kind: &str) {
 
 /// Each body sent with `method` to its meetup's teams is refused as given, and none changes
 /// the meetup or records an event.
-fn assert_refusals(core: &Core, method: &str, refusals: &[(Value, u16, &str)]) {
+fn assert_refusals(core: &Core, method: &str, refusals: &[(Value, u16, &str, Value)]) {
     let (before, log) = (core.data(FILE), core.event_log());
-    for (body, status, detail) in refusals {
-        assert_error(&teams(core, method, body.clone()), *status, detail);
+    for (body, status, code, params) in refusals {
+        let reply = teams(core, method, body.clone());
+        assert_error(&reply, *status, code, params.clone());
     }
     assert_eq!((core.data(FILE), core.event_log()), (before, log));
 }

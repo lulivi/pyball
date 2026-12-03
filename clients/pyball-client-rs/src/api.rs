@@ -262,7 +262,7 @@ fn json_body<Out: DeserializeOwned>(mut resp: Response<Body>) -> Result<Out> {
 }
 
 /// `resp` if its status is a success, otherwise an error naming the call (`what`), the
-/// status and PyBall's detail.
+/// status and PyBall's error `code` and `params`.
 fn check(mut resp: Response<Body>, what: &str) -> Result<Response<Body>> {
     let status = resp.status();
     if status.is_success() {
@@ -272,7 +272,7 @@ fn check(mut resp: Response<Body>, what: &str) -> Result<Response<Body>> {
         .body_mut()
         .read_json::<Value>()
         .ok()
-        .and_then(|v| v.get("detail").map(|d| d.to_string()))
+        .map(|v| format!("{} {}", v["code"].as_str().unwrap_or_default(), v["params"]))
         .unwrap_or_default();
     match status {
         StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => {

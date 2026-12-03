@@ -45,30 +45,36 @@ describe('request', () => {
         ]);
     });
 
-    it('throws the reply detail on a non-2xx status', async () => {
-        serve(409, { detail: 'ya existe' });
+    it('throws the reply code and params, worded in English, on a non-2xx status', async () => {
+        serve(409, { code: 'player_name_taken', params: { name: 'Ana' } });
         const err = await rejection(get('/api/x'));
         expect(err).toBeInstanceOf(ApiError);
-        expect(err).toMatchObject({ status: 409, detail: 'ya existe', message: 'ya existe' });
+        expect(err).toMatchObject({
+            status: 409,
+            code: 'player_name_taken',
+            params: { name: 'Ana' },
+            message: 'A player named "Ana" already exists.',
+        });
     });
 
-    it('falls back to the status text when the reply has no detail', async () => {
-        serve(500, undefined, 'Internal Server Error');
-        expect(await rejection(get('/api/x')))
-            .toMatchObject({ status: 500, detail: 'Internal Server Error' });
+    it('words a reply without a code, or with an unknown one, as unexpected', async () => {
         serve(502, undefined);
-        expect((await rejection(get('/api/x'))).message).toBe('HTTP 502');
+        expect(await rejection(get('/api/x')))
+            .toMatchObject({ status: 502, code: 'http_502', message: 'Unexpected error (http_502)' });
+        serve(409, { code: 'from_the_future', params: {} });
+        expect((await rejection(get('/api/x'))).message)
+            .toBe('Unexpected error (from_the_future)');
     });
 
     it('throws status 0 on a network failure', async () => {
         vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
-        expect(await rejection(get('/api/x'))).toMatchObject({ status: 0, detail: 'network' });
+        expect(await rejection(get('/api/x'))).toMatchObject({ status: 0, code: 'network' });
     });
 
     it('replaces the page with an unauthorized notice on 401', async () => {
         document.body.innerHTML = '<div id="app">match</div>';
-        serve(401, { detail: 'no' });
-        expect(await rejection(get('/api/x'))).toMatchObject({ status: 401, detail: 'unauthorized' });
+        serve(401, { code: 'unauthorized', params: {} });
+        expect(await rejection(get('/api/x'))).toMatchObject({ status: 401, code: 'unauthorized' });
         expect(document.body.textContent).toBe('Acceso no autorizado');
     });
 });

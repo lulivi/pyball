@@ -65,8 +65,7 @@ async fn create(State(state): State<ApiState>, body: Bytes) -> Result<Response, 
     let player = state.data.update_players(|players| {
         let lowered = name.to_lowercase();
         if players.iter().any(|p| p.name.to_lowercase() == lowered) {
-            let detail = format!("A player named \"{name}\" already exists");
-            return Err(ApiError::new(StatusCode::CONFLICT, &detail));
+            return Err(taken(&name));
         }
         let player = Player {
             id: Uuid::new_v4(),
@@ -98,8 +97,7 @@ async fn edit(
             .iter()
             .any(|p| p.id != id && p.name.to_lowercase() == lowered)
         {
-            let detail = format!("Name '{name}' is already taken by another player");
-            return Err(ApiError::new(StatusCode::CONFLICT, &detail));
+            return Err(taken(&name));
         }
         players[index] = Player {
             id,
@@ -126,6 +124,11 @@ async fn remove(
     Ok(Json(json!({ "status": "deleted", "id": player_id })))
 }
 
+/// The 409 for a player named `name` when another already is.
+fn taken(name: &str) -> ApiError {
+    ApiError::new(StatusCode::CONFLICT, "player_name_taken").with(json!({ "name": name }))
+}
+
 /// The trimmed name, group and position of a create or edit body, or the 422 `/manage`
 /// shows.
 fn validate(
@@ -133,18 +136,17 @@ fn validate(
     group: &str,
     body: &Map<String, Value>,
 ) -> Result<(String, Group, Option<Position>), ApiError> {
-    let invalid = |detail: &str| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, detail);
+    let invalid = |code| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code);
     let name = name.trim();
     if name.is_empty() {
-        return Err(invalid("Name cannot be empty"));
+        return Err(invalid("player_name_empty"));
     }
-    let group = parse(group).ok_or_else(|| invalid("Group must be 'regular' or 'substitute'"))?;
+    let group = parse(group).ok_or_else(|| invalid("player_group_invalid"))?;
     let position = match text(body, "position")? {
         None => None,
-        Some(position) => Some(
-            parse(&position)
-                .ok_or_else(|| invalid(&format!("Invalid position: \"{position}\"")))?,
-        ),
+        Some(position) => Some(parse(&position).ok_or_else(|| {
+            invalid("player_position_invalid").with(json!({ "position": position }))
+        })?),
     };
     Ok((name.to_owned(), group, position))
 }
@@ -160,26 +162,21 @@ fn text(body: &Map<String, Value>, name: &str) -> Result<Option<String>, ApiErro
         None | Some(Value::Null) if name == "position" => Ok(None),
         None => Ok(None),
         Some(Value::String(value)) => Ok(Some(value.clone())),
-        Some(_) => Err(ApiError::invalid(
-            json!(["body", name]),
-            "Input should be a valid string",
-            "string_type",
-        )),
+        Some(_) => Err(ApiError::invalid(json!(["body", name]), "string_type")),
     }
 }
 
 /// `player_id` as a UUID, or a 422 for a malformed one.
 fn parse_id(player_id: &str) -> Result<Uuid, ApiError> {
     Uuid::parse_str(player_id).map_err(|_| {
-        let detail = format!("Invalid player ID format: '{player_id}'");
-        ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, &detail)
+        ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "player_id_invalid")
+            .with(json!({ "id": player_id }))
     })
 }
 
 /// The index of player `id`, or a 404 naming it as the request did.
 fn find(players: &[Player], id: Uuid, player_id: &str) -> Result<usize, ApiError> {
     players.iter().position(|p| p.id == id).ok_or_else(|| {
-        let detail = format!("Player with id '{player_id}' not found");
-        ApiError::new(StatusCode::NOT_FOUND, &detail)
+        ApiError::new(StatusCode::NOT_FOUND, "player_not_found").with(json!({ "id": player_id }))
     })
 }

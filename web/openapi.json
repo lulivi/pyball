@@ -1187,31 +1187,79 @@
   "components": {
     "schemas": {
       "ErrorOut": {
-        "description": "A refusal: why, in `detail`.",
+        "description": "A refusal: what was refused in `code`, one of the codes below, and the values to word it with in `params`. Clients word it in their language; the core sends no prose.",
         "type": "object",
         "properties": {
-          "detail": {
-            "type": "string"
+          "code": {
+            "enum": [
+              "algorithm_unknown",
+              "callup_date_unreadable",
+              "date_invalid",
+              "forbidden",
+              "goal_time_invalid",
+              "goalkeeper_not_in_team",
+              "internal_error",
+              "invalid_token",
+              "meetup_capacity_too_low",
+              "meetup_closed",
+              "meetup_date_taken",
+              "meetup_full",
+              "meetup_has_no_match",
+              "meetup_has_no_result",
+              "meetup_has_no_teams",
+              "meetup_has_result",
+              "meetup_location_empty",
+              "meetup_not_active",
+              "meetup_not_closed",
+              "meetup_not_found",
+              "missing_scope",
+              "no_active_match",
+              "no_active_meetup",
+              "no_pending_match",
+              "not_found",
+              "own_goal_with_assistant",
+              "player_ambiguous",
+              "player_group_invalid",
+              "player_id_invalid",
+              "player_name_empty",
+              "player_name_taken",
+              "player_no_match",
+              "player_not_found",
+              "player_not_in_meetup",
+              "player_position_invalid",
+              "players_missing",
+              "players_repeated",
+              "query_empty",
+              "signup_closed",
+              "team_count_invalid",
+              "team_sizes_unbalanced",
+              "unauthorized"
+            ]
+          },
+          "params": {
+            "type": "object"
           }
         },
         "required": [
-          "detail"
+          "code",
+          "params"
         ],
         "unevaluatedProperties": false
       },
       "ValidationErrorOut": {
-        "description": "A body the core cannot read: its first problem.",
+        "description": "A body or parameter the core cannot read: `params` locates the field at fault and says its `type` of problem.",
         "type": "object",
         "properties": {
-          "detail": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FieldError"
-            }
+          "code": {
+            "const": "invalid_field"
+          },
+          "params": {
+            "$ref": "#/components/schemas/FieldError"
           }
         },
         "required": [
-          "detail"
+          "code",
+          "params"
         ],
         "unevaluatedProperties": false
       },
@@ -1231,16 +1279,12 @@
               ]
             }
           },
-          "msg": {
-            "type": "string"
-          },
           "type": {
             "type": "string"
           }
         },
         "required": [
           "loc",
-          "msg",
           "type"
         ],
         "unevaluatedProperties": false

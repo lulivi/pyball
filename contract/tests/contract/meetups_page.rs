@@ -34,7 +34,7 @@ const CLOSED_DATE: &str = "2026-11-25T20:00";
 fn there_is_no_active_meetup_without_an_open_one() {
     let core = Core::start();
     let reply = core.page("GET", "/api/meetups/active", None);
-    assert_error(&reply, 404, "No active meetup found");
+    assert_error(&reply, 404, "no_active_meetup", json!({}));
 }
 
 #[test]
@@ -143,22 +143,14 @@ fn creating_is_refused_when_it_cannot_apply() {
     let core = Core::start();
     let body = |date: &str, ids: Value| json!({ "date": date, "player_ids": ids });
     let closed = core.page("POST", "/api/meetups", Some(body(CLOSED_DATE, json!([]))));
-    assert_error(&closed, 409, "Match already finished, cannot reset");
+    assert_error(&closed, 409, "meetup_closed", json!({}));
     let bad_date = core.page("POST", "/api/meetups", Some(body("mañana", json!([]))));
-    assert_error(
-        &bad_date,
-        422,
-        "Invalid date format. Use ISO 8601: YYYY-MM-DDTHH:MM",
-    );
+    assert_error(&bad_date, 422, "date_invalid", json!({}));
     let bad_id = core.page("POST", "/api/meetups", Some(body(DATE, json!(["x"]))));
-    assert_error(&bad_id, 422, "Invalid player ID format: 'x'");
+    assert_error(&bad_id, 422, "player_id_invalid", json!({ "id": "x" }));
     core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(3, true));
     let played = core.page("POST", "/api/meetups", Some(body(DATE, json!([]))));
-    assert_error(
-        &played,
-        409,
-        "Meetup has a recorded result, cannot reset the roster",
-    );
+    assert_error(&played, 409, "meetup_has_result", json!({}));
     assert!(core.event_log().is_empty());
 }
 
@@ -180,11 +172,7 @@ fn the_next_meetup_is_created_at_the_club_weekday_and_hour() {
     );
     assert_eq!(core.event_log()[0]["type"], "meetup.created");
     let again = core.page("POST", "/api/meetups/next", None);
-    assert_error(
-        &again,
-        409,
-        "A meetup already exists at the next default date",
-    );
+    assert_error(&again, 409, "meetup_date_taken", json!({}));
 }
 
 #[test]
@@ -211,21 +199,13 @@ fn moving_a_meetup_is_refused_when_it_cannot_apply() {
     create(&core, DATE, &[]);
     let body = |new: &str| Some(json!({ "date": new }));
     let missing = core.page("PATCH", &meetup("2026-12-04T20:00"), body(DATE));
-    assert_error(&missing, 404, "No meetup found at the given date");
+    assert_error(&missing, 404, "meetup_not_found", json!({}));
     let taken = core.page("PATCH", &meetup(DATE), body(CLOSED_DATE));
-    assert_error(&taken, 409, "A meetup already exists at that date");
+    assert_error(&taken, 409, "meetup_date_taken", json!({}));
     let closed = core.page("PATCH", &meetup(CLOSED_DATE), body("2026-12-05T20:00"));
-    assert_error(
-        &closed,
-        409,
-        "Match already finished, cannot change the date",
-    );
+    assert_error(&closed, 409, "meetup_closed", json!({}));
     let invalid = core.page("PATCH", &meetup(DATE), body("luego"));
-    assert_error(
-        &invalid,
-        422,
-        "Invalid date format. Use ISO 8601: YYYY-MM-DDTHH:MM",
-    );
+    assert_error(&invalid, 422, "date_invalid", json!({}));
     let same = core.page("PATCH", &meetup(DATE), body(DATE));
     assert_eq!(same.status, 200, "its own date is no move: {same:?}");
     assert_eq!(core.event_log().len(), 1);
@@ -258,15 +238,11 @@ fn the_location_change_is_refused_when_it_cannot_apply() {
     create(&core, DATE, &[]);
     let body = |location: &str| Some(json!({ "location": location }));
     let empty = core.page("PATCH", &meetup(DATE), body("  "));
-    assert_error(&empty, 422, "Location cannot be empty");
+    assert_error(&empty, 422, "meetup_location_empty", json!({}));
     let missing = core.page("PATCH", &meetup("2026-12-04T20:00"), body("X"));
-    assert_error(&missing, 404, "No meetup found at the given date");
+    assert_error(&missing, 404, "meetup_not_found", json!({}));
     let closed = core.page("PATCH", &meetup(CLOSED_DATE), body("X"));
-    assert_error(
-        &closed,
-        409,
-        "Match already finished, cannot change the location",
-    );
+    assert_error(&closed, 409, "meetup_closed", json!({}));
     assert_eq!(core.event_log().len(), 1);
 }
 
@@ -276,7 +252,7 @@ fn one_patch_moves_relocates_and_resizes_or_changes_nothing() {
     create(&core, DATE, &[]);
     let refused = json!({ "date": "2026-12-03T19:30", "location": "Pista 2", "capacity": 1 });
     let reply = core.page("PATCH", &meetup(DATE), Some(refused));
-    assert_error(&reply, 422, "Capacity must be at least 2");
+    assert_error(&reply, 422, "meetup_capacity_too_low", json!({}));
     let saved = core.data("meetups/2026-12-02T20:00.json");
     assert_eq!(
         (&saved["location"], &saved["capacity"]),
@@ -312,7 +288,7 @@ fn cancelling_deletes_the_active_meetup_and_records_it() {
     assert!(!core.data_path("meetups/2026-12-02T20:00.json").exists());
     assert_eq!(core.event_log()[1]["type"], "meetup.cancelled");
     let again = core.page("DELETE", "/api/meetups/active", None);
-    assert_error(&again, 404, "No active meetup to cancel");
+    assert_error(&again, 404, "no_active_meetup", json!({}));
 }
 
 #[test]
@@ -320,7 +296,7 @@ fn a_meetup_with_a_recorded_result_is_not_cancelled() {
     let core = Core::start();
     core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(3, true));
     let reply = core.page("DELETE", "/api/meetups/active", None);
-    assert_error(&reply, 409, "Meetup has a recorded result, cannot cancel");
+    assert_error(&reply, 409, "meetup_has_result", json!({}));
     assert!(core.data_path("meetups/2026-12-02T20:00.json").exists());
 }
 
@@ -342,7 +318,7 @@ fn closing_drops_the_pending_match_and_records_it() {
     assert_eq!(log[0]["type"], "meetup.closed");
     assert_eq!(log[0]["meetup"]["closed"], true);
     let again = core.page("POST", "/api/meetups/active/close", None);
-    assert_error(&again, 404, "No active meetup to close");
+    assert_error(&again, 404, "no_active_meetup", json!({}));
 }
 
 #[test]
@@ -362,12 +338,12 @@ fn the_capacity_changes_and_answers_the_meetup() {
         "an unchanged capacity announces nothing"
     );
     let small = core.page("PATCH", &meetup(DATE), body(1));
-    assert_error(&small, 422, "Capacity must be at least 2");
+    assert_error(&small, 422, "meetup_capacity_too_low", json!({}));
     let missing = core.page("PATCH", &meetup("2026-12-04T20:00"), body(12));
-    assert_error(&missing, 404, "No meetup found at the given date");
+    assert_error(&missing, 404, "meetup_not_found", json!({}));
     core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(2, false));
     let teams = core.page("PATCH", &meetup(DATE), body(12));
-    assert_error(&teams, 409, "The meetup already has teams.");
+    assert_error(&teams, 409, "signup_closed", json!({}));
 }
 
 #[test]
@@ -400,14 +376,19 @@ fn the_substitute_search_is_refused_when_it_cannot_open() {
     let ids: Vec<String> = (1..=10).map(player).collect();
     create(&core, DATE, &ids);
     let full = core.page("PUT", &search(DATE), None);
-    assert_error(&full, 409, "The roster already has 10 of 10 players.");
+    assert_error(
+        &full,
+        409,
+        "meetup_full",
+        json!({ "players": 10, "capacity": 10 }),
+    );
     let missing = core.page("PUT", &search("2026-12-04T20:00"), None);
-    assert_error(&missing, 404, "No meetup found at the given date");
+    assert_error(&missing, 404, "meetup_not_found", json!({}));
     let missing = core.page("DELETE", &search("2026-12-04T20:00"), None);
-    assert_error(&missing, 404, "No meetup found at the given date");
+    assert_error(&missing, 404, "meetup_not_found", json!({}));
     core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(2, false));
     let teams = core.page("PUT", &search(DATE), None);
-    assert_error(&teams, 409, "The meetup already has teams.");
+    assert_error(&teams, 409, "signup_closed", json!({}));
 }
 
 #[test]
@@ -464,9 +445,9 @@ fn a_callup_date_is_read_in_the_locale_language() {
     let reply = parse(&english, "Wednesday 2 December 2026\n1. Hugo");
     assert_eq!(reply.json["date"], DATE, "{reply:?}");
     let reply = parse(&english, "Miércoles 2 Diciembre 2026\n1. Hugo");
-    assert_error(&reply, 422, "Cannot read the callup date");
+    assert_error(&reply, 422, "callup_date_unreadable", json!({}));
     let reply = parse(&spanish, "1. Hugo\n2. Iván");
-    assert_error(&reply, 422, "Cannot read the callup date");
+    assert_error(&reply, 422, "callup_date_unreadable", json!({}));
 }
 
 #[test]

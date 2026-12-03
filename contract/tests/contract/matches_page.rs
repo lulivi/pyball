@@ -55,11 +55,11 @@ fn the_active_match_is_the_round_being_played() {
 fn there_is_no_active_match_without_a_round_to_play() {
     let core = Core::start();
     let none = core.page("GET", "/api/matches/active", None);
-    assert_error(&none, 404, "No active match found");
+    assert_error(&none, 404, "no_active_match", json!({}));
     let body = json!({ "date": DATE, "player_ids": [player(1), player(2)] });
     core.page("POST", "/api/meetups", Some(body));
     let without_teams = core.page("GET", "/api/matches/active", None);
-    assert_error(&without_teams, 404, "No active match found");
+    assert_error(&without_teams, 404, "no_active_match", json!({}));
 }
 
 #[test]
@@ -178,38 +178,43 @@ fn finishing_a_match_is_refused_when_it_cannot_be_recorded() {
         }])
     };
     let refusals = [
+        (body("x", json!([])), 422, "date_invalid", json!({})),
         (
-            body("x", json!([])),
-            422,
-            "Invalid date format. Use ISO format: YYYY-MM-DDTHH:MM",
+            body(UNKNOWN_DATE, json!([])),
+            404,
+            "meetup_not_found",
+            json!({}),
         ),
-        (body(UNKNOWN_DATE, json!([])), 404, "Meetup not found"),
-        (body(CLOSED_DATE, json!([])), 409, "Match already closed"),
+        (
+            body(CLOSED_DATE, json!([])),
+            409,
+            "meetup_closed",
+            json!({}),
+        ),
         (
             body(DATE, goal("Zacarías", None, false)),
             422,
-            "Player not found: zacarías",
+            "player_no_match",
+            json!({ "query": "zacarías" }),
         ),
         (
             body(DATE, goal(" ", None, false)),
             422,
-            "Query cannot be empty",
+            "query_empty",
+            json!({}),
         ),
         (
             body(DATE, goal("Bruno", Some("Carlos"), true)),
             422,
-            "An own goal cannot have an assistant",
+            "own_goal_with_assistant",
+            json!({}),
         ),
     ];
     assert_refusals(&core, &refusals);
     let core = Core::start();
     let roster = json!({ "date": DATE, "player_ids": [player(1), player(2)] });
     core.page("POST", "/api/meetups", Some(roster));
-    let refusals = [(
-        body(DATE, json!([])),
-        422,
-        "No pending match to record a result for",
-    )];
+    let refusals = [(body(DATE, json!([])), 422, "no_pending_match", json!({}))];
     assert_refusals(&core, &refusals);
 }
 
@@ -345,10 +350,15 @@ fn only_a_match_finished_with_a_result_has_a_summary_and_events() {
     core.write_data("meetups/2026-12-09T20:00.json", &unplayed);
     for path in ["summary", "events"] {
         let get = |date: &str| core.page("GET", &format!("/api/matches/{date}/{path}"), None);
-        assert_error(&get("x"), 422, "Invalid date format");
-        assert_error(&get(UNKNOWN_DATE), 404, "Meetup not found");
-        assert_error(&get(DATE), 409, "Match not finished yet");
-        assert_error(&get("2026-12-09T20:00"), 409, "Match has no result");
+        assert_error(&get("x"), 422, "date_invalid", json!({}));
+        assert_error(&get(UNKNOWN_DATE), 404, "meetup_not_found", json!({}));
+        assert_error(&get(DATE), 409, "meetup_not_closed", json!({}));
+        assert_error(
+            &get("2026-12-09T20:00"),
+            409,
+            "meetup_has_no_result",
+            json!({}),
+        );
     }
 }
 
@@ -385,19 +395,20 @@ fn editing_a_match_is_refused_unless_it_is_finished() {
     let unknown = json!([{ "scorer": "Zacarías", "assistant": null, "team": "A",
                            "timestamp": "20:05" }]);
     let (before, log) = (core.data(CLOSED_FILE), core.event_log());
-    for (date, goals, status, detail) in [
-        ("x", json!([]), 422, "Invalid date format"),
-        (UNKNOWN_DATE, json!([]), 404, "Meetup not found"),
+    for (date, goals, status, code, params) in [
+        ("x", json!([]), 422, "date_invalid", json!({})),
+        (UNKNOWN_DATE, json!([]), 404, "meetup_not_found", json!({})),
+        (DATE, json!([]), 409, "meetup_not_closed", json!({})),
         (
-            DATE,
-            json!([]),
-            409,
-            "Match is not closed; use POST /api/matches/{date}/result instead",
+            CLOSED_DATE,
+            unknown,
+            422,
+            "player_no_match",
+            json!({ "query": "zacarías" }),
         ),
-        (CLOSED_DATE, unknown, 422, "Player not found: zacarías"),
     ] {
         let reply = core.page("PUT", &result(date), Some(body(goals)));
-        assert_error(&reply, status, detail);
+        assert_error(&reply, status, code, params);
     }
     assert_eq!((core.data(CLOSED_FILE), core.event_log()), (before, log));
 }
@@ -457,14 +468,11 @@ fn assert_recorded(core: &Core, kind: &str, date: &str) {
 
 /// Each body posted as the result of the meetup at its date is refused as given, and none
 /// changes the meetup or records an event.
-fn assert_refusals(core: &Core, refusals: &[((String, Value), u16, &str)]) {
+fn assert_refusals(core: &Core, refusals: &[((String, Value), u16, &str, Value)]) {
     let (before, log) = (core.data(FILE), core.event_log());
-    for ((date, body), status, detail) in refusals {
-        assert_error(
-            &core.page("POST", &result(date), Some(body.clone())),
-            *status,
-            detail,
-        );
+    for ((date, body), status, code, params) in refusals {
+        let reply = core.page("POST", &result(date), Some(body.clone()));
+        assert_error(&reply, *status, code, params.clone());
     }
     assert_eq!((core.data(FILE), core.event_log()), (before, log));
 }

@@ -81,24 +81,23 @@ pub fn open_meetup(teams: usize, played: bool) -> Value {
     })
 }
 
-/// Assert `reply` is a refusal with `status` and `detail`, the text the pages show.
-pub fn assert_error(reply: &Reply, status: u16, detail: &str) {
+/// Assert `reply` is a refusal with `status`, `code` and `params`, what the pages word.
+pub fn assert_error(reply: &Reply, status: u16, code: &str, params: Value) {
     assert_eq!(
         (reply.status, &reply.json),
-        (status, &json!({ "detail": detail })),
+        (status, &json!({ "code": code, "params": params })),
         "{reply:?}"
     );
 }
 
-/// Assert `reply` is a body the page API could not read: a 422 whose one problem is `kind`
-/// at `loc`. Its `msg` is each core's own wording.
+/// Assert `reply` is a body the page API could not read: a 422 whose problem is `kind`
+/// at `loc`.
 pub fn assert_validation_error(reply: &Reply, loc: &Value, kind: &str) {
-    assert_eq!(reply.status, 422, "{reply:?}");
-    let problems = reply.json["detail"].as_array().expect("a list of problems");
-    assert_eq!(problems.len(), 1, "{reply:?}");
-    assert_eq!(
-        (&problems[0]["loc"], &problems[0]["type"]),
-        (loc, &json!(kind))
+    assert_error(
+        reply,
+        422,
+        "invalid_field",
+        json!({ "loc": loc, "type": kind }),
     );
 }
 

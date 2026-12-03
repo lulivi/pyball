@@ -66,7 +66,7 @@ describe('bootstrap', () => {
     });
 
     it('warns and still offers creation when the active meetup fails to load', async () => {
-        await open({ 'GET /api/meetups/active': () => { throw reply(500, { detail: 'boom' }); } });
+        await open({ 'GET /api/meetups/active': () => { throw reply(500, { code: 'internal_error', params: {} }); } });
         expect($('.load-warning').textContent).toContain('Error al cargar el partido activo');
         expect(equipos()).toContain('📋 Pegar convocatoria');
     });
@@ -448,13 +448,13 @@ describe('jugadores tab', () => {
 
         serveApi({
             'GET /api/players': SQUAD,
-            'POST /api/players': () => { throw reply(409, { detail: 'ya existe' }); },
+            'POST /api/players': () => { throw reply(409, { code: 'player_name_taken', params: { name: 'Ana' } }); },
         });
         await window.loadJugadores();
         click('button', 'Nuevo jugador');
         $('#create-name').value = 'Ana';
         click('button', 'Crear');
         await vi.waitFor(() => expect(alert)
-            .toHaveBeenCalledWith('Error al crear jugador: ya existe'));
+            .toHaveBeenCalledWith('Error al crear jugador: A player named "Ana" already exists.'));
     });
 });

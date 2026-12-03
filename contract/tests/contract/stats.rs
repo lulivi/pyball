@@ -119,18 +119,18 @@ fn the_stats_are_as_of_the_latest_meetup_by_default() {
 fn the_stats_are_only_as_of_a_finished_meetup() {
     let core = club();
     add_unfinished(&core);
-    for (until, status, detail) in [
+    for (until, status, code) in [
         (
             "10000000-0000-4000-8000-000000000099",
             404,
-            "No such meetup",
+            "meetup_not_found",
         ),
-        ("not-an-id", 404, "No such meetup"),
-        (OPEN, 409, "The meetup is not closed"),
-        (NO_RESULT, 409, "The meetup has no result"),
+        ("not-an-id", 404, "meetup_not_found"),
+        (OPEN, 409, "meetup_not_closed"),
+        (NO_RESULT, 409, "meetup_has_no_result"),
     ] {
         let reply = core.call("GET", "/stats?until={id}", &[until], None);
-        assert_error(&reply, status, detail);
+        assert_error(&reply, status, code, json!({}));
     }
 }
 
@@ -203,14 +203,14 @@ fn a_finished_match_downloads_its_stats_image() {
 fn only_a_match_finished_with_a_result_has_a_stats_image() {
     let core = club();
     add_unfinished(&core);
-    for (date, status, detail) in [
-        ("not-a-date", 422, "Invalid date format"),
-        ("2026-12-23T20:00", 404, "Meetup not found"),
-        ("2026-12-02T20:00", 409, "Match not finished yet"),
-        ("2026-12-16T20:00", 409, "Match has no result"),
+    for (date, status, code) in [
+        ("not-a-date", 422, "date_invalid"),
+        ("2026-12-23T20:00", 404, "meetup_not_found"),
+        ("2026-12-02T20:00", 409, "meetup_not_closed"),
+        ("2026-12-16T20:00", 409, "meetup_has_no_result"),
     ] {
         let reply = core.page("GET", &format!("/api/matches/{date}/stats.png"), None);
-        assert_error(&reply, status, detail);
+        assert_error(&reply, status, code, json!({}));
     }
 }
 

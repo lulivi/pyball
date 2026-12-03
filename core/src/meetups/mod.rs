@@ -26,8 +26,6 @@
 pub mod callup;
 pub mod page;
 
-use std::fmt;
-
 use axum::Json;
 use axum::Router;
 use axum::body::Bytes;
@@ -46,8 +44,8 @@ use crate::data::{Group, IsoDateTime, Meetup, Player};
 /// Why a meetup refuses a change.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Refusal {
-    /// Its teams are made, so signup is over; the text says what was refused.
-    SignupClosed(&'static str),
+    /// Its teams are made, so signup is over.
+    SignupClosed,
     /// Its roster already reached its capacity.
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     Full { players: usize, capacity: u32 },
@@ -102,9 +100,7 @@ impl Meetup {
     /// Add `player` once; reaching the capacity closes the substitute search.
     pub fn join(&mut self, player: Uuid) -> Result<(), Refusal> {
         if !self.signup_open() {
-            return Err(Refusal::SignupClosed(
-                "Cannot join a meetup once teams have been assigned.",
-            ));
+            return Err(Refusal::SignupClosed);
         }
         if !self.players.contains(&player) {
             self.players.push(player);
@@ -117,9 +113,7 @@ impl Meetup {
     /// that default or below returns the capacity to it.
     pub fn leave(&mut self, player: Uuid, default_capacity: u32) -> Result<(), Refusal> {
         if !self.signup_open() {
-            return Err(Refusal::SignupClosed(
-                "Cannot leave a meetup once teams have been assigned.",
-            ));
+            return Err(Refusal::SignupClosed);
         }
         let index = self.players.iter().position(|p| *p == player);
         let index = index.ok_or(Refusal::NotIn(player))?;
@@ -182,7 +176,7 @@ impl Meetup {
         if self.signup_open() {
             return Ok(());
         }
-        Err(Refusal::SignupClosed("The meetup already has teams."))
+        Err(Refusal::SignupClosed)
     }
 
     /// During a substitute search, bring a capacity above `default_capacity` back down to it
@@ -206,14 +200,18 @@ impl Meetup {
     }
 }
 
-impl fmt::Display for Refusal {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::SignupClosed(text) => f.write_str(text),
-            Self::Full { players, capacity } => {
-                write!(f, "The roster already has {players} of {capacity} players.")
+impl From<Refusal> for ApiError {
+    /// The 409 for `refusal`.
+    fn from(refusal: Refusal) -> Self {
+        let conflict = |code| ApiError::new(StatusCode::CONFLICT, code);
+        match refusal {
+            Refusal::SignupClosed => conflict("signup_closed"),
+            Refusal::Full { players, capacity } => {
+                conflict("meetup_full").with(json!({ "players": players, "capacity": capacity }))
             }
-            Self::NotIn(player) => write!(f, "Player '{player}' is not in this meetup"),
+            Refusal::NotIn(player) => {
+                conflict("player_not_in_meetup").with(json!({ "player": player }))
+            }
         }
     }
 }
@@ -225,8 +223,7 @@ pub fn create_next_meetup(state: &ApiState) -> Result<Meetup, ApiError> {
     let date = next_default_date(config.default_week_day, &config.default_hour);
     let _lock = state.data.lock_meetups();
     if state.data.meetup_at(date)?.is_some() {
-        let detail = "A meetup already exists at the next default date";
-        return Err(ApiError::new(StatusCode::CONFLICT, detail));
+        return Err(ApiError::new(StatusCode::CONFLICT, "meetup_date_taken"));
     }
     let meetup = Meetup::new(date, config.location.clone(), config.meetup_capacity);
     state.data.save_meetup(&meetup)?;
@@ -313,16 +310,10 @@ async fn find(
         serde_urlencoded::from_str(query.as_deref().unwrap_or("")).unwrap_or_default();
     let date = query.iter().rev().find(|(k, _)| k == "date");
     let Some((_, date)) = date else {
-        return Err(ApiError::invalid_query(
-            "query",
-            "date",
-            "Field required",
-            "missing",
-        ));
+        return Err(ApiError::invalid_query("query", "date", "missing"));
     };
-    let date = plugin_date(date).ok_or_else(|| {
-        ApiError::invalid_query("query", "date", INVALID_DATETIME, "datetime_parsing")
-    })?;
+    let date = plugin_date(date)
+        .ok_or_else(|| ApiError::invalid_query("query", "date", "datetime_parsing"))?;
     let found = state.data.meetup_at(date)?;
     let found: Vec<Value> = found.iter().map(|m| out(&state, m)).collect();
     Ok(Json(json!(found)))
@@ -351,13 +342,8 @@ async fn create(
         Some(Value::String(text)) => plugin_date(text),
         Some(_) => None,
     };
-    let date = date.ok_or_else(|| {
-        ApiError::invalid(
-            json!(["body", "date"]),
-            INVALID_DATETIME,
-            "datetime_parsing",
-        )
-    })?;
+    let date =
+        date.ok_or_else(|| ApiError::invalid(json!(["body", "date"]), "datetime_parsing"))?;
     let location = match body.get("location") {
         None | Some(Value::Null) => None,
         Some(Value::String(text)) if text.is_empty() => None,
@@ -365,14 +351,15 @@ async fn create(
         Some(_) => {
             return Err(ApiError::invalid(
                 json!(["body", "location"]),
-                "Input should be a valid string",
                 "string_type",
             ));
         }
     };
     if location.as_deref() == Some("") {
-        let detail = "Location cannot be empty";
-        return Err(ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, detail));
+        return Err(ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "meetup_location_empty",
+        ));
     }
     let capacity = match body.get("capacity") {
         None | Some(Value::Null) => state.config.meetup_capacity,
@@ -380,8 +367,7 @@ async fn create(
     };
     let _lock = state.data.lock_meetups();
     if state.data.meetup_at(date)?.is_some() {
-        let detail = "A meetup already exists at that date";
-        return Err(ApiError::new(StatusCode::CONFLICT, detail));
+        return Err(ApiError::new(StatusCode::CONFLICT, "meetup_date_taken"));
     }
     let location = location.unwrap_or_else(|| state.config.location.clone());
     let meetup = Meetup::new(date, location, capacity);
@@ -411,13 +397,10 @@ async fn cancel(
     let meetup = by_id(&state, &meetup_id)?;
     let active = active_meetup(state.data.meetups()?).ok_or_else(no_active)?;
     if meetup.id != active.id {
-        let detail = "Only the active meetup can be cancelled";
-        return Err(ApiError::new(StatusCode::CONFLICT, detail));
+        return Err(ApiError::new(StatusCode::CONFLICT, "meetup_not_active"));
     }
     if meetup.has_recorded_results() {
-        let date = meetup.date.0.format("%Y-%m-%d %H:%M:%S");
-        let detail = format!("Meetup at {date} already has a recorded result, cannot cancel.");
-        return Err(ApiError::new(StatusCode::CONFLICT, &detail));
+        return Err(ApiError::new(StatusCode::CONFLICT, "meetup_has_result"));
     }
     state.data.delete_meetup(meetup.date.0)?;
     record(&state, "meetup.cancelled", &meetup, Map::new())?;
@@ -437,7 +420,7 @@ async fn join(
     if meetup.players.contains(&player.id) {
         return Ok(Json(out(&state, &meetup)));
     }
-    meetup.join(player.id).map_err(conflict)?;
+    meetup.join(player.id).map_err(ApiError::from)?;
     state.data.save_meetup(&meetup)?;
     record(&state, "player.joined", &meetup, roster_change(&player))?;
     Ok(Json(out(&state, &meetup)))
@@ -455,7 +438,7 @@ async fn leave(
     let player = known_player(&state, &player_id)?;
     meetup
         .leave(player.id, state.config.meetup_capacity)
-        .map_err(conflict)?;
+        .map_err(ApiError::from)?;
     state.data.save_meetup(&meetup)?;
     record(&state, "player.left", &meetup, roster_change(&player))?;
     Ok(Json(out(&state, &meetup)))
@@ -474,7 +457,7 @@ async fn set_capacity(
     let _lock = state.data.lock_meetups();
     let mut meetup = by_id(&state, &meetup_id)?;
     let previous = meetup.capacity;
-    meetup.set_capacity(capacity).map_err(conflict)?;
+    meetup.set_capacity(capacity).map_err(ApiError::from)?;
     state.data.save_meetup(&meetup)?;
     if meetup.capacity != previous {
         record(&state, "meetup.capacity_changed", &meetup, Map::new())?;
@@ -493,7 +476,7 @@ async fn open_search(
     let _lock = state.data.lock_meetups();
     let mut meetup = by_id(&state, &meetup_id)?;
     if !meetup.substitute_search {
-        meetup.open_search().map_err(conflict)?;
+        meetup.open_search().map_err(ApiError::from)?;
         state.data.save_meetup(&meetup)?;
         record_search_opened(&state, &meetup)?;
     }
@@ -513,9 +496,6 @@ async fn close_search(
     Ok(Json(out(&state, &meetup)))
 }
 
-/// The message of a date that does not parse.
-const INVALID_DATETIME: &str = "Input should be a valid datetime";
-
 /// Append a `kind` event about `meetup`, with `extra` fields, to the event log.
 fn append(
     state: &ApiState,
@@ -526,7 +506,7 @@ fn append(
     let meetup = meetup_out(meetup, &state.config);
     state.events.append(kind, meetup, extra).map_err(|e| {
         tracing::error!("data/events.jsonl: {e}");
-        ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error")
+        ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
     })?;
     Ok(())
 }
@@ -546,16 +526,12 @@ fn plugin_date(text: &str) -> Option<NaiveDateTime> {
 
 /// A capacity field: an integer of at least 2.
 fn capacity(value: &Value) -> Result<u32, ApiError> {
-    let invalid =
-        |message: &str, kind: &str| ApiError::invalid(json!(["body", "capacity"]), message, kind);
+    let invalid = |kind: &str| ApiError::invalid(json!(["body", "capacity"]), kind);
     let Some(capacity) = value.as_i64() else {
-        return Err(invalid("Input should be a valid integer", "int_type"));
+        return Err(invalid("int_type"));
     };
     if capacity < 2 {
-        return Err(invalid(
-            "Input should be greater than or equal to 2",
-            "greater_than_equal",
-        ));
+        return Err(invalid("greater_than_equal"));
     }
     Ok(u32::try_from(capacity).unwrap_or(u32::MAX))
 }
@@ -565,7 +541,7 @@ pub fn by_id(state: &ApiState, meetup_id: &str) -> Result<Meetup, ApiError> {
     let id = Uuid::parse_str(meetup_id).ok();
     let meetups = state.data.meetups()?;
     let meetup = meetups.into_iter().find(|m| Some(m.id) == id);
-    meetup.ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "No such meetup"))
+    meetup.ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "meetup_not_found"))
 }
 
 /// The player with id `player_id`, or a 422 for an unknown or malformed one.
@@ -573,8 +549,8 @@ pub fn known_player(state: &ApiState, player_id: &str) -> Result<Player, ApiErro
     let id = Uuid::parse_str(player_id).ok();
     let player = state.data.players()?.into_iter().find(|p| Some(p.id) == id);
     player.ok_or_else(|| {
-        let detail = format!("Unknown player {player_id}");
-        ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, &detail)
+        ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "player_not_found")
+            .with(json!({ "id": player_id }))
     })
 }
 
@@ -587,14 +563,9 @@ fn roster_change(player: &Player) -> Map<String, Value> {
     extra
 }
 
-/// The 409 for `refusal`.
-fn conflict(refusal: Refusal) -> ApiError {
-    ApiError::new(StatusCode::CONFLICT, &refusal.to_string())
-}
-
 /// The 404 when no meetup is active.
 fn no_active() -> ApiError {
-    ApiError::new(StatusCode::NOT_FOUND, "No active meetup")
+    ApiError::new(StatusCode::NOT_FOUND, "no_active_meetup")
 }
 
 /// The next `target` weekday at `default_hour`, never today.

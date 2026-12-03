@@ -103,11 +103,7 @@ fn a_new_player_with_a_taken_name_in_any_case_is_a_conflict() {
         ("álvaro", "álvaro"),
     ] {
         let reply = core.page("POST", "/api/players", Some(json!({ "name": name })));
-        assert_error(
-            &reply,
-            409,
-            &format!("A player named \"{trimmed}\" already exists"),
-        );
+        assert_error(&reply, 409, "player_name_taken", json!({ "name": trimmed }));
     }
     assert_eq!(players(&core), before);
 }
@@ -119,11 +115,7 @@ fn a_taken_name_is_in_double_quotes_whatever_it_holds() {
         let first = core.page("POST", "/api/players", Some(json!({ "name": name })));
         assert_eq!(first.status, 201, "{first:?}");
         let reply = core.page("POST", "/api/players", Some(json!({ "name": name })));
-        assert_error(
-            &reply,
-            409,
-            &format!("A player named \"{name}\" already exists"),
-        );
+        assert_error(&reply, 409, "player_name_taken", json!({ "name": name }));
     }
 }
 
@@ -131,18 +123,21 @@ fn a_taken_name_is_in_double_quotes_whatever_it_holds() {
 fn an_invalid_new_player_is_rejected() {
     let core = Core::start();
     let before = players(&core);
-    for (body, detail) in [
-        (json!({ "name": "   " }), "Name cannot be empty"),
+    for (body, code, params) in [
+        (json!({ "name": "   " }), "player_name_empty", json!({})),
         (
             json!({ "name": "Óscar", "group": "titular" }),
-            "Group must be 'regular' or 'substitute'",
+            "player_group_invalid",
+            json!({}),
         ),
         (
             json!({ "name": "Óscar", "position": "líbero" }),
-            "Invalid position: \"líbero\"",
+            "player_position_invalid",
+            json!({ "position": "líbero" }),
         ),
     ] {
-        assert_error(&core.page("POST", "/api/players", Some(body)), 422, detail);
+        let reply = core.page("POST", "/api/players", Some(body));
+        assert_error(&reply, 422, code, params);
     }
     for (body, loc, kind) in [
         (json!({}), json!(["body", "name"]), "missing"),
@@ -198,7 +193,8 @@ fn renaming_to_another_players_name_is_a_conflict() {
     assert_error(
         &reply,
         409,
-        "Name 'carlos' is already taken by another player",
+        "player_name_taken",
+        json!({ "name": "carlos" }),
     );
     assert_eq!(players(&core), before);
 }
@@ -210,25 +206,33 @@ fn an_invalid_edit_is_rejected() {
     let valid = json!({ "name": "Bruno", "group": "regular", "position": null });
     let edit =
         |id: &str, body: Value| core.page("PATCH", &format!("/api/players/{id}"), Some(body));
-    let not_found = format!("Player with id '{UNKNOWN}' not found");
-    assert_error(&edit(UNKNOWN, valid.clone()), 404, &not_found);
-    let malformed = "Invalid player ID format: 'not-a-uuid'";
-    assert_error(&edit("not-a-uuid", valid.clone()), 422, malformed);
-    for (body, detail) in [
+    let unknown = edit(UNKNOWN, valid.clone());
+    assert_error(&unknown, 404, "player_not_found", json!({ "id": UNKNOWN }));
+    let malformed = edit("not-a-uuid", valid.clone());
+    assert_error(
+        &malformed,
+        422,
+        "player_id_invalid",
+        json!({ "id": "not-a-uuid" }),
+    );
+    for (body, code, params) in [
         (
             json!({ "name": " ", "group": "regular" }),
-            "Name cannot be empty",
+            "player_name_empty",
+            json!({}),
         ),
         (
             json!({ "name": "Bruno", "group": "titular" }),
-            "Group must be 'regular' or 'substitute'",
+            "player_group_invalid",
+            json!({}),
         ),
         (
             json!({ "name": "Bruno", "group": "regular", "position": "líbero" }),
-            "Invalid position: \"líbero\"",
+            "player_position_invalid",
+            json!({ "position": "líbero" }),
         ),
     ] {
-        assert_error(&edit(&player(2), body), 422, detail);
+        assert_error(&edit(&player(2), body), 422, code, params);
     }
     for (body, field) in [
         (json!({ "name": "Bruno" }), "group"),
@@ -256,13 +260,14 @@ fn deleting_an_unknown_or_malformed_id_is_rejected() {
     let core = Core::start();
     let before = players(&core);
     let unknown = core.page("DELETE", &format!("/api/players/{UNKNOWN}"), None);
-    assert_error(
-        &unknown,
-        404,
-        &format!("Player with id '{UNKNOWN}' not found"),
-    );
+    assert_error(&unknown, 404, "player_not_found", json!({ "id": UNKNOWN }));
     let malformed = core.page("DELETE", "/api/players/not-a-uuid", None);
-    assert_error(&malformed, 422, "Invalid player ID format: 'not-a-uuid'");
+    assert_error(
+        &malformed,
+        422,
+        "player_id_invalid",
+        json!({ "id": "not-a-uuid" }),
+    );
     assert_eq!(players(&core), before);
 }
 

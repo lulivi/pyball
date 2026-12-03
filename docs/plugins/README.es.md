@@ -52,11 +52,13 @@ mismo esquema está guardado en el repositorio como
 [`plugins/openapi.json`](../../plugins/openapi.json), así un plugin puede generar un
 cliente a partir de él o comprobar sus propios tipos sin un PyBall en marcha.
 
-Una respuesta de error es un JSON con un texto `detail` que explica el motivo: `401` si
-falta el token o es incorrecto, `403` si el token no tiene el permiso, `404` si el
-partido no existe, `409` si el partido rechaza el cambio. Un `422` trae ese texto o,
-cuando la petición no encaja con su esquema, la lista de campos erróneos, cada uno con su
-`loc`, `msg` y `type`.
+Una respuesta de error es un JSON con un `code` que dice qué se rechazó y `params` con los
+valores para redactarlo, como `{"code": "player_name_taken", "params": {"name": "Ana"}}`.
+El núcleo no envía texto: cada plugin redacta los códigos en su idioma, y el esquema
+`ErrorOut` los lista todos. `401` es un token ausente o incorrecto, `403` un token sin el
+permiso, `404` un partido desconocido, `409` un partido que rechaza el cambio. Un `422` es
+un valor rechazado o, cuando la petición no encaja con su esquema, el código `invalid_field`
+con el `loc` del campo erróneo y el `type` del problema.
 
 | Llamada | Scope | Qué hace |
 |---|---|---|

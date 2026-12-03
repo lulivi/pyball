@@ -82,13 +82,16 @@ struct PluginToken {
     scopes: BTreeSet<String>,
 }
 
-/// A refusal, answered as `{"detail": ...}`: an `ErrorOut`, or an `ValidationErrorOut`.
+/// A refusal, answered as `{"code": ..., "params": {...}}`: an `ErrorOut`. The code names
+/// what was refused and the params carry its values; each client words it in its language.
 #[derive(Debug)]
 pub struct ApiError {
     /// The status to answer with.
     status: StatusCode,
-    /// The `detail` to answer with: a message, or a list of validation problems.
-    detail: Value,
+    /// The code of what was refused.
+    pub(crate) code: &'static str,
+    /// The values the client words the refusal with.
+    pub(crate) params: Value,
 }
 
 /// The `/api/v1` routes, to nest under that prefix.
@@ -149,40 +152,43 @@ impl Credentials {
     pub fn require(&self, headers: &HeaderMap, scope: Option<&str>) -> Result<(), ApiError> {
         let scopes = bearer(headers).and_then(|token| self.scopes_for(token));
         let Some(scopes) = scopes else {
-            return Err(ApiError::new(StatusCode::UNAUTHORIZED, "Unauthorized"));
+            return Err(ApiError::new(StatusCode::UNAUTHORIZED, "unauthorized"));
         };
         match scope {
-            Some(scope) if !scopes.contains(scope) => Err(ApiError::new(
-                StatusCode::FORBIDDEN,
-                &format!("Missing scope {scope}"),
-            )),
+            Some(scope) if !scopes.contains(scope) => {
+                Err(ApiError::new(StatusCode::FORBIDDEN, "missing_scope")
+                    .with(json!({ "scope": scope })))
+            }
             _ => Ok(()),
         }
     }
 }
 
 impl ApiError {
-    /// A refusal with `status` and the message `detail`.
-    pub fn new(status: StatusCode, detail: &str) -> Self {
+    /// A refusal with `status` and `code`, and no params.
+    pub fn new(status: StatusCode, code: &'static str) -> Self {
         Self {
             status,
-            detail: detail.into(),
+            code,
+            params: json!({}),
         }
     }
 
-    /// A 422 for parameter `name` in `location` (`query`, `header`), as an
-    /// `ValidationErrorOut`.
-    pub fn invalid_query(location: &str, name: &str, message: &str, kind: &str) -> Self {
-        Self::invalid(json!([location, name]), message, kind)
+    /// This refusal with the values `params`, an object.
+    pub fn with(mut self, params: Value) -> Self {
+        self.params = params;
+        self
     }
 
-    /// A 422 for what `loc` locates, such as `["body", "name"]`, as an
-    /// `ValidationErrorOut`.
-    pub fn invalid(loc: Value, message: &str, kind: &str) -> Self {
-        Self {
-            status: StatusCode::UNPROCESSABLE_ENTITY,
-            detail: json!([{ "loc": loc, "msg": message, "type": kind }]),
-        }
+    /// A 422 for parameter `name` in `location` (`query`, `header`) that is `kind` of wrong.
+    pub fn invalid_query(location: &str, name: &str, kind: &str) -> Self {
+        Self::invalid(json!([location, name]), kind)
+    }
+
+    /// A 422 for what `loc` locates, such as `["body", "name"]`, that is `kind` of wrong.
+    pub fn invalid(loc: Value, kind: &str) -> Self {
+        Self::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_field")
+            .with(json!({ "loc": loc, "type": kind }))
     }
 }
 
@@ -190,13 +196,13 @@ impl From<DataError> for ApiError {
     /// A `data/` file the core cannot read or write: logged, and a 500.
     fn from(error: DataError) -> Self {
         tracing::error!("{error}");
-        Self::new(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error")
+        Self::new(StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
     }
 }
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        let body = Json(json!({ "detail": self.detail }));
+        let body = Json(json!({ "code": self.code, "params": self.params }));
         if self.status == StatusCode::UNAUTHORIZED {
             return (self.status, [(header::WWW_AUTHENTICATE, "Bearer")], body).into_response();
         }
@@ -207,30 +213,18 @@ impl IntoResponse for ApiError {
 /// The JSON object a body holds, or the 422 for one that holds none.
 pub fn json_object(body: &[u8]) -> Result<Map<String, Value>, ApiError> {
     if body.is_empty() {
-        return Err(ApiError::invalid(
-            json!(["body"]),
-            "Field required",
-            "missing",
-        ));
+        return Err(ApiError::invalid(json!(["body"]), "missing"));
     }
     match serde_json::from_slice(body) {
         Ok(Value::Object(fields)) => Ok(fields),
-        Ok(_) => Err(ApiError::invalid(
-            json!(["body"]),
-            "Input should be a valid dictionary or object to extract fields from",
-            "model_attributes_type",
-        )),
-        Err(_) => Err(ApiError::invalid(
-            json!(["body"]),
-            "JSON decode error",
-            "json_invalid",
-        )),
+        Ok(_) => Err(ApiError::invalid(json!(["body"]), "model_attributes_type")),
+        Err(_) => Err(ApiError::invalid(json!(["body"]), "json_invalid")),
     }
 }
 
 /// The 422 for a body without field `name`.
 pub fn missing(name: &str) -> ApiError {
-    ApiError::invalid(json!(["body", name]), "Field required", "missing")
+    ApiError::invalid(json!(["body", name]), "missing")
 }
 
 /// The club settings dates are displayed with: `display_date_format` and `locale`.
@@ -304,15 +298,9 @@ fn position(location: &str, name: &str, value: Option<&str>) -> Result<Option<u6
         Ok(_) => Err(ApiError::invalid_query(
             location,
             name,
-            "Input should be greater than or equal to 0",
             "greater_than_equal",
         )),
-        Err(_) => Err(ApiError::invalid_query(
-            location,
-            name,
-            "Input should be a valid integer, unable to parse string as an integer",
-            "int_parsing",
-        )),
+        Err(_) => Err(ApiError::invalid_query(location, name, "int_parsing")),
     }
 }
 
@@ -324,7 +312,7 @@ async fn openapi() -> Response {
 
 /// The answer to a path no route matches.
 async fn not_found() -> ApiError {
-    ApiError::new(StatusCode::NOT_FOUND, "Not Found")
+    ApiError::new(StatusCode::NOT_FOUND, "not_found")
 }
 
 /// The token of an `Authorization: Bearer <token>` header, if any.
@@ -426,7 +414,7 @@ mod tests {
             let (status, headers, body) = get("/api/v1/settings", token).await;
             assert_eq!(status, StatusCode::UNAUTHORIZED, "{token:?}");
             assert_eq!(headers[header::WWW_AUTHENTICATE], "Bearer");
-            assert_eq!(body, json!({ "detail": "Unauthorized" }));
+            assert_eq!(body, json!({ "code": "unauthorized", "params": {} }));
         }
     }
 
@@ -455,7 +443,8 @@ mod tests {
             .require(&headers, Some("meetups:write"))
             .unwrap_err();
         assert_eq!(refused.status, StatusCode::FORBIDDEN);
-        assert_eq!(refused.detail, "Missing scope meetups:write");
+        assert_eq!(refused.code, "missing_scope");
+        assert_eq!(refused.params, json!({ "scope": "meetups:write" }));
         headers.insert(header::AUTHORIZATION, "Bearer manage".parse().unwrap());
         assert!(credentials.require(&headers, Some("meetups:write")).is_ok());
     }
@@ -480,7 +469,7 @@ mod tests {
     async fn an_unknown_path_is_a_json_404() {
         let (status, _, body) = get("/api/v1/nothing", Some("manage")).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
-        assert_eq!(body, json!({ "detail": "Not Found" }));
+        assert_eq!(body, json!({ "code": "not_found", "params": {} }));
     }
 
     #[tokio::test]
@@ -491,7 +480,10 @@ mod tests {
         let reader = credentials.token_for("reader").unwrap().to_owned();
         let (status, _, body) = get_from(app(credentials), "/api/v1/events", Some(&reader)).await;
         assert_eq!(status, StatusCode::FORBIDDEN);
-        assert_eq!(body, json!({ "detail": "Missing scope meetups:read" }));
+        assert_eq!(
+            body,
+            json!({ "code": "missing_scope", "params": { "scope": "meetups:read" } })
+        );
     }
 
     #[tokio::test]
@@ -502,8 +494,11 @@ mod tests {
         ] {
             let (status, _, body) = get(&format!("/api/v1/events?{query}"), Some("manage")).await;
             assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{query}");
-            assert_eq!(body["detail"][0]["loc"], json!(["query", "after"]));
-            assert_eq!(body["detail"][0]["type"], kind);
+            assert_eq!(body["code"], "invalid_field");
+            assert_eq!(
+                body["params"],
+                json!({ "loc": ["query", "after"], "type": kind })
+            );
         }
     }
 

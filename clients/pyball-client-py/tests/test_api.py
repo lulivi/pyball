@@ -66,7 +66,7 @@ async def test_optional_call_is_none_on_404_and_bytes_stay_bytes():
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/active"):
-            return httpx.Response(404, json={"detail": "No active meetup"})
+            return httpx.Response(404, json={"code": "no_active_meetup", "params": {}})
         assert request.url.params["scope"] == "alltime"
         return httpx.Response(200, content=b"\x89PNG")
 
@@ -77,15 +77,21 @@ async def test_optional_call_is_none_on_404_and_bytes_stay_bytes():
 
 @pytest.mark.asyncio
 async def test_errors_name_the_call_and_hint_at_the_token():
-    """A 403 raises ApiError with the call, the detail and the scopes hint."""
+    """A 403 raises ApiError with the call, the code, its params and the scopes hint."""
 
     def handler(_: httpx.Request) -> httpx.Response:
-        return httpx.Response(403, json={"detail": "Missing scope meetups:write"})
+        return httpx.Response(
+            403, json={"code": "missing_scope", "params": {"scope": "meetups:write"}}
+        )
 
     with pytest.raises(ApiError) as caught:
         await _api(handler).call(JOIN, meetup_id="m1", player_id="p1")
 
     assert caught.value.status == 403
+    assert (caught.value.code, caught.value.params) == (
+        "missing_scope",
+        {"scope": "meetups:write"},
+    )
     assert "PUT /meetups/m1/players/p1: 403" in str(caught.value)
     assert "scopes" in str(caught.value)
 
@@ -127,7 +133,9 @@ async def test_a_refused_stream_raises():
     """An error status on the event stream raises ApiError."""
 
     def handler(_: httpx.Request) -> httpx.Response:
-        return httpx.Response(401, content=json.dumps({"detail": "Unauthorized"}).encode())
+        return httpx.Response(
+            401, content=json.dumps({"code": "unauthorized", "params": {}}).encode()
+        )
 
     with pytest.raises(ApiError, match="401"):
         async for _ in _api(handler).events(EVENTS, None):

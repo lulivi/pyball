@@ -49,10 +49,13 @@ same schema is committed in the repository as
 [`plugins/openapi.json`](../../plugins/openapi.json), so a plugin can generate a client
 from it or check its own types against it without a running PyBall.
 
-An error reply is JSON with a `detail` string saying why: `401` for a missing or wrong
-token, `403` for a token without the scope, `404` for an unknown meetup, `409` when the
-meetup refuses the change. A `422` has either that string or, when the request doesn't
-match its schema, a list of the fields at fault, each with its `loc`, `msg` and `type`.
+An error reply is JSON with a `code` saying what was refused and `params` with the values
+to word it with, such as `{"code": "player_name_taken", "params": {"name": "Ana"}}`. The core
+sends no prose: each plugin words the codes in its own language, and the `ErrorOut` schema
+lists them all. `401` is a missing or wrong token, `403` a token without the scope, `404` an
+unknown meetup, `409` a meetup that refuses the change. A `422` is either a refused value or,
+when the request doesn't match its schema, the code `invalid_field` with the `loc` of the
+field at fault and the `type` of the problem.
 
 | Call | Scope | What it does |
 |---|---|---|

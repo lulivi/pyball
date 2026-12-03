@@ -76,10 +76,10 @@ async fn history(State(state): State<ApiState>) -> Result<Json<Value>, ApiError>
 /// Delete the active meetup, or 404/409 if none exists or it has a recorded result.
 async fn cancel(State(state): State<ApiState>) -> Result<Json<Value>, ApiError> {
     let _lock = state.data.lock_meetups();
-    let meetup = active_meetup(state.data.meetups()?)
-        .ok_or_else(|| not_found("No active meetup to cancel"))?;
+    let meetup =
+        active_meetup(state.data.meetups()?).ok_or_else(|| not_found("no_active_meetup"))?;
     if meetup.has_recorded_results() {
-        return Err(conflict("Meetup has a recorded result, cannot cancel"));
+        return Err(conflict("meetup_has_result"));
     }
     state.data.delete_meetup(meetup.date.0)?;
     record(&state, "meetup.cancelled", &meetup, Map::new())?;
@@ -91,8 +91,8 @@ async fn cancel(State(state): State<ApiState>) -> Result<Json<Value>, ApiError> 
 /// Close the active meetup, dropping a match still being played, or 404 if none exists.
 async fn close(State(state): State<ApiState>) -> Result<Json<Value>, ApiError> {
     let _lock = state.data.lock_meetups();
-    let mut meetup = active_meetup(state.data.meetups()?)
-        .ok_or_else(|| not_found("No active meetup to close"))?;
+    let mut meetup =
+        active_meetup(state.data.meetups()?).ok_or_else(|| not_found("no_active_meetup"))?;
     meetup.close();
     state.data.save_meetup(&meetup)?;
     record(&state, "meetup.closed", &meetup, Map::new())?;
@@ -114,7 +114,7 @@ async fn parse_callup(State(state): State<ApiState>, body: Bytes) -> Result<Json
         &config.default_hour,
         now,
     );
-    let date = date.ok_or_else(|| invalid("Cannot read the callup date"))?;
+    let date = date.ok_or_else(|| invalid("callup_date_unreadable"))?;
     Ok(Json(json!({
         "titulars": titulars, "reserves": reserves, "date": minute(date),
     })))
@@ -130,20 +130,14 @@ async fn create(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value
         Some(Value::Array(ids)) => ids.iter().map(Value::as_str).collect::<Option<Vec<_>>>(),
         Some(_) => None,
     };
-    let ids = ids.ok_or_else(|| {
-        ApiError::invalid(
-            json!(["body", "player_ids"]),
-            "Input should be a valid list of strings",
-            "list_type",
-        )
-    })?;
+    let ids = ids.ok_or_else(|| ApiError::invalid(json!(["body", "player_ids"]), "list_type"))?;
     let date = page_date(&date)?;
     let _lock = state.data.lock_meetups();
     let existing = state.data.meetup_at(date)?;
     let ids = ids
         .iter()
         .map(|id| {
-            Uuid::parse_str(id).map_err(|_| invalid(&format!("Invalid player ID format: '{id}'")))
+            Uuid::parse_str(id).map_err(|_| invalid("player_id_invalid").with(json!({ "id": id })))
         })
         .collect::<Result<Vec<_>, _>>()?;
     let config = &state.config;
@@ -153,12 +147,10 @@ async fn create(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value
             ("meetup.created", meetup)
         }
         Some(meetup) if meetup.closed => {
-            return Err(conflict("Match already finished, cannot reset"));
+            return Err(conflict("meetup_closed"));
         }
         Some(meetup) if meetup.has_recorded_results() => {
-            return Err(conflict(
-                "Meetup has a recorded result, cannot reset the roster",
-            ));
+            return Err(conflict("meetup_has_result"));
         }
         Some(mut meetup) => {
             meetup.clear_teams();
@@ -194,27 +186,25 @@ async fn update(
     let mut meetup = state.data.meetup_at(date)?.ok_or_else(no_meetup)?;
     let moved = new_date.filter(|new| *new != date);
     if moved.is_some() && meetup.closed {
-        return Err(conflict("Match already finished, cannot change the date"));
+        return Err(conflict("meetup_closed"));
     }
     if let Some(new) = moved
         && state.data.meetup_at(new)?.is_some()
     {
-        return Err(conflict("A meetup already exists at that date"));
+        return Err(conflict("meetup_date_taken"));
     }
     let location = location.map(|l| l.trim().to_owned());
     if location.is_some() && meetup.closed {
-        return Err(conflict(
-            "Match already finished, cannot change the location",
-        ));
+        return Err(conflict("meetup_closed"));
     }
     if location.as_deref() == Some("") {
-        return Err(invalid("Location cannot be empty"));
+        return Err(invalid("meetup_location_empty"));
     }
     let relocated = location.filter(|l| *l != meetup.location);
     let previous_capacity = meetup.capacity;
     if let Some(capacity) = capacity {
         if capacity < 2 {
-            return Err(invalid("Capacity must be at least 2"));
+            return Err(invalid("meetup_capacity_too_low"));
         }
         let capacity = u32::try_from(capacity).unwrap_or(u32::MAX);
         meetup.set_capacity(capacity).map_err(refused)?;
@@ -277,7 +267,7 @@ const UNKNOWN_PLAYER: &str = "(desconocido)";
 /// The active meetup, as the page API answers it.
 pub fn active_reply(state: &ApiState) -> Result<Json<Value>, ApiError> {
     let meetup =
-        active_meetup(state.data.meetups()?).ok_or_else(|| not_found("No active meetup found"))?;
+        active_meetup(state.data.meetups()?).ok_or_else(|| not_found("no_active_meetup"))?;
     Ok(Json(present(state, &meetup)?))
 }
 
@@ -341,7 +331,7 @@ pub fn present(state: &ApiState, meetup: &Meetup) -> Result<Value, ApiError> {
 pub fn page_date(text: &str) -> Result<NaiveDateTime, ApiError> {
     IsoDateTime::parse(text)
         .map(|d| d.0)
-        .ok_or_else(|| invalid("Invalid date format. Use ISO 8601: YYYY-MM-DDTHH:MM"))
+        .ok_or_else(|| invalid("date_invalid"))
 }
 
 /// Required string field `name` of `body`.
@@ -349,11 +339,7 @@ pub fn text(body: &Map<String, Value>, name: &str) -> Result<String, ApiError> {
     match body.get(name) {
         None => Err(missing(name)),
         Some(Value::String(value)) => Ok(value.clone()),
-        Some(_) => Err(ApiError::invalid(
-            json!(["body", name]),
-            "Input should be a valid string",
-            "string_type",
-        )),
+        Some(_) => Err(ApiError::invalid(json!(["body", name]), "string_type")),
     }
 }
 
@@ -369,13 +355,10 @@ pub fn optional_text(body: &Map<String, Value>, name: &str) -> Result<Option<Str
 fn optional_capacity(body: &Map<String, Value>) -> Result<Option<i64>, ApiError> {
     match body.get("capacity") {
         None | Some(Value::Null) => Ok(None),
-        Some(value) => value.as_i64().map(Some).ok_or_else(|| {
-            ApiError::invalid(
-                json!(["body", "capacity"]),
-                "Input should be a valid integer",
-                "int_type",
-            )
-        }),
+        Some(value) => value
+            .as_i64()
+            .map(Some)
+            .ok_or_else(|| ApiError::invalid(json!(["body", "capacity"]), "int_type")),
     }
 }
 
@@ -397,25 +380,25 @@ pub fn capitalize(text: &str) -> String {
 
 /// The 409 for a meetup's refusal.
 fn refused(refusal: Refusal) -> ApiError {
-    conflict(&refusal.to_string())
+    refusal.into()
 }
 
 /// The 404 for a date with no meetup.
 fn no_meetup() -> ApiError {
-    not_found("No meetup found at the given date")
+    not_found("meetup_not_found")
 }
 
-/// A 404 with `detail`.
-pub fn not_found(detail: &str) -> ApiError {
-    ApiError::new(StatusCode::NOT_FOUND, detail)
+/// A 404 with `code`.
+pub fn not_found(code: &'static str) -> ApiError {
+    ApiError::new(StatusCode::NOT_FOUND, code)
 }
 
-/// A 409 with `detail`.
-pub fn conflict(detail: &str) -> ApiError {
-    ApiError::new(StatusCode::CONFLICT, detail)
+/// A 409 with `code`.
+pub fn conflict(code: &'static str) -> ApiError {
+    ApiError::new(StatusCode::CONFLICT, code)
 }
 
-/// A 422 with `detail`.
-pub fn invalid(detail: &str) -> ApiError {
-    ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, detail)
+/// A 422 with `code`.
+pub fn invalid(code: &'static str) -> ApiError {
+    ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code)
 }

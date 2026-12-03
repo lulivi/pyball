@@ -56,17 +56,14 @@ async fn generate(
     let _lock = state.data.lock_meetups();
     let mut meetup = state.data.meetup_at(date)?.ok_or_else(no_meetup)?;
     if meetup.closed {
-        return Err(conflict("Match already finished, cannot regenerate teams"));
+        return Err(conflict("meetup_closed"));
     }
-    let algorithm =
-        Algorithm::parse(algorithm.as_deref().unwrap_or("balanceado")).map_err(|e| invalid(&e))?;
+    let algorithm = Algorithm::parse(algorithm.as_deref().unwrap_or("balanceado"))?;
     if !(2..=3).contains(&count) {
-        return Err(invalid("team_count must be 2 or 3"));
+        return Err(invalid("team_count_invalid"));
     }
     if meetup.has_recorded_results() {
-        return Err(conflict(
-            "Meetup has a recorded result, cannot regenerate teams",
-        ));
+        return Err(conflict("meetup_has_result"));
     }
     build_teams(&state, &mut meetup, algorithm, count as usize)?;
     updated(&state, &meetup, "teams.set")
@@ -92,22 +89,18 @@ async fn assign(
     let _lock = state.data.lock_meetups();
     let mut meetup = state.data.meetup_at(date)?.ok_or_else(no_meetup)?;
     if meetup.closed {
-        return Err(conflict("Match already finished, cannot reassign teams"));
+        return Err(conflict("meetup_closed"));
     }
     let groups: Vec<Vec<Uuid>> = groups
         .iter()
         .map(|group| group.iter().map(|id| player_id(id)).collect())
         .collect::<Result<_, _>>()?;
     let all: Vec<Uuid> = groups.concat();
-    refuse_duplicates(&all, groups.len() == 3)?;
+    refuse_duplicates(&all)?;
     let sizes: Vec<usize> = groups.iter().map(Vec::len).collect();
     let (smallest, largest) = (sizes.iter().min().unwrap(), sizes.iter().max().unwrap());
     if largest - smallest > 1 {
-        let sizes: Vec<String> = sizes.iter().map(ToString::to_string).collect();
-        return Err(invalid(&format!(
-            "Team sizes may differ by at most 1 player ({})",
-            sizes.join(" vs ")
-        )));
+        return Err(invalid("team_sizes_unbalanced").with(json!({ "sizes": sizes })));
     }
     let mut teams = vec![];
     for ((group, keeper), name) in groups.into_iter().zip(keepers).zip(TEAM_NAMES) {
@@ -116,7 +109,7 @@ async fn assign(
             .map(|k| player_id(&k))
             .transpose()?;
         if keeper.is_some_and(|k| !group.contains(&k)) {
-            return Err(invalid("A goalkeeper must be a player of their team"));
+            return Err(invalid("goalkeeper_not_in_team"));
         }
         teams.push(Team {
             name: name.to_owned(),
@@ -127,7 +120,7 @@ async fn assign(
     meetup.players = all;
     meetup
         .set_teams(teams)
-        .map_err(|_| conflict("Meetup has a recorded result, cannot change the number of teams"))?;
+        .map_err(|_| conflict("meetup_has_result"))?;
     meetup.open_first_round(&mut rand::rng());
     updated(&state, &meetup, "teams.set")
 }
@@ -141,12 +134,10 @@ async fn destroy(
     let _lock = state.data.lock_meetups();
     let mut meetup = state.data.meetup_at(date)?.ok_or_else(no_meetup)?;
     if meetup.teams.is_none() {
-        return Err(conflict("Cannot destroy teams: meetup has no teams"));
+        return Err(conflict("meetup_has_no_teams"));
     }
     if meetup.has_recorded_results() {
-        return Err(conflict(
-            "Cannot destroy teams: a match result is already recorded",
-        ));
+        return Err(conflict("meetup_has_result"));
     }
     meetup.clear_teams();
     updated(&state, &meetup, "teams.dropped")
@@ -160,7 +151,7 @@ fn updated(state: &ApiState, meetup: &Meetup, kind: &str) -> Result<Json<Value>,
 }
 
 /// Refuse players in more than one team, naming them.
-fn refuse_duplicates(all: &[Uuid], three_teams: bool) -> Result<(), ApiError> {
+fn refuse_duplicates(all: &[Uuid]) -> Result<(), ApiError> {
     let mut repeated: Vec<Uuid> = vec![];
     for (i, id) in all.iter().enumerate() {
         if all[..i].contains(id) && !repeated.contains(id) {
@@ -170,21 +161,12 @@ fn refuse_duplicates(all: &[Uuid], three_teams: bool) -> Result<(), ApiError> {
     if repeated.is_empty() {
         return Ok(());
     }
-    let label = if three_teams {
-        "más de un equipo"
-    } else {
-        "los dos equipos"
-    };
-    let ids: Vec<String> = repeated.iter().map(ToString::to_string).collect();
-    Err(invalid(&format!(
-        "Jugadores asignados a {label}: {}",
-        ids.join(", ")
-    )))
+    Err(invalid("players_repeated").with(json!({ "ids": repeated })))
 }
 
 /// A player id as `/manage` sends it, or the 422 it shows.
 fn player_id(text: &str) -> Result<Uuid, ApiError> {
-    Uuid::parse_str(text).map_err(|_| invalid(&format!("Invalid player ID format: '{text}'")))
+    Uuid::parse_str(text).map_err(|_| invalid("player_id_invalid").with(json!({ "id": text })))
 }
 
 /// Required list of strings `name` of `body`.
@@ -198,22 +180,16 @@ fn optional_ids(body: &Map<String, Value>, name: &str) -> Result<Option<Vec<Stri
         None | Some(Value::Null) => return Ok(None),
         Some(Value::Array(items)) => items,
         Some(_) => {
-            let message = "Input should be a valid list";
-            return Err(ApiError::invalid(
-                json!(["body", name]),
-                message,
-                "list_type",
-            ));
+            return Err(ApiError::invalid(json!(["body", name]), "list_type"));
         }
     };
     items
         .iter()
         .enumerate()
         .map(|(i, item)| {
-            item.as_str().map(str::to_owned).ok_or_else(|| {
-                let message = "Input should be a valid string";
-                ApiError::invalid(json!(["body", name, i]), message, "string_type")
-            })
+            item.as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| ApiError::invalid(json!(["body", name, i]), "string_type"))
         })
         .collect::<Result<_, _>>()
         .map(Some)
@@ -223,14 +199,13 @@ fn optional_ids(body: &Map<String, Value>, name: &str) -> Result<Option<Vec<Stri
 fn team_count(body: &Map<String, Value>) -> Result<i64, ApiError> {
     match body.get("team_count") {
         None => Ok(2),
-        Some(value) => value.as_i64().ok_or_else(|| {
-            let message = "Input should be a valid integer";
-            ApiError::invalid(json!(["body", "team_count"]), message, "int_type")
-        }),
+        Some(value) => value
+            .as_i64()
+            .ok_or_else(|| ApiError::invalid(json!(["body", "team_count"]), "int_type")),
     }
 }
 
 /// The 404 for a date with no meetup.
 fn no_meetup() -> ApiError {
-    not_found("No meetup found at the given date")
+    not_found("meetup_not_found")
 }

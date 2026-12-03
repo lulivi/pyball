@@ -74,7 +74,7 @@ class FakeCore:
         key = (request.method, request.url.path)
         self.calls.append((request.method, str(request.url).removeprefix("http://core")))
         if key not in self.routes:
-            return httpx.Response(404, json={"detail": "Not found"})
+            return httpx.Response(404, json={"code": "not_found", "params": {}})
         answer = self.routes[key]
         if isinstance(answer, bytes):
             return httpx.Response(200, content=answer)

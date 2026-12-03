@@ -32,13 +32,16 @@
 
 use std::collections::{HashMap, HashSet};
 
+use axum::http::StatusCode;
 use chrono::NaiveDateTime;
 use rand::Rng;
 use rand::distr::Distribution;
 use rand::distr::weighted::WeightedIndex;
 use rand::seq::{IndexedRandom, SliceRandom};
+use serde_json::json;
 use uuid::Uuid;
 
+use crate::api::ApiError;
 use crate::data::{LegacyStats, Meetup, Position};
 use crate::teams::{self, Assignment, History, team_players, winner_index};
 
@@ -97,7 +100,7 @@ pub fn assign<R: Rng + ?Sized>(
     count: usize,
     history: &History,
     rng: &mut R,
-) -> Result<Vec<Assignment>, String> {
+) -> Result<Vec<Assignment>, ApiError> {
     let scope = teams::season_scope(history.meetups, history.today);
     let positions = teams::positions(players, history.players);
     let candidates: Vec<Uuid> = players
@@ -141,9 +144,12 @@ fn optimize<R: Rng + ?Sized>(
     positions: &Positions,
     initial: &[usize],
     rng: &mut R,
-) -> Result<Split, String> {
+) -> Result<Split, ApiError> {
     if ids.len() < 2 {
-        return Err("Need at least 2 players to create teams".to_owned());
+        return Err(
+            ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "players_missing")
+                .with(json!({ "needed": 2 })),
+        );
     }
     let splits = if ids.len() <= MAX_EXHAUSTIVE_PLAYERS {
         unique_splits(ids, initial)
