@@ -2,6 +2,41 @@
 
 <!-- version list -->
 
+## v13.0.0 (2026-12-03)
+
+### Bug Fixes
+
+- **core**: Page API error details all in English ([#70](https://github.com/lulivi/pyball/pull/70),
+  [`f50716d`](https://github.com/lulivi/pyball/commit/f50716d26ac377e389c26203997dd14bbf80bf26))
+
+### Documentation
+
+- **core**: Name the player PATCH route in the players module
+  ([#70](https://github.com/lulivi/pyball/pull/70),
+  [`f50716d`](https://github.com/lulivi/pyball/commit/f50716d26ac377e389c26203997dd14bbf80bf26))
+
+### Features
+
+- REST-style routes for the page API ([#70](https://github.com/lulivi/pyball/pull/70),
+  [`f50716d`](https://github.com/lulivi/pyball/commit/f50716d26ac377e389c26203997dd14bbf80bf26))
+
+- **matches**: REST routes for the matches page API
+  ([#70](https://github.com/lulivi/pyball/pull/70),
+  [`f50716d`](https://github.com/lulivi/pyball/commit/f50716d26ac377e389c26203997dd14bbf80bf26))
+
+- **meetups**: REST routes for the meetups page API
+  ([#70](https://github.com/lulivi/pyball/pull/70),
+  [`f50716d`](https://github.com/lulivi/pyball/commit/f50716d26ac377e389c26203997dd14bbf80bf26))
+
+- **players**: Edit a player with PATCH /api/players/{id}
+  ([#70](https://github.com/lulivi/pyball/pull/70),
+  [`f50716d`](https://github.com/lulivi/pyball/commit/f50716d26ac377e389c26203997dd14bbf80bf26))
+
+- **teams**: REST routes for a meetup's teams in the page API
+  ([#70](https://github.com/lulivi/pyball/pull/70),
+  [`f50716d`](https://github.com/lulivi/pyball/commit/f50716d26ac377e389c26203997dd14bbf80bf26))
+
+
 ## v12.0.1 (2026-12-03)
 
 ### Bug Fixes
