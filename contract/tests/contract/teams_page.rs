@@ -263,7 +263,7 @@ fn assigning_teams_is_refused_unless_they_are_even_and_disjoint() {
             json!({ "date": UNKNOWN_DATE, "team_a_ids": [], "team_b_ids": [] }),
             404,
             "meetup_not_found",
-            json!({}).into(),
+            json!({}),
         ),
         (
             json!({ "date": CLOSED_DATE, "team_a_ids": [], "team_b_ids": [] }),
