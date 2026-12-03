@@ -2,6 +2,40 @@
 
 <!-- version list -->
 
+## v14.0.0 (2026-12-03)
+
+### Documentation
+
+- Describe the page API's web/openapi.json ([#71](https://github.com/lulivi/pyball/pull/71),
+  [`5578945`](https://github.com/lulivi/pyball/commit/5578945b8cdf38c184701aa376d5a9a8e2ecf416))
+
+### Features
+
+- **api**: Answer errors with a code and params instead of prose
+  ([#73](https://github.com/lulivi/pyball/pull/73),
+  [`405bdd6`](https://github.com/lulivi/pyball/commit/405bdd6a9dbb1db81b27c5d062cf23683c48ab3f))
+
+- **clients**: Expose the code and params of a refusal
+  ([#73](https://github.com/lulivi/pyball/pull/73),
+  [`405bdd6`](https://github.com/lulivi/pyball/commit/405bdd6a9dbb1db81b27c5d062cf23683c48ab3f))
+
+- **web**: Word the error codes in English for every club
+  ([#73](https://github.com/lulivi/pyball/pull/73),
+  [`405bdd6`](https://github.com/lulivi/pyball/commit/405bdd6a9dbb1db81b27c5d062cf23683c48ab3f))
+
+- **web**: Word the error codes in Spanish ([#73](https://github.com/lulivi/pyball/pull/73),
+  [`405bdd6`](https://github.com/lulivi/pyball/commit/405bdd6a9dbb1db81b27c5d062cf23683c48ab3f))
+
+### Testing
+
+- **contract**: Check page-API replies against web/openapi.json
+  ([#71](https://github.com/lulivi/pyball/pull/71),
+  [`5578945`](https://github.com/lulivi/pyball/commit/5578945b8cdf38c184701aa376d5a9a8e2ecf416))
+
+- **contract**: Drop a useless conversion ([#73](https://github.com/lulivi/pyball/pull/73),
+  [`405bdd6`](https://github.com/lulivi/pyball/commit/405bdd6a9dbb1db81b27c5d062cf23683c48ab3f))
+
+
 ## v13.0.0 (2026-12-03)
 
 ### Bug Fixes
