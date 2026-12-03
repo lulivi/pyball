@@ -2,6 +2,55 @@
 
 <!-- version list -->
 
+## v12.0.1 (2026-12-03)
+
+### Bug Fixes
+
+- **match**: Escape player and team names in the players tab and pickers
+  ([#69](https://github.com/lulivi/pyball/pull/69),
+  [`ea3e1e8`](https://github.com/lulivi/pyball/commit/ea3e1e843ee8d8affed4479ef406e5298794bb8e))
+
+### Build System
+
+- **web**: Report test coverage of web/js ([#68](https://github.com/lulivi/pyball/pull/68),
+  [`e231681`](https://github.com/lulivi/pyball/commit/e231681d66fb9b7173f477972c21cae3cc7263e0))
+
+### Documentation
+
+- Say how to run the web tests and where new ones go
+  ([#68](https://github.com/lulivi/pyball/pull/68),
+  [`e231681`](https://github.com/lulivi/pyball/commit/e231681d66fb9b7173f477972c21cae3cc7263e0))
+
+- Say where tests of the modules only page flows reach go
+  ([#68](https://github.com/lulivi/pyball/pull/68),
+  [`e231681`](https://github.com/lulivi/pyball/commit/e231681d66fb9b7173f477972c21cae3cc7263e0))
+
+### Testing
+
+- **web**: Cover the /manage and /match view builders
+  ([#68](https://github.com/lulivi/pyball/pull/68),
+  [`e231681`](https://github.com/lulivi/pyball/commit/e231681d66fb9b7173f477972c21cae3cc7263e0))
+
+- **web**: Cover the API client, store, match state and timer
+  ([#68](https://github.com/lulivi/pyball/pull/68),
+  [`e231681`](https://github.com/lulivi/pyball/commit/e231681d66fb9b7173f477972c21cae3cc7263e0))
+
+- **web**: Cover web/js with Vitest ([#68](https://github.com/lulivi/pyball/pull/68),
+  [`e231681`](https://github.com/lulivi/pyball/commit/e231681d66fb9b7173f477972c21cae3cc7263e0))
+
+- **web**: Drop a no-op click from the roster edit flow
+  ([#68](https://github.com/lulivi/pyball/pull/68),
+  [`e231681`](https://github.com/lulivi/pyball/commit/e231681d66fb9b7173f477972c21cae3cc7263e0))
+
+- **web**: Run the /manage flows over jsdom with a stubbed API
+  ([#68](https://github.com/lulivi/pyball/pull/68),
+  [`e231681`](https://github.com/lulivi/pyball/commit/e231681d66fb9b7173f477972c21cae3cc7263e0))
+
+- **web**: Run the /match flows over jsdom with fake clocks
+  ([#68](https://github.com/lulivi/pyball/pull/68),
+  [`e231681`](https://github.com/lulivi/pyball/commit/e231681d66fb9b7173f477972c21cae3cc7263e0))
+
+
 ## v12.0.0 (2026-12-02)
 
 ### Features
