@@ -276,7 +276,7 @@ fn one_patch_moves_relocates_and_resizes_or_changes_nothing() {
     create(&core, DATE, &[]);
     let refused = json!({ "date": "2026-12-03T19:30", "location": "Pista 2", "capacity": 1 });
     let reply = core.page("PATCH", &meetup(DATE), Some(refused));
-    assert_error(&reply, 422, "La capacidad debe ser al menos 2");
+    assert_error(&reply, 422, "Capacity must be at least 2");
     let saved = core.data("meetups/2026-12-02T20:00.json");
     assert_eq!(
         (&saved["location"], &saved["capacity"]),
@@ -362,12 +362,12 @@ fn the_capacity_changes_and_answers_the_active_meetup() {
         "an unchanged capacity announces nothing"
     );
     let small = core.page("PATCH", &meetup(DATE), body(1));
-    assert_error(&small, 422, "La capacidad debe ser al menos 2");
+    assert_error(&small, 422, "Capacity must be at least 2");
     let missing = core.page("PATCH", &meetup("2026-12-04T20:00"), body(12));
     assert_error(&missing, 404, "No meetup found at the given date");
     core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(2, false));
     let teams = core.page("PATCH", &meetup(DATE), body(12));
-    assert_error(&teams, 409, "Los equipos ya están hechos");
+    assert_error(&teams, 409, "The meetup already has teams.");
 }
 
 #[test]
@@ -400,14 +400,14 @@ fn the_substitute_search_is_refused_when_it_cannot_open() {
     let ids: Vec<String> = (1..=10).map(player).collect();
     create(&core, DATE, &ids);
     let full = core.page("PUT", &search(DATE), None);
-    assert_error(&full, 409, "Ya estáis completos");
+    assert_error(&full, 409, "The roster already has 10 of 10 players.");
     let missing = core.page("PUT", &search("2026-12-04T20:00"), None);
     assert_error(&missing, 404, "No meetup found at the given date");
     let missing = core.page("DELETE", &search("2026-12-04T20:00"), None);
     assert_error(&missing, 404, "No meetup found at the given date");
     core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(2, false));
     let teams = core.page("PUT", &search(DATE), None);
-    assert_error(&teams, 409, "Los equipos ya están hechos");
+    assert_error(&teams, 409, "The meetup already has teams.");
 }
 
 #[test]

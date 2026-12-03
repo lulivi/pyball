@@ -249,12 +249,12 @@ fn assigning_teams_is_refused_unless_they_are_even_and_disjoint() {
         (
             body(&[1, 2, 3], &[4], None, None),
             422,
-            "Los equipos deben tener un tamaño similar, máximo 1 de diferencia (3 vs 1)".into(),
+            "Team sizes may differ by at most 1 player (3 vs 1)".into(),
         ),
         (
             body(&[1, 2], &[3, 4], None, Some(1)),
             422,
-            "El portero debe ser uno de los jugadores de su equipo".into(),
+            "A goalkeeper must be a player of their team".into(),
         ),
         (
             json!({ "date": DATE, "team_a_ids": ["x"], "team_b_ids": [player(1)] }),

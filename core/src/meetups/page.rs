@@ -214,7 +214,7 @@ async fn update(
     let previous_capacity = meetup.capacity;
     if let Some(capacity) = capacity {
         if capacity < 2 {
-            return Err(invalid("La capacidad debe ser al menos 2"));
+            return Err(invalid("Capacity must be at least 2"));
         }
         let capacity = u32::try_from(capacity).unwrap_or(u32::MAX);
         meetup.set_capacity(capacity).map_err(refused)?;
@@ -395,12 +395,9 @@ pub fn capitalize(text: &str) -> String {
     })
 }
 
-/// A meetup's refusal in the words `/manage` shows.
+/// The 409 for a meetup's refusal.
 fn refused(refusal: Refusal) -> ApiError {
-    match refusal {
-        Refusal::Full { .. } => conflict("Ya estáis completos"),
-        _ => conflict("Los equipos ya están hechos"),
-    }
+    conflict(&refusal.to_string())
 }
 
 /// The 404 for a date with no meetup.

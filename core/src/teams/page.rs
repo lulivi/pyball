@@ -105,7 +105,7 @@ async fn assign(
     if largest - smallest > 1 {
         let sizes: Vec<String> = sizes.iter().map(ToString::to_string).collect();
         return Err(invalid(&format!(
-            "Los equipos deben tener un tamaño similar, máximo 1 de diferencia ({})",
+            "Team sizes may differ by at most 1 player ({})",
             sizes.join(" vs ")
         )));
     }
@@ -116,9 +116,7 @@ async fn assign(
             .map(|k| player_id(&k))
             .transpose()?;
         if keeper.is_some_and(|k| !group.contains(&k)) {
-            return Err(invalid(
-                "El portero debe ser uno de los jugadores de su equipo",
-            ));
+            return Err(invalid("A goalkeeper must be a player of their team"));
         }
         teams.push(Team {
             name: name.to_owned(),
