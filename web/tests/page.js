@@ -31,7 +31,7 @@ export function serveApi(routes) {
         const route = `${init.method || 'GET'} ${path}`;
         const body = init.body === undefined ? undefined : JSON.parse(init.body);
         requests.push([route, body]);
-        if (!(route in all)) return _respond(404, { detail: 'not found' });
+        if (!(route in all)) return _respond(404, { code: 'not_found', params: {} });
         const handler = all[route];
         try {
             return _respond(200, typeof handler === 'function' ? handler(body) : handler);

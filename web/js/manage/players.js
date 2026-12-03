@@ -148,7 +148,7 @@ async function createPlayer() {
         const created = await post('/api/players', { name, group, position });
         players.push(created);
     } catch (err) {
-        alert('Error al crear jugador: ' + (err.detail || err.message));
+        alert('Error al crear jugador: ' + (err.message));
         return;
     }
     createOpen = false;
@@ -164,7 +164,7 @@ async function savePlayerEdit(id) {
     try {
         updated = await patch(`/api/players/${id}`, { name, group, position });
     } catch (err) {
-        alert('Error al guardar: ' + (err.detail || err.message));
+        alert('Error al guardar: ' + (err.message));
         return;
     }
     players = players.map(p => p.id === id ? updated : p);
@@ -179,7 +179,7 @@ async function deletePlayerRow(id) {
     try {
         await del(`/api/players/${id}`);
     } catch (err) {
-        alert('Error al borrar: ' + (err.detail || err.message));
+        alert('Error al borrar: ' + (err.message));
         return;
     }
     players = players.filter(p => p.id !== id);

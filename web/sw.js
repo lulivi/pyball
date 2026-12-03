@@ -15,6 +15,7 @@ const PRECACHE_SHELLS = [
 // even right after a release swapped CACHE_NAME and dropped the previous cache.
 const PRECACHE_ASSETS = [
     '/js/api.js',
+    '/js/errors.js',
     '/js/store.js',
     '/js/dates.js',
     '/js/match/main.js',

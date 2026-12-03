@@ -210,7 +210,7 @@ function _renderDone(banner, message) {
 function _errMsg(err) {
     return err.status === 0
         ? '❌ Error de red. Revisa la conexión e inténtalo de nuevo.'
-        : `❌ Error del servidor: ${err.detail || err.message}`;
+        : `❌ Error del servidor: ${err.message}`;
 }
 
 function _now() {

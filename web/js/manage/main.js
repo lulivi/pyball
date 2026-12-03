@@ -44,7 +44,7 @@ async function createNextMeetup() {
     try {
         data = await post('/api/meetups/next', {});
     } catch (err) {
-        alert('Error: ' + (err.detail || err.message));
+        alert('Error: ' + (err.message));
         return;
     }
     activeMatchData = data;
@@ -77,7 +77,7 @@ async function confirmManualCreate() {
         created = await post('/api/meetups', { date: iso, player_ids: [] });
         created = await patch(_meetupPath(created.date), { location });
     } catch (err) {
-        alert('Error: ' + (err.detail || err.message));
+        alert('Error: ' + (err.message));
         return;
     }
     activeMatchData = created;
@@ -184,7 +184,7 @@ async function generateTeams() {
     try {
         data = await post('/api/meetups', { date: lastParsedDate, player_ids: confirmed.map(p => p.player_id) });
     } catch (err) {
-        alert('Error: ' + (err.detail || err.message));
+        alert('Error: ' + (err.message));
         return;
     }
     activeMatchData = data;
@@ -275,7 +275,7 @@ async function saveDateLocationEdit() {
         await patch(_meetupPath(activeMatchData.date), body);
         Object.assign(activeMatchData, body);
     } catch (err) {
-        alert('Error: ' + (err.detail || err.message));
+        alert('Error: ' + (err.message));
         return;
     }
     dateLocationEditOpen = false;
@@ -331,7 +331,7 @@ async function destroyTeams() {
     try {
         activeMatchData = await del(`${_meetupPath(activeMatchData.date)}/teams`);
     } catch (err) {
-        alert('Error: ' + (err.detail || err.message));
+        alert('Error: ' + (err.message));
         return;
     }
     _rerenderActiveState();
@@ -493,7 +493,7 @@ async function saveTeams() {
     try {
         data = await put(`${_meetupPath(activeMatchData.date)}/teams`, body);
     } catch (err) {
-        alert('Error: ' + (err.detail || err.message));
+        alert('Error: ' + (err.message));
         if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Guardar equipos'; }
         return;
     }
@@ -513,7 +513,7 @@ async function cancelMeetup() {
     try {
         await del('/api/meetups/active');
     } catch (err) {
-        alert('Error: ' + (err.detail || err.message));
+        alert('Error: ' + (err.message));
         return;
     }
     activeMatchData = null;
@@ -529,7 +529,7 @@ async function closeMeetup() {
     try {
         await post('/api/meetups/active/close');
     } catch (err) {
-        alert('Error: ' + (err.detail || err.message));
+        alert('Error: ' + (err.message));
         return;
     }
     activeMatchData = null;
@@ -710,7 +710,7 @@ async function _callGenerateTeams(teamCount) {
             algorithm: 'balanceado', team_count: teamCount,
         });
     } catch (err) {
-        throw new Error(err.detail || err.message);
+        throw new Error(err.message);
     }
 }
 
@@ -729,7 +729,7 @@ async function _saveRoster(playerIds) {
     try {
         data = await post('/api/meetups', { date: activeMatchData.date, player_ids: playerIds });
     } catch (err) {
-        alert('Error: ' + (err.detail || err.message));
+        alert('Error: ' + (err.message));
         if (err instanceof ApiError && err.status === 409) bootstrap();
         else renderState1(activeMatchData);
         return;
@@ -750,7 +750,7 @@ async function _updateActiveMeetup(send) {
     try {
         activeMatchData = await send();
     } catch (err) {
-        alert('Error: ' + (err.detail || err.message));
+        alert('Error: ' + (err.message));
         return;
     }
     renderState1(activeMatchData);

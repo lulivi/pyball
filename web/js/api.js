@@ -1,10 +1,14 @@
 // Minimal JSON API client shared by the match and manage pages.
 
+import { errorText } from './errors.js';
+
+// A refusal: `message` is its Spanish text, `code` and `params` what the core sent.
 export class ApiError extends Error {
-    constructor(status, detail) {
-        super(detail || `HTTP ${status}`);
+    constructor(status, code, params = {}) {
+        super(errorText(code, params));
         this.status = status;
-        this.detail = detail;
+        this.code = code;
+        this.params = params;
     }
 }
 
@@ -26,9 +30,9 @@ export async function request(method, path, body = undefined) {
         throw new ApiError(401, 'unauthorized');
     }
     if (!res.ok) {
-        let detail = res.statusText;
-        try { detail = (await res.json()).detail || detail; } catch { /* keep statusText */ }
-        throw new ApiError(res.status, detail);
+        let body = {};
+        try { body = await res.json(); } catch { /* no body: an unexpected error */ }
+        throw new ApiError(res.status, body.code || `http_${res.status}`, body.params);
     }
     return res.json();
 }

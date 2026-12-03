@@ -141,7 +141,7 @@ describe('a fresh match from the URL', () => {
         let up = false;
         await open(FRESH_URL, {
             [`POST ${RESULT}`]: () => {
-                if (!up) throw reply(500, { detail: 'boom' });
+                if (!up) throw reply(500, { code: 'internal_error', params: {} });
                 return {};
             },
         });
@@ -149,7 +149,7 @@ describe('a fresh match from the URL', () => {
         click('#save-btn');
         click('#save-btn');
         await flush();
-        expect($('.save-error').textContent).toBe('❌ Error del servidor: boom');
+        expect($('.save-error').textContent).toBe('❌ Error del servidor: Error interno del servidor.');
         up = true;
         click('#save-btn');
         click('#save-btn');
