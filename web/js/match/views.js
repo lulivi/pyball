@@ -3,7 +3,8 @@ import { remainingMs, formatCountdown } from './timer.js';
 import { formatDate } from '../dates.js';
 
 function escHtml(s) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
 }
 
 function renderPickerDropdown(eventIndex, field) {
@@ -14,9 +15,8 @@ function renderPickerDropdown(eventIndex, field) {
 
     let html = `<div class="picker-dropdown" onclick="event.stopPropagation()">`;
     opts.forEach(p => {
-        const pSafe = p.replace(/'/g, "\\'");
         const sel = field === 'scorer' ? p === e.scorer : p === e.assistant;
-        html += `<div class="picker-item ${sel ? 'selected' : ''}" onclick="event.stopPropagation();updateEventPlayer(${eventIndex},'${field}','${pSafe}')">${escHtml(p)}</div>`;
+        html += `<div class="picker-item ${sel ? 'selected' : ''}" data-player="${escHtml(p)}" onclick="event.stopPropagation();updateEventPlayer(${eventIndex},'${field}',this.dataset.player)">${escHtml(p)}</div>`;
     });
 
     if (field === 'assistant') {
@@ -165,12 +165,12 @@ function renderTimerPill() {
 function renderPlayersTab() {
     const state = store.get();
     const { currentStep, tempScorer, tempScorerTeam } = state;
-    const instructionText = currentStep === 1 ? '¿Quién ha marcado gol?' : `⚽ ${tempScorer} marcó — ¿quién asistió?`;
+    const instructionText = currentStep === 1 ? '¿Quién ha marcado gol?' : `⚽ ${escHtml(tempScorer)} marcó — ¿quién asistió?`;
 
     let colAHtml = '', colBHtml = '';
     let colAClass = 'team-col', colBClass = 'team-col';
 
-    const btnHtml = (p, teamId) => `<button class="player-btn btn-${teamId.toLowerCase()}" onclick="selectPlayer('${p}', '${teamId}')">${p}</button>`;
+    const btnHtml = (p, teamId) => `<button class="player-btn btn-${teamId.toLowerCase()}" data-player="${escHtml(p)}" onclick="selectPlayer(this.dataset.player, '${teamId}')">${escHtml(p)}</button>`;
     const noAssistBtn = (scorerTeam) => {
         const oppositeClass = scorerTeam === 'A' ? 'btn-b' : 'btn-a';
         return `<button class="player-btn ${oppositeClass}" onclick="registerGoal(null)">Sin asistente</button>`;
@@ -200,12 +200,12 @@ function renderPlayersTab() {
     return `
             <div class="scoreboard">
                 <div class="team-score">
-                    <div class="team-name">${ctx.nameA}</div>
+                    <div class="team-name">${escHtml(ctx.nameA)}</div>
                     <div class="score-number score-a">${getGoals('A')}</div>
                 </div>
                 <div class="score-separator">–</div>
                 <div class="team-score">
-                    <div class="team-name">${ctx.nameB}</div>
+                    <div class="team-name">${escHtml(ctx.nameB)}</div>
                     <div class="score-number score-b">${getGoals('B')}</div>
                 </div>
             </div>
