@@ -29,7 +29,7 @@ use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, post};
+use axum::routing::{get, patch};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
@@ -42,8 +42,7 @@ use crate::players::fuzzy::fold;
 pub fn router(state: ApiState) -> axum::Router {
     axum::Router::new()
         .route("/api/players", get(list).post(create))
-        .route("/api/players/{player_id}", delete(remove))
-        .route("/api/players/{player_id}/edit", post(edit))
+        .route("/api/players/{player_id}", patch(edit).delete(remove))
         .with_state(state)
 }
 

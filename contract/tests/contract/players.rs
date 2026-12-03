@@ -170,7 +170,7 @@ fn editing_a_player_renames_and_regroups_them_in_place() {
     let core = Core::start();
     let id = player(2);
     let body = json!({ "name": " Bruno M. ", "group": "substitute", "position": null });
-    let reply = core.page("POST", &format!("/api/players/{id}/edit"), Some(body));
+    let reply = core.page("PATCH", &format!("/api/players/{id}"), Some(body));
     assert_eq!(reply.status, 200, "{reply:?}");
     let expected = json!({ "id": id, "name": "Bruno M.", "group": "substitute", "position": null });
     assert_eq!(reply.json, expected);
@@ -184,7 +184,7 @@ fn a_player_keeps_their_own_name_in_another_case() {
     let core = Core::start();
     let id = player(2);
     let body = json!({ "name": "BRUNO", "group": "regular", "position": "portero" });
-    let reply = core.page("POST", &format!("/api/players/{id}/edit"), Some(body));
+    let reply = core.page("PATCH", &format!("/api/players/{id}"), Some(body));
     assert_eq!(reply.status, 200, "{reply:?}");
     assert_eq!(players(&core)[1]["name"], "BRUNO");
 }
@@ -194,11 +194,7 @@ fn renaming_to_another_players_name_is_a_conflict() {
     let core = Core::start();
     let before = players(&core);
     let body = json!({ "name": "carlos", "group": "regular", "position": null });
-    let reply = core.page(
-        "POST",
-        &format!("/api/players/{}/edit", player(2)),
-        Some(body),
-    );
+    let reply = core.page("PATCH", &format!("/api/players/{}", player(2)), Some(body));
     assert_error(
         &reply,
         409,
@@ -213,7 +209,7 @@ fn an_invalid_edit_is_rejected() {
     let before = players(&core);
     let valid = json!({ "name": "Bruno", "group": "regular", "position": null });
     let edit =
-        |id: &str, body: Value| core.page("POST", &format!("/api/players/{id}/edit"), Some(body));
+        |id: &str, body: Value| core.page("PATCH", &format!("/api/players/{id}"), Some(body));
     let not_found = format!("Player with id '{UNKNOWN}' not found");
     assert_error(&edit(UNKNOWN, valid.clone()), 404, &not_found);
     let malformed = "Invalid player ID format: 'not-a-uuid'";

@@ -401,7 +401,7 @@ describe('jugadores tab', () => {
         const requests = await open({
             'GET /api/players': SQUAD,
             'POST /api/players': body => ({ id: 'p9', ...body }),
-            'POST /api/players/p3/edit': body => ({ id: 'p3', ...body }),
+            'PATCH /api/players/p3': body => ({ id: 'p3', ...body }),
             'DELETE /api/players/p2': {},
         });
         click('.tab-btn', 'Jugadores');
