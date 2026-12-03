@@ -79,6 +79,20 @@ describe('a fresh match from the URL', () => {
             ]);
     });
 
+    it('scores and corrects goals of players named with quotes and HTML', async () => {
+        const names = ["D'Angelo", 'Say "hi"', '<b>Tom</b> & Co'];
+        await open(`/match?date=${DATE}&teamA=${encodeURIComponent(names.slice(0, 2).join(','))}`
+            + `&teamB=${encodeURIComponent(names[2])}&nameA=Rojo&nameB=Azul`);
+        expect(texts('.player-btn')).toEqual(names);
+        click('.player-btn', "D'Angelo");
+        click('.player-btn', 'Say "hi"');
+        click('.tab-btn', 'Resultados');
+        click('.player-chip', "D'Angelo");
+        click('.picker-item', 'Say "hi"');
+        expect(saved(STATE_KEY).events.map(e => [e.scorer, e.assistant]))
+            .toEqual([['Say "hi"', null]]);
+    });
+
     it('corrects, deletes and saves events, then shows the next round', async () => {
         const requests = await open(FRESH_URL, {
             'POST /api/match/finish': {

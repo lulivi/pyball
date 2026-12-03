@@ -46,7 +46,21 @@ describe('players tab', () => {
         expect(texts('.score-number')).toEqual(['2', '1']);
         expect($('.instruction').textContent).toBe('¿Quién ha marcado gol?');
         expect(texts('.player-btn')).toEqual(['Ana', 'Bea', 'Carla', 'Dani']);
-        expect($('.btn-b').getAttribute('onclick')).toBe("selectPlayer('Carla', 'B')");
+        expect($('.btn-b').getAttribute('onclick')).toBe("selectPlayer(this.dataset.player, 'B')");
+        expect($('.btn-b').dataset.player).toBe('Carla');
+    });
+
+    it('shows names with quotes and HTML as plain text', () => {
+        Object.assign(ctx, {
+            teamA: ["D'Angelo", 'Say "hi"'], teamB: ['<b>Tom</b> & Co'],
+            nameA: '<i>Rojo</i>', nameB: 'A&B',
+        });
+        show({ activeTab: 'players', currentStep: 2, tempScorer: 'Say "hi"', tempScorerTeam: 'A' });
+        expect(texts('.team-name')).toEqual(['<i>Rojo</i>', 'A&B']);
+        expect($('.instruction').textContent).toBe('⚽ Say "hi" marcó — ¿quién asistió?');
+        expect($$('.team-col:first-child .player-btn').map(b => [b.textContent, b.dataset.player]))
+            .toEqual([["D'Angelo", "D'Angelo"], ['Sin asistente', undefined]]);
+        expect($$('b, i')).toEqual([]);
     });
 
     it('asks for the assistant among the scorer team and parks the other side', () => {
