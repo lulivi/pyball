@@ -346,7 +346,7 @@ fn closing_drops_the_pending_match_and_records_it() {
 }
 
 #[test]
-fn the_capacity_changes_and_answers_the_active_meetup() {
+fn the_capacity_changes_and_answers_the_meetup() {
     let core = Core::start();
     create(&core, DATE, &[player(1)]);
     let body = |capacity: i64| Some(json!({ "capacity": capacity }));

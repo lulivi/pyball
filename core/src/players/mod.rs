@@ -19,7 +19,7 @@
 // SOFTWARE.
 
 //! The players `/manage` keeps, over the page API: `/api/players` lists and creates them,
-//! `/api/players/{id}/edit` renames, regroups and repositions one, and `DELETE
+//! `PATCH /api/players/{id}` renames, regroups and repositions one, and `DELETE
 //! /api/players/{id}` deletes one. A name is trimmed and unique ignoring case.
 
 pub mod fuzzy;
