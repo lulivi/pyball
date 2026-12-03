@@ -1,0 +1,2084 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PyBall page API",
+    "description": "What the `/manage` and `/match` pages call. Unversioned and not part of the plugin contract: it changes with the pages. A route answers `401` without the page cookie of its scope.",
+    "version": "0"
+  },
+  "paths": {
+    "/api/settings": {
+      "get": {
+        "summary": "Display settings",
+        "responses": {
+          "200": {
+            "description": "The settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/players": {
+      "get": {
+        "summary": "List players",
+        "responses": {
+          "200": {
+            "description": "Every player",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlayerOut"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a player",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The player",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name is taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field missing, mistyped or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorOut"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/players/{player_id}": {
+      "patch": {
+        "summary": "Edit a player",
+        "parameters": [
+          {
+            "name": "player_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The player's id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The player",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such player",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name is taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field missing, mistyped or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorOut"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a player",
+        "parameters": [
+          {
+            "name": "player_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The player's id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedPlayerOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such player",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/meetups": {
+      "post": {
+        "summary": "Create a meetup, or reset an open one's roster and teams",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMeetupBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetupOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Finished or played",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field missing, mistyped or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorOut"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/meetups/active": {
+      "get": {
+        "summary": "The active meetup",
+        "responses": {
+          "200": {
+            "description": "The active meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetupOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Cancel the active meetup",
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetupStatusOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It has a recorded result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/meetups/active/close": {
+      "post": {
+        "summary": "Close the active meetup",
+        "responses": {
+          "200": {
+            "description": "Closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetupStatusOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/meetups/closed": {
+      "get": {
+        "summary": "The closed meetups, newest first",
+        "responses": {
+          "200": {
+            "description": "The closed meetups",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClosedMeetupOut"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/meetups/next": {
+      "post": {
+        "summary": "Create the next default meetup",
+        "responses": {
+          "200": {
+            "description": "The meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetupOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A meetup is already open",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/meetups/{date}": {
+      "patch": {
+        "summary": "Change a meetup's date, location or capacity",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meetup's date, `YYYY-MM-DDTHH:MM`"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeetupBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetupOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No meetup at that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused for this meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field missing, mistyped or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorOut"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/meetups/{date}/substitute-search": {
+      "put": {
+        "summary": "Open a meetup's substitute search",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meetup's date, `YYYY-MM-DDTHH:MM`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The active meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetupOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No meetup at that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused for this meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A malformed date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Close a meetup's substitute search",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meetup's date, `YYYY-MM-DDTHH:MM`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The active meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetupOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No meetup at that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A malformed date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/meetups/{date}/teams": {
+      "post": {
+        "summary": "Generate a meetup's teams",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meetup's date, `YYYY-MM-DDTHH:MM`"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateTeamsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The active meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetupOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No meetup at that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Finished or played",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field missing, mistyped or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorOut"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Set a meetup's teams by hand",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meetup's date, `YYYY-MM-DDTHH:MM`"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignTeamsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The active meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetupOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No meetup at that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Finished or played",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field missing, mistyped or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorOut"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Drop a meetup's teams",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meetup's date, `YYYY-MM-DDTHH:MM`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The active meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetupOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No meetup at that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No teams, or played",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A malformed date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/callups/parse": {
+      "post": {
+        "summary": "Read a callup",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallupBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The callup read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallupOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field missing, mistyped or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorOut"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/active": {
+      "get": {
+        "summary": "The round being played",
+        "responses": {
+          "200": {
+            "description": "The round",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveMatchOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No match being played",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/{date}/result": {
+      "post": {
+        "summary": "Record the result of the round being played",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meetup's date, `YYYY-MM-DDTHH:MM`"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResultBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No meetup at that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field missing, mistyped or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorOut"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Correct a closed meetup's result",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meetup's date, `YYYY-MM-DDTHH:MM`"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResultBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No meetup at that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field missing, mistyped or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorOut"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/{date}/summary": {
+      "get": {
+        "summary": "A finished match's summary",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meetup's date, `YYYY-MM-DDTHH:MM`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No meetup at that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not finished, or no result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A malformed date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/{date}/events": {
+      "get": {
+        "summary": "A finished match's goals, newest first",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meetup's date, `YYYY-MM-DDTHH:MM`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The goals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchEventsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No meetup at that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not finished, or no result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A malformed date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/{date}/stats.png": {
+      "get": {
+        "summary": "The season stats image as of a finished match",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meetup's date, `YYYY-MM-DDTHH:MM`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image, as an attachment",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/png"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No meetup at that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not finished, or no result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A malformed date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorOut": {
+        "description": "A refusal: why, in `detail`.",
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "unevaluatedProperties": false
+      },
+      "ValidationErrorOut": {
+        "description": "A body the core cannot read: its first problem.",
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "unevaluatedProperties": false
+      },
+      "FieldError": {
+        "type": "object",
+        "properties": {
+          "loc": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            }
+          },
+          "msg": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "unevaluatedProperties": false
+      },
+      "SettingsOut": {
+        "description": "The club settings dates are displayed with.",
+        "type": "object",
+        "properties": {
+          "display_date_format": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_date_format",
+          "locale"
+        ],
+        "unevaluatedProperties": false
+      },
+      "PlayerOut": {
+        "description": "A player.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "group": {
+            "$ref": "#/components/schemas/Group"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Position"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "group",
+          "position"
+        ],
+        "unevaluatedProperties": false
+      },
+      "Group": {
+        "type": "string",
+        "enum": [
+          "regular",
+          "substitute"
+        ]
+      },
+      "Position": {
+        "type": "string",
+        "enum": [
+          "portero",
+          "defensa",
+          "centrocampista",
+          "delantero"
+        ]
+      },
+      "PlayerBody": {
+        "description": "A player to create or edit; `group` defaults to `substitute` on create and is required on edit.",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "group": {
+            "$ref": "#/components/schemas/Group"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Position"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "unevaluatedProperties": false
+      },
+      "DeletedPlayerOut": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "deleted"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "id"
+        ],
+        "unevaluatedProperties": false
+      },
+      "MeetupOut": {
+        "description": "A meetup as `/manage` shows it: roster and teams in name order, teams in the club colors.",
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DDTHH:MM`"
+          },
+          "location": {
+            "type": "string"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterPlayerOut"
+            }
+          },
+          "teams": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeetupTeamsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signupOpen": {
+            "type": "boolean"
+          },
+          "capacity": {
+            "type": "integer"
+          },
+          "substituteSearch": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "date",
+          "location",
+          "players",
+          "teams",
+          "signupOpen",
+          "capacity",
+          "substituteSearch"
+        ],
+        "unevaluatedProperties": false
+      },
+      "RosterPlayerOut": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Position"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "position"
+        ],
+        "unevaluatedProperties": false
+      },
+      "MeetupTeamsOut": {
+        "description": "Teams A and B, and C in a triangular.",
+        "type": "object",
+        "properties": {
+          "teamA": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nameA": {
+            "type": "string"
+          },
+          "emojiA": {
+            "type": "string"
+          },
+          "colorA": {
+            "type": "string"
+          },
+          "colorTextA": {
+            "type": "string"
+          },
+          "goalkeeperA": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teamB": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nameB": {
+            "type": "string"
+          },
+          "emojiB": {
+            "type": "string"
+          },
+          "colorB": {
+            "type": "string"
+          },
+          "colorTextB": {
+            "type": "string"
+          },
+          "goalkeeperB": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "matchUrl": {
+            "type": "string"
+          },
+          "hasRecordedResults": {
+            "type": "boolean"
+          },
+          "teamC": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nameC": {
+            "type": "string"
+          },
+          "emojiC": {
+            "type": "string"
+          },
+          "colorC": {
+            "type": "string"
+          },
+          "colorTextC": {
+            "type": "string"
+          },
+          "goalkeeperC": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "teamA",
+          "nameA",
+          "emojiA",
+          "colorA",
+          "colorTextA",
+          "goalkeeperA",
+          "teamB",
+          "nameB",
+          "emojiB",
+          "colorB",
+          "colorTextB",
+          "goalkeeperB",
+          "matchUrl",
+          "hasRecordedResults"
+        ],
+        "unevaluatedProperties": false
+      },
+      "MeetupStatusOut": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "cancelled",
+              "closed"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DDTHH:MM`"
+          }
+        },
+        "required": [
+          "status",
+          "date"
+        ],
+        "unevaluatedProperties": false
+      },
+      "ClosedMeetupOut": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DDTHH:MM`"
+          },
+          "location": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "location"
+        ],
+        "unevaluatedProperties": false
+      },
+      "CreateMeetupBody": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DDTHH:MM`"
+          },
+          "player_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "player_ids"
+        ],
+        "unevaluatedProperties": false
+      },
+      "UpdateMeetupBody": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "`YYYY-MM-DDTHH:MM`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "unevaluatedProperties": false
+      },
+      "CallupBody": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "unevaluatedProperties": false
+      },
+      "CallupOut": {
+        "description": "A callup's players matched and its date read.",
+        "type": "object",
+        "properties": {
+          "titulars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallupLineOut"
+            }
+          },
+          "reserves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallupLineOut"
+            }
+          },
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DDTHH:MM`"
+          }
+        },
+        "required": [
+          "titulars",
+          "reserves",
+          "date"
+        ],
+        "unevaluatedProperties": false
+      },
+      "CallupLineOut": {
+        "type": "object",
+        "properties": {
+          "raw": {
+            "type": "string"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateOut"
+            }
+          }
+        },
+        "required": [
+          "raw",
+          "player_id",
+          "name",
+          "confidence",
+          "candidates"
+        ],
+        "unevaluatedProperties": false
+      },
+      "CandidateOut": {
+        "type": "object",
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "confidence"
+        ],
+        "unevaluatedProperties": false
+      },
+      "GenerateTeamsBody": {
+        "type": "object",
+        "properties": {
+          "algorithm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "team_count": {
+            "type": "integer",
+            "enum": [
+              2,
+              3
+            ]
+          }
+        },
+        "required": [],
+        "unevaluatedProperties": false
+      },
+      "AssignTeamsBody": {
+        "type": "object",
+        "properties": {
+          "team_a_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "team_b_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "team_c_ids": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "team_a_goalkeeper_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "team_b_goalkeeper_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "team_c_goalkeeper_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "team_a_ids",
+          "team_b_ids"
+        ],
+        "unevaluatedProperties": false
+      },
+      "MatchTeams": {
+        "type": "object",
+        "properties": {
+          "teamA": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nameA": {
+            "type": "string"
+          },
+          "colorA": {
+            "type": "string"
+          },
+          "colorTextA": {
+            "type": "string"
+          },
+          "teamB": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nameB": {
+            "type": "string"
+          },
+          "colorB": {
+            "type": "string"
+          },
+          "colorTextB": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "teamA",
+          "nameA",
+          "colorA",
+          "colorTextA",
+          "teamB",
+          "nameB",
+          "colorB",
+          "colorTextB"
+        ],
+        "description": "The two teams playing, as A and B, in the colors of their place among the meetup's teams."
+      },
+      "ActiveMatchOut": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MatchTeams"
+          }
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DDTHH:MM`"
+          }
+        },
+        "required": [
+          "date"
+        ],
+        "unevaluatedProperties": false
+      },
+      "NextRoundOut": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MatchTeams"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "ResultBody": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalBody"
+            }
+          },
+          "finalScore": {
+            "type": "object",
+            "properties": {
+              "A": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "B": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "A",
+              "B"
+            ],
+            "unevaluatedProperties": false
+          }
+        },
+        "required": [
+          "events",
+          "finalScore"
+        ],
+        "unevaluatedProperties": false
+      },
+      "GoalBody": {
+        "type": "object",
+        "properties": {
+          "scorer": {
+            "type": "string"
+          },
+          "assistant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "is_own_goal": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scorer",
+          "assistant",
+          "team",
+          "timestamp"
+        ],
+        "unevaluatedProperties": false
+      },
+      "ResultOut": {
+        "description": "The result recorded; `next_round` opens in a triangular.",
+        "type": "object",
+        "properties": {
+          "meetup_date": {
+            "type": "string"
+          },
+          "score_a": {
+            "type": "integer"
+          },
+          "score_b": {
+            "type": "integer"
+          },
+          "next_round": {
+            "$ref": "#/components/schemas/NextRoundOut"
+          }
+        },
+        "required": [
+          "meetup_date",
+          "score_a",
+          "score_b"
+        ],
+        "unevaluatedProperties": false
+      },
+      "SummaryOut": {
+        "type": "object",
+        "properties": {
+          "date_label": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date_label",
+          "message"
+        ],
+        "unevaluatedProperties": false
+      },
+      "MatchEventsOut": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MatchTeams"
+          }
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DDTHH:MM`"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalOut"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "events"
+        ],
+        "unevaluatedProperties": false
+      },
+      "GoalOut": {
+        "type": "object",
+        "properties": {
+          "scorer": {
+            "type": "string"
+          },
+          "assistant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "is_own_goal": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scorer",
+          "assistant",
+          "team",
+          "timestamp",
+          "is_own_goal"
+        ],
+        "unevaluatedProperties": false
+      }
+    }
+  }
+}
