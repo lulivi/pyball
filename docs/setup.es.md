@@ -150,7 +150,7 @@ VPN, túnel, etc.) depende de ti — estos tokens funcionan igual en cualquier c
 | Ruta | Token requerido |
 |---|---|
 | `/`, archivos estáticos, manifiestos PWA | Ninguno (siempre público) |
-| `/match`, `GET /api/settings`, `GET /api/match/active`, `POST /api/match/finish` | `match_token` **o** `manage_token` |
+| `/match`, `GET /api/settings`, `GET /api/matches/active`, `POST /api/matches/{date}/result` | `match_token` **o** `manage_token` |
 | `/api/v1/*` (la API de plugins) | `Authorization: Bearer` con el token propio de un plugin **o** `manage_token` — ver [Plugins](#8-plugins) |
 | `/manage` y todo lo demás bajo `/api/*` | Solo `manage_token` |
 

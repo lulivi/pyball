@@ -365,7 +365,7 @@ describe('convocatorias tab', () => {
             'GET /api/meetups/closed': [
                 { date: DATE, location: 'Campo' }, { date: '2026-11-25T20:00', location: 'Pista' },
             ],
-            [`GET /api/match/${encodeURIComponent(DATE)}/summary`]: { message: 'Rojo 3 - 2 Azul' },
+            [`GET /api/matches/${encodeURIComponent(DATE)}/summary`]: { message: 'Rojo 3 - 2 Azul' },
         });
         click('.tab-btn', 'Convocatorias');
         await vi.waitFor(() => expect(document.querySelectorAll('.edit-chip')).toHaveLength(2));

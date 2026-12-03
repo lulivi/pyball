@@ -17,7 +17,7 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-//! The matches `/match` plays and `/manage` reviews, over the page API `/api/match/*`: the
+//! The matches `/match` plays and `/manage` reviews, over the page API `/api/matches/*`: the
 //! round being played, finishing it, and the summary, goals and correction of a finished
 //! match. A round's teams wear the club colors of their place among the meetup's teams.
 
@@ -45,11 +45,10 @@ const UNKNOWN_PLAYER: &str = "(desconocido)";
 /// The match routes of the page API.
 pub fn router(state: ApiState) -> axum::Router {
     axum::Router::new()
-        .route("/api/match/active", get(active))
-        .route("/api/match/finish", post(finish))
-        .route("/api/match/{date}/summary", get(summary))
-        .route("/api/match/{date}/events", get(events))
-        .route("/api/match/{date}/edit", post(edit))
+        .route("/api/matches/active", get(active))
+        .route("/api/matches/{date}/result", post(finish).put(edit))
+        .route("/api/matches/{date}/summary", get(summary))
+        .route("/api/matches/{date}/events", get(events))
         .with_state(state)
 }
 
@@ -71,9 +70,13 @@ async fn active(State(state): State<ApiState>) -> Result<Json<Value>, ApiError> 
 
 /// Record the result of the round being played: a classic closes its meetup, a triangular
 /// opens its next round, answered in `next_round`.
-async fn finish(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
+async fn finish(
+    State(state): State<ApiState>,
+    Path(date_text): Path<String>,
+    body: Bytes,
+) -> Result<Json<Value>, ApiError> {
     let input = result_input(&json_object(&body)?)?;
-    let date = IsoDateTime::parse(&input.meetup_date)
+    let date = IsoDateTime::parse(&date_text)
         .ok_or_else(|| invalid("Invalid date format. Use ISO format: YYYY-MM-DDTHH:MM"))?;
     let _lock = state.data.lock_meetups();
     let mut meetup = state.data.meetup_at(date.0)?.ok_or_else(no_meetup)?;
@@ -92,7 +95,7 @@ async fn finish(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value
     };
     meetup.matches.last_mut().unwrap().result = Some(result);
     let mut reply = json!({
-        "meetup_date": input.meetup_date, "score_a": input.score_a, "score_b": input.score_b,
+        "meetup_date": date_text, "score_a": input.score_a, "score_b": input.score_b,
     });
     if meetup.teams.as_ref().is_some_and(|t| t.len() == 3) {
         let next = meetup.next_round(&mut rand::rng());
@@ -165,7 +168,7 @@ async fn edit(
     let mut meetup = state.data.meetup_at(at.0)?.ok_or_else(no_meetup)?;
     if !meetup.closed {
         return Err(conflict(
-            "Match is not closed; use POST /api/match/finish instead",
+            "Match is not closed; use POST /api/matches/{date}/result instead",
         ));
     }
     if meetup.teams.is_none() {

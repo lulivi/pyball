@@ -19,7 +19,7 @@
 // SOFTWARE.
 
 //! The matches page API `/match` and `/manage` play and review matches with,
-//! `/api/match/*`: the round being played, finishing it, and the summary, events and
+//! `/api/matches/*`: the round being played, finishing it, and the summary, events and
 //! correction of a finished match. Every write is checked in `data/meetups/` and
 //! `data/events.jsonl` too.
 
@@ -39,7 +39,7 @@ fn the_active_match_is_the_round_being_played() {
         FILE,
         &playing(3, &[("A", "B", Some((1, 0))), ("A", "C", None)]),
     );
-    let reply = core.page("GET", "/api/match/active", None);
+    let reply = core.page("GET", "/api/matches/active", None);
     assert_eq!(reply.status, 200, "{reply:?}");
     assert_eq!(
         reply.json,
@@ -54,11 +54,11 @@ fn the_active_match_is_the_round_being_played() {
 #[test]
 fn there_is_no_active_match_without_a_round_to_play() {
     let core = Core::start();
-    let none = core.page("GET", "/api/match/active", None);
+    let none = core.page("GET", "/api/matches/active", None);
     assert_error(&none, 404, "No active match found");
     let body = json!({ "date": DATE, "player_ids": [player(1), player(2)] });
     core.page("POST", "/api/meetups", Some(body));
-    let without_teams = core.page("GET", "/api/match/active", None);
+    let without_teams = core.page("GET", "/api/matches/active", None);
     assert_error(&without_teams, 404, "No active match found");
 }
 
@@ -72,8 +72,8 @@ fn finishing_a_classic_match_records_its_goals_and_closes_the_meetup() {
         { "scorer": "Edu", "assistant": null, "team": "A", "timestamp": "20:50",
           "is_own_goal": true },
     ]);
-    let body = json!({ "meetup_date": DATE, "events": goals, "finalScore": { "A": 2, "B": 1 } });
-    let reply = core.page("POST", "/api/match/finish", Some(body));
+    let body = json!({ "events": goals, "finalScore": { "A": 2, "B": 1 } });
+    let reply = core.page("POST", &result(DATE), Some(body));
     assert_eq!(reply.status, 200, "{reply:?}");
     assert_eq!(
         reply.json,
@@ -128,8 +128,8 @@ fn finishing_a_triangular_round_opens_the_next_one() {
     for (rounds, (a, b), next, team_a, team_b) in cases {
         let core = Core::start();
         core.write_data(FILE, &playing(3, &rounds));
-        let body = json!({ "meetup_date": DATE, "events": [], "finalScore": { "A": a, "B": b } });
-        let reply = core.page("POST", "/api/match/finish", Some(body));
+        let body = json!({ "events": [], "finalScore": { "A": a, "B": b } });
+        let reply = core.page("POST", &result(DATE), Some(body));
         assert_eq!(reply.status, 200, "{reply:?}");
         let color = |team: &str| match team {
             "A" => ("Blanco", "#e4e4e7", "#27272a"),
@@ -165,7 +165,12 @@ fn finishing_a_triangular_round_opens_the_next_one() {
 fn finishing_a_match_is_refused_when_it_cannot_be_recorded() {
     let core = Core::start();
     core.write_data(FILE, &playing(2, &[("A", "B", None)]));
-    let body = |date: &str, goals: Value| json!({ "meetup_date": date, "events": goals, "finalScore": { "A": 1, "B": 0 } });
+    let body = |date: &str, goals: Value| {
+        (
+            date.to_owned(),
+            json!({ "events": goals, "finalScore": { "A": 1, "B": 0 } }),
+        )
+    };
     let goal = |scorer: &str, assistant: Option<&str>, own: bool| {
         json!([{
             "scorer": scorer, "assistant": assistant, "team": "A", "timestamp": "20:05",
@@ -196,22 +201,22 @@ fn finishing_a_match_is_refused_when_it_cannot_be_recorded() {
             "An own goal cannot have an assistant",
         ),
     ];
-    assert_refusals(&core, "/api/match/finish", &refusals);
+    assert_refusals(&core, &refusals);
     let core = Core::start();
-    let body = json!({ "date": DATE, "player_ids": [player(1), player(2)] });
-    core.page("POST", "/api/meetups", Some(body));
+    let roster = json!({ "date": DATE, "player_ids": [player(1), player(2)] });
+    core.page("POST", "/api/meetups", Some(roster));
     let refusals = [(
-        json!({ "meetup_date": DATE, "events": [], "finalScore": { "A": 1, "B": 0 } }),
+        body(DATE, json!([])),
         422,
         "No pending match to record a result for",
     )];
-    assert_refusals(&core, "/api/match/finish", &refusals);
+    assert_refusals(&core, &refusals);
 }
 
 #[test]
 fn a_finished_classic_match_has_a_summary_to_paste() {
     let core = Core::start();
-    let reply = core.page("GET", &format!("/api/match/{CLOSED_DATE}/summary"), None);
+    let reply = core.page("GET", &format!("/api/matches/{CLOSED_DATE}/summary"), None);
     assert_eq!(reply.status, 200, "{reply:?}");
     let message = "\
 🎉 *Convocatoria: 2026-11-25 20:00*
@@ -258,7 +263,7 @@ fn a_finished_triangular_has_each_team_record_and_every_round_in_its_summary() {
     meetup["matches"][1]["result"]["score_a"] = json!(1);
     meetup["closed"] = json!(true);
     core.write_data(FILE, &meetup);
-    let reply = core.page("GET", &format!("/api/match/{DATE}/summary"), None);
+    let reply = core.page("GET", &format!("/api/matches/{DATE}/summary"), None);
     assert_eq!(reply.status, 200, "{reply:?}");
     let message = "\
 🎉 *Convocatoria: 2026-12-02 20:00*
@@ -305,7 +310,7 @@ Iván
 #[test]
 fn a_finished_match_lists_its_goals_newest_first() {
     let core = Core::start();
-    let reply = core.page("GET", &format!("/api/match/{CLOSED_DATE}/events"), None);
+    let reply = core.page("GET", &format!("/api/matches/{CLOSED_DATE}/events"), None);
     assert_eq!(reply.status, 200, "{reply:?}");
     let goal = |scorer: &str, assistant: Option<&str>, team: &str, at: &str| {
         json!({
@@ -339,7 +344,7 @@ fn only_a_match_finished_with_a_result_has_a_summary_and_events() {
     unplayed["closed"] = json!(true);
     core.write_data("meetups/2026-12-09T20:00.json", &unplayed);
     for path in ["summary", "events"] {
-        let get = |date: &str| core.page("GET", &format!("/api/match/{date}/{path}"), None);
+        let get = |date: &str| core.page("GET", &format!("/api/matches/{date}/{path}"), None);
         assert_error(&get("x"), 422, "Invalid date format");
         assert_error(&get(UNKNOWN_DATE), 404, "Meetup not found");
         assert_error(&get(DATE), 409, "Match not finished yet");
@@ -353,12 +358,8 @@ fn editing_a_finished_match_replaces_its_result_and_records_it() {
     let goals = json!([
         { "scorer": "Hugo", "assistant": "iván", "team": "B", "timestamp": "20:12" },
     ]);
-    let body = json!({ "meetup_date": "", "events": goals, "finalScore": { "A": 0, "B": 1 } });
-    let reply = core.page(
-        "POST",
-        &format!("/api/match/{CLOSED_DATE}/edit"),
-        Some(body),
-    );
+    let body = json!({ "events": goals, "finalScore": { "A": 0, "B": 1 } });
+    let reply = core.page("PUT", &result(CLOSED_DATE), Some(body));
     assert_eq!(reply.status, 200, "{reply:?}");
     assert_eq!(
         reply.json,
@@ -380,7 +381,7 @@ fn editing_a_finished_match_replaces_its_result_and_records_it() {
 fn editing_a_match_is_refused_unless_it_is_finished() {
     let core = Core::start();
     core.write_data(FILE, &playing(2, &[("A", "B", None)]));
-    let body = |goals: Value| json!({ "meetup_date": "", "events": goals, "finalScore": { "A": 1, "B": 0 } });
+    let body = |goals: Value| json!({ "events": goals, "finalScore": { "A": 1, "B": 0 } });
     let unknown = json!([{ "scorer": "Zacarías", "assistant": null, "team": "A",
                            "timestamp": "20:05" }]);
     let (before, log) = (core.data(CLOSED_FILE), core.event_log());
@@ -391,15 +392,11 @@ fn editing_a_match_is_refused_unless_it_is_finished() {
             DATE,
             json!([]),
             409,
-            "Match is not closed; use POST /api/match/finish instead",
+            "Match is not closed; use POST /api/matches/{date}/result instead",
         ),
         (CLOSED_DATE, unknown, 422, "Player not found: zacarías"),
     ] {
-        let reply = core.page(
-            "POST",
-            &format!("/api/match/{date}/edit"),
-            Some(body(goals)),
-        );
+        let reply = core.page("PUT", &result(date), Some(body(goals)));
         assert_error(&reply, status, detail);
     }
     assert_eq!((core.data(CLOSED_FILE), core.event_log()), (before, log));
@@ -409,11 +406,11 @@ fn editing_a_match_is_refused_unless_it_is_finished() {
 fn the_matches_page_api_needs_a_token() {
     let core = Core::start();
     for (method, path) in [
-        ("GET", "/api/match/active".to_owned()),
-        ("POST", "/api/match/finish".to_owned()),
-        ("GET", format!("/api/match/{CLOSED_DATE}/summary")),
-        ("GET", format!("/api/match/{CLOSED_DATE}/events")),
-        ("POST", format!("/api/match/{CLOSED_DATE}/edit")),
+        ("GET", "/api/matches/active".to_owned()),
+        ("POST", result(DATE)),
+        ("GET", format!("/api/matches/{CLOSED_DATE}/summary")),
+        ("GET", format!("/api/matches/{CLOSED_DATE}/events")),
+        ("PUT", result(CLOSED_DATE)),
     ] {
         let response = core.page_request(method, &path).send().unwrap();
         assert_eq!(response.status(), 401, "{method} {path}");
@@ -458,16 +455,21 @@ fn assert_recorded(core: &Core, kind: &str, date: &str) {
     );
 }
 
-/// Each body posted to `path` is refused as given, and none changes the meetup or records
-/// an event.
-fn assert_refusals(core: &Core, path: &str, refusals: &[(Value, u16, &str)]) {
+/// Each body posted as the result of the meetup at its date is refused as given, and none
+/// changes the meetup or records an event.
+fn assert_refusals(core: &Core, refusals: &[((String, Value), u16, &str)]) {
     let (before, log) = (core.data(FILE), core.event_log());
-    for (body, status, detail) in refusals {
+    for ((date, body), status, detail) in refusals {
         assert_error(
-            &core.page("POST", path, Some(body.clone())),
+            &core.page("POST", &result(date), Some(body.clone())),
             *status,
             detail,
         );
     }
     assert_eq!((core.data(FILE), core.event_log()), (before, log));
+}
+
+/// The page-API path of the result of the meetup at `date`.
+fn result(date: &str) -> String {
+    format!("/api/matches/{date}/result")
 }

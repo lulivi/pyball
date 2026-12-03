@@ -45,11 +45,11 @@ const PUBLIC_PATHS: [&str; 5] = [
 ];
 /// The path prefixes open without a page token.
 const PUBLIC_PREFIXES: [&str; 3] = ["/icons/", "/js/", "/api/v1/"];
-/// The page API routes the match token opens.
+/// The page API routes the match token opens; a `{...}` segment matches any segment.
 const MATCH_API_ROUTES: [(Method, &str); 3] = [
     (Method::GET, "/api/settings"),
-    (Method::GET, "/api/match/active"),
-    (Method::POST, "/api/match/finish"),
+    (Method::GET, "/api/matches/active"),
+    (Method::POST, "/api/matches/{date}/result"),
 ];
 /// The one peer whose `X-Forwarded-Proto` is believed: a proxy on the same host.
 const TRUSTED_PROXY: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
@@ -149,12 +149,21 @@ impl PageTokens {
 fn required_scope(method: &Method, path: &str) -> Scope {
     let match_route = MATCH_API_ROUTES
         .iter()
-        .any(|(m, p)| m == method && *p == path);
+        .any(|(m, route)| m == method && route_matches(route, path));
     if path == "/match" || match_route {
         Scope::Match
     } else {
         Scope::Manage
     }
+}
+
+/// Whether `path` fits `route`, whose `{...}` segments match any one segment.
+fn route_matches(route: &str, path: &str) -> bool {
+    route.split('/').count() == path.split('/').count()
+        && route
+            .split('/')
+            .zip(path.split('/'))
+            .all(|(r, p)| r == p || r.starts_with('{'))
 }
 
 /// The cookie holding the token of `scope`.
@@ -217,8 +226,11 @@ mod tests {
             .route("/manage", get(|| async { "ok" }))
             .route("/js/app.js", get(|| async { "ok" }))
             .route("/api/settings", get(|| async { "ok" }))
-            .route("/api/match/active", get(|| async { "ok" }))
-            .route("/api/match/finish", post(|| async { "ok" }))
+            .route("/api/matches/active", get(|| async { "ok" }))
+            .route(
+                "/api/matches/{date}/result",
+                post(|| async { "ok" }).put(|| async { "ok" }),
+            )
             .route("/api/players", get(|| async { "ok" }))
             .route("/api/v1/settings", get(|| async { "ok" }))
             .layer(from_fn_with_state(tokens, check))
@@ -302,16 +314,22 @@ mod tests {
             get_with_cookie("/match", matched).await.status,
             StatusCode::OK
         );
-        for path in ["/api/settings", "/api/match/active"] {
+        for path in ["/api/settings", "/api/matches/active"] {
             assert_eq!(
                 get_with_cookie(path, matched).await.status,
                 StatusCode::OK,
                 "{path}"
             );
         }
-        let finish =
-            Request::post("/api/match/finish").header(header::COOKIE, "pyball_match_token=m");
+        let result = "/api/matches/2026-12-02T20:00/result";
+        let finish = Request::post(result).header(header::COOKIE, "pyball_match_token=m");
         assert_eq!(send(app("m", "M"), finish).await.status, StatusCode::OK);
+        let correct = Request::put(result).header(header::COOKIE, "pyball_match_token=m");
+        assert_eq!(
+            send(app("m", "M"), correct).await.status,
+            StatusCode::FORBIDDEN,
+            "correcting a result needs the manage token"
+        );
         let reply = get_with_cookie("/manage", matched).await;
         assert_eq!(
             (reply.status, reply.body.as_str()),

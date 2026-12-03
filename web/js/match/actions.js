@@ -1,7 +1,7 @@
 import {
     ctx, store, getGoals, clearSaved, applyTeamColors, saveTeamsSnapshot, persistStateNow,
 } from './state.js';
-import { post } from '../api.js';
+import { post, put } from '../api.js';
 import { startAudio, requestWakeLock, releaseWakeLock, clampMinutes } from './timer.js';
 
 let _saveArmTimer = null;
@@ -143,7 +143,7 @@ export function requestSave() {
 
 async function _submitFinish() {
     try {
-        const data = await post('/api/match/finish', _payload());
+        const data = await post(_resultPath(), _payload());
         if (data.next_round) {
             _continueToNextRound(data.next_round);
             return;
@@ -159,7 +159,7 @@ async function _submitFinish() {
 
 async function _submitEdit() {
     try {
-        await post('/api/match/' + encodeURIComponent(ctx.meetupDate) + '/edit', _payload());
+        await put(_resultPath(), _payload());
         _renderDone('✅ Corrección guardada', 'Resultado corregido correctamente.');
     } catch (err) {
         store.set({ saving: false, saveError: _errMsg(err) });
@@ -185,9 +185,13 @@ function _continueToNextRound(nextRound) {
     persistStateNow();
 }
 
+// The page-API path of the result of the meetup being played or corrected.
+function _resultPath() {
+    return `/api/matches/${encodeURIComponent(ctx.meetupDate)}/result`;
+}
+
 function _payload() {
     return {
-        meetup_date: ctx.meetupDate,
         events: [...store.get().events].reverse(),
         finalScore: { A: getGoals('A'), B: getGoals('B') },
     };

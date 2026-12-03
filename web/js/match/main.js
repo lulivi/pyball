@@ -128,7 +128,7 @@ async function waitForMatch() {
             return;
         }
         try {
-            applyMatchData(await get('/api/match/active'));
+            applyMatchData(await get('/api/matches/active'));
             return;
         } catch (err) {
             if (err instanceof ApiError && err.status === 404) {
@@ -144,7 +144,7 @@ async function waitForMatch() {
 
 async function loadActiveMatch(silent = false) {
     try {
-        applyMatchData(await get('/api/match/active'));
+        applyMatchData(await get('/api/matches/active'));
     } catch (err) {
         if (err instanceof ApiError && err.status === 404) {
             actions.resetTimer();
@@ -159,7 +159,7 @@ async function loadActiveMatch(silent = false) {
 
 async function loadEditMode(date) {
     try {
-        const data = await get('/api/match/' + encodeURIComponent(date) + '/events');
+        const data = await get('/api/matches/' + encodeURIComponent(date) + '/events');
         ctx.meetupDate = data.date;
         ctx.nameA = data.nameA;
         ctx.nameB = data.nameB;

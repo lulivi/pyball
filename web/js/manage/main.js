@@ -578,7 +578,7 @@ function copySummary(date) {
 }
 
 async function downloadStats(date) {
-    const url = `/api/match/${encodeURIComponent(date)}/stats.png`;
+    const url = `/api/matches/${encodeURIComponent(date)}/stats.png`;
     const a = document.createElement('a');
     a.href = url;
     a.download = `stats-${date}.png`;
@@ -588,7 +588,7 @@ async function downloadStats(date) {
 async function shareStats(btn, date, summaryText) {
     if (btn) { btn.disabled = true; btn.textContent = 'Preparando…'; }
     try {
-        const url = `/api/match/${encodeURIComponent(date)}/stats.png`;
+        const url = `/api/matches/${encodeURIComponent(date)}/stats.png`;
         // binary response: raw fetch
         const res = await fetch(url);
         if (!res.ok) throw new Error('Error al descargar la imagen');
@@ -932,7 +932,7 @@ async function _loadConvocatoriaDetail(date) {
     if (!container) return;
     container.innerHTML = '<div class="empty-state">Cargando...</div>';
     try {
-        const { message } = await get(`/api/match/${encodeURIComponent(date)}/summary`);
+        const { message } = await get(`/api/matches/${encodeURIComponent(date)}/summary`);
         container.innerHTML = buildConvocatoriaDetail(date, message);
     } catch {
         container.innerHTML = '<div class="empty-state">Error al cargar el resumen.</div>';

@@ -158,9 +158,9 @@ Each area of the contract suite has its folder: `mod.rs` holds its rules and rou
   triangular's next round, and serves `/api/v1/meetups/{id}/lineup` and the page API's
   `/api/meetups/{date}/teams`; `teams/balanced.rs` is the balanced algorithm.
 - `matches/` reads a result's goals, writes a finished meetup's summary, and serves
-  `/api/v1/meetups/{id}/summary` and the page API's `/api/match/*`.
+  `/api/v1/meetups/{id}/summary` and the page API's `/api/matches/*`.
 - `stats/` counts the stats of the season and of all time as of a meetup, and serves
-  `/api/v1/stats`, `/api/v1/stats.png` and the page API's `/api/match/{date}/stats.png`;
+  `/api/v1/stats`, `/api/v1/stats.png` and the page API's `/api/matches/{date}/stats.png`;
   `stats/image.rs` draws the image as SVG and rasterizes it with resvg, in the bundled
   Noto Sans of `core/assets/fonts/`, with the system's fonts for its emoji.
 
