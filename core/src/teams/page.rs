@@ -22,32 +22,34 @@
 
 use axum::Json;
 use axum::body::Bytes;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::routing::post;
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
 use crate::api::{ApiError, ApiState, json_object, missing};
 use crate::data::{Meetup, Team};
-use crate::meetups::page::{
-    active_reply, conflict, invalid, not_found, optional_text, page_date, text,
-};
+use crate::meetups::page::{active_reply, conflict, invalid, not_found, optional_text, page_date};
 use crate::meetups::record;
 use crate::teams::{Algorithm, TEAM_NAMES, build_teams};
 
 /// The team routes of the page API.
 pub fn router(state: ApiState) -> axum::Router {
     axum::Router::new()
-        .route("/api/meetup/generate-teams", post(generate))
-        .route("/api/meetup/assign-teams", post(assign))
-        .route("/api/meetup/destroy-teams", post(destroy))
+        .route(
+            "/api/meetups/{date}/teams",
+            post(generate).put(assign).delete(destroy),
+        )
         .with_state(state)
 }
 
 /// Make the teams of the meetup at `date` with `algorithm`, `balanceado` by default.
-async fn generate(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
+async fn generate(
+    State(state): State<ApiState>,
+    Path(date): Path<String>,
+    body: Bytes,
+) -> Result<Json<Value>, ApiError> {
     let body = json_object(&body)?;
-    let date = text(&body, "date")?;
     let algorithm = optional_text(&body, "algorithm")?;
     let count = team_count(&body)?;
     let date = page_date(&date)?;
@@ -71,9 +73,12 @@ async fn generate(State(state): State<ApiState>, body: Bytes) -> Result<Json<Val
 }
 
 /// Set the teams of the meetup at `date` by hand; its roster becomes their players.
-async fn assign(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
+async fn assign(
+    State(state): State<ApiState>,
+    Path(date): Path<String>,
+    body: Bytes,
+) -> Result<Json<Value>, ApiError> {
     let body = json_object(&body)?;
-    let date = text(&body, "date")?;
     let mut groups = vec![ids(&body, "team_a_ids")?, ids(&body, "team_b_ids")?];
     if let Some(c) = optional_ids(&body, "team_c_ids")? {
         groups.push(c);
@@ -130,9 +135,11 @@ async fn assign(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value
 }
 
 /// Drop the teams of the meetup at `date`, reopening signup.
-async fn destroy(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
-    let body = json_object(&body)?;
-    let date = page_date(&text(&body, "date")?)?;
+async fn destroy(
+    State(state): State<ApiState>,
+    Path(date): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    let date = page_date(&date)?;
     let _lock = state.data.lock_meetups();
     let mut meetup = state.data.meetup_at(date)?.ok_or_else(no_meetup)?;
     if meetup.teams.is_none() {

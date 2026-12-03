@@ -121,7 +121,7 @@ describe('paste a callup through review to teams', () => {
             'POST /api/meetups': body => ({ ...ROSTER, players: body.player_ids.map(
                 id => PLAYERS.find(p => p.id === id),
             ) }),
-            'POST /api/meetup/generate-teams': body => ({
+            [`POST ${meetupPath(DATE)}/teams`]: body => ({
                 ...ROSTER, teams: body.team_count === 3 ? TRIANGULAR : TEAMS,
             }),
         });
@@ -296,7 +296,7 @@ describe('active meetup', () => {
         const requests = await open({
             'GET /api/meetups/active': { ...ROSTER, teams: TEAMS },
             'GET /api/players': PLAYERS,
-            'POST /api/meetup/assign-teams': { ...ROSTER, teams: TEAMS },
+            [`PUT ${meetupPath(DATE)}/teams`]: { ...ROSTER, teams: TEAMS },
         });
         click('button', 'Editar convocatoria');
         await vi.waitFor(() => expect($('#teams-edit-panel')).not.toBeNull());
@@ -313,8 +313,8 @@ describe('active meetup', () => {
         select.dispatchEvent(new Event('change'));
         click('button', 'Guardar equipos');
         await vi.waitFor(() => expect($('#teams-text')).not.toBeNull());
-        expect(requests.at(-1)).toEqual(['POST /api/meetup/assign-teams', {
-            date: DATE, team_a_ids: ['p4', 'p1'], team_b_ids: ['p2', 'p3'],
+        expect(requests.at(-1)).toEqual([`PUT ${meetupPath(DATE)}/teams`, {
+            team_a_ids: ['p4', 'p1'], team_b_ids: ['p2', 'p3'],
             team_a_goalkeeper_id: 'p1', team_b_goalkeeper_id: null,
         }]);
     });
@@ -344,7 +344,7 @@ describe('active meetup', () => {
     it('destroys teams back to the roster, and hides it once results exist', async () => {
         await open({
             'GET /api/meetups/active': { ...ROSTER, teams: TEAMS },
-            'POST /api/meetup/destroy-teams': ROSTER,
+            [`DELETE ${meetupPath(DATE)}/teams`]: ROSTER,
         });
         click('button', 'Destruir equipos');
         await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());

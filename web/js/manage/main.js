@@ -329,7 +329,7 @@ function copyManageLink(url) {
 async function destroyTeams() {
     if (!confirm('¿Seguro que quieres destruir los equipos? Se perderá la composición actual y el meetup volverá a estar abierto para apuntarse.')) return;
     try {
-        activeMatchData = await post('/api/meetup/destroy-teams', { date: activeMatchData.date });
+        activeMatchData = await del(`${_meetupPath(activeMatchData.date)}/teams`);
     } catch (err) {
         alert('Error: ' + (err.detail || err.message));
         return;
@@ -480,7 +480,6 @@ async function saveTeams() {
     const saveBtn = document.querySelector('#teams-edit-panel .btn-green');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Guardando...'; }
     const body = {
-        date: activeMatchData.date,
         team_a_ids: editTeams.A.map(p => p.id),
         team_b_ids: editTeams.B.map(p => p.id),
         team_a_goalkeeper_id: editGoalkeepers.A,
@@ -492,7 +491,7 @@ async function saveTeams() {
     }
     let data;
     try {
-        data = await post('/api/meetup/assign-teams', body);
+        data = await put(`${_meetupPath(activeMatchData.date)}/teams`, body);
     } catch (err) {
         alert('Error: ' + (err.detail || err.message));
         if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Guardar equipos'; }
@@ -707,8 +706,8 @@ async function bootstrap() {
 // ── PRIVATE HELPERS ───────────────────────────────────────────────────────────
 async function _callGenerateTeams(teamCount) {
     try {
-        return await post('/api/meetup/generate-teams', {
-            date: activeMatchData.date, algorithm: 'balanceado', team_count: teamCount,
+        return await post(`${_meetupPath(activeMatchData.date)}/teams`, {
+            algorithm: 'balanceado', team_count: teamCount,
         });
     } catch (err) {
         throw new Error(err.detail || err.message);

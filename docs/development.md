@@ -156,7 +156,7 @@ Each area of the contract suite has its folder: `mod.rs` holds its rules and rou
   pasted callup's players and date.
 - `teams/` sets a meetup's teams, makes them with the random algorithm, picks a
   triangular's next round, and serves `/api/v1/meetups/{id}/lineup` and the page API's
-  `/api/meetup/*-teams`; `teams/balanced.rs` is the balanced algorithm.
+  `/api/meetups/{date}/teams`; `teams/balanced.rs` is the balanced algorithm.
 - `matches/` reads a result's goals, writes a finished meetup's summary, and serves
   `/api/v1/meetups/{id}/summary` and the page API's `/api/match/*`.
 - `stats/` counts the stats of the season and of all time as of a meetup, and serves

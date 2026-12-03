@@ -167,7 +167,7 @@ Cada área de la suite de contrato tiene su carpeta: `mod.rs` guarda sus reglas 
   `meetups/callup.rs` lee los jugadores y la fecha de una convocatoria pegada.
 - `teams/` fija los equipos de un partido, los hace con el algoritmo aleatorio, elige la
   siguiente ronda de un triangular, y sirve `/api/v1/meetups/{id}/lineup` y
-  `/api/meetup/*-teams` de la API de páginas; `teams/balanced.rs` es el algoritmo
+  `/api/meetups/{date}/teams` de la API de páginas; `teams/balanced.rs` es el algoritmo
   equilibrado.
 - `matches/` lee los goles de un resultado, escribe el resumen de un partido terminado, y
   sirve `/api/v1/meetups/{id}/summary` y `/api/match/*` de la API de páginas.
