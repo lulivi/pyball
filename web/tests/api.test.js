@@ -45,7 +45,7 @@ describe('request', () => {
         ]);
     });
 
-    it('throws the reply code and params, worded in Spanish, on a non-2xx status', async () => {
+    it('throws the reply code and params, worded in English, on a non-2xx status', async () => {
         serve(409, { code: 'player_name_taken', params: { name: 'Ana' } });
         const err = await rejection(get('/api/x'));
         expect(err).toBeInstanceOf(ApiError);
@@ -53,17 +53,17 @@ describe('request', () => {
             status: 409,
             code: 'player_name_taken',
             params: { name: 'Ana' },
-            message: 'Ya existe un jugador llamado "Ana".',
+            message: 'A player named "Ana" already exists.',
         });
     });
 
     it('words a reply without a code, or with an unknown one, as unexpected', async () => {
         serve(502, undefined);
         expect(await rejection(get('/api/x')))
-            .toMatchObject({ status: 502, code: 'http_502', message: 'Error inesperado (http_502)' });
+            .toMatchObject({ status: 502, code: 'http_502', message: 'Unexpected error (http_502)' });
         serve(409, { code: 'from_the_future', params: {} });
         expect((await rejection(get('/api/x'))).message)
-            .toBe('Error inesperado (from_the_future)');
+            .toBe('Unexpected error (from_the_future)');
     });
 
     it('throws status 0 on a network failure', async () => {

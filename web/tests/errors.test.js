@@ -18,14 +18,14 @@ describe('errorText', () => {
             const text = errorText(code, {
                 players: 1, capacity: 2, names: [], sizes: [], needed: 2,
             });
-            expect(text, code).not.toContain('Error inesperado');
+            expect(text, code).not.toContain('Unexpected error');
         }
     });
 
     it('words a field at fault by its location and type', () => {
         expect(errorText('invalid_field', { loc: ['body', 'name'], type: 'missing' }))
-            .toBe('Falta el campo obligatorio: name.');
+            .toBe('Missing required field: name.');
         expect(errorText('invalid_field', { loc: ['body', 'capacity'], type: 'int_type' }))
-            .toBe('Valor no válido en capacity.');
+            .toBe('Invalid value in capacity.');
     });
 });

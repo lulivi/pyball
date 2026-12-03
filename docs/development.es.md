@@ -71,7 +71,7 @@ campo de respuesta que no lista.
 El núcleo nunca redacta un error. Una negativa es un `code` y unos `params` (`ErrorOut`), y
 el enum `code` los lista en los dos esquemas, que deben ser idénticos. Un código nuevo se
 añade a ese enum en ambos ficheros, al `ApiError` que lo envía y a `TEXTS` en
-`web/js/errors.js`, el texto en español de cada código; un test de Vitest falla si un código
+`web/js/errors.js`, el texto en inglés de cada código; un test de Vitest falla si un código
 no tiene el suyo. Telegram y los demás plugins redactan en su idioma los códigos que muestran.
 
 ### Plugins incluidos

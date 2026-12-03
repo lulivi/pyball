@@ -65,7 +65,7 @@ not list.
 The core never words an error. A refusal is a `code` and `params` (`ErrorOut`), and the
 `code` enum lists them in both schemas, which must stay identical. A new code is added to
 that enum in both files, to the `ApiError` that sends it and to `TEXTS` in
-`web/js/errors.js`, the Spanish text of each code; a Vitest test fails on a code without
+`web/js/errors.js`, the English text of each code; a Vitest test fails on a code without
 one. Telegram and the other plugins word the codes they show in their own language.
 
 ### Bundled plugins

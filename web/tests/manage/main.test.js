@@ -455,6 +455,6 @@ describe('jugadores tab', () => {
         $('#create-name').value = 'Ana';
         click('button', 'Crear');
         await vi.waitFor(() => expect(alert)
-            .toHaveBeenCalledWith('Error al crear jugador: Ya existe un jugador llamado "Ana".'));
+            .toHaveBeenCalledWith('Error al crear jugador: A player named "Ana" already exists.'));
     });
 });
