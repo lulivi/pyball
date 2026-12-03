@@ -57,7 +57,7 @@ fn there_is_no_active_match_without_a_round_to_play() {
     let none = core.page("GET", "/api/match/active", None);
     assert_error(&none, 404, "No active match found");
     let body = json!({ "date": DATE, "player_ids": [player(1), player(2)] });
-    core.page("POST", "/api/meetup/create", Some(body));
+    core.page("POST", "/api/meetups", Some(body));
     let without_teams = core.page("GET", "/api/match/active", None);
     assert_error(&without_teams, 404, "No active match found");
 }
@@ -199,7 +199,7 @@ fn finishing_a_match_is_refused_when_it_cannot_be_recorded() {
     assert_refusals(&core, "/api/match/finish", &refusals);
     let core = Core::start();
     let body = json!({ "date": DATE, "player_ids": [player(1), player(2)] });
-    core.page("POST", "/api/meetup/create", Some(body));
+    core.page("POST", "/api/meetups", Some(body));
     let refusals = [(
         json!({ "meetup_date": DATE, "events": [], "finalScore": { "A": 1, "B": 0 } }),
         422,

@@ -336,7 +336,7 @@ fn destroying_teams_is_refused_without_teams_or_once_a_result_is_recorded() {
 /// Create the meetup on [`DATE`] with `ids` signed up.
 fn create(core: &Core, ids: &[String]) {
     let body = json!({ "date": DATE, "player_ids": ids });
-    let reply = core.page("POST", "/api/meetup/create", Some(body));
+    let reply = core.page("POST", "/api/meetups", Some(body));
     assert_eq!(reply.status, 200, "{reply:?}");
 }
 
@@ -345,7 +345,7 @@ fn assert_active(core: &Core, reply: &Reply) {
     assert_eq!(reply.status, 200, "{reply:?}");
     assert_eq!(
         reply.json,
-        core.page("GET", "/api/meetup/active", None).json
+        core.page("GET", "/api/meetups/active", None).json
     );
 }
 

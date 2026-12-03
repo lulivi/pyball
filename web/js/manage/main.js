@@ -1,4 +1,4 @@
-import { get, post, del, ApiError } from '../api.js';
+import { get, post, put, patch, del, ApiError } from '../api.js';
 import {
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
@@ -42,7 +42,7 @@ function switchTab(name, btn) {
 async function createNextMeetup() {
     let data;
     try {
-        data = await post('/api/meetup/create-next', {});
+        data = await post('/api/meetups/next', {});
     } catch (err) {
         alert('Error: ' + (err.detail || err.message));
         return;
@@ -74,13 +74,13 @@ async function confirmManualCreate() {
     const iso = `${date}T${time}`;
     let created;
     try {
-        created = await post('/api/meetup/create', { date: iso, player_ids: [] });
-        await post('/api/meetup/location', { date: created.date, location });
+        created = await post('/api/meetups', { date: iso, player_ids: [] });
+        created = await patch(_meetupPath(created.date), { location });
     } catch (err) {
         alert('Error: ' + (err.detail || err.message));
         return;
     }
-    activeMatchData = { ...created, location };
+    activeMatchData = created;
     manualCreateOpen = false;
     pasteFlowOpen = false;
     renderState1(activeMatchData);
@@ -99,7 +99,7 @@ async function parseCallup() {
     try {
         const [playersRes, parseRes] = await Promise.all([
             get('/api/players'),
-            post('/api/meetup/parse-callup', { text }),
+            post('/api/callups/parse', { text }),
         ]);
         allPlayers = playersRes;
         lastParsedDate = parseRes.date;
@@ -182,7 +182,7 @@ async function generateTeams() {
 
     let data;
     try {
-        data = await post('/api/meetup/create', { date: lastParsedDate, player_ids: confirmed.map(p => p.player_id) });
+        data = await post('/api/meetups', { date: lastParsedDate, player_ids: confirmed.map(p => p.player_id) });
     } catch (err) {
         alert('Error: ' + (err.detail || err.message));
         return;
@@ -236,18 +236,18 @@ async function changeCapacity() {
         alert('La capacidad debe ser un número entero de al menos 2.');
         return;
     }
-    await _updateActiveMeetup('/api/meetup/capacity', { date: activeMatchData.date, capacity });
+    await _updateActiveMeetup(() => patch(_meetupPath(activeMatchData.date), { capacity }));
 }
 
 async function toggleSubstituteSearch() {
-    const action = activeMatchData.substituteSearch ? 'close' : 'open';
-    await _updateActiveMeetup(`/api/meetup/substitute-search/${action}`, { date: activeMatchData.date });
+    const path = `${_meetupPath(activeMatchData.date)}/substitute-search`;
+    await _updateActiveMeetup(() => activeMatchData.substituteSearch ? del(path) : put(path));
 }
 
 async function toggleDateLocationEdit() {
     if (!dateLocationEditOpen && activeMatchData.location === undefined) {
         try {
-            const active = await get('/api/meetup/active');
+            const active = await get('/api/meetups/active');
             activeMatchData.location = active.location;
         } catch {
             activeMatchData.location = '';
@@ -271,14 +271,9 @@ async function saveDateLocationEdit() {
     }
     const newIso = `${newDate}T${newTime}`;
     try {
-        if (newIso !== activeMatchData.date) {
-            await post('/api/meetup/date', { old_date: activeMatchData.date, new_date: newIso });
-            activeMatchData.date = newIso;
-        }
-        if (newLocation !== activeMatchData.location) {
-            await post('/api/meetup/location', { date: activeMatchData.date, location: newLocation });
-            activeMatchData.location = newLocation;
-        }
+        const body = { date: newIso, location: newLocation };
+        await patch(_meetupPath(activeMatchData.date), body);
+        Object.assign(activeMatchData, body);
     } catch (err) {
         alert('Error: ' + (err.detail || err.message));
         return;
@@ -517,7 +512,7 @@ async function saveRosterEdit() {
 async function cancelMeetup() {
     if (!confirm('¿Seguro que quieres cancelar el partido? Esta acción no se puede deshacer.')) return;
     try {
-        await del('/api/meetup/active');
+        await del('/api/meetups/active');
     } catch (err) {
         alert('Error: ' + (err.detail || err.message));
         return;
@@ -533,7 +528,7 @@ async function cancelMeetup() {
 async function closeMeetup() {
     if (!confirm('¿Seguro que quieres cerrar el triangular? Esta acción no se puede deshacer.')) return;
     try {
-        await post('/api/meetup/close');
+        await post('/api/meetups/active/close');
     } catch (err) {
         alert('Error: ' + (err.detail || err.message));
         return;
@@ -552,7 +547,7 @@ async function loadConvocatorias() {
     el.innerHTML = '<div class="empty-state">Cargando...</div>';
     let history;
     try {
-        history = await get('/api/meetup/history');
+        history = await get('/api/meetups/closed');
     } catch {
         el.innerHTML = '<div class="empty-state">Error al cargar el historial.</div>';
         return;
@@ -671,7 +666,7 @@ async function bootstrap() {
         try {
             let data;
             try {
-                data = await get('/api/meetup/active');
+                data = await get('/api/meetups/active');
             } catch (err) {
                 if (err instanceof ApiError && err.status === 404) {
                     manualCreateOpen = false;
@@ -733,7 +728,7 @@ function _resetEditPanelState() {
 async function _saveRoster(playerIds) {
     let data;
     try {
-        data = await post('/api/meetup/create', { date: activeMatchData.date, player_ids: playerIds });
+        data = await post('/api/meetups', { date: activeMatchData.date, player_ids: playerIds });
     } catch (err) {
         alert('Error: ' + (err.detail || err.message));
         if (err instanceof ApiError && err.status === 409) bootstrap();
@@ -747,9 +742,14 @@ async function _saveRoster(playerIds) {
 
 // Strict 24h "HH:MM" check — the time fields are plain text (not <input type="time">)
 // so no browser can silently swap in a 12h AM/PM format.
-async function _updateActiveMeetup(path, body) {
+// The page-API path of the meetup at `date`.
+function _meetupPath(date) {
+    return `/api/meetups/${encodeURIComponent(date)}`;
+}
+
+async function _updateActiveMeetup(send) {
     try {
-        activeMatchData = await post(path, body);
+        activeMatchData = await send();
     } catch (err) {
         alert('Error: ' + (err.detail || err.message));
         return;

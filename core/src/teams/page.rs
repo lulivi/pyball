@@ -29,7 +29,9 @@ use uuid::Uuid;
 
 use crate::api::{ApiError, ApiState, json_object, missing};
 use crate::data::{Meetup, Team};
-use crate::meetups::page::{active_reply, conflict, invalid, not_found, page_date, text};
+use crate::meetups::page::{
+    active_reply, conflict, invalid, not_found, optional_text, page_date, text,
+};
 use crate::meetups::record;
 use crate::teams::{Algorithm, TEAM_NAMES, build_teams};
 
@@ -178,14 +180,6 @@ fn refuse_duplicates(all: &[Uuid], three_teams: bool) -> Result<(), ApiError> {
 /// A player id as `/manage` sends it, or the 422 it shows.
 fn player_id(text: &str) -> Result<Uuid, ApiError> {
     Uuid::parse_str(text).map_err(|_| invalid(&format!("Invalid player ID format: '{text}'")))
-}
-
-/// Optional string field `name` of `body`, `None` when null.
-fn optional_text(body: &Map<String, Value>, name: &str) -> Result<Option<String>, ApiError> {
-    match body.get(name) {
-        None | Some(Value::Null) => Ok(None),
-        Some(_) => text(body, name).map(Some),
-    }
 }
 
 /// Required list of strings `name` of `body`.

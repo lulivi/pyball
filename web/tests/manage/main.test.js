@@ -7,6 +7,7 @@ import {
 } from '../page.js';
 
 const DATE = '2026-12-02T20:00';
+const meetupPath = date => `/api/meetups/${encodeURIComponent(date)}`;
 const HEADER = '📅 *Convocatoria: 2026-12-02 20:00*\n📍 *Campo*';
 const PLAYERS = [
     { id: 'p1', name: 'Ana' }, { id: 'p2', name: 'Bea' }, { id: 'p3', name: 'Carla' },
@@ -65,14 +66,14 @@ describe('bootstrap', () => {
     });
 
     it('warns and still offers creation when the active meetup fails to load', async () => {
-        await open({ 'GET /api/meetup/active': () => { throw reply(500, { detail: 'boom' }); } });
+        await open({ 'GET /api/meetups/active': () => { throw reply(500, { detail: 'boom' }); } });
         expect($('.load-warning').textContent).toContain('Error al cargar el partido activo');
         expect(equipos()).toContain('📋 Pegar convocatoria');
     });
 
     it('waits offline and loads once back online', async () => {
         const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-        serveApi({ 'GET /api/meetup/active': ROSTER });
+        serveApi({ 'GET /api/meetups/active': ROSTER });
         await startPage('../js/manage/main.js');
         expect(equipos()).toContain('Sin conexión.');
         onLine.mockReturnValue(true);
@@ -83,10 +84,10 @@ describe('bootstrap', () => {
     it('retries every 5 s while the server is unreachable', async () => {
         vi.useFakeTimers();
         let up = false;
-        serveApi({ 'GET /api/meetup/active': () => ROSTER });
+        serveApi({ 'GET /api/meetups/active': () => ROSTER });
         const fetch = globalThis.fetch;
         vi.stubGlobal('fetch', vi.fn(async (...args) => {
-            if (!up && args[0] === '/api/meetup/active') throw new TypeError('down');
+            if (!up && args[0] === '/api/meetups/active') throw new TypeError('down');
             return fetch(...args);
         }));
         await startPage('../js/manage/main.js');
@@ -104,7 +105,7 @@ describe('paste a callup through review to teams', () => {
     it('recognises players, resolves the doubtful ones and generates teams', async () => {
         const requests = await open({
             'GET /api/players': PLAYERS,
-            'POST /api/meetup/parse-callup': {
+            'POST /api/callups/parse': {
                 date: DATE,
                 titulars: [
                     { raw: 'ana', player_id: 'p1', name: 'Ana', candidates: [] },
@@ -117,7 +118,7 @@ describe('paste a callup through review to teams', () => {
                 ],
                 reserves: [{ raw: 'dani', player_id: 'p4', name: 'Dani', candidates: [] }],
             },
-            'POST /api/meetup/create': body => ({ ...ROSTER, players: body.player_ids.map(
+            'POST /api/meetups': body => ({ ...ROSTER, players: body.player_ids.map(
                 id => PLAYERS.find(p => p.id === id),
             ) }),
             'POST /api/meetup/generate-teams': body => ({
@@ -146,7 +147,7 @@ describe('paste a callup through review to teams', () => {
 
         click('button', 'Generar equipos equilibrados');
         await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());
-        expect(requests).toContainEqual(['POST /api/meetup/create',
+        expect(requests).toContainEqual(['POST /api/meetups',
             { date: DATE, player_ids: ['p1', 'p2', 'p3', 'p4'] }]);
         click('button', 'Copiar convocatoria');
         await vi.waitFor(() => expect(clipboard).toHaveLength(1));
@@ -165,7 +166,7 @@ describe('paste a callup through review to teams', () => {
     it('asks before generating with unresolved players, and needs two', async () => {
         const requests = await open({
             'GET /api/players': PLAYERS,
-            'POST /api/meetup/parse-callup': {
+            'POST /api/callups/parse': {
                 date: DATE, reserves: [],
                 titulars: [
                     { raw: 'ana', player_id: 'p1', name: 'Ana', candidates: [] },
@@ -192,14 +193,16 @@ describe('paste a callup through review to teams', () => {
         expect(alert).toHaveBeenLastCalledWith(
             'Necesitas al menos 2 jugadores reconocidos para generar equipos.',
         );
-        expect(requests.map(([route]) => route)).not.toContain('POST /api/meetup/create');
+        expect(requests.map(([route]) => route)).not.toContain('POST /api/meetups');
     });
 
     it('opens the next meetup or creates one by hand', async () => {
         const requests = await open({
-            'POST /api/meetup/create-next': ROSTER,
-            'POST /api/meetup/create': body => ({ ...ROSTER, date: body.date, players: [] }),
-            'POST /api/meetup/location': {},
+            'POST /api/meetups/next': ROSTER,
+            'POST /api/meetups': body => ({ ...ROSTER, date: body.date, players: [] }),
+            [`PATCH ${meetupPath('2026-12-09T21:00')}`]: body => ({
+                ...ROSTER, date: '2026-12-09T21:00', players: [], ...body,
+            }),
         });
         click('button', 'Nueva convocatoria');
         type('#create-time-input', '8pm');
@@ -212,8 +215,8 @@ describe('paste a callup through review to teams', () => {
         await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());
         expect($('#roster-text').textContent)
             .toBe('📅 *Convocatoria: 2026-12-09 21:00*\n📍 *Parque*');
-        expect(requests).toContainEqual(['POST /api/meetup/location',
-            { date: '2026-12-09T21:00', location: 'Parque' }]);
+        expect(requests).toContainEqual([`PATCH ${meetupPath('2026-12-09T21:00')}`,
+            { location: 'Parque' }]);
 
         await startPage('../js/manage/main.js');
         await vi.waitFor(() => expect($('#step-paste')).not.toBeNull());
@@ -225,10 +228,9 @@ describe('paste a callup through review to teams', () => {
 describe('active meetup', () => {
     it('edits the date and location', async () => {
         const requests = await open({
-            'GET /api/meetup/active': ROSTER,
+            'GET /api/meetups/active': ROSTER,
             'GET /api/players': PLAYERS,
-            'POST /api/meetup/date': {},
-            'POST /api/meetup/location': {},
+            [`PATCH ${meetupPath(DATE)}`]: body => ({ ...ROSTER, ...body }),
         });
         click('button', 'Editar convocatoria');
         await vi.waitFor(() => expect($('.date-badge-btn')).not.toBeNull());
@@ -244,19 +246,17 @@ describe('active meetup', () => {
         click('button', 'Guardar');
         await vi.waitFor(() => expect($('.date-badge-btn')).not.toBeNull());
         expect($('.date-badge-btn').textContent).toContain('2026-12-03 21:30 · Pista 2');
-        expect(requests.slice(-2)).toEqual([
-            ['POST /api/meetup/date', { old_date: DATE, new_date: '2026-12-03T21:30' }],
-            ['POST /api/meetup/location', { date: '2026-12-03T21:30', location: 'Pista 2' }],
-        ]);
+        expect(requests.at(-1)).toEqual([`PATCH ${meetupPath(DATE)}`,
+            { date: '2026-12-03T21:30', location: 'Pista 2' }]);
         click('button', 'Cancelar edición');
         expect($('#roster-text').textContent).toContain('2026-12-03 21:30');
     });
 
     it('edits the roster: removes and adds players', async () => {
         const requests = await open({
-            'GET /api/meetup/active': ROSTER,
+            'GET /api/meetups/active': ROSTER,
             'GET /api/players': PLAYERS,
-            'POST /api/meetup/create': body => ({ ...ROSTER, players: body.player_ids.map(
+            'POST /api/meetups': body => ({ ...ROSTER, players: body.player_ids.map(
                 id => PLAYERS.find(p => p.id === id),
             ) }),
         });
@@ -270,15 +270,15 @@ describe('active meetup', () => {
         click('#edit-add-results .cand-item', 'Eva');
         click('button', 'Guardar convocatoria');
         await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());
-        expect(requests.at(-1)).toEqual(['POST /api/meetup/create',
+        expect(requests.at(-1)).toEqual(['POST /api/meetups',
             { date: DATE, player_ids: ['p1', 'p3', 'p4', 'p5'] }]);
     });
 
     it('changes capacity and the substitute search', async () => {
         const requests = await open({
-            'GET /api/meetup/active': ROSTER,
-            'POST /api/meetup/capacity': body => ({ ...ROSTER, capacity: body.capacity }),
-            'POST /api/meetup/substitute-search/open': { ...ROSTER, substituteSearch: true },
+            'GET /api/meetups/active': ROSTER,
+            [`PATCH ${meetupPath(DATE)}`]: body => ({ ...ROSTER, capacity: body.capacity }),
+            [`PUT ${meetupPath(DATE)}/substitute-search`]: { ...ROSTER, substituteSearch: true },
         });
         prompt.mockReturnValueOnce('1').mockReturnValueOnce('12');
         click('button', 'Capacidad');
@@ -288,13 +288,13 @@ describe('active meetup', () => {
         click('button', 'Buscar suplentes');
         await vi.waitFor(() => expect(equipos()).toContain('Buscando suplentes: 4/10'));
         expect(requests.map(([route]) => route)).toContain(
-            'POST /api/meetup/substitute-search/open',
+            `PUT ${meetupPath(DATE)}/substitute-search`,
         );
     });
 
     it('edits teams: moves a player, blocks uneven teams, saves goalkeepers', async () => {
         const requests = await open({
-            'GET /api/meetup/active': { ...ROSTER, teams: TEAMS },
+            'GET /api/meetups/active': { ...ROSTER, teams: TEAMS },
             'GET /api/players': PLAYERS,
             'POST /api/meetup/assign-teams': { ...ROSTER, teams: TEAMS },
         });
@@ -321,35 +321,35 @@ describe('active meetup', () => {
 
     it('cancels a meetup after confirmation', async () => {
         const requests = await open({
-            'GET /api/meetup/active': ROSTER, 'DELETE /api/meetup/active': {},
+            'GET /api/meetups/active': ROSTER, 'DELETE /api/meetups/active': {},
         });
         confirm.mockReturnValueOnce(false);
         click('button', 'Cancelar partido');
-        expect(requests.map(([route]) => route)).not.toContain('DELETE /api/meetup/active');
+        expect(requests.map(([route]) => route)).not.toContain('DELETE /api/meetups/active');
         click('button', 'Cancelar partido');
         await vi.waitFor(() => expect($('#step-paste')).not.toBeNull());
-        expect(requests.at(-1)).toEqual(['DELETE /api/meetup/active', undefined]);
+        expect(requests.at(-1)).toEqual(['DELETE /api/meetups/active', undefined]);
     });
 
     it('closes a triangular', async () => {
         const requests = await open({
-            'GET /api/meetup/active': { ...ROSTER, teams: TRIANGULAR },
-            'POST /api/meetup/close': {},
+            'GET /api/meetups/active': { ...ROSTER, teams: TRIANGULAR },
+            'POST /api/meetups/active/close': {},
         });
         click('button', 'Cerrar triangular');
         await vi.waitFor(() => expect($('#step-paste')).not.toBeNull());
-        expect(requests.at(-1)[0]).toBe('POST /api/meetup/close');
+        expect(requests.at(-1)[0]).toBe('POST /api/meetups/active/close');
     });
 
     it('destroys teams back to the roster, and hides it once results exist', async () => {
         await open({
-            'GET /api/meetup/active': { ...ROSTER, teams: TEAMS },
+            'GET /api/meetups/active': { ...ROSTER, teams: TEAMS },
             'POST /api/meetup/destroy-teams': ROSTER,
         });
         click('button', 'Destruir equipos');
         await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());
 
-        await open({ 'GET /api/meetup/active': {
+        await open({ 'GET /api/meetups/active': {
             ...ROSTER, teams: { ...TEAMS, hasRecordedResults: true },
         } });
         expect(equipos()).not.toContain('Destruir equipos');
@@ -362,7 +362,7 @@ describe('active meetup', () => {
 describe('convocatorias tab', () => {
     it('lists closed meetups and expands one into its summary', async () => {
         await open({
-            'GET /api/meetup/history': [
+            'GET /api/meetups/closed': [
                 { date: DATE, location: 'Campo' }, { date: '2026-11-25T20:00', location: 'Pista' },
             ],
             [`GET /api/match/${encodeURIComponent(DATE)}/summary`]: { message: 'Rojo 3 - 2 Azul' },
@@ -381,7 +381,7 @@ describe('convocatorias tab', () => {
     });
 
     it('says when there is no history', async () => {
-        await open({ 'GET /api/meetup/history': [] });
+        await open({ 'GET /api/meetups/closed': [] });
         click('.tab-btn', 'Convocatorias');
         await vi.waitFor(() => expect($('#convocatorias-content').textContent)
             .toBe('Aún no hay convocatorias cerradas.'));

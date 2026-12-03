@@ -152,8 +152,8 @@ Each area of the contract suite has its folder: `mod.rs` holds its rules and rou
 - `players/` is the page API's `/api/players`; `players/fuzzy.rs` matches a typed name to
   a player, a port of difflib's `get_close_matches`.
 - `meetups/` holds a meetup's rules, the events its changes record, `/api/v1/meetups` and
-  the page API's `/api/meetup/*`; `meetups/callup.rs` reads a pasted callup's players and
-  date.
+  the page API's `/api/meetups/*` and `/api/callups/parse`; `meetups/callup.rs` reads a
+  pasted callup's players and date.
 - `teams/` sets a meetup's teams, makes them with the random algorithm, picks a
   triangular's next round, and serves `/api/v1/meetups/{id}/lineup` and the page API's
   `/api/meetup/*-teams`; `teams/balanced.rs` is the balanced algorithm.

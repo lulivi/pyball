@@ -163,8 +163,8 @@ Cada área de la suite de contrato tiene su carpeta: `mod.rs` guarda sus reglas 
 - `players/` es `/api/players` de la API de páginas; `players/fuzzy.rs` empareja un nombre
   escrito con un jugador, un port de `get_close_matches` de difflib.
 - `meetups/` guarda las reglas de un partido, los eventos que registran sus cambios,
-  `/api/v1/meetups` y `/api/meetup/*` de la API de páginas; `meetups/callup.rs` lee los
-  jugadores y la fecha de una convocatoria pegada.
+  `/api/v1/meetups`, y `/api/meetups/*` y `/api/callups/parse` de la API de páginas;
+  `meetups/callup.rs` lee los jugadores y la fecha de una convocatoria pegada.
 - `teams/` fija los equipos de un partido, los hace con el algoritmo aleatorio, elige la
   siguiente ronda de un triangular, y sirve `/api/v1/meetups/{id}/lineup` y
   `/api/meetup/*-teams` de la API de páginas; `teams/balanced.rs` es el algoritmo

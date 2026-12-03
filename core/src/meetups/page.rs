@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! The meetups `/manage` keeps, over the page API `/api/meetup/*`: the active meetup and
+//! The meetups `/manage` keeps, over the page API `/api/meetups/*` and `/api/callups/parse`: the active meetup and
 //! the history, creating, moving, relocating, cancelling and closing a meetup, its
 //! capacity and substitute search, and reading a pasted callup. Dates are written to the
 //! minute, `YYYY-MM-DDTHH:MM`.
@@ -27,9 +27,9 @@ use std::collections::HashMap;
 
 use axum::Json;
 use axum::body::Bytes;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post, put};
 use chrono::{Local, NaiveDateTime};
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
@@ -42,20 +42,20 @@ use crate::meetups::{
 };
 use crate::players::name_order;
 
-/// The `/api/meetup` routes of the page API.
+/// The `/api/meetups` and `/api/callups` routes of the page API.
 pub fn router(state: ApiState) -> axum::Router {
     axum::Router::new()
-        .route("/api/meetup/active", get(active).delete(cancel))
-        .route("/api/meetup/history", get(history))
-        .route("/api/meetup/close", post(close))
-        .route("/api/meetup/parse-callup", post(parse_callup))
-        .route("/api/meetup/create", post(create))
-        .route("/api/meetup/create-next", post(create_next))
-        .route("/api/meetup/date", post(move_date))
-        .route("/api/meetup/location", post(relocate))
-        .route("/api/meetup/capacity", post(set_capacity))
-        .route("/api/meetup/substitute-search/open", post(open_search))
-        .route("/api/meetup/substitute-search/close", post(close_search))
+        .route("/api/meetups", post(create))
+        .route("/api/meetups/active", get(active).delete(cancel))
+        .route("/api/meetups/active/close", post(close))
+        .route("/api/meetups/closed", get(history))
+        .route("/api/meetups/next", post(create_next))
+        .route("/api/meetups/{date}", patch(update))
+        .route(
+            "/api/meetups/{date}/substitute-search",
+            put(open_search).delete(close_search),
+        )
+        .route("/api/callups/parse", post(parse_callup))
         .with_state(state)
 }
 
@@ -177,86 +177,77 @@ async fn create_next(State(state): State<ApiState>) -> Result<Json<Value>, ApiEr
     Ok(Json(present(&state, &meetup)?))
 }
 
-/// Move a meetup to a new date, renaming its file.
-async fn move_date(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
+/// Change any of a meetup's date, location and capacity, all of them or none, and answer
+/// the meetup; moving it renames its file.
+async fn update(
+    State(state): State<ApiState>,
+    Path(date): Path<String>,
+    body: Bytes,
+) -> Result<Json<Value>, ApiError> {
     let body = json_object(&body)?;
-    let (old, new) = (text(&body, "old_date")?, text(&body, "new_date")?);
-    let (old, new) = (page_date(&old)?, page_date(&new)?);
-    let _lock = state.data.lock_meetups();
-    let mut meetup = state.data.meetup_at(old)?.ok_or_else(no_meetup)?;
-    if meetup.closed {
-        return Err(conflict("Match already finished, cannot change the date"));
-    }
-    if state.data.meetup_at(new)?.is_some() {
-        return Err(conflict("A meetup already exists at new_date"));
-    }
-    state.data.delete_meetup(old)?;
-    meetup.date = IsoDateTime(new);
-    state.data.save_meetup(&meetup)?;
-    let mut extra = Map::new();
-    extra.insert("previous_date".into(), json!(IsoDateTime(old)));
-    record(&state, "meetup.date_changed", &meetup, extra)?;
-    Ok(Json(where_and_when(&meetup)))
-}
-
-/// Change a meetup's location, trimmed.
-async fn relocate(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
-    let body = json_object(&body)?;
-    let (date, location) = (text(&body, "date")?, text(&body, "location")?);
+    let new_date = optional_text(&body, "date")?;
+    let location = optional_text(&body, "location")?;
+    let capacity = optional_capacity(&body)?;
     let date = page_date(&date)?;
+    let new_date = new_date.as_deref().map(page_date).transpose()?;
     let _lock = state.data.lock_meetups();
     let mut meetup = state.data.meetup_at(date)?.ok_or_else(no_meetup)?;
-    if meetup.closed {
+    let moved = new_date.filter(|new| *new != date);
+    if moved.is_some() && meetup.closed {
+        return Err(conflict("Match already finished, cannot change the date"));
+    }
+    if let Some(new) = moved
+        && state.data.meetup_at(new)?.is_some()
+    {
+        return Err(conflict("A meetup already exists at that date"));
+    }
+    let location = location.map(|l| l.trim().to_owned());
+    if location.is_some() && meetup.closed {
         return Err(conflict(
             "Match already finished, cannot change the location",
         ));
     }
-    let location = location.trim();
-    if location.is_empty() {
+    if location.as_deref() == Some("") {
         return Err(invalid("Location cannot be empty"));
     }
-    if meetup.location != location {
-        meetup.location = location.to_owned();
-        state.data.save_meetup(&meetup)?;
+    let relocated = location.filter(|l| *l != meetup.location);
+    let previous_capacity = meetup.capacity;
+    if let Some(capacity) = capacity {
+        if capacity < 2 {
+            return Err(invalid("La capacidad debe ser al menos 2"));
+        }
+        let capacity = u32::try_from(capacity).unwrap_or(u32::MAX);
+        meetup.set_capacity(capacity).map_err(refused)?;
+    }
+    if let Some(new) = moved {
+        state.data.delete_meetup(date)?;
+        meetup.date = IsoDateTime(new);
+    }
+    if let Some(location) = &relocated {
+        meetup.location.clone_from(location);
+    }
+    state.data.save_meetup(&meetup)?;
+    if moved.is_some() {
+        let mut extra = Map::new();
+        extra.insert("previous_date".into(), json!(IsoDateTime(date)));
+        record(&state, "meetup.date_changed", &meetup, extra)?;
+    }
+    if relocated.is_some() {
         record(&state, "meetup.location_changed", &meetup, Map::new())?;
     }
-    Ok(Json(where_and_when(&meetup)))
-}
-
-/// Set how many players a meetup plays with, and answer the active meetup.
-async fn set_capacity(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
-    let body = json_object(&body)?;
-    let date = text(&body, "date")?;
-    let capacity = match body.get("capacity") {
-        None => return Err(missing("capacity")),
-        Some(value) => value.as_i64().ok_or_else(|| {
-            ApiError::invalid(
-                json!(["body", "capacity"]),
-                "Input should be a valid integer",
-                "int_type",
-            )
-        })?,
-    };
-    let date = page_date(&date)?;
-    let _lock = state.data.lock_meetups();
-    let mut meetup = state.data.meetup_at(date)?.ok_or_else(no_meetup)?;
-    if capacity < 2 {
-        return Err(invalid("La capacidad debe ser al menos 2"));
-    }
-    let capacity = u32::try_from(capacity).unwrap_or(u32::MAX);
-    let previous = meetup.capacity;
-    meetup.set_capacity(capacity).map_err(refused)?;
-    state.data.save_meetup(&meetup)?;
-    if meetup.capacity != previous {
+    if meetup.capacity != previous_capacity {
         record(&state, "meetup.capacity_changed", &meetup, Map::new())?;
     }
-    active_reply(&state)
+    Ok(Json(present(&state, &meetup)?))
 }
 
 /// Open a meetup's substitute search, and answer the active meetup; reopening announces
 /// nothing.
-async fn open_search(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
-    let date = page_date(&text(&json_object(&body)?, "date")?)?;
+async fn open_search(
+    State(state): State<ApiState>,
+    Path(date): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    let date = page_date(&date)?;
     let _lock = state.data.lock_meetups();
     let mut meetup = state.data.meetup_at(date)?.ok_or_else(no_meetup)?;
     if !meetup.substitute_search {
@@ -269,8 +260,11 @@ async fn open_search(State(state): State<ApiState>, body: Bytes) -> Result<Json<
 
 /// Close a meetup's substitute search, and answer the active meetup; closing one that is
 /// not open announces nothing.
-async fn close_search(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
-    let date = page_date(&text(&json_object(&body)?, "date")?)?;
+async fn close_search(
+    State(state): State<ApiState>,
+    Path(date): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    let date = page_date(&date)?;
     let _lock = state.data.lock_meetups();
     let mut meetup = state.data.meetup_at(date)?.ok_or_else(no_meetup)?;
     close_search_of(&state, &mut meetup)?;
@@ -363,9 +357,26 @@ pub fn text(body: &Map<String, Value>, name: &str) -> Result<String, ApiError> {
     }
 }
 
-/// The date and location of `meetup`.
-fn where_and_when(meetup: &Meetup) -> Value {
-    json!({ "date": minute(meetup.date.0), "location": meetup.location })
+/// Optional string field `name` of `body`, `None` when null.
+pub fn optional_text(body: &Map<String, Value>, name: &str) -> Result<Option<String>, ApiError> {
+    match body.get(name) {
+        None | Some(Value::Null) => Ok(None),
+        Some(_) => text(body, name).map(Some),
+    }
+}
+
+/// The optional integer field `capacity` of `body`.
+fn optional_capacity(body: &Map<String, Value>) -> Result<Option<i64>, ApiError> {
+    match body.get("capacity") {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => value.as_i64().map(Some).ok_or_else(|| {
+            ApiError::invalid(
+                json!(["body", "capacity"]),
+                "Input should be a valid integer",
+                "int_type",
+            )
+        }),
+    }
 }
 
 /// `date` to the minute, `YYYY-MM-DDTHH:MM`.
