@@ -164,7 +164,7 @@ la API de páginas o en los formatos de `data/` actualiza estos tests en el mism
 - `api.rs` es `/api/v1`, sus scopes de bearer y el token aleatorio de cada plugin;
   `pages.rs` los tokens de las páginas `/manage` y `/match`; `web.rs` sirve `web/`,
   incluido en el binario, los manifiestos y `/api/settings`, los ajustes del club con los
-  que las páginas escriben las fechas; `server.rs` los conecta y sirve hasta SIGINT o
+  que las páginas escriben las fechas y los idiomas de los que `web/lang/` tiene mensajes; `server.rs` los conecta y sirve hasta SIGINT o
   SIGTERM.
 - `VERSION`, en `lib.rs`, es `PYBALL_VERSION` al compilar, que la construcción de la
   imagen fija a la release; `/sw.js` nombra su caché con ella. Sin fijar, es `0.0.0`.

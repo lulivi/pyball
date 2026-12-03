@@ -1,6 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ApiError, del, get, post } from '../js/api.js';
+import { loadMessages } from '../js/i18n.js';
 
 function serve(status, body, statusText = '') {
     const fetch = vi.fn(async () => new Response(
@@ -18,6 +21,11 @@ async function rejection(promise) {
     }
     throw new Error('resolved');
 }
+
+beforeAll(async () => {
+    vi.stubGlobal('fetch', async path => new Response(readFileSync(`.${path}`, 'utf8')));
+    await loadMessages({ locale: 'en', languages: ['en'] });
+});
 
 afterEach(() => {
     vi.unstubAllGlobals();

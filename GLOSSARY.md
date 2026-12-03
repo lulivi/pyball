@@ -69,3 +69,6 @@ many goals they combined for.
 same team.
 
 **Legacy assists**: assists from before the club used PyBall, counted in its stats.
+
+**Locale**: the club's `core.locale`, which picks the language people read: the pages and
+each plugin look for their messages in the locale, then its language, then English.

@@ -1290,7 +1290,7 @@
         "unevaluatedProperties": false
       },
       "SettingsOut": {
-        "description": "The club settings dates are displayed with.",
+        "description": "The club settings the pages display with: its date format and locale, and the languages the pages have messages for.",
         "type": "object",
         "properties": {
           "display_date_format": {
@@ -1298,11 +1298,18 @@
           },
           "locale": {
             "type": "string"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "display_date_format",
-          "locale"
+          "locale",
+          "languages"
         ],
         "unevaluatedProperties": false
       },

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 import { vi } from 'vitest';
 
-const SETTINGS = { display_date_format: '%Y-%m-%d %H:%M', locale: 'C' };
+const SETTINGS = { display_date_format: '%Y-%m-%d %H:%M', locale: 'C', languages: ['en', 'es'] };
 const BASELINE = new Set(Object.keys(globalThis));
 const HANDLER_WINDOW = _handlerWindow();
 const ADDERS = [document, window].map(target => [target, target.addEventListener]);
@@ -28,6 +28,7 @@ export function serveApi(routes) {
     const requests = [];
     const all = { 'GET /api/settings': SETTINGS, ...routes };
     vi.stubGlobal('fetch', vi.fn(async (path, init = {}) => {
+        if (path.startsWith('/lang/')) return _respond(200, JSON.parse(readFileSync(`.${path}`, 'utf8')));
         const route = `${init.method || 'GET'} ${path}`;
         const body = init.body === undefined ? undefined : JSON.parse(init.body);
         requests.push([route, body]);

@@ -21,7 +21,7 @@
 //! The web pages, built into the binary from `web/`: `/` answers a health check, `/match`
 //! and `/manage` their pages, and every other file of `web/` is served at its path.
 //! `/sw.js` names its cache after the version, the manifests carry the club's name and
-//! theme colour, `/api/settings` the club's date settings, and a configured `icons_dir`
+//! theme colour, `/api/settings` the club's date settings and the languages of the pages, and a configured `icons_dir`
 //! serves `/icons/` in place of the bundled icons.
 
 use std::path::{Component, Path, PathBuf};
@@ -62,12 +62,28 @@ pub fn router(config: &Config) -> Router {
         .route("/sw.js", get(service_worker))
         .route("/manifest-match.json", match_manifest)
         .route("/manifest-manage.json", manage_manifest)
-        .route("/api/settings", get(Json(display_settings(config))))
+        .route("/api/settings", get(Json(page_settings(config))))
         .fallback(|uri: Uri| async move { embedded(uri.path().trim_start_matches('/')) });
     match config.icons_dir.clone().filter(|dir| dir.is_dir()) {
         Some(dir) => router.route("/icons/{*name}", get(icon).with_state(dir)),
         None => router,
     }
+}
+
+/// The display settings of `/api/v1/settings` plus the `languages` the pages have messages for,
+/// the names of the `web/lang/*.json` files.
+fn page_settings(config: &Config) -> Value {
+    let mut languages: Vec<String> = Web::iter()
+        .filter_map(|path| {
+            path.strip_prefix("lang/")?
+                .strip_suffix(".json")
+                .map(str::to_owned)
+        })
+        .collect();
+    languages.sort();
+    let mut settings = display_settings(config);
+    settings["languages"] = json!(languages);
+    settings
 }
 
 /// The service worker, its cache named after this version so a release drops the old one.

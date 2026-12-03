@@ -2,7 +2,7 @@
 
 import { errorText } from './errors.js';
 
-// A refusal: `message` is its Spanish text, `code` and `params` what the core sent.
+// A refusal: `message` is its text in the club's language, `code` and `params` what the core sent.
 export class ApiError extends Error {
     constructor(status, code, params = {}) {
         super(errorText(code, params));

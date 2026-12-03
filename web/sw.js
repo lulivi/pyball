@@ -16,6 +16,9 @@ const PRECACHE_SHELLS = [
 const PRECACHE_ASSETS = [
     '/js/api.js',
     '/js/errors.js',
+    '/js/i18n.js',
+    '/lang/en.json',
+    '/lang/es.json',
     '/js/store.js',
     '/js/dates.js',
     '/js/match/main.js',

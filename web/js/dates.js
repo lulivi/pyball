@@ -2,18 +2,20 @@
 // month names in its locale's language, so a copied callup header pastes back.
 
 import { get } from './api.js';
+import { loadMessages } from './i18n.js';
 import { loadPersisted } from './store.js';
 
 const SETTINGS_KEY = 'pyball-settings';
-const DEFAULT_SETTINGS = { display_date_format: '%Y-%m-%d %H:%M', locale: 'C' };
+const DEFAULT_SETTINGS = { display_date_format: '%Y-%m-%d %H:%M', locale: 'C', languages: ['en'] };
 
 let settings = loadPersisted(SETTINGS_KEY) || DEFAULT_SETTINGS;
 
-// Fetch the club's settings, kept for offline use; never rejects, keeping the last ones.
+// Fetch the club's settings and the messages of its locale, kept for offline use; never rejects, keeping the last ones.
 export async function loadSettings() {
     try {
         settings = await get('/api/settings');
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        await loadMessages(settings);
     } catch { /* offline or refused: keep the kept or default settings */ }
 }
 

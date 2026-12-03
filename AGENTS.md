@@ -63,7 +63,9 @@ clippy::missing_docs_in_private_items)]` in a library; the type keeps its doc co
 ## Language
 
 - Code, comments and docstrings: English.
-- User-facing text, in Telegram messages and the web UI alike: Spanish.
+- User-facing text, in Telegram messages and the web UI alike: a `lang/<locale>.json` table
+  per consumer, `en` and `es` both written, the club's `core.locale` choosing which one
+  people read. Never hardcode it in code.
 - `docs/`, `README.md` and `CONTRIBUTING.md` come as parallel files, `foo.md` in English
   and `foo.es.md` in Spanish: update both together.
 - A change to behaviour that `docs/` describes updates those docs in the same change.
