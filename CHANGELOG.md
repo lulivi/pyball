@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v15.1.1 (2026-12-04)
+
+### Bug Fixes
+
+- **docker**: Copy the core's message tables into the image build
+  ([#77](https://github.com/lulivi/pyball/pull/77),
+  [`7b3d7b3`](https://github.com/lulivi/pyball/commit/7b3d7b3df65b1c7b5b9a0d263d17ded6ecd06beb))
+
+
 ## v15.1.0 (2026-12-04)
 
 ### Documentation
