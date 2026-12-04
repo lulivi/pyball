@@ -2,14 +2,15 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useMessages } from '../messages.js';
 import { click, loadPage, reply, serveApi, startPage, stopPage } from '../page.js';
 
 const DATE = '2026-12-02T20:00';
 const RESULT = `/api/matches/${encodeURIComponent(DATE)}/result`;
-const FRESH_URL = `/match?date=${DATE}&teamA=Ana,Bea&teamB=Carla,Dani&nameA=Rojo&nameB=Azul`
+const FRESH_URL = `/match?date=${DATE}&teamA=Ana,Bea&teamB=Carla,Dani&nameA=Red&nameB=Blue`
     + '&colorA=%23f00&colorTextA=%23fff&colorB=%2300f&colorTextB=%23000';
 const ACTIVE = {
-    date: DATE, nameA: 'Rojo', nameB: 'Azul', teamA: ['Ana', 'Bea'], teamB: ['Carla', 'Dani'],
+    date: DATE, nameA: 'Red', nameB: 'Blue', teamA: ['Ana', 'Bea'], teamB: ['Carla', 'Dani'],
     colorA: '#f00', colorTextA: '#fff', colorB: '#00f', colorTextB: '#000',
 };
 const GOAL = { type: 'gol', scorer: 'Ana', assistant: 'Bea', team: 'A', timestamp: '20:05' };
@@ -23,7 +24,8 @@ const score = () => texts('.score-number');
 const saved = key => JSON.parse(localStorage.getItem(key));
 const flush = () => vi.advanceTimersByTimeAsync(0);
 
-beforeEach(() => {
+beforeEach(async () => {
+    await useMessages('es');
     vi.useFakeTimers();
     vi.setSystemTime(Date.UTC(2026, 11, 2, 20, 10));
 });
@@ -54,7 +56,7 @@ describe('a fresh match from the URL', () => {
     it('starts from the URL teams and saves them for offline use', async () => {
         const requests = await open(FRESH_URL);
         expect($('.match-date').textContent).toBe('2026-12-02 20:00');
-        expect(texts('.team-name')).toEqual(['Rojo', 'Azul']);
+        expect(texts('.team-name')).toEqual(['Red', 'Blue']);
         expect(texts('.player-btn')).toEqual(['Ana', 'Bea', 'Carla', 'Dani']);
         expect(document.documentElement.style.getPropertyValue('--color-light')).toBe('#f00');
         expect(saved(TEAMS_KEY)).toMatchObject({ teamB: ['Carla', 'Dani'], colorB: '#00f' });
@@ -83,7 +85,7 @@ describe('a fresh match from the URL', () => {
     it('scores and corrects goals of players named with quotes and HTML', async () => {
         const names = ["D'Angelo", 'Say "hi"', '<b>Tom</b> & Co'];
         await open(`/match?date=${DATE}&teamA=${encodeURIComponent(names.slice(0, 2).join(','))}`
-            + `&teamB=${encodeURIComponent(names[2])}&nameA=Rojo&nameB=Azul`);
+            + `&teamB=${encodeURIComponent(names[2])}&nameA=Red&nameB=Blue`);
         expect(texts('.player-btn')).toEqual(names);
         click('.player-btn', "D'Angelo");
         click('.player-btn', 'Say "hi"');
@@ -97,7 +99,7 @@ describe('a fresh match from the URL', () => {
     it('corrects, deletes and saves events, then shows the next round', async () => {
         const requests = await open(FRESH_URL, {
             [`POST ${RESULT}`]: {
-                next_round: { ...ACTIVE, nameA: 'Verde', teamA: ['Eva', 'Fran'] },
+                next_round: { ...ACTIVE, nameA: 'Green', teamA: ['Eva', 'Fran'] },
             },
         });
         click('.player-btn', 'Ana');
@@ -132,7 +134,7 @@ describe('a fresh match from the URL', () => {
             events: [{ ...GOAL, assistant: null, timestamp: expect.any(String) }],
         }]);
         click('.tab-btn', 'Jugadores');
-        expect(texts('.team-name')).toEqual(['Verde', 'Azul']);
+        expect(texts('.team-name')).toEqual(['Green', 'Blue']);
         expect(score()).toEqual(['0', '0']);
         expect(saved(TEAMS_KEY).teamA).toEqual(['Eva', 'Fran']);
     });
@@ -149,7 +151,7 @@ describe('a fresh match from the URL', () => {
         click('#save-btn');
         click('#save-btn');
         await flush();
-        expect($('.save-error').textContent).toBe('❌ Error del servidor: Internal server error.');
+        expect($('.save-error').textContent).toBe('❌ Error del servidor: Error interno del servidor.');
         up = true;
         click('#save-btn');
         click('#save-btn');
@@ -178,7 +180,7 @@ describe('a saved match', () => {
             'GET /api/matches/active': { ...ACTIVE, nameB: 'Celeste' },
         });
         expect(requests.map(([route]) => route)).toContain('GET /api/matches/active');
-        expect(texts('.team-name')).toEqual(['Rojo', 'Celeste']);
+        expect(texts('.team-name')).toEqual(['Red', 'Celeste']);
         expect(score()).toEqual(['1', '0']);
         expect(saved(STATE_KEY).saving).toBe(false);
     });
@@ -249,7 +251,7 @@ describe('no match yet', () => {
         serveApi({ 'GET /api/matches/active': ACTIVE });
         click('button', 'Reintentar');
         await flush();
-        expect(saved(TEAMS_KEY).nameA).toBe('Rojo');
+        expect(saved(TEAMS_KEY).nameA).toBe('Red');
     });
 
     it('retries every 5 s while the server is unreachable', async () => {
@@ -262,7 +264,7 @@ describe('no match yet', () => {
         expect($('.no-match-msg').textContent).toBe('Está tardando más de lo esperado...');
         serveApi({ 'GET /api/matches/active': ACTIVE });
         await vi.advanceTimersByTimeAsync(5000);
-        expect(texts('.team-name')).toEqual(['Rojo', 'Azul']);
+        expect(texts('.team-name')).toEqual(['Red', 'Blue']);
     });
 });
 

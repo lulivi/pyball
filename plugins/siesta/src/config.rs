@@ -40,7 +40,7 @@ pub struct Config {
     pub api_url: String,
     /// `PYBALL_API_TOKEN`: the plugin's own token, or the manage token by hand.
     pub api_token: String,
-    /// The algorithm PyBall builds the teams with, `balanceado` or `random`.
+    /// The algorithm PyBall builds the teams with, `balanced` or `random`.
     pub team_algorithm: String,
     /// When the weekly draw runs; `None` draws only by hand.
     pub schedule: Option<Schedule>,
@@ -84,9 +84,9 @@ impl Config {
     ) -> Result<Self> {
         let api_token = plugin::api_token(api_token)?;
 
-        let team_algorithm = string(t, "team_algorithm")?.unwrap_or_else(|| "balanceado".into());
-        if !matches!(team_algorithm.as_str(), "balanceado" | "random") {
-            bail!("plugins.siesta.team_algorithm must be \"balanceado\" or \"random\"");
+        let team_algorithm = string(t, "team_algorithm")?.unwrap_or_else(|| "balanced".into());
+        if !matches!(team_algorithm.as_str(), "balanced" | "random") {
+            bail!("plugins.siesta.team_algorithm must be \"balanced\" or \"random\"");
         }
 
         let timezone = match string(t, "timezone")? {
@@ -163,7 +163,7 @@ mod tests {
         assert_eq!(cfg.api_url, plugin::DEFAULT_API_URL);
         assert!(cfg.schedule.is_none());
         assert!(!cfg.open_next_meetup);
-        assert_eq!(cfg.team_algorithm, "balanceado");
+        assert_eq!(cfg.team_algorithm, "balanced");
         assert!(cfg.telegram.is_none());
     }
 

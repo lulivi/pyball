@@ -42,7 +42,7 @@ const PUBLIC_PATHS: [&str; 5] = [
     "/manifest-manage.json",
 ];
 /// The path prefixes open without a page token.
-const PUBLIC_PREFIXES: [&str; 3] = ["/icons/", "/js/", "/api/v1/"];
+const PUBLIC_PREFIXES: [&str; 4] = ["/icons/", "/js/", "/lang/", "/api/v1/"];
 /// The page API routes the match token opens; a `{...}` segment matches any segment.
 const MATCH_API_ROUTES: [(Method, &str); 3] = [
     (Method::GET, "/api/settings"),

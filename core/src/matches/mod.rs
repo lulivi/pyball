@@ -37,6 +37,7 @@ use crate::api::{ApiError, ApiState, missing};
 use crate::config::Config;
 use crate::data::{Goal, IsoTime, LegacyStats, Match, Meetup, Player, Team};
 use crate::meetups::by_id;
+use crate::messages::Messages;
 use crate::players::fuzzy;
 use crate::teams::winner_index;
 
@@ -166,24 +167,29 @@ pub fn summary_text(
         meetup,
         teams: meetup.teams.as_deref().unwrap_or_default(),
         names: players.iter().map(|p| (p.id, p.name.as_str())).collect(),
+        messages: &config.messages,
         colors: &config.team_colors,
         emojis: config.team_emojis(),
         legacy,
     };
     let date = meetup.date.0.format("%Y-%m-%d %H:%M").to_string();
-    let mut lines = vec![format!("🎉 *Convocatoria: {}*", label.unwrap_or(&date))];
+    let mut lines = vec![format!(
+        "🎉 *{}: {}*",
+        summary.messages.t("summary.title", &[]),
+        label.unwrap_or(&date)
+    )];
     if !meetup.location.is_empty() {
         lines.push(format!("📍 *{}*", meetup.location));
     }
     let triangular = summary.teams.len() == 3;
     if triangular {
-        lines.extend([String::new(), "*EQUIPOS:*".to_owned()]);
+        lines.extend([String::new(), summary.messages.t("summary.teams", &[])]);
         for (index, team) in summary.teams.iter().enumerate() {
             lines.push(String::new());
             lines.extend(summary.standing(team, index));
         }
     }
-    lines.extend([String::new(), "*RESULTADO:*".to_owned()]);
+    lines.extend([String::new(), summary.messages.t("summary.result", &[])]);
     let mut played = false;
     for game in &meetup.matches {
         if game.result.is_none() {
@@ -217,6 +223,8 @@ struct Summary<'a> {
     emojis: [&'static str; 3],
     /// The assists tracked before PyBall.
     legacy: &'a LegacyStats,
+    /// The club's messages.
+    messages: &'a Messages,
 }
 
 /// Goals, own goals and assists per player.
@@ -256,7 +264,7 @@ impl Summary<'_> {
             lines.extend(team.players.iter().map(|id| self.player(*id, &tally, team)));
         }
         if !result.events.is_empty() {
-            lines.extend([String::new(), "*GOLES:*".to_owned()]);
+            lines.extend([String::new(), self.messages.t("summary.goals", &[])]);
             lines.extend(self.goals(&result.events));
         }
         lines
@@ -299,10 +307,18 @@ impl Summary<'_> {
                 Some(_) => losses += 1,
             }
         }
-        let header = format!(
-            "{} *{}* ({wins}V {draws}E {losses}D)",
-            self.emojis[index],
-            crate::meetups::page::capitalize(&self.colors[index])
+        let header = self.messages.t(
+            "summary.record",
+            &[
+                ("emoji", self.emojis[index]),
+                (
+                    "team",
+                    &crate::meetups::page::capitalize(&self.colors[index]),
+                ),
+                ("wins", &wins.to_string()),
+                ("draws", &draws.to_string()),
+                ("losses", &losses.to_string()),
+            ],
         );
         let goals: Vec<Goal> = self
             .meetup
@@ -353,10 +369,17 @@ impl Summary<'_> {
                 let minute = goal.timestamp.0.format("%M");
                 let scorer = self.name(goal.scorer_id);
                 match goal.assistant_id {
-                    _ if goal.is_own_goal => format!("  - 🥅 {minute}' {scorer} (en propia)"),
+                    _ if goal.is_own_goal => {
+                        format!(
+                            "  - 🥅 {minute}' {scorer} {}",
+                            self.messages.t("summary.own_goal", &[])
+                        )
+                    }
                     Some(assistant) => {
-                        let assistant = self.name(assistant);
-                        format!("  - ⚽ {minute}' {scorer} (asist. {assistant})")
+                        let assistant = self
+                            .messages
+                            .t("summary.assist", &[("name", &self.name(assistant))]);
+                        format!("  - ⚽ {minute}' {scorer} {assistant}")
                     }
                     None => format!("  - ⚽ {minute}' {scorer}"),
                 }
@@ -537,8 +560,8 @@ mod tests {
         let text = summary_text(&meetup, &players, &sample_config(), &legacy, None);
         assert_eq!(
             text,
-            "🎉 *Convocatoria: 2024-05-08 20:00*\n\n*RESULTADO:*\n\n⚪ *Blanco - 0*\nAna\n\n\
-             ⚫ *Negro - 0*\nBea 🅰️🅰️"
+            "🎉 *Callup: 2024-05-08 20:00*\n\n*RESULT:*\n\n⚪ *White - 0*\nAna\n\n\
+             ⚫ *Black - 0*\nBea 🅰️🅰️"
         );
     }
 

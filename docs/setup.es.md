@@ -63,18 +63,18 @@ despliegue sin editar el archivo.
 | `default_hour` | Hora de inicio por defecto (`HH:MM`) | `20:00` |
 | `meetup_capacity` | Jugadores con los que juega un partido nuevo; la capacidad de cada partido se cambia luego desde `/manage` | `10` |
 | `display_date_format` | Formato de fecha de los mensajes, de las fechas que muestran `/manage` y `/match` y de la línea de fecha de una convocatoria pegada, que los plugins leen de `GET /api/v1/settings`; una convocatoria pegada lee `%d %m %Y %y %H %M %A %a %B %b` | `%Y-%m-%d %H:%M` |
-| `team_colors` | Dos o tres nombres de color: los dos primeros son los equipos del partido clásico, el tercero solo se usa en triangulares (se rellena solo si indicas dos) | `["blanco", "negro", "rojo"]` |
+| `team_colors` | Dos o tres nombres de color: los dos primeros son los equipos del partido clásico, el tercero solo se usa en triangulares (se rellena solo si indicas dos) | `["white", "black", "red"]` |
 | `base_url` | URL pública usada para construir el enlace de `/match` | *(obligatorio)* |
 | `api_port` | Puerto del servidor HTTP | `8000` |
-| `locale` | Idioma de los textos que lee la gente, como los nombres de días y meses que muestran `/manage` y `/match` y lee una convocatoria pegada (español para `es_*`, si no inglés); los plugins lo leen de `GET /api/v1/settings` | `es_ES.UTF-8` |
+| `locale` | Idioma de los textos que lee la gente: los mensajes de `/manage`, `/match` y los plugins, y los nombres de días y meses que muestran y lee una convocatoria pegada. Cada uno busca `lang/<locale>.json` (`es_AR`), luego el del idioma (`es`), luego `en`, y avisa al arrancar cuando el locale exacto no tiene archivo; `C` y `POSIX` significan `en`. Los plugins lo leen de `GET /api/v1/settings` | `en_US.UTF-8` |
 | `data_dir` | Directorio para los archivos de datos JSON; una ruta relativa parte de la carpeta de `config.toml` | `data` |
 | `match_token` | Token de acceso solo para `/match` (opcional, ver [Tokens de acceso](#6-tokens-de-acceso)) | *(vacío)* |
 | `manage_token` | Token de acceso para todo, incluyendo `/manage` (opcional) | *(vacío)* |
 | `theme_color` | Color de tema/fondo de la PWA | `#0f172a` |
 | `icons_dir` | Directorio de iconos PWA personalizados (opcional); una ruta relativa parte de la carpeta de `config.toml` | *(vacío)* |
 
-Colores de equipo disponibles: `blanco` `negro` `rojo` `naranja` `amarillo` `verde`
-`azul` `morado` `marron`.
+Colores de equipo disponibles: `white` `black` `red` `orange` `yellow` `green`
+`blue` `purple` `brown`.
 
 `deploy/deploy.sh` envía sus propias notificaciones de despliegue con el token del
 bot, el chat y el tema del foro de los secretos de GitHub `DEPLOY_NOTIFY_TOKEN`,

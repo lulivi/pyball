@@ -77,7 +77,7 @@ impl Sample for LineupBody {
     fn sample() -> Option<Self> {
         Some(LineupBody {
             players: vec!["p1".to_string()],
-            team_algorithm: "balanceado".to_string(),
+            team_algorithm: "balanced".to_string(),
         })
     }
 }

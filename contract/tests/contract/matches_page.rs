@@ -45,7 +45,7 @@ fn the_active_match_is_the_round_being_played() {
         reply.json,
         json!({
             "date": DATE, "teamA": names(&core, [1, 2, 3]), "teamB": names(&core, [7, 8, 9]),
-            "nameA": "Blanco", "nameB": "Rojo", "colorA": "#e4e4e7", "colorB": "#b91c1c",
+            "nameA": "White", "nameB": "Red", "colorA": "#e4e4e7", "colorB": "#b91c1c",
             "colorTextA": "#27272a", "colorTextB": "#fff1f2",
         })
     );
@@ -132,9 +132,9 @@ fn finishing_a_triangular_round_opens_the_next_one() {
         let reply = core.page("POST", &result(DATE), Some(body));
         assert_eq!(reply.status, 200, "{reply:?}");
         let color = |team: &str| match team {
-            "A" => ("Blanco", "#e4e4e7", "#27272a"),
-            "B" => ("Negro", "#27272a", "#e4e4e7"),
-            _ => ("Rojo", "#b91c1c", "#fff1f2"),
+            "A" => ("White", "#e4e4e7", "#27272a"),
+            "B" => ("Black", "#27272a", "#e4e4e7"),
+            _ => ("Red", "#b91c1c", "#fff1f2"),
         };
         let (first, second) = (color(next.0), color(next.1));
         assert_eq!(
@@ -224,27 +224,27 @@ fn a_finished_classic_match_has_a_summary_to_paste() {
     let reply = core.page("GET", &format!("/api/matches/{CLOSED_DATE}/summary"), None);
     assert_eq!(reply.status, 200, "{reply:?}");
     let message = "\
-🎉 *Convocatoria: 2026-11-25 20:00*
+🎉 *Callup: 2026-11-25 20:00*
 📍 *Campo*
 
-*RESULTADO:*
+*RESULT:*
 
-⚪ *Blanco - 2*
+⚪ *White - 2*
 🧤 Álvaro
 Bruno
 Carlos
 Dani ⚽
 Edu ⚽🅰️
 
-⚫ *Negro - 1*
+⚫ *Black - 1*
 Fran
 Gonzalo
 Hugo ⚽
 Iván
 Javi
 
-*GOLES:*
-  - ⚽ 10' Dani (asist. Edu)
+*GOALS:*
+  - ⚽ 10' Dani (assist. Edu)
   - ⚽ 25' Hugo
   - ⚽ 40' Edu";
     assert_eq!(
@@ -271,41 +271,41 @@ fn a_finished_triangular_has_each_team_record_and_every_round_in_its_summary() {
     let reply = core.page("GET", &format!("/api/matches/{DATE}/summary"), None);
     assert_eq!(reply.status, 200, "{reply:?}");
     let message = "\
-🎉 *Convocatoria: 2026-12-02 20:00*
+🎉 *Callup: 2026-12-02 20:00*
 📍 *Campo*
 
-*EQUIPOS:*
+*TEAMS:*
 
-⚪ *Blanco* (2V 0E 0D)
+⚪ *White* (2W 0D 0L)
 🧤 Álvaro 🅰️
 Bruno ⚽
 Carlos
 
-⚫ *Negro* (0V 0E 1D)
+⚫ *Black* (0W 0D 1L)
 Dani
 Edu
 Fran
 
-🔴 *Rojo* (0V 0E 1D)
+🔴 *Red* (0W 0D 1L)
 Gonzalo
 Hugo 🥅
 Iván
 
-*RESULTADO:*
+*RESULT:*
 
-⚪ *Blanco - 1*
+⚪ *White - 1*
 
-⚫ *Negro - 0*
+⚫ *Black - 0*
 
-  - ⚽ 07' Bruno (asist. Álvaro)
+  - ⚽ 07' Bruno (assist. Álvaro)
 
 ➖➖➖➖➖➖➖➖➖➖
 
-⚪ *Blanco - 1*
+⚪ *White - 1*
 
-🔴 *Rojo - 0*
+🔴 *Red - 0*
 
-  - 🥅 19' Hugo (en propia)";
+  - 🥅 19' Hugo (own goal)";
     assert_eq!(
         reply.json,
         json!({ "date_label": "2 December", "message": message })
@@ -326,7 +326,7 @@ fn a_finished_match_lists_its_goals_newest_first() {
     assert_eq!(
         reply.json,
         json!({
-            "date": CLOSED_DATE, "nameA": "Blanco", "nameB": "Negro",
+            "date": CLOSED_DATE, "nameA": "White", "nameB": "Black",
             "teamA": names(&core, [1, 2, 3, 4, 5]), "teamB": names(&core, [6, 7, 8, 9, 10]),
             "colorA": "#e4e4e7", "colorB": "#27272a",
             "colorTextA": "#27272a", "colorTextB": "#e4e4e7",

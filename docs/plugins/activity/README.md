@@ -10,7 +10,7 @@ runs once you declare it, with or without the Telegram bot.
 
 ## The messages
 
-One message per event, in Spanish:
+One message per event, in the club's `locale` (shown here in Spanish):
 
 | Event | Message |
 |---|---|
@@ -23,9 +23,9 @@ One message per event, in Spanish:
 | A substitute search closes | 🔒 **Búsqueda de suplentes cerrada** — la convocatoria del `2026-11-25 20:00` ya no busca suplentes. |
 | Teams are generated or assigned | ⚽ **Equipos hechos** — ya están los equipos de la convocatoria del `2026-11-25 20:00`. |
 | Teams are dropped | ♻️ **Equipos deshechos** — la convocatoria del `2026-11-25 20:00` vuelve a admitir altas y bajas. |
-| A result closes a two-team meetup | 🏆 **Partido terminado** — la convocatoria del `2026-11-25 20:00` acaba con `Rojo 3-2 Azul`. |
-| A result is corrected | ✏️ **Resultado corregido** — la convocatoria del `2026-11-25 20:00` queda con `Rojo 3-2 Azul, Azul 1-1 Verde`. |
-| A meetup is closed by hand | 🏁 **Convocatoria cerrada** — la convocatoria del `2026-11-25 20:00` ha finalizado con `Rojo 3-2 Azul, Azul 1-1 Verde`. |
+| A result closes a two-team meetup | 🏆 **Partido terminado** — la convocatoria del `2026-11-25 20:00` acaba con `Red 3-2 Blue`. |
+| A result is corrected | ✏️ **Resultado corregido** — la convocatoria del `2026-11-25 20:00` queda con `Red 3-2 Blue, Blue 1-1 Green`. |
+| A meetup is closed by hand | 🏁 **Convocatoria cerrada** — la convocatoria del `2026-11-25 20:00` ha finalizado con `Red 3-2 Blue, Blue 1-1 Green`. |
 | A meetup is cancelled | 🚫 **Convocatoria cancelada** — se ha cancelado la convocatoria del `2026-11-25 20:00`. |
 
 Results list every match with a score, each team by its color; a meetup closed with

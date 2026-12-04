@@ -37,19 +37,16 @@ from pyball_telegram.api import ACTIVE, MEETUPS, PLAYERS, STATS, Meetup
 from pyball_telegram.callups import Callups
 from pyball_telegram.formatters import format_display, parse_display
 from pyball_telegram.fuzzy import match_player
+from pyball_telegram.messages import t
 from pyball_telegram.state import LinkStore
 
 logger = logging.getLogger(__name__)
 
 Handler = Callable[[Update, ContextTypes.DEFAULT_TYPE], Coroutine[Any, Any, None]]
 
-DESCRIPTIONS: dict[str, str] = {
-    "help": "Show this message",
-    "player_link": "Link Telegram ID to player",
-    "player_unlink": "Unlink a player's Telegram ID",
-    "meetup_show": "Repost the current convocatoria",
-    "meetup_stats": "Show statistics",
-}
+COMMANDS = ("help", "player_link", "player_unlink", "meetup_show", "meetup_stats")
+SEASON = ("temporada", "season")
+ALL_TIME = ("historico", "alltime")
 
 _MD_V2_SPECIAL = r"_*[]()~`>#+-=|{}.!"
 
@@ -72,7 +69,7 @@ def setup_commands(application: Application[Any, Any, Any, Any, Any, Any]) -> No
 
 async def register_commands(bot: telegram.Bot) -> None:
     """Publish the command menu."""
-    await bot.set_my_commands([BotCommand(name, desc) for name, desc in DESCRIPTIONS.items()])
+    await bot.set_my_commands([BotCommand(name, t(f"desc_{name}")) for name in COMMANDS])
 
 
 def short_alias(name: str) -> str | None:
@@ -96,29 +93,26 @@ async def link_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     name, _, raw_id = " ".join(context.args or []).partition(",")
     if not name.strip() or not raw_id.strip():
         await message.reply_text(
-            r"Usage: `/player_link` `<player_name>, <telegram_id>`",
+            t("cmd_link_usage"),
             parse_mode=ParseMode.MARKDOWN_V2,
         )
         return
     try:
         telegram_id = int(raw_id.strip())
     except ValueError:
-        await message.reply_text("ID de Telegram no válido. Debe ser un número.")
+        await message.reply_text(t("cmd_bad_id"))
         return
     try:
         player = match_player(name, await callups.api.call(PLAYERS))
     except ValueError:
-        await message.reply_text("No se encontró ningún jugador con ese nombre.")
+        await message.reply_text(t("cmd_no_player"))
         return
     links = LinkStore(callups.config.mapping_file)
     linked = links.player_id(telegram_id)
     if linked == player.id:
-        await message.reply_text("Este ID de Telegram ya está vinculado a este jugador.")
+        await message.reply_text(t("cmd_same_link"))
     elif linked:
-        await message.reply_text(
-            "Este ID de Telegram ya está vinculado a otro jugador. "
-            "Elimina el enlace primero con /player_unlink <player_name>"
-        )
+        await message.reply_text(t("cmd_other_link"))
     else:
         links.link(telegram_id, player.id)
         await _react_ok(context.bot, message)
@@ -130,19 +124,17 @@ async def unlink_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     callups = _callups(context)
     name = " ".join(context.args or []).strip()
     if not name:
-        await message.reply_text(
-            r"Usage: `/player_unlink` `<player_name>`", parse_mode=ParseMode.MARKDOWN_V2
-        )
+        await message.reply_text(t("cmd_unlink_usage"), parse_mode=ParseMode.MARKDOWN_V2)
         return
     try:
         player = match_player(name, await callups.api.call(PLAYERS))
     except ValueError:
-        await message.reply_text("No se encontró ningún jugador con ese nombre.")
+        await message.reply_text(t("cmd_no_player"))
         return
     links = LinkStore(callups.config.mapping_file)
     telegram_id = links.telegram_id(player.id)
     if telegram_id is None:
-        await message.reply_text("Este jugador no está vinculado a ningún ID de Telegram.")
+        await message.reply_text(t("cmd_not_linked"))
         return
     links.unlink(telegram_id)
     await _react_ok(context.bot, message)
@@ -164,21 +156,21 @@ async def show_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         await _react_ok(context.bot, message)
     except ApiError:
         logger.exception("Could not show the meetup")
-        await message.reply_text("Error al mostrar la convocatoria.")
+        await message.reply_text(t("cmd_show_error"))
 
 
 async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Handle /meetup_stats temporada|historico: send that stats image here."""
+    """Handle /meetup_stats season|alltime: send that stats image here."""
     message = _message(update)
     callups = _callups(context)
     args = context.args or []
-    if not args or args[0] not in ("temporada", "historico"):
+    if not args or args[0] not in SEASON + ALL_TIME:
         await message.reply_text(
-            "Usa `/meetup_stats temporada` o `/meetup_stats historico`",
+            t("cmd_stats_usage"),
             parse_mode=ParseMode.MARKDOWN_V2,
         )
         return
-    season = args[0] == "temporada"
+    season = args[0] in SEASON
     stats_chat = callups.config.regulars_stats
     thread = stats_chat.thread_id if message.chat_id == stats_chat.chat_id else None
     try:
@@ -187,12 +179,12 @@ async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
             chat_id=message.chat_id,
             message_thread_id=thread,
             photo=png,
-            caption="📊 Esta temporada" if season else "📊 Histórico",
+            caption=t("cmd_stats_season" if season else "cmd_stats_alltime"),
         )
         await _react_ok(context.bot, message)
     except (ApiError, telegram.error.TelegramError):
         logger.exception("Could not send the stats")
-        await message.reply_text("Error al generar las estadísticas.")
+        await message.reply_text(t("cmd_stats_error"))
 
 
 def _admin(handler: Handler) -> Handler:
@@ -205,9 +197,7 @@ def _admin(handler: Handler) -> Handler:
             return
         if not _callups(context).config.is_admin(user.id):
             logger.warning("Unauthorized command from user ID %s", user.id)
-            await update.message.reply_text(
-                "Unauthorized. You don't have permission to run this command."
-            )
+            await update.message.reply_text(t("cmd_unauthorized"))
             return
         await handler(update, context)
 
@@ -225,24 +215,18 @@ async def _resolve_meetup(message: Message, args: list[str], callups: Callups) -
             return None
         found = await callups.api.call(MEETUPS, params={"date": date.isoformat()})
         if not found:
-            await message.reply_text("No existe ningún meetup para esa fecha.")
+            await message.reply_text(t("cmd_no_meetup_date"))
             return None
         return found[0]
     meetup = await callups.api.call_optional(ACTIVE)
     if meetup is None:
-        await message.reply_text("No hay ningún partido activo.")
+        await message.reply_text(t("cmd_no_active"))
     return meetup
 
 
 def _date_usage(fmt: str) -> str:
     example = format_display(datetime.now(), fmt)
-    return (
-        r"Formato de fecha no válido\."
-        "\n"
-        rf"Formato: `{fmt}`"
-        "\n"
-        rf"Ejemplo: `/meetup_show` `{example}`"
-    )
+    return t("cmd_date_usage", fmt=fmt, example=example)
 
 
 async def _react_ok(bot: telegram.Bot, message: Message) -> None:
@@ -259,23 +243,23 @@ async def _react_ok(bot: telegram.Bot, message: Message) -> None:
 
 
 def _render_help() -> str:
-    lines = [r"*Available Commands:*"]
+    lines = [t("help_title")]
     category = None
-    for name, desc in DESCRIPTIONS.items():
+    for name in COMMANDS:
         current = _category(name)
         if current != category:
             lines.extend(["", rf"*{current}:*"])
             category = current
-        lines.append(rf"`/{name}` \- {_escape(desc)}")
+        lines.append(rf"`/{name}` \- {_escape(t(f'desc_{name}'))}")
     return "\n".join(lines)
 
 
 def _category(name: str) -> str:
     if name.startswith("player_"):
-        return "Player"
+        return t("category_player")
     if name.startswith("meetup_"):
-        return "Meetup"
-    return "General"
+        return t("category_meetup")
+    return t("category_general")
 
 
 def _escape(text: str) -> str:

@@ -8,7 +8,9 @@ se abre una búsqueda de suplentes, mantiene los dos mensajes al día, publica e
 resultado y las estadísticas tras cada partido y atiende los comandos de administración.
 Es un [plugin incluido](../README.es.md#plugins-incluidos): viene en la imagen
 de PyBall y funciona en cuanto lo declaras. Todo lo que hace se puede hacer también
-desde `/manage` y `/match`.
+desde `/manage` y `/match`. Sus mensajes salen en el `locale` del club: el plugin incluye
+`lang/en.json` y `lang/es.json`, y un `lang/<locale>.json` regional solo donde su texto
+difiere.
 
 ## Qué publica
 
@@ -39,7 +41,7 @@ Cada comando `player_` y `meetup_` responde también a un alias corto: `p_link`,
 | `/player_link <nombre>, <telegram_id>` | Administradores | Vincula un usuario de Telegram a un jugador, buscando el nombre de forma aproximada |
 | `/player_unlink <nombre>` | Administradores | Quita el vínculo del jugador |
 | `/meetup_show [fecha]` | Administradores | Vuelve a publicar la convocatoria, del partido activo o del de esa fecha (escrita con `display_date_format`) |
-| `/meetup_stats temporada\|historico` | Administradores | Envía al chat la imagen de estadísticas de la temporada o de siempre |
+| `/meetup_stats season\|alltime` (o `temporada\|historico`) | Administradores | Envía al chat la imagen de estadísticas de la temporada o de siempre |
 
 ## Activarlo
 

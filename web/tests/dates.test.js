@@ -1,5 +1,7 @@
 // The headers here are the ones core/src/meetups/callup.rs's tests read back.
 
+import { readFileSync } from 'node:fs';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { formatDate, loadSettings } from '../js/dates.js';
@@ -9,7 +11,9 @@ const SPANISH = { display_date_format: '%A %-d de %B · %H:%M', locale: 'es_ES.U
 const ENGLISH = { display_date_format: '%A, %-d %B · %H:%M', locale: 'en_US.UTF-8' };
 
 function serve(settings) {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(settings))));
+    vi.stubGlobal('fetch', vi.fn(async path => new Response(path.startsWith('/lang/')
+        ? readFileSync(`.${path}`, 'utf8')
+        : JSON.stringify({ ...settings, languages: ['en', 'es'] }))));
 }
 
 afterEach(() => {
@@ -53,7 +57,7 @@ describe('loadSettings', () => {
         serve(ENGLISH);
         await loadSettings();
         expect(buildConvocatoriaHeader('2026-12-02T20:00'))
-            .toBe('📅 *Convocatoria: Wednesday, 2 December · 20:00*');
+            .toBe('📅 *Callup: Wednesday, 2 December · 20:00*');
     });
 
     it('keeps the last settings while offline', async () => {
@@ -62,6 +66,7 @@ describe('loadSettings', () => {
         vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
         await loadSettings();
         expect(formatDate('2026-12-02T20:00')).toBe('Miércoles 2 de diciembre · 20:00');
-        expect(JSON.parse(localStorage.getItem('pyball-settings'))).toEqual(SPANISH);
+        expect(JSON.parse(localStorage.getItem('pyball-settings')))
+            .toEqual({ ...SPANISH, languages: ['en', 'es'] });
     });
 });

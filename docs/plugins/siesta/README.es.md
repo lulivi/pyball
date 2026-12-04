@@ -73,7 +73,7 @@ chat_id = -1001234567890
 | `time` | Hora del sorteo, `HH:MM` | ninguna |
 | `timezone` | Zona horaria de `weekday` y `time`, un nombre IANA | `Europe/Madrid` |
 | `open_next_meetup` | Abrir el siguiente partido del club cuando termina uno: `true` o `false` | `false` |
-| `team_algorithm` | Cómo se hacen los equipos: `balanceado` o `random` | `balanceado` |
+| `team_algorithm` | Cómo se hacen los equipos: `balanced` o `random` | `balanced` |
 | `telegram.bot_token` | Bot que publica el sorteo; puede ser el mismo bot que el de PyBall | ninguno; obligatorio con un `chat_id` |
 | `telegram.chat_id` | Chat del sorteo (negativo para grupos; `0` = ninguno) | ninguno |
 | `telegram.message_thread_id` | Tema del foro para el sorteo (`0` o vacío = el chat principal) | ninguno |

@@ -28,6 +28,7 @@ use std::sync::{Arc, LazyLock};
 use resvg::tiny_skia::{Pixmap, Transform};
 use resvg::usvg::{self, fontdb};
 
+use crate::messages::Messages;
 use crate::stats::{Line, Pair, Report, Scope};
 
 /// The card's width, in CSS pixels as the layout counts them.
@@ -62,59 +63,54 @@ static FONTS: LazyLock<Arc<fontdb::Database>> = LazyLock::new(|| {
 /// The texts of the image in the club's language.
 struct Labels {
     /// The card's title for this season's stats.
-    season: &'static str,
+    season: String,
     /// The card's title for all-time stats.
-    all_time: &'static str,
+    all_time: String,
     /// The standings panel's title.
-    standings: &'static str,
+    standings: String,
     /// The standings' column headers.
-    columns: [&'static str; 7],
+    columns: [String; 7],
     /// The goals panel's title.
-    goals: &'static str,
+    goals: String,
     /// The assists panel's title.
-    assists: &'static str,
+    assists: String,
     /// The chemistry panel's title.
-    chemistry: &'static str,
+    chemistry: String,
     /// The winning pairs panel's title.
-    winning: &'static str,
+    winning: String,
     /// What an empty panel shows.
-    empty: &'static str,
+    empty: String,
 }
 
-/// The labels in Spanish.
-const SPANISH: Labels = Labels {
-    season: "Esta temporada",
-    all_time: "Histórico",
-    standings: "🏆 Clasificación",
-    columns: ["#", "Jugador", "PJ", "G", "E", "P", "Pts"],
-    goals: "Goles",
-    assists: "Asistencias",
-    chemistry: "🤝 Conexión Letal (goleador + asistente)",
-    winning: "🏅 Garantía de Victoria (pareja ganadora)",
-    empty: "Sin datos",
-};
+impl Labels {
+    /// The labels in the language of `messages`.
+    fn of(messages: &Messages) -> Self {
+        let t = |key: &str| messages.t(&format!("stats.{key}"), &[]);
+        Self {
+            season: t("season"),
+            all_time: t("all_time"),
+            standings: t("standings"),
+            columns: [
+                "#".to_owned(),
+                t("column.player"),
+                t("column.played"),
+                t("column.won"),
+                t("column.drawn"),
+                t("column.lost"),
+                t("column.points"),
+            ],
+            goals: t("goals"),
+            assists: t("assists"),
+            chemistry: t("chemistry"),
+            winning: t("winning"),
+            empty: t("empty"),
+        }
+    }
+}
 
-/// The labels in English.
-const ENGLISH: Labels = Labels {
-    season: "This season",
-    all_time: "All time",
-    standings: "🏆 Standings",
-    columns: ["#", "Player", "MP", "W", "D", "L", "Pts"],
-    goals: "Goals",
-    assists: "Assists",
-    chemistry: "🤝 Chemistry (scorer + assistant)",
-    winning: "🏅 Winning pairs (won together)",
-    empty: "No data",
-};
-
-/// The PNG of `scope` of `report`, its labels in Spanish for an `es` `locale`, else in
-/// English.
-pub fn render(report: &Report, scope: Scope, locale: &str) -> Vec<u8> {
-    let labels = if locale.to_lowercase().starts_with("es") {
-        &SPANISH
-    } else {
-        &ENGLISH
-    };
+/// The PNG of `scope` of `report`, its labels in the language of `messages`.
+pub fn render(report: &Report, scope: Scope, messages: &Messages) -> Vec<u8> {
+    let labels = &Labels::of(messages);
     let (svg, height) = svg(report, scope, labels);
     let options = usvg::Options {
         fontdb: FONTS.clone(),
@@ -137,8 +133,8 @@ fn svg(report: &Report, scope: Scope, labels: &Labels) -> (String, f32) {
     let scoped = report.scoped(scope);
     let mut card = Card::default();
     let title = match scope {
-        Scope::Season => labels.season,
-        Scope::AllTime => labels.all_time,
+        Scope::Season => &labels.season,
+        Scope::AllTime => &labels.all_time,
     };
     card.text(
         WIDTH / 2.0,
@@ -173,7 +169,7 @@ fn svg(report: &Report, scope: Scope, labels: &Labels) -> (String, f32) {
         .filter(|p| p.counts.points() > 0)
         .take(10)
         .collect();
-    card.section_title(PAD, labels.standings, "#3a86ff", false);
+    card.section_title(PAD, &labels.standings, "#3a86ff", false);
     card.panel(
         PAD,
         INNER,
@@ -202,14 +198,14 @@ fn svg(report: &Report, scope: Scope, labels: &Labels) -> (String, f32) {
     let top = card.y;
     for (i, (label, color, gradient, lines, delta)) in [
         (
-            labels.goals,
+            &labels.goals,
             "#f72585",
             "goals",
             &goals,
             (|l: &Line| l.goals_delta) as fn(&Line) -> _,
         ),
         (
-            labels.assists,
+            &labels.assists,
             "#3a86ff",
             "assists",
             &assists,
@@ -249,12 +245,12 @@ fn svg(report: &Report, scope: Scope, labels: &Labels) -> (String, f32) {
 
     for (label, color, gradient, pairs) in [
         (
-            labels.chemistry,
+            &labels.chemistry,
             "#06d6a0",
             "chemistry",
             &scoped.chemistry[..scoped.chemistry.len().min(5)],
         ),
-        (labels.winning, GOLD, "winning", &scoped.winning_pairs[..]),
+        (&labels.winning, GOLD, "winning", &scoped.winning_pairs[..]),
     ] {
         let bars: Vec<Bar> = pairs.iter().map(pair_bar).collect();
         card.section_title(PAD, label, color, false);
@@ -433,8 +429,17 @@ impl Card {
             .iter()
             .map(|offset| x + offset)
             .collect();
-        let header = labels.columns;
-        self.text(x + 4.0, top + 9.0, 9.0, 400, MUTED, "start", 1.0, header[0]);
+        let header = &labels.columns;
+        self.text(
+            x + 4.0,
+            top + 9.0,
+            9.0,
+            400,
+            MUTED,
+            "start",
+            1.0,
+            &header[0],
+        );
         self.text(
             x + 22.0,
             top + 9.0,
@@ -468,7 +473,7 @@ impl Card {
                 MUTED,
                 "middle",
                 0.0,
-                labels.empty,
+                &labels.empty,
             );
         }
         for (i, line) in players.iter().enumerate() {
@@ -548,7 +553,7 @@ impl Card {
                 MUTED,
                 "middle",
                 0.0,
-                labels.empty,
+                &labels.empty,
             );
             return;
         }
@@ -625,8 +630,22 @@ mod tests {
     #[test]
     fn an_empty_club_still_draws_its_card() {
         let report = report(&[], &[], &LegacyStats::default(), None);
-        let png = render(&report, Scope::Season, "es_ES.UTF-8");
+        let png = render(&report, Scope::Season, &Messages::load("es_ES.UTF-8"));
         assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+    }
+
+    #[test]
+    fn labels_follow_the_clubs_language() {
+        let spanish = Labels::of(&Messages::load("es_ES.UTF-8"));
+        let english = Labels::of(&Messages::load("C.UTF-8"));
+        assert_eq!(
+            (spanish.season.as_str(), spanish.columns[1].as_str()),
+            ("Esta temporada", "Jugador")
+        );
+        assert_eq!(
+            (english.season.as_str(), english.columns[1].as_str()),
+            ("This season", "Player")
+        );
     }
 
     #[test]

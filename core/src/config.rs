@@ -20,13 +20,15 @@
 
 //! `config.toml`: the `[pyball.core]`, `[pyball.plugins.*]` and `[pyball.alerts.telegram]`
 //! tables, each `[pyball.core]` and alert key overridable by `PYBALL_<SECTION>_<KEY>`, with
-//! their defaults and validation; refusals are in Spanish, for the club.
+//! their defaults and validation; refusals are in English.
 
 use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
 use chrono::Weekday;
+
+use crate::messages::Messages;
 use toml::{Table, Value};
 
 /// The scopes a plugin may be granted.
@@ -39,15 +41,15 @@ pub const PLUGIN_SCOPES: [&str; 4] = [
 
 /// The team colors a club may choose, with their background, text color and emoji.
 pub const COLOR_PALETTE: [(&str, &str, &str, &str); 9] = [
-    ("blanco", "#e4e4e7", "#27272a", "⚪"),
-    ("negro", "#27272a", "#e4e4e7", "⚫"),
-    ("rojo", "#b91c1c", "#fff1f2", "🔴"),
-    ("naranja", "#ea580c", "#ffffff", "🟠"),
-    ("amarillo", "#fbbf24", "#422006", "🟡"),
-    ("verde", "#16a34a", "#f0fdf4", "🟢"),
-    ("azul", "#1d4ed8", "#eff6ff", "🔵"),
-    ("morado", "#7e22ce", "#faf5ff", "🟣"),
-    ("marron", "#92400e", "#fef3c7", "🟤"),
+    ("white", "#e4e4e7", "#27272a", "⚪"),
+    ("black", "#27272a", "#e4e4e7", "⚫"),
+    ("red", "#b91c1c", "#fff1f2", "🔴"),
+    ("orange", "#ea580c", "#ffffff", "🟠"),
+    ("yellow", "#fbbf24", "#422006", "🟡"),
+    ("green", "#16a34a", "#f0fdf4", "🟢"),
+    ("blue", "#1d4ed8", "#eff6ff", "🔵"),
+    ("purple", "#7e22ce", "#faf5ff", "🟣"),
+    ("brown", "#92400e", "#fef3c7", "🟤"),
 ];
 
 /// The `[pyball.core]` keys, required unless they have a default.
@@ -70,7 +72,7 @@ const CORE_KEYS: [&str; 15] = [
 ];
 
 /// How to get a sample `config.toml`, appended to the errors of a missing or incomplete one.
-const BOOTSTRAP_HINT: &str = "Ejecuta 'pyball --bootstrap' para generar un config.toml de ejemplo.";
+const BOOTSTRAP_HINT: &str = "Run 'pyball --bootstrap' to generate a sample config.toml.";
 
 /// Everything `config.toml` configures, relative paths resolved against its folder.
 #[derive(Debug, Clone, PartialEq)]
@@ -89,6 +91,8 @@ pub struct Config {
     pub team_colors: [String; 3],
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub locale: String,
+    /// The core's messages in the club's language.
+    pub messages: Messages,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub display_date_format: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
@@ -140,7 +144,7 @@ pub struct Alerts {
 /// The Bot API alerts go to unless `[pyball.alerts.telegram]` sets `api_url`.
 pub const TELEGRAM_API_URL: &str = "https://api.telegram.org";
 
-/// Why `config.toml` was refused, in Spanish for the club.
+/// Why `config.toml` was refused.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConfigError(pub String);
 
@@ -165,13 +169,13 @@ impl Config {
     ) -> Result<Self, ConfigError> {
         let text = std::fs::read_to_string(path).map_err(|_| {
             error(format!(
-                "No se encontró el archivo de configuración: '{}'. {BOOTSTRAP_HINT}",
+                "Configuration file not found: '{}'. {BOOTSTRAP_HINT}",
                 path.display()
             ))
         })?;
         let root: Table = text
             .parse()
-            .map_err(|e| error(format!("config.toml no es TOML válido: {e}")))?;
+            .map_err(|e| error(format!("config.toml is not valid TOML: {e}")))?;
         let pyball = root.get("pyball").and_then(Value::as_table);
         let section = |name: &str| {
             pyball
@@ -200,12 +204,12 @@ impl Config {
             .collect();
         for key in ["location", "name"] {
             if raw(key).is_some_and(|v| v.as_str() == Some("")) {
-                missing.push(format!("core.{key} (está vacío)"));
+                missing.push(format!("core.{key} (is empty)"));
             }
         }
         if !missing.is_empty() {
             return Err(error(format!(
-                "Faltan parámetros requeridos: {}. {BOOTSTRAP_HINT}",
+                "Missing required parameters: {}. {BOOTSTRAP_HINT}",
                 missing.join(", ")
             )));
         }
@@ -215,13 +219,12 @@ impl Config {
                 None => Ok(default.to_owned()),
                 Some(Value::String(s)) => Ok(s),
                 Some(Value::Integer(i)) => Ok(i.to_string()),
-                Some(other) => Err(error(format!(
-                    "core.{key} debe ser un texto, se recibió: {other}."
-                ))),
+                Some(other) => Err(error(format!("core.{key} must be text, got: {other}."))),
             }
         };
         let workspace = workspace_of(path);
         let icons_dir = text_of("icons_dir", "")?;
+        let locale = text_of("locale", "")?;
         Ok(Config {
             location: text_of("location", "")?,
             name: text_of("name", "")?,
@@ -229,7 +232,8 @@ impl Config {
             default_hour: text_of("default_hour", "")?,
             base_url: text_of("base_url", "")?,
             team_colors: team_colors(&raw("team_colors").unwrap())?,
-            locale: text_of("locale", "")?,
+            messages: Messages::load(&locale),
+            locale,
             display_date_format: text_of("display_date_format", "")?,
             api_port: integer(&raw("api_port").unwrap())
                 .and_then(|port| u16::try_from(port).ok())
@@ -317,7 +321,7 @@ fn team_colors(value: &Value) -> Result<[String; 3], ConfigError> {
             .collect(),
         other => {
             return Err(error(format!(
-                "team_colors debe ser una lista de 2 o 3 colores, se recibió: {other}."
+                "team_colors must be a list of 2 or 3 colors, got: {other}."
             )));
         }
     };
@@ -357,7 +361,7 @@ fn week_day(value: &Value) -> Result<Weekday, ConfigError> {
         .and_then(|n| Weekday::try_from(u8::try_from(n - 1).ok()?).ok())
         .ok_or_else(|| {
             error(format!(
-                "default_week_day debe ser un número del 1 (lunes) al 7 (domingo), se recibió: \
+                "default_week_day must be a number from 1 (Monday) to 7 (Sunday), got: \
                  {value}."
             ))
         })
@@ -366,18 +370,14 @@ fn week_day(value: &Value) -> Result<Weekday, ConfigError> {
 /// `meetup_capacity`, 10 when unset.
 fn meetup_capacity(value: Option<Value>) -> Result<u32, ConfigError> {
     let Some(value) = value else { return Ok(10) };
-    let capacity = integer(&value).ok_or_else(|| {
-        error(format!(
-            "meetup_capacity debe ser un número entero, se recibió: {value}."
-        ))
-    })?;
+    let capacity = integer(&value)
+        .ok_or_else(|| error(format!("meetup_capacity must be an integer, got: {value}.")))?;
     if capacity < 2 {
         return Err(error(format!(
-            "meetup_capacity debe ser al menos 2, se recibió: {capacity}."
+            "meetup_capacity must be at least 2, got: {capacity}."
         )));
     }
-    u32::try_from(capacity)
-        .map_err(|_| error(format!("meetup_capacity es demasiado grande: {capacity}.")))
+    u32::try_from(capacity).map_err(|_| error(format!("meetup_capacity is too large: {capacity}.")))
 }
 
 /// The plugins declared in the `[pyball.plugins]` section.
@@ -397,8 +397,8 @@ fn plugins(section: &Table) -> Result<Vec<Plugin>, ConfigError> {
                 .filter(|parts: &Vec<String>| !parts.is_empty());
             let Some(command) = command else {
                 return Err(error(format!(
-                    "plugins.{name}.command debe ser una lista no vacía de textos, \
-                     p. ej. [\"./plugins/mi-plugin\", \"--verbose\"]."
+                    "plugins.{name}.command must be a non-empty list of strings, \
+                     e.g. [\"./plugins/my-plugin\", \"--verbose\"]."
                 )));
             };
             let raw_scopes = table.get("scopes").cloned().unwrap_or(Value::Array(vec![]));
@@ -414,7 +414,7 @@ fn plugins(section: &Table) -> Result<Vec<Plugin>, ConfigError> {
             });
             let Some(scopes) = scopes else {
                 return Err(error(format!(
-                    "plugins.{name}.scopes solo admite {}; se recibió: {raw_scopes}.",
+                    "plugins.{name}.scopes only accepts {}; got: {raw_scopes}.",
                     PLUGIN_SCOPES.join(", ")
                 )));
             };
@@ -449,8 +449,8 @@ fn alerts(
     let shown = |v: &Option<Value>| v.as_ref().map_or("None".to_owned(), Value::to_string);
     let invalid = || {
         error(format!(
-            "{path}.chat_id y {path}.message_thread_id deben ser números enteros, \
-             se recibió: {}, {}.",
+            "{path}.chat_id and {path}.message_thread_id must be integers, \
+             got: {}, {}.",
             shown(&chat),
             shown(&thread)
         ))
@@ -472,7 +472,7 @@ fn alerts(
         Some(Value::String(s)) if !s.is_empty() => s,
         _ => {
             return Err(error(format!(
-                "Falta {path}.bot_token para enviar las alertas."
+                "{path}.bot_token is missing: it is needed to send the alerts."
             )));
         }
     };
@@ -512,7 +512,7 @@ name = "Contrato"
 default_week_day = 3
 default_hour = "20:00"
 base_url = "http://localhost"
-team_colors = ["blanco", "negro", "rojo"]
+team_colors = ["white", "black", "red"]
 locale = "C.UTF-8"
 display_date_format = "%Y-%m-%d %H:%M"
 data_dir = "data"
@@ -561,11 +561,7 @@ manage_token = "secret"
     #[test]
     fn a_missing_file_points_to_bootstrap() {
         let error = Config::load(Path::new("/nonexistent/config.toml")).unwrap_err();
-        assert!(
-            error
-                .0
-                .starts_with("No se encontró el archivo de configuración")
-        );
+        assert!(error.0.starts_with("Configuration file not found"));
         assert!(error.0.contains("pyball --bootstrap"));
     }
 
@@ -584,8 +580,8 @@ manage_token = "secret"
             .replace("locale = \"C.UTF-8\"\n", "");
         assert_eq!(
             message(&text, &[]),
-            "Faltan parámetros requeridos: core.locale, core.location (está vacío). \
-             Ejecuta 'pyball --bootstrap' para generar un config.toml de ejemplo."
+            "Missing required parameters: core.locale, core.location (is empty). \
+             Run 'pyball --bootstrap' to generate a sample config.toml."
         );
     }
 
@@ -595,7 +591,7 @@ manage_token = "secret"
             FULL,
             &[
                 ("PYBALL_CORE_LOCATION", "Pista"),
-                ("PYBALL_CORE_TEAM_COLORS", "Amarillo, negro"),
+                ("PYBALL_CORE_TEAM_COLORS", "Yellow, black"),
                 ("PYBALL_CORE_MEETUP_CAPACITY", "12"),
                 ("PYBALL_CORE_API_PORT", "9000"),
                 ("PYBALL_CORE_MATCH_TOKEN", "m"),
@@ -604,7 +600,7 @@ manage_token = "secret"
         )
         .unwrap();
         assert_eq!(config.location, "Pista");
-        assert_eq!(config.team_colors, ["amarillo", "negro", "blanco"]);
+        assert_eq!(config.team_colors, ["yellow", "black", "white"]);
         assert_eq!(config.meetup_capacity, 12);
         assert_eq!(config.api_port, 9000);
         assert_eq!(config.match_token, "m");
@@ -626,20 +622,20 @@ manage_token = "secret"
 
     #[test]
     fn two_colors_get_the_first_free_third() {
-        let text = FULL.replace(r#"["blanco", "negro", "rojo"]"#, r#"["blanco", "negro"]"#);
+        let text = FULL.replace(r#"["white", "black", "red"]"#, r#"["white", "black"]"#);
         let config = load(&text, &[]).unwrap();
-        assert_eq!(config.team_colors, ["blanco", "negro", "rojo"]);
+        assert_eq!(config.team_colors, ["white", "black", "red"]);
         assert_eq!(config.team_emojis(), ["⚪", "⚫", "🔴"]);
     }
 
     #[test]
     fn bad_team_colors_are_refused() {
-        let one = FULL.replace(r#"["blanco", "negro", "rojo"]"#, r#"["blanco"]"#);
+        let one = FULL.replace(r#"["white", "black", "red"]"#, r#"["white"]"#);
         assert!(message(&one, &[]).starts_with("team_colors debe tener 2 o 3 colores"));
-        let unknown = FULL.replace("\"rojo\"]", "\"rosa\"]");
+        let unknown = FULL.replace("\"red\"]", "\"rosa\"]");
         assert!(message(&unknown, &[]).starts_with("Color de equipo desconocido: 'rosa'"));
-        let scalar = FULL.replace(r#"["blanco", "negro", "rojo"]"#, "3");
-        assert!(message(&scalar, &[]).starts_with("team_colors debe ser una lista"));
+        let scalar = FULL.replace(r#"["white", "black", "red"]"#, "3");
+        assert!(message(&scalar, &[]).starts_with("team_colors must be a list"));
     }
 
     #[test]
@@ -652,7 +648,7 @@ manage_token = "secret"
         for value in ["0", "8", "wednesday"] {
             let error = message(FULL, &[("PYBALL_CORE_DEFAULT_WEEK_DAY", value)]);
             assert!(
-                error.starts_with("default_week_day debe ser"),
+                error.starts_with("default_week_day must be"),
                 "{value}: {error}"
             );
         }
@@ -663,7 +659,7 @@ manage_token = "secret"
         for value in ["1", "diez", "0"] {
             let error = message(FULL, &[("PYBALL_CORE_MEETUP_CAPACITY", value)]);
             assert!(
-                error.starts_with("meetup_capacity debe ser"),
+                error.starts_with("meetup_capacity must be"),
                 "{value}: {error}"
             );
         }
@@ -747,10 +743,10 @@ manage_token = "secret"
         let tokenless = "[pyball.alerts.telegram]\nchat_id = 5\n";
         assert_eq!(
             message(&format!("{FULL}{tokenless}"), &[]),
-            "Falta alerts.telegram.bot_token para enviar las alertas."
+            "alerts.telegram.bot_token is missing: it is needed to send the alerts."
         );
         let wordy = "[pyball.alerts.telegram]\nchat_id = \"grupo\"\n";
-        assert!(message(&format!("{FULL}{wordy}"), &[]).contains("deben ser números enteros"));
+        assert!(message(&format!("{FULL}{wordy}"), &[]).contains("must be integers"));
     }
 
     #[test]

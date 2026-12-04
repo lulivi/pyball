@@ -54,7 +54,7 @@ const SEASON_START_MONTH: u32 = 9;
 /// How an algorithm makes teams.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Algorithm {
-    /// Balanced by each player's history, `balanceado`.
+    /// Balanced by each player's history, `balanced`.
     Balanced,
     /// Shuffled, ignoring history, `random`.
     Random,
@@ -126,7 +126,7 @@ impl Algorithm {
     /// The algorithm called `name`, or the refusal `/manage` shows.
     pub fn parse(name: &str) -> Result<Self, ApiError> {
         match name {
-            "balanceado" => Ok(Self::Balanced),
+            "balanced" => Ok(Self::Balanced),
             "random" => Ok(Self::Random),
             _ => Err(
                 ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "algorithm_unknown")

@@ -43,7 +43,7 @@ With `open_next_meetup = true`, when a meetup ends, its match finished in `/matc
 the meetup closed from `/manage`, siesta opens the next one, unless another is already
 active. PyBall creates it empty on the club's next `default_week_day` at `default_hour`
 (see [setup](../../setup.md#3-configure-configtoml)), never the same day, at its location and capacity, as the
-"📅 Siguiente convocatoria" button in `/manage` does. The Telegram callup and the
+"📅 Next meetup" button in `/manage` does. The Telegram callup and the
 activity feed announce it as any new meetup.
 
 ## Enable it
@@ -70,7 +70,7 @@ chat_id = -1001234567890
 | `time` | Time of the draw, `HH:MM` | none |
 | `timezone` | Time zone of `weekday` and `time`, an IANA name | `Europe/Madrid` |
 | `open_next_meetup` | Open the club's next meetup when one ends: `true` or `false` | `false` |
-| `team_algorithm` | How teams are made: `balanceado` or `random` | `balanceado` |
+| `team_algorithm` | How teams are made: `balanced` or `random` | `balanced` |
 | `telegram.bot_token` | Bot that posts the draw; it may be the same bot as PyBall's | none; required with a `chat_id` |
 | `telegram.chat_id` | Chat for the draw (negative for groups; `0` = none) | none |
 | `telegram.message_thread_id` | Forum topic for the draw (`0` or empty = the main chat) | none |

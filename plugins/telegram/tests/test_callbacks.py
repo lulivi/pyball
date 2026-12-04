@@ -93,7 +93,7 @@ async def test_refusals_explain_themselves(context, callups, core, data, linked,
 @pytest.mark.asyncio
 async def test_buttons_of_a_meetup_with_teams_do_nothing(context, callups, core):
     """Once teams exist, signup is closed."""
-    team = {"name": "A", "color": "blanco", "emoji": "⚪", "players": [LUIS], "goalkeeper": None}
+    team = {"name": "A", "color": "white", "emoji": "⚪", "players": [LUIS], "goalkeeper": None}
     core.routes[("GET", "/api/v1/meetups")] = [meetup(teams=[team, team | {"name": "B"}])]
     LinkStore(callups.config.mapping_file).link(7, LUIS)
     update, query = _press("leave:2026-11-25T20:00")

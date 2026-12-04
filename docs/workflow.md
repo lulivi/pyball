@@ -27,24 +27,24 @@ managing the roster, and viewing stats work the same way either way.
 A meetup is one scheduled session: a date, a time, a location, and a roster of players.
 
 - **`/manage`:** paste the callup text (a line with its date, then a list of confirmed and
-  reserve players, one per line) into the first box and click "🔍 Reconocer jugadores".
+  reserve players, one per line) into the first box and click "🔍 Recognize players".
   PyBall reads the date from the first line written in `display_date_format`, with day and
   month names in the `locale`'s language, and refuses a callup that has none; `/manage`
   writes the dates of the callups it copies the same way, so they paste back. It
   fuzzy-matches each name against your player database, flags anything ambiguous or
   unrecognized for you to resolve, and lets you exclude reserves. Confirming creates the meetup with that roster —
-  if a Telegram regulars chat is configured, the callup message with "✔ Unirse" / "✖ Salir"
+  if a Telegram regulars chat is configured, the callup message with "✔ Join" / "✖ Leave"
   buttons is posted there automatically, so players can join or leave the roster
   themselves by tapping a button. The substitutes chat is **not** notified at this point —
   see [step 2](#2-manage-the-roster) for opening it up to subs when you're ready.
 - **[siesta](plugins/siesta/README.md#the-next-meetup):** with `open_next_meetup = true`,
-  the next meetup is created as soon as one ends, as "📅 Siguiente convocatoria" in
+  the next meetup is created as soon as one ends, as "📅 Next meetup" in
   `/manage` would.
 
 ## 2. Manage the roster
 
 Before generating teams you can still adjust who's playing. On Telegram, regulars
-usually do this themselves via the "✔ Unirse" / "✖ Salir" buttons from step 1.
+usually do this themselves via the "✔ Join" / "✖ Leave" buttons from step 1.
 
 - **`/manage`:** "✏️ Editar convocatoria" opens the same edit mode used for teams —
   remove, replace or search-and-add players, then "💾 Guardar convocatoria".
@@ -54,8 +54,8 @@ usually do this themselves via the "✔ Unirse" / "✖ Salir" buttons from step 
   the next meetup starts again at the default.
 - **Substitute search:** "🔎 Buscar suplentes" in `/manage` (or a plugin, through the
   plugin API) opens a search while the roster is below capacity. If a substitutes chat
-  is configured, Telegram posts a separate message there with its own "✔ Unirse" /
-  "✖ Salir" buttons. Opening it is a deliberate, manual step, so regulars get priority
+  is configured, Telegram posts a separate message there with its own "✔ Join" /
+  "✖ Leave" buttons. Opening it is a deliberate, manual step, so regulars get priority
   for a few days before substitutes are searched.
 
   The search closes by itself as soon as the roster reaches the capacity, whoever fills
@@ -92,13 +92,13 @@ keepers tend to end up on different teams. The other three positions
 one team with every player of the same position. You can always see or override which
 player is a team's goalkeeper from "✏️ Editar convocatoria".
 
-The moment teams exist, signup closes automatically: Telegram's "✔ Unirse" /
-"✖ Salir" buttons disappear from the callup and substitutes messages, and any open
+The moment teams exist, signup closes automatically: Telegram's "✔ Join" /
+"✖ Leave" buttons disappear from the callup and substitutes messages, and any open
 substitute search closes — nobody can join or leave the roster anymore once teams
 exist.
 
 Once teams exist, "🔗 Copiar link partido" (a one-click copy of the `/match` URL, with
-`match_token` embedded if configured) and, for a triangular, "🏁 Cerrar triangular" are
+`match_token` embedded if configured) and, for a triangular, "🏁 Close triangular" are
 always available. Regenerating teams asks for confirmation, and so do "🗑 Cancelar
 partido" and "🗑️ Destruir equipos". As soon as the first match result is recorded,
 regenerating, cancelling and destroying disappear altogether. "✏️ Editar convocatoria"
@@ -141,7 +141,7 @@ runs.
 Because a triangular has no fixed number of rounds, an admin closes it explicitly when
 the session's time is up:
 
-- **`/manage`:** the "🏁 Cerrar triangular" button appears on the Convocatoria actual tab
+- **`/manage`:** the "🏁 Close triangular" button appears on the Convocatoria actual tab
   whenever the active meetup is a triangular (it's hidden for classic matches, which
   don't need it).
 
@@ -153,12 +153,12 @@ never needs this — it closes itself the moment its one match finishes.
 - **`/manage` → "Convocatorias" tab:** a list of every closed meetup, newest first. Tap
   one to expand its summary, ready to copy or share with the season stats image as of
   that meetup, plus a link to correct a result if it was entered wrong. For a classic match, each team's roster shows every
-  player's goals/assists/own-goals, followed by a chronological `*GOLES:*` events list.
+  player's goals/assists/own-goals, followed by a chronological events list under `*GOALS:*`.
   For a triangular, the summary opens with each team's roster (with session-wide
   per-player stats) and its win/draw/loss record for the session (e.g.
-  `⚪ Blanco (1V 1E 0D)`), then each round shows just its score and its own events list.
+  `⚪ White (1W 1D 0L)`), then each round shows just its score and its own events list.
   Telegram's post-match message uses this same format.
-- **Telegram:** `/meetup_stats [temporada|historico]` posts season or all-time stats as
+- **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) posts season or all-time stats as
   an image. The standings rank by points; on equal points, the player with fewer
   matches played ranks first.
 

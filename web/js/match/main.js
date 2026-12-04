@@ -1,4 +1,5 @@
 import { get, ApiError } from '../api.js';
+import { hasMessages, t as tr, translatePage } from '../i18n.js';
 import { loadPersisted } from '../store.js';
 import {
     ctx, store, enablePersistence, persistStateNow, saveTeamsSnapshot, clearSaved,
@@ -108,8 +109,8 @@ async function waitForMatch() {
 
     const showConnecting = () => {
         const msg = attempts >= 3
-            ? 'Está tardando más de lo esperado...'
-            : 'Conectando con el servidor...';
+            ? tr('match.connecting.slow')
+            : tr('match.connecting');
         document.getElementById('app').innerHTML = `
             <div class="no-match">
                 <div class="no-match-icon">⚽</div>
@@ -329,6 +330,8 @@ armIdle();
 
 setInterval(timerTick, 1000);
 
-// The kept settings write dates until the fresh ones arrive: a saved match never waits.
-loadSettings();
-initializeApp();
+// The kept settings and messages write the page until the fresh ones arrive: a saved
+// match never waits. With no kept messages, the first screen waits for them.
+translatePage();
+const settingsLoaded = loadSettings();
+(hasMessages() ? Promise.resolve() : settingsLoaded).then(initializeApp);

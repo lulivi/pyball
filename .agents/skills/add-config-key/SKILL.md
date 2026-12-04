@@ -25,7 +25,7 @@ touches all of them in the same commit.
    `PYBALL_<SECTION>_<KEY>`: the `pyball.` prefix dropped, dots turned into underscores,
    upper-cased (`pyball.core.location` → `PYBALL_CORE_LOCATION`,
    `pyball.alerts.telegram.chat_id` → `PYBALL_ALERTS_TELEGRAM_CHAT_ID`). Parse and validate
-   it beside the existing helpers, returning a `ConfigError` with a Spanish message for bad
+   it beside the existing helpers, returning a `ConfigError` with an English message for bad
    values.
 2. **Template.** Add the key, with its default and a one-line comment, to the
    `config.toml` template, `core/templates/config.toml`: the `[pyball.core]` table for

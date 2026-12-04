@@ -1,6 +1,7 @@
 import { ctx, store, getGoals } from './state.js';
 import { remainingMs, formatCountdown } from './timer.js';
 import { formatDate } from '../dates.js';
+import { t as tr } from '../i18n.js';
 
 function escHtml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -20,7 +21,7 @@ function renderPickerDropdown(eventIndex, field) {
     });
 
     if (field === 'assistant') {
-        html += `<div class="picker-item no-assist ${e.assistant === null ? 'selected' : ''}" onclick="event.stopPropagation();clearAssist(${eventIndex})">Sin asistente</div>`;
+        html += `<div class="picker-item no-assist ${e.assistant === null ? 'selected' : ''}" onclick="event.stopPropagation();clearAssist(${eventIndex})">${tr('match.no_assist')}</div>`;
     }
     html += `</div>`;
     return html;
@@ -41,7 +42,7 @@ function renderEventRow(e, i) {
                     <span class="event-time" style="flex: 0 0 42px; text-align:center;">${escHtml(e.timestamp)}</span>
                     <span style="flex: 1; min-width: 0; display: flex; justify-content: center;">${scorerChip}</span>
                     <span style="flex: 1; min-width: 0; display: flex; justify-content: center;">
-                        <span class="own-goal-badge">En propia 🔴</span>
+                        <span class="own-goal-badge">${tr('match.own_goal_badge')}</span>
                     </span>
                     <button class="delete-btn" style="flex: 0 0 35px; display: flex; justify-content: center; align-items: center;" onclick="event.stopPropagation();deleteEvent(${i})">🗑</button>
                     ${scorerOpen ? renderPickerDropdown(i, 'scorer') : ''}
@@ -55,7 +56,7 @@ function renderEventRow(e, i) {
                 <span class="truncate-text">${escHtml(e.scorer)}</span> <span class="chevron">${scorerOpen ? '▲' : '▼'}</span>
             </button>`;
 
-    const assistLabel = e.assistant ? e.assistant : 'Sin asistente';
+    const assistLabel = e.assistant ? e.assistant : tr('match.no_assist');
     const assistChip = `
             <button class="player-chip ${assistOpen ? 'active' : ''}" onclick="event.stopPropagation();togglePicker(${i},'assistant')">
                 <span class="truncate-text">${escHtml(assistLabel)}</span> <span class="chevron">${assistOpen ? '▲' : '▼'}</span>
@@ -78,27 +79,27 @@ function renderHourWarnSection(state) {
     if (state.hourWarnEnabled) {
         const soundBtn = state.audioArmed
             ? ''
-            : `<button class="timer-btn timer-sound-btn" onclick="armAudio();playHourCue()">🔊 Activar sonido</button>`;
+            : `<button class="timer-btn timer-sound-btn" onclick="armAudio();playHourCue()">${tr('match.sound.enable')}</button>`;
         return `
             <div class="timer-card">
-                <div class="timer-card-title">Aviso de fin de partido</div>
+                <div class="timer-card-title">${tr('match.hourwarn.title')}</div>
                 <span class="timer-step-value">${state.hourWarnMinutes}<small>min</small></span>
                 ${soundBtn}
-                <button class="timer-btn hourwarn-btn-on" onclick="toggleHourWarn()">🔕 Desactivar aviso</button>
+                <button class="timer-btn hourwarn-btn-on" onclick="toggleHourWarn()">${tr('match.hourwarn.disable')}</button>
             </div>
         `;
     }
     return `
         <div class="timer-card">
-            <div class="timer-card-title">Aviso de fin de partido</div>
+            <div class="timer-card-title">${tr('match.hourwarn.title')}</div>
             <div class="timer-stepper">
                 <button class="timer-step" onclick="setHourWarnMinutes(-1)">−</button>
                 <span class="timer-step-value">${state.hourWarnMinutes}<small>min</small></span>
                 <button class="timer-step" onclick="setHourWarnMinutes(1)">+</button>
             </div>
             <div class="timer-btn-row">
-                <button class="timer-btn hourwarn-btn-off" onclick="toggleHourWarn()">🔔 Activar aviso</button>
-                <button class="timer-btn timer-test-btn" onclick="armAudio();playHourCue()" aria-label="Probar sonido">🔊</button>
+                <button class="timer-btn hourwarn-btn-off" onclick="toggleHourWarn()">${tr('match.hourwarn.enable')}</button>
+                <button class="timer-btn timer-test-btn" onclick="armAudio();playHourCue()" aria-label="${tr('match.sound.test')}">🔊</button>
             </div>
         </div>
     `;
@@ -111,14 +112,14 @@ function renderTimerTab() {
         const ms = remainingMs(state.timerStartedAt, state.timerMinutes, Date.now());
         const soundBtn = state.audioArmed
             ? ''
-            : `<button class="timer-btn timer-sound-btn" onclick="armAudio();playCue()">🔊 Activar sonido</button>`;
+            : `<button class="timer-btn timer-sound-btn" onclick="armAudio();playCue()">${tr('match.sound.enable')}</button>`;
         return `
             <div class="timer-tab">
                 <div class="timer-card">
-                    <div class="timer-card-title">Cronómetro</div>
+                    <div class="timer-card-title">${tr('match.timer.title')}</div>
                     <div class="timer-countdown" id="timer-countdown-value">${formatCountdown(ms)}</div>
                     ${soundBtn}
-                    <button class="timer-btn timer-btn-reset" onclick="resetTimer()">⟲ Reiniciar</button>
+                    <button class="timer-btn timer-btn-reset" onclick="resetTimer()">${tr('match.timer.reset')}</button>
                 </div>
                 ${renderHourWarnSection(state)}
             </div>
@@ -128,15 +129,15 @@ function renderTimerTab() {
     return `
         <div class="timer-tab">
             <div class="timer-card">
-                <div class="timer-card-title">Cronómetro</div>
+                <div class="timer-card-title">${tr('match.timer.title')}</div>
                 <div class="timer-stepper">
                     <button class="timer-step" onclick="setTimerMinutes(-1)">−</button>
                     <span class="timer-step-value">${state.timerMinutes}<small>min</small></span>
                     <button class="timer-step" onclick="setTimerMinutes(1)">+</button>
                 </div>
                 <div class="timer-btn-row">
-                    <button class="timer-btn timer-btn-start" onclick="startTimer()">▶️ Iniciar cronómetro</button>
-                    <button class="timer-btn timer-test-btn" onclick="armAudio();playCue()" aria-label="Probar sonido">🔊</button>
+                    <button class="timer-btn timer-btn-start" onclick="startTimer()">${tr('match.timer.start')}</button>
+                    <button class="timer-btn timer-test-btn" onclick="armAudio();playCue()" aria-label="${tr('match.sound.test')}">🔊</button>
                 </div>
             </div>
             ${renderHourWarnSection(state)}
@@ -165,7 +166,9 @@ function renderTimerPill() {
 function renderPlayersTab() {
     const state = store.get();
     const { currentStep, tempScorer, tempScorerTeam } = state;
-    const instructionText = currentStep === 1 ? '¿Quién ha marcado gol?' : `⚽ ${escHtml(tempScorer)} marcó — ¿quién asistió?`;
+    const instructionText = currentStep === 1
+        ? tr('match.players.who_scored')
+        : tr('match.players.who_assisted', { name: escHtml(tempScorer) });
 
     let colAHtml = '', colBHtml = '';
     let colAClass = 'team-col', colBClass = 'team-col';
@@ -173,14 +176,14 @@ function renderPlayersTab() {
     const btnHtml = (p, teamId) => `<button class="player-btn btn-${teamId.toLowerCase()}" data-player="${escHtml(p)}" onclick="selectPlayer(this.dataset.player, '${teamId}')">${escHtml(p)}</button>`;
     const noAssistBtn = (scorerTeam) => {
         const oppositeClass = scorerTeam === 'A' ? 'btn-b' : 'btn-a';
-        return `<button class="player-btn ${oppositeClass}" onclick="registerGoal(null)">Sin asistente</button>`;
+        return `<button class="player-btn ${oppositeClass}" onclick="registerGoal(null)">${tr('match.no_assist')}</button>`;
     };
     const cancelBtn = (scorerTeam) => {
         const btnClass = `own-goal-btn ${scorerTeam === 'A' ? 'btn-b' : 'btn-a'}`;
         return `
                 <div class="cancel-split-col">
-                    <button class="cancel-full-btn" style="flex:1;height:auto;" onclick="cancelGoal()">Cancelar</button>
-                    <button class="${btnClass}" onclick="registerOwnGoal()">🥅 Propia puerta</button>
+                    <button class="cancel-full-btn" style="flex:1;height:auto;" onclick="cancelGoal()">${tr('match.players.cancel')}</button>
+                    <button class="${btnClass}" onclick="registerOwnGoal()">${tr('match.players.own_goal')}</button>
                 </div>`;
     };
 
@@ -221,17 +224,17 @@ function renderEventsTab() {
     const state = store.get();
     const eventsHtml = state.events.length > 0
         ? state.events.map((e, i) => renderEventRow(e, i)).join('')
-        : `<div class="event-log" style="color:#64748b;justify-content:center;"><em>No hay eventos aún...</em></div>`;
+        : `<div class="event-log" style="color:#64748b;justify-content:center;"><em>${tr('match.events.none')}</em></div>`;
 
-    const idleLabel = ctx.isEditMode ? '💾 GUARDAR CORRECCIÓN' : '💾 CONFIRMAR Y GUARDAR PARTIDO';
+    const idleLabel = ctx.isEditMode ? tr('match.events.save_edit') : tr('match.events.save');
     const armedLabel = ctx.isEditMode
-        ? '⚠️ Pulsa otra vez para guardar la corrección'
-        : '⚠️ Pulsa otra vez para guardar el partido';
+        ? tr('match.events.armed_edit')
+        : tr('match.events.armed');
 
     let btnLabel = idleLabel;
     let btnClass = 'save-btn';
     if (state.saving) {
-        btnLabel = 'Enviando datos...';
+        btnLabel = tr('match.events.sending');
     } else if (state.saveArmed) {
         btnLabel = armedLabel;
         btnClass = 'save-btn save-btn-armed';
@@ -243,13 +246,13 @@ function renderEventsTab() {
 
     return `
             <div class="events-tab">
-                ${ctx.isEditMode ? '<div class="edit-mode-banner">✏️ Modo edición — corrección de resultado</div>' : ''}
+                ${ctx.isEditMode ? `<div class="edit-mode-banner">${tr('match.events.edit_banner')}</div>` : ''}
                 <div class="events-scroll">
                     <div id="event-list">
                         <div class="event-log" style="display:flex;align-items:center;gap:4px;padding:8px 4px;font-size:0.7rem;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">
                             <span style="flex: 0 0 42px;"></span>
-                            <span style="flex: 1; text-align:center;">Goleador</span>
-                            <span style="flex: 1; text-align:center;">Asistente</span>
+                            <span style="flex: 1; text-align:center;">${tr('match.events.scorer')}</span>
+                            <span style="flex: 1; text-align:center;">${tr('match.events.assistant')}</span>
                             <span style="flex: 0 0 35px;"></span>
                         </div>
                         ${eventsHtml}
@@ -268,8 +271,8 @@ function renderNoMatch() {
             <div class="no-match">
                 <div class="no-match-icon">⚽</div>
                 <div class="no-match-title">PyBall</div>
-                <div class="no-match-msg">No hay partido activo.<br>Espera a que se generen los equipos.</div>
-                <button class="save-btn" style="max-width:200px;margin-top:8px;" onclick="waitForMatch()">🔄 Reintentar</button>
+                <div class="no-match-msg">${tr('match.no_match')}</div>
+                <button class="save-btn" style="max-width:200px;margin-top:8px;" onclick="waitForMatch()">${tr('match.retry')}</button>
             </div>`;
 }
 
@@ -278,7 +281,7 @@ function renderOffline() {
         <div class="no-match">
             <div class="no-match-icon">📡</div>
             <div class="no-match-title">PyBall</div>
-            <div class="no-match-msg">Sin conexión.<br>Se reintentará al recuperar internet.</div>
+            <div class="no-match-msg">${tr('match.offline')}</div>
         </div>`;
 }
 
@@ -287,9 +290,9 @@ function renderStaleMatchChoice(oldDateLabel, onKeep, onFresh) {
             <div class="no-match">
                 <div class="no-match-icon">⚽</div>
                 <div class="no-match-title">PyBall</div>
-                <div class="no-match-msg">Hay un partido del <strong>${escHtml(oldDateLabel)}</strong><br>sin guardar en este dispositivo.</div>
-                <button class="save-btn" style="max-width:280px;" id="stale-keep">▶️ Seguir con ese partido</button>
-                <button class="save-btn save-btn-armed" style="max-width:280px;" id="stale-fresh">🆕 Empezar el de hoy</button>
+                <div class="no-match-msg">${tr('match.stale.text', { date: escHtml(oldDateLabel) })}</div>
+                <button class="save-btn" style="max-width:280px;" id="stale-keep">${tr('match.stale.keep')}</button>
+                <button class="save-btn save-btn-armed" style="max-width:280px;" id="stale-fresh">${tr('match.stale.fresh')}</button>
             </div>`;
     document.getElementById('stale-keep').addEventListener('click', onKeep, { once: true });
     document.getElementById('stale-fresh').addEventListener('click', onFresh, { once: true });
@@ -320,9 +323,9 @@ function renderApp() {
             <div style="height:100vh;height:100svh;display:flex;flex-direction:column;padding:8px 12px 12px;">
                 <div class="match-date">${formatDate(ctx.meetupDate)}${renderTimerPill()}</div>
                 <div class="tab-bar">
-                    ${ctx.isEditMode ? '' : `<button class="tab-btn ${state.activeTab === 'timer' ? 'active' : ''}" onclick="setTab('timer')">Tiempo</button>`}
-                    <button class="tab-btn ${state.activeTab === 'players' ? 'active' : ''}" onclick="setTab('players')">Jugadores</button>
-                    <button class="tab-btn ${state.activeTab === 'events' ? 'active' : ''}" onclick="setTab('events')">Resultados</button>
+                    ${ctx.isEditMode ? '' : `<button class="tab-btn ${state.activeTab === 'timer' ? 'active' : ''}" onclick="setTab('timer')">${tr('match.tab.timer')}</button>`}
+                    <button class="tab-btn ${state.activeTab === 'players' ? 'active' : ''}" onclick="setTab('players')">${tr('match.tab.players')}</button>
+                    <button class="tab-btn ${state.activeTab === 'events' ? 'active' : ''}" onclick="setTab('events')">${tr('match.tab.events')}</button>
                 </div>
                 ${state.activeTab === 'timer' && !ctx.isEditMode ? renderTimerTab() : ''}
                 ${state.activeTab === 'players' ? renderPlayersTab() : ''}

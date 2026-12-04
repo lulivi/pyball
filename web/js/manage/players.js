@@ -1,4 +1,6 @@
 import { get, post, patch, del } from '../api.js';
+import { language } from '../dates.js';
+import { t } from '../i18n.js';
 import { escHtml, escAttr } from './views.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────
@@ -7,21 +9,14 @@ let createOpen = false;
 let editingId = null;      // id of the row currently in edit mode, or null
 let searchQuery = '';      // current search-box filter text
 
-const POSITION_LABELS = {
-    portero: 'Portero',
-    defensa: 'Defensa',
-    centrocampista: 'Centrocampista',
-    delantero: 'Delantero',
-};
-
 // ── TAB: JUGADORES ──────────────────────────────────────────────────────
 async function loadJugadores() {
     const el = document.getElementById('tab-jugadores');
-    el.innerHTML = '<div class="empty-state">Cargando...</div>';
+    el.innerHTML = `<div class="empty-state">${t('common.loading')}</div>`;
     try {
         players = await get('/api/players');
     } catch (e) {
-        el.innerHTML = '<div class="empty-state">Error al cargar jugadores.</div>';
+        el.innerHTML = `<div class="empty-state">${t('manage.players.load_error')}</div>`;
         return;
     }
     render();
@@ -30,12 +25,12 @@ async function loadJugadores() {
 function render() {
     const createPanel = createOpen ? buildCreatePanel() : '';
     document.getElementById('tab-jugadores').innerHTML = `
-    <div class="step-label" id="player-count-label">Jugadores (${players.length})</div>
-    <input class="search-box" id="player-search" type="text" placeholder="Buscar jugador..."
+    <div class="step-label" id="player-count-label">${t('manage.players.title', { count: players.length })}</div>
+    <input class="search-box" id="player-search" type="text" placeholder="${t('common.search_player')}"
       value="${escHtml(searchQuery)}" oninput="filterPlayers()">
     <div id="player-list">${_visiblePlayersHtml()}</div>
     <button class="btn-sm gray" style="margin-top:6px;" onclick="togglePlayerCreate()">
-      ${createOpen ? '✕ Cerrar' : '+ Nuevo jugador'}</button>
+      ${createOpen ? t('manage.players.close') : t('manage.players.new')}</button>
     ${createPanel}
   `;
 }
@@ -46,13 +41,13 @@ function render() {
 function renderList() {
     document.getElementById('player-list').innerHTML = _visiblePlayersHtml();
     const countLabel = document.getElementById('player-count-label');
-    if (countLabel) countLabel.textContent = `Jugadores (${players.length})`;
+    if (countLabel) countLabel.textContent = t('manage.players.title', { count: players.length });
 }
 
 function _visiblePlayersHtml() {
     const sorted = [...players].sort((a, b) => {
         if (a.group !== b.group) return a.group === 'regular' ? -1 : 1;
-        return a.name.localeCompare(b.name, 'es');
+        return a.name.localeCompare(b.name, language());
     });
     const visible = searchQuery
         ? sorted.filter(p => p.name.toLowerCase().includes(searchQuery))
@@ -66,8 +61,8 @@ function filterPlayers() {
 }
 
 function buildRow(p) {
-    const posLabel = p.position ? POSITION_LABELS[p.position] : '—';
-    const groupLabel = p.group === 'regular' ? 'Regular' : 'Suplente';
+    const posLabel = p.position ? t(`position.${p.position}`) : '—';
+    const groupLabel = t(`group.${p.group}`);
     return `
     <div class="edit-chip">
       <div class="chip-text-col">
@@ -89,16 +84,16 @@ function buildFieldsForm(idPrefix, values) {
       <div class="pill${values.position === value ? ' sel-pos' : ''}" data-value="${value || ''}"
         onclick="selectField('${idPrefix}-position', this)">${label}</div>`;
     return `
-    <input class="search-box" id="${idPrefix}-name" type="text" placeholder="Nombre"
+    <input class="search-box" id="${idPrefix}-name" type="text" placeholder="${t('manage.players.name')}"
       value="${escHtml(values.name || '')}">
-    <div class="field-label">Grupo</div>
+    <div class="field-label">${t('manage.players.group')}</div>
     <div class="pill-row" id="${idPrefix}-group" data-selected="${values.group}">
-      ${groupPill('regular', 'Regular')}${groupPill('substitute', 'Suplente')}
+      ${groupPill('regular', t('group.regular'))}${groupPill('substitute', t('group.substitute'))}
     </div>
-    <div class="field-label">Posición</div>
+    <div class="field-label">${t('manage.players.position')}</div>
     <div class="pill-row" id="${idPrefix}-position" data-selected="${values.position || ''}">
-      ${posPill('', 'Ninguna')}${posPill('portero', 'Portero')}${posPill('defensa', 'Defensa')}
-      ${posPill('centrocampista', 'Centro')}${posPill('delantero', 'Delantero')}
+      ${posPill('', t('common.none_f'))}${posPill('portero', t('position.portero'))}${posPill('defensa', t('position.defensa'))}
+      ${posPill('centrocampista', t('position.centrocampista_short'))}${posPill('delantero', t('position.delantero'))}
     </div>`;
 }
 
@@ -106,7 +101,7 @@ function buildCreatePanel() {
     return `
     <div class="edit-panel">
       ${buildFieldsForm('create', { group: 'substitute', position: '' })}
-      <button class="btn btn-green" style="margin-top:8px;" onclick="createPlayer()">Crear</button>
+      <button class="btn btn-green" style="margin-top:8px;" onclick="createPlayer()">${t('common.create')}</button>
     </div>`;
 }
 
@@ -116,8 +111,8 @@ function buildEditRow(p) {
       ${buildFieldsForm('edit', p)}
       <div class="edit-actions" style="margin-top:8px;">
         <button class="btn-sm green" data-pid="${escHtml(p.id)}"
-          onclick="savePlayerEdit(this.dataset.pid)">Guardar</button>
-        <button class="btn-sm gray" onclick="togglePlayerEdit(null)">Cancelar</button>
+          onclick="savePlayerEdit(this.dataset.pid)">${t('common.save')}</button>
+        <button class="btn-sm gray" onclick="togglePlayerEdit(null)">${t('common.cancel')}</button>
       </div>
     </div>`;
 }
@@ -141,14 +136,14 @@ function togglePlayerEdit(id) {
 
 async function createPlayer() {
     const name = document.getElementById('create-name').value.trim();
-    if (!name) { alert('El nombre no puede estar vacío.'); return; }
+    if (!name) { alert(t('error.player_name_empty')); return; }
     const group = document.getElementById('create-group').dataset.selected;
     const position = document.getElementById('create-position').dataset.selected || null;
     try {
         const created = await post('/api/players', { name, group, position });
         players.push(created);
     } catch (err) {
-        alert('Error al crear jugador: ' + (err.message));
+        alert(t('manage.players.create_error', { message: err.message }));
         return;
     }
     createOpen = false;
@@ -157,14 +152,14 @@ async function createPlayer() {
 
 async function savePlayerEdit(id) {
     const name = document.getElementById('edit-name').value.trim();
-    if (!name) { alert('El nombre no puede estar vacío.'); return; }
+    if (!name) { alert(t('error.player_name_empty')); return; }
     const group = document.getElementById('edit-group').dataset.selected;
     const position = document.getElementById('edit-position').dataset.selected || null;
     let updated;
     try {
         updated = await patch(`/api/players/${id}`, { name, group, position });
     } catch (err) {
-        alert('Error al guardar: ' + (err.message));
+        alert(t('manage.players.save_error', { message: err.message }));
         return;
     }
     players = players.map(p => p.id === id ? updated : p);
@@ -175,11 +170,11 @@ async function savePlayerEdit(id) {
 async function deletePlayerRow(id) {
     const player = players.find(p => p.id === id);
     if (!player) return;
-    if (!confirm(`¿Borrar a ${player.name}? Esta acción no se puede deshacer.`)) return;
+    if (!confirm(t('manage.players.confirm_delete', { name: player.name }))) return;
     try {
         await del(`/api/players/${id}`);
     } catch (err) {
-        alert('Error al borrar: ' + (err.message));
+        alert(t('manage.players.delete_error', { message: err.message }));
         return;
     }
     players = players.filter(p => p.id !== id);

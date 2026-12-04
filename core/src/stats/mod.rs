@@ -180,8 +180,8 @@ pub async fn png(
     until: Option<NaiveDateTime>,
 ) -> Result<Vec<u8>, ApiError> {
     let report = load(state, until)?;
-    let locale = state.config.locale.clone();
-    let render = move || image::render(&report, scope, &locale);
+    let messages = state.config.messages.clone();
+    let render = move || image::render(&report, scope, &messages);
     Ok(tokio::task::spawn_blocking(render)
         .await
         .expect("the stats image renders"))

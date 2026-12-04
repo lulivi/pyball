@@ -24,9 +24,9 @@ display_date_format = "%Y-%m-%d %H:%M"
 
 # Colors for the teams: 2 or 3 names. The first two are the classic-match teams;
 # a 3rd (only used for triangulars) is auto-filled when you list just 2.
-# Override with PYBALL_CORE_TEAM_COLORS (comma-separated, e.g. "amarillo,negro,rojo")
-# Available: blanco  negro  rojo  naranja  amarillo  verde  azul  morado  marron
-team_colors = ["blanco", "negro", "rojo"]
+# Override with PYBALL_CORE_TEAM_COLORS (comma-separated, e.g. "yellow,black,red")
+# Available: white  black  red  orange  yellow  green  blue  purple  brown
+team_colors = ["white", "black", "red"]
 
 # The path prefix (derived from name) is appended automatically: base_url/name-slug/match
 # Override with PYBALL_CORE_BASE_URL
@@ -36,7 +36,7 @@ base_url = "http://pyball:8000"
 api_port = 8000
 
 # Override with PYBALL_CORE_LOCALE
-locale = "es_ES.UTF-8"
+locale = "en_US.UTF-8"
 
 # Relative to this file's folder, like icons_dir; plugins/ lives here too
 # Override with PYBALL_CORE_DATA_DIR

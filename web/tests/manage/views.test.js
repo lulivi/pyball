@@ -1,6 +1,6 @@
 // Dates here use the default settings, `%Y-%m-%d %H:%M`; dates.test.js covers the rest.
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
     _buildFreshFlowHTML, buildAddPlayerPanel, buildAddResults, buildCancelTrigger, buildChip,
@@ -8,6 +8,7 @@ import {
     buildDateLocationEditor, buildManualCreatePanel, buildPanel, buildRosterText,
     buildTeamButtonsRow, chipClass, chipLabel, copyLinkButton, escAttr, escHtml,
 } from '../../js/manage/views.js';
+import { useMessages } from '../messages.js';
 
 const OK = { raw: 'juan', player_id: 'p1', name: 'Juan', candidates: [] };
 const WARN = {
@@ -22,6 +23,8 @@ function render(html) {
     div.innerHTML = html;
     return div;
 }
+
+beforeAll(() => useMessages('es'));
 
 afterEach(() => {
     vi.useRealTimers();

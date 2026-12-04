@@ -73,7 +73,7 @@ con el `loc` del campo erróneo y el `type` del problema.
 | `POST /meetups/next` | `meetups:write` | Crea un partido vacío el próximo `default_week_day` a la hora `default_hour`, nunca hoy; 409 si ya hay uno ahí |
 | `DELETE /meetups/{id}` | `meetups:write` | Cancela el partido activo |
 | `PUT` / `DELETE /meetups/{id}/players/{player_id}` | `meetups:write` | Apunta o quita a un jugador |
-| `PUT /meetups/{id}/lineup` | `meetups:write` | Fija la convocatoria y, con `team_algorithm` (`balanceado` o `random`), hace los equipos |
+| `PUT /meetups/{id}/lineup` | `meetups:write` | Fija la convocatoria y, con `team_algorithm` (`balanced` o `random`), hace los equipos |
 | `PUT /meetups/{id}/capacity` | `meetups:write` | Cambia la capacidad |
 | `POST` / `DELETE /meetups/{id}/substitute-search` | `meetups:write` | Abre o cierra la búsqueda de suplentes |
 | `GET /events` | `meetups:read` | El flujo de eventos, abajo |

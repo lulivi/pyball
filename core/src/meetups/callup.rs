@@ -19,7 +19,7 @@
 // SOFTWARE.
 
 //! Reading a pasted callup: its players, numbered or bulleted under an optional
-//! `Reservas` line, matched against the club's; and its date, from the first line written
+//! `Reservas` or `Reserves` line, matched against the club's; and its date, from the first line written
 //! in the club's `display_date_format`, day and month names in the `locale`'s language.
 
 use std::sync::LazyLock;
@@ -161,7 +161,8 @@ const ENGLISH: Names = (
 );
 
 /// A line opening the reserves: `reserva` or `reservas`.
-static RESERVES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^reservas?").unwrap());
+static RESERVES: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(reservas?|reserves?)").unwrap());
 /// A numbered line, `1. name`, capturing the name.
 static NUMBERED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d+\.\s*(.+)").unwrap());
 /// A bulleted line, `- name` or `• name`, capturing the name.

@@ -3,11 +3,13 @@
 🇬🇧 English | 🇪🇸 [Español](README.es.md)
 
 telegram is PyBall's Telegram bot: it posts each meetup's callup to the regulars chat
-with "✔ Unirse" / "✖ Salir" buttons, calls the substitutes when a substitute search
+with "✔ Join" / "✖ Leave" buttons, calls the substitutes when a substitute search
 opens, keeps both messages up to date, posts the result and the stats after each match,
 and answers the admin commands. It is a [bundled plugin](../README.md#bundled-plugins):
 the PyBall image includes it, and it runs once you declare it. Everything it does can
-also be done from `/manage` and `/match`.
+also be done from `/manage` and `/match`. Its messages are in the club's `locale`: the
+plugin ships `lang/en.json` and `lang/es.json`, and a regional `lang/<locale>.json` only
+where its wording differs.
 
 ## What it posts
 
@@ -17,7 +19,7 @@ also be done from `/manage` and `/match`.
   teams exist.
 - **Substitutes callup** — when a substitute search opens: the substitutes signed up and
   the buttons, while the search stays open.
-- **Cancellation** — a cancelled meetup's messages are marked 🚫 *CANCELADO*.
+- **Cancellation** — a cancelled meetup's messages are marked 🚫 *CANCELLED*.
 - **Corrected result** — a result edited after the meetup closed is posted as a new
   message.
 - **Stats** — after each match, and after each corrected result, the season stats image
@@ -37,7 +39,7 @@ Each `player_` and `meetup_` command also answers to a short alias: `p_link`, `m
 | `/player_link <name>, <telegram_id>` | Admins | Links a Telegram user to a player, matching the name loosely |
 | `/player_unlink <name>` | Admins | Removes the player's link |
 | `/meetup_show [date]` | Admins | Posts the callup again, of the active meetup or of the one at that date (written in `display_date_format`) |
-| `/meetup_stats temporada\|historico` | Admins | Sends the season or all-time stats image to the chat |
+| `/meetup_stats season\|alltime` (or `temporada\|historico`) | Admins | Sends the season or all-time stats image to the chat |
 
 ## Enable it
 

@@ -38,7 +38,7 @@ fn generating_teams_splits_the_roster_and_opens_the_first_match() {
     let bodies = [
         (json!({ "date": DATE }), 2),
         (
-            json!({ "date": DATE, "algorithm": "balanceado", "team_count": 3 }),
+            json!({ "date": DATE, "algorithm": "balanced", "team_count": 3 }),
             3,
         ),
         (
@@ -59,7 +59,7 @@ fn generating_teams_splits_the_roster_and_opens_the_first_match() {
         let saved = core.data(FILE);
         assert_eq!(saved["players"], json!(ids), "{body}");
         assert_teams(&saved, &ids, count);
-        if body.get("algorithm").is_none_or(|a| a == "balanceado") {
+        if body.get("algorithm").is_none_or(|a| a == "balanced") {
             // Players 1 and 7 play in goal: the balanced teams get one each.
             let mut keepers: Vec<Value> = saved["teams"]
                 .as_array()

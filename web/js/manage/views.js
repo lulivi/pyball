@@ -2,6 +2,7 @@
 // No imports from main.js — receives any needed state as parameters.
 
 import { formatDate } from '../dates.js';
+import { t } from '../i18n.js';
 
 function chipClass(p) {
     if (p.excluded) return 'excl';
@@ -25,7 +26,7 @@ function buildChip(i, p, isExpanded) {
         el.onclick = () => { window.toggleChipPanel(i); };
     } else {
         el.onclick = () => { window.includeChip(i); };
-        el.title = 'Clic para incluir';
+        el.title = t('manage.chip.include');
     }
     return el;
 }
@@ -37,17 +38,17 @@ function buildPanel(i, p) {
 
     div.innerHTML = `
     <div class="panel-header">
-      <div class="panel-raw">Texto original: <span>${escHtml(p.raw)}</span></div>
+      <div class="panel-raw">${t('manage.panel.original')} <span>${escHtml(p.raw)}</span></div>
       <button class="close-x" onclick="closePanel()">✕</button>
     </div>
     ${isWarn ? buildCandidateList(i, p) : buildSearch(i)}
-    <button class="skip-link" onclick="excludePlayer(${i})">⊘ No incluir este jugador</button>
+    <button class="skip-link" onclick="excludePlayer(${i})">${t('manage.panel.skip')}</button>
   `;
     return div;
 }
 
 function buildCandidateList(i, p) {
-    let html = '<div class="step-label" style="font-size:0.68rem;margin-bottom:4px;">Candidatos por similitud</div><div class="cand-list">';
+    let html = `<div class="step-label" style="font-size:0.68rem;margin-bottom:4px;">${t('manage.panel.candidates')}</div><div class="cand-list">`;
     p.candidates.forEach(c => {
         const pct = Math.round(c.confidence * 100);
         html += `<div class="cand-item" onclick="pickCandidate(${i},'${c.player_id}')">
@@ -60,8 +61,8 @@ function buildCandidateList(i, p) {
 
 function buildSearch(i) {
     return `
-    <div class="step-label" style="font-size:0.68rem;margin-bottom:4px;">Buscar en la base de datos</div>
-    <input class="search-box" id="search-${i}" type="text" placeholder="Escribe para buscar..."
+    <div class="step-label" style="font-size:0.68rem;margin-bottom:4px;">${t('manage.panel.search')}</div>
+    <input class="search-box" id="search-${i}" type="text" placeholder="${t('manage.panel.search_placeholder')}"
       oninput="renderSearchResults(${i})">
     <div id="search-results-${i}" class="cand-list"></div>
   `;
@@ -77,8 +78,8 @@ function escAttr(s) {
 
 function buildConvocatoriaHeader(date, location) {
     return location
-        ? `📅 *Convocatoria: ${formatDate(date)}*\n📍 *${location}*`
-        : `📅 *Convocatoria: ${formatDate(date)}*`;
+        ? `📅 *${t('callup.title')}: ${formatDate(date)}*\n📍 *${location}*`
+        : `📅 *${t('callup.title')}: ${formatDate(date)}*`;
 }
 
 function buildRosterText(data) {
@@ -90,21 +91,21 @@ function buildRosterText(data) {
 function _buildFreshFlowHTML() {
     document.getElementById('tab-equipos').innerHTML = `
     <div id="step-paste">
-      <div class="step-label">Crear convocatoria</div>
-      <button class="btn btn-green" onclick="createNextMeetup()">📅 Siguiente convocatoria</button>
-      <button class="btn btn-blue" onclick="toggleManualCreate()">🆕 Nueva convocatoria</button>
-      <button class="btn btn-teal" onclick="togglePasteFlow()">📋 Pegar convocatoria</button>
+      <div class="step-label">${t('manage.fresh.title')}</div>
+      <button class="btn btn-green" onclick="createNextMeetup()">${t('manage.fresh.next')}</button>
+      <button class="btn btn-blue" onclick="toggleManualCreate()">${t('manage.fresh.new')}</button>
+      <button class="btn btn-teal" onclick="togglePasteFlow()">${t('manage.fresh.paste')}</button>
       <div id="manual-create-container"></div>
       <div id="paste-flow-container"></div>
     </div>
     <div id="step-review" style="display:none">
-      <div class="step-label">2. Revisa los jugadores</div>
+      <div class="step-label">${t('manage.review.title')}</div>
       <div id="parsed-date-display" class="date-badge" style="display:none">📅 <span id="parsed-date-text"></span></div>
       <div id="review-legend" style="font-size:0.72rem;color:#64748b;margin-bottom:8px;">
-        ✓ Reconocido &nbsp; ⚠ Dudoso (toca para elegir) &nbsp; ✗ No encontrado (toca para buscar) &nbsp; Tachado = Reserva excluida
+        ${t('manage.review.legend')}
       </div>
       <div id="chip-container"></div>
-      <button class="btn btn-green" onclick="generateTeams()">⚽ Generar equipos equilibrados</button>
+      <button class="btn btn-green" onclick="generateTeams()">${t('manage.review.generate')}</button>
     </div>
   `;
 }
@@ -128,11 +129,11 @@ function buildConvocatoriaRow(item, open) {
 function buildConvocatoriaDetail(date, message) {
     return `
     <div class="summary-box" id="summary-msg-${escHtml(date)}">${escHtml(message)}</div>
-    <button class="btn btn-teal" data-date="${escHtml(date)}" onclick="copySummary(this.dataset.date)">📋 Copiar texto</button>
-    <button class="btn btn-purple" data-date="${escHtml(date)}" onclick="shareStats(this, this.dataset.date, document.getElementById('summary-msg-' + this.dataset.date).textContent)">📤 Compartir imagen con texto</button>
-    <button class="btn btn-purple" data-date="${escHtml(date)}" onclick="downloadStats(this.dataset.date)">📥 Descargar imagen</button>
+    <button class="btn btn-teal" data-date="${escHtml(date)}" onclick="copySummary(this.dataset.date)">${t('manage.detail.copy')}</button>
+    <button class="btn btn-purple" data-date="${escHtml(date)}" onclick="shareStats(this, this.dataset.date, document.getElementById('summary-msg-' + this.dataset.date).textContent)">${t('manage.detail.share')}</button>
+    <button class="btn btn-purple" data-date="${escHtml(date)}" onclick="downloadStats(this.dataset.date)">${t('manage.detail.download')}</button>
     <button class="btn-sm green" data-date="${escHtml(date)}"
-      onclick="openEditMode(this.dataset.date)">✏️ Corregir resultado</button>
+      onclick="openEditMode(this.dataset.date)">${t('manage.detail.fix')}</button>
     <hr class="divider">`;
 }
 
@@ -149,16 +150,16 @@ function buildDateLocationEditor(data, open) {
     const [datePart, timePart] = (data.date || '').split('T');
     return `
     <div class="edit-panel">
-      <div class="field-label">Fecha</div>
+      <div class="field-label">${t('manage.form.date')}</div>
       <input class="search-box" id="edit-date-input" type="date" value="${escHtml(datePart || '')}">
-      <div class="field-label">Hora</div>
+      <div class="field-label">${t('manage.form.time')}</div>
       <input class="search-box" id="edit-time-input" type="text" inputmode="numeric"
         placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" value="${escHtml(timePart || '')}">
-      <div class="field-label">Ubicación</div>
+      <div class="field-label">${t('manage.form.location')}</div>
       <input class="search-box" id="edit-location-input" type="text" value="${escHtml(data.location || '')}">
       <div class="edit-actions">
-        <button class="btn-sm green" onclick="saveDateLocationEdit()">Guardar</button>
-        <button class="btn-sm gray" onclick="toggleDateLocationEdit()">Cancelar</button>
+        <button class="btn-sm green" onclick="saveDateLocationEdit()">${t('common.save')}</button>
+        <button class="btn-sm gray" onclick="toggleDateLocationEdit()">${t('common.cancel')}</button>
       </div>
     </div>`;
 }
@@ -172,16 +173,16 @@ function buildManualCreatePanel(open) {
     const defaultDate = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
     return `
     <div class="edit-panel">
-      <div class="field-label">Fecha</div>
+      <div class="field-label">${t('manage.form.date')}</div>
       <input class="search-box" id="create-date-input" type="date" value="${escHtml(defaultDate)}">
-      <div class="field-label">Hora</div>
+      <div class="field-label">${t('manage.form.time')}</div>
       <input class="search-box" id="create-time-input" type="text" inputmode="numeric"
         placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" value="20:00">
-      <div class="field-label">Ubicación</div>
-      <input class="search-box" id="create-location-input" type="text" placeholder="Ubicación...">
+      <div class="field-label">${t('manage.form.location')}</div>
+      <input class="search-box" id="create-location-input" type="text" placeholder="${t('manage.form.location_placeholder')}">
       <div class="edit-actions">
-        <button class="btn-sm green" onclick="confirmManualCreate()">Crear</button>
-        <button class="btn-sm gray" onclick="toggleManualCreate()">Cancelar</button>
+        <button class="btn-sm green" onclick="confirmManualCreate()">${t('common.create')}</button>
+        <button class="btn-sm gray" onclick="toggleManualCreate()">${t('common.cancel')}</button>
       </div>
     </div>`;
 }
@@ -193,7 +194,7 @@ function buildAddPlayerPanel(idPrefix, searchFn) {
     return `
     <div style="margin-top:6px;">
       <input class="search-box" id="${idPrefix}-search" type="text" autocomplete="off"
-        placeholder="Buscar jugador..." oninput="${searchFn}">
+        placeholder="${t('common.search_player')}" oninput="${searchFn}">
       <div id="${idPrefix}-results" class="cand-list"></div>
     </div>`;
 }
@@ -210,7 +211,7 @@ function buildAddResults(results, opts) {
 }
 
 function buildCancelTrigger() {
-    return `<button class="cancel-match-btn" onclick="cancelMeetup()">🗑 Cancelar partido</button>`;
+    return `<button class="cancel-match-btn" onclick="cancelMeetup()">${t('manage.cancel_match')}</button>`;
 }
 
 function copyLinkButton(label, url) {
@@ -220,8 +221,8 @@ function copyLinkButton(label, url) {
 function buildTeamButtonsRow() {
     return `
     <div class="action-row">
-      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(2, this)">⚽ Crear 2 equipos</button>
-      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(3, this)">⚽ Crear 3 equipos</button>
+      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(2, this)">${t('manage.teams.create2')}</button>
+      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(3, this)">${t('manage.teams.create3')}</button>
     </div>`;
 }
 

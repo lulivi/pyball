@@ -36,6 +36,7 @@ from pyball_client.plugin import PluginError, api_token, api_url, load_event_id,
 from telegram.ext import Application, CallbackQueryHandler
 
 from pyball_telegram import config as plugin_config
+from pyball_telegram import messages
 from pyball_telegram.api import EVENTS, SETTINGS
 from pyball_telegram.callbacks import button_pressed
 from pyball_telegram.callups import Callups
@@ -61,6 +62,7 @@ async def run(config_path: Path) -> None:
     api = Api(api_url(), api_token())
     settings = await api.call(SETTINGS)
     _set_locale(settings.locale)
+    messages.load(settings.locale)
 
     application = Application.builder().token(config.bot_token).concurrent_updates(False).build()
     callups = Callups(application.bot, api, config, settings)

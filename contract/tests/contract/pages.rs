@@ -70,9 +70,20 @@ fn the_service_worker_names_its_cache_after_the_version() {
 }
 
 #[test]
+fn the_manifests_are_labelled_in_the_club_language() {
+    let core = Core::start_with_env(&[("PYBALL_CORE_LOCALE", "es_ES.UTF-8")]);
+    for (page, label) in [("match", "Partido"), ("manage", "Gestión")] {
+        let manifest: Value = get(&core, &format!("/manifest-{page}.json"))
+            .json()
+            .unwrap();
+        assert_eq!(manifest["short_name"], format!("{label} Contrato"));
+    }
+}
+
+#[test]
 fn the_manifests_name_the_club_in_its_theme_colour() {
     let core = Core::start_with_env(&[("PYBALL_CORE_THEME_COLOR", "#123456")]);
-    for (page, label) in [("match", "Partido"), ("manage", "Gestión")] {
+    for (page, label) in [("match", "Match"), ("manage", "Management")] {
         let manifest: Value = get(&core, &format!("/manifest-{page}.json"))
             .json()
             .unwrap();

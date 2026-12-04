@@ -25,6 +25,15 @@ use serde::Deserialize;
 
 endpoints! {
     EVENTS: GET "/events" -> Event;
+    SETTINGS: GET "/settings" -> Settings;
+}
+
+/// The club settings messages are written with.
+#[derive(Debug, Clone, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
+pub struct Settings {
+    /// The club's `locale`, such as `es_ES.UTF-8`.
+    pub locale: String,
 }
 
 /// One server-sent event, with only the fields the activity feed shows.
