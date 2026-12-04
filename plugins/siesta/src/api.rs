@@ -79,8 +79,8 @@ impl Meetup {
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(test, derive(Serialize))]
 pub struct Team {
-    #[allow(clippy::missing_docs_in_private_items)]
-    pub name: String,
+    /// The club color it wears, the name players know it by.
+    pub color: String,
     #[allow(clippy::missing_docs_in_private_items)]
     pub players: Vec<String>,
 }

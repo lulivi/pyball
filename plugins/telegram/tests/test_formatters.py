@@ -50,10 +50,10 @@ def test_open_meetup_lists_the_players():
 
 def test_teams_show_their_club_color_and_latest_score():
     """With teams, each one under its color; with a result, its score."""
-    assert "⚪ *White:*" in format_main_message(_teams(), NAMES, FMT, "")
+    assert "⚪ *Blanco:*" in format_main_message(_teams(), NAMES, FMT, "")
     text = format_main_message(_teams([2, 1]), NAMES, FMT, "")
-    assert "⚪ Equipo *White \\(2\\):*" in text
-    assert "🟡 Equipo *Yellow \\(1\\):*" in text
+    assert "⚪ Equipo *Blanco \\(2\\):*" in text
+    assert "🟡 Equipo *Amarillo \\(1\\):*" in text
 
 
 def test_closed_meetup_shows_the_core_summary_escaped():
@@ -74,7 +74,7 @@ def test_substitutes_message_follows_the_search():
     text = format_subs_message(full, NAMES, GROUPS, FMT)
     assert text.endswith("✅ *Completo* \\(10 jugadores\\)")
 
-    assert "🟡 *Yellow:* `Manu (Sub)`" in format_subs_message(_teams(), NAMES, GROUPS, FMT)
+    assert "🟡 *Amarillo:* `Manu (Sub)`" in format_subs_message(_teams(), NAMES, GROUPS, FMT)
     assert format_subs_message(parse(meetup(closed=True)), NAMES, GROUPS, FMT) == (
         "*Partido terminado*"
     )

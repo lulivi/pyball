@@ -1,4 +1,13 @@
 {
+  "color.black": "black",
+  "color.blue": "blue",
+  "color.brown": "brown",
+  "color.green": "green",
+  "color.orange": "orange",
+  "color.purple": "purple",
+  "color.red": "red",
+  "color.white": "white",
+  "color.yellow": "yellow",
   "manifest.manage": "Management",
   "manifest.match": "Match",
   "stats.all_time": "All time",

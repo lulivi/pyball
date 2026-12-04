@@ -64,10 +64,11 @@ self.addEventListener('fetch', event => {
     if (url.pathname.startsWith('/api/')) return;
 
     const isNavigation = event.request.mode === 'navigate'
-        || url.pathname === '/match' || url.pathname === '/manage';
+        || url.pathname === '/match' || url.pathname === '/manage'
+        || url.pathname.startsWith('/lang/');
 
     if (isNavigation) {
-        // Network-first: fresh UI after deploys, cache fallback offline.
+        // Network-first: fresh UI after deploys and club edits to `/lang/`, cache fallback offline.
         event.respondWith(
             caches.open(CACHE_NAME).then(async cache => {
                 try {

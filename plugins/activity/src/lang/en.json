@@ -1,4 +1,13 @@
 {
+  "color.black": "black",
+  "color.blue": "blue",
+  "color.brown": "brown",
+  "color.green": "green",
+  "color.orange": "orange",
+  "color.purple": "purple",
+  "color.red": "red",
+  "color.white": "white",
+  "color.yellow": "yellow",
   "status_substitute": "substitute",
   "status_regular": "regular",
   "meetup.created": "🆕 *Callup created* — new callup for `{date}`\\.",

@@ -32,7 +32,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.constants import KeyboardButtonStyle
 
 from pyball_telegram.api import Match, Meetup, Team
-from pyball_telegram.messages import t
+from pyball_telegram.messages import color, t
 
 ACTIONS = ("join", "leave", "join_sub", "leave_sub")
 
@@ -59,7 +59,7 @@ def format_main_message(meetup: Meetup, names: dict[str, str], date_fmt: str, su
 
     lines.append(t("teams"))
     for team in meetup.teams:
-        display = _escape(team.color.capitalize())
+        display = _escape(color(team.color))
         score = _latest_score(team, meetup.matches)
         key = "team_scored" if score is not None else "team_unscored"
         lines.append(t(key, emoji=team.emoji, display=display, score=score))
@@ -88,7 +88,7 @@ def format_subs_message(
         for index in sorted(by_team):
             team = meetup.teams[index]
             joined = ", ".join(f"`{name}`" for name in sorted(by_team[index]))
-            lines.append(rf"{team.emoji} *{team.color.capitalize()}:* {joined}")
+            lines.append(rf"{team.emoji} *{_escape(color(team.color))}:* {joined}")
         return "\n".join(lines)
 
     listed = _sorted(f"`{names.get(p, t('unknown'))}`" for p in subs)

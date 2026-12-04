@@ -62,7 +62,7 @@ async def run(config_path: Path) -> None:
     api = Api(api_url(), api_token())
     settings = await api.call(SETTINGS)
     _set_locale(settings.locale)
-    messages.load(settings.locale)
+    messages.load(settings.locale, config.data_dir / "lang")
 
     application = Application.builder().token(config.bot_token).concurrent_updates(False).build()
     callups = Callups(application.bot, api, config, settings)

@@ -28,6 +28,9 @@ pyball/
 │   │   ├── 2026-04-15T20:00.json
 │   │   ├── 2026-04-22T20:00.json
 │   │   └── ...         # un archivo por partido, nombrado según su fecha/hora
+│   ├── lang/          # opcional — tus propias tablas de mensajes, ver más abajo
+│   │   ├── core/      # el núcleo: resumen, manifiestos, imagen de estadísticas
+│   │   └── web/       # /manage y /match
 │   └── plugins/
 │       └── <nombre>/   # el estado propio de cada plugin — ver docs/plugins/README.es.md
 ```
@@ -178,6 +181,31 @@ estuvo caído pueda ponerse al día.
 
 Haz copia de seguridad junto con el resto de `data/`. Borrarlo solo pierde el historial
 desde el que continúan los plugins.
+
+## Tablas de mensajes (opcional)
+
+Todo mensaje que lee la gente sale de una tabla `<locale>.json`, un objeto JSON plano de
+claves y textos, incluida en PyBall. Para cambiar un texto o añadir un locale como `es_AR`,
+pon un archivo con ese nombre en la carpeta de su consumidor. Se superpone a la tabla
+incluida del mismo nombre, clave a clave, así que solo lleva las claves que cambia; un
+locale que no está incluido añade una tabla propia (la búsqueda es `en`, luego el idioma,
+luego el locale exacto).
+
+| Consumidor | Carpeta |
+|---|---|
+| El núcleo: el resumen pegado, los manifiestos, la imagen de estadísticas y los nombres de equipo de las páginas | `data/lang/core/` |
+| `/manage` y `/match` | `data/lang/web/` |
+| `telegram`, `siesta`, `activity` | `data/plugins/<nombre>/lang/` |
+
+Un archivo del `locale` exacto también silencia el aviso de arranque `no messages for es_AR`.
+No se valida nada: una clave que falta se muestra como su nombre, y un archivo que no es un
+objeto JSON de textos se avisa y se ignora. Conserva los escapes del texto incluido:
+MarkdownV2 en `telegram` y `activity` (`\.`, `\(`), HTML en `siesta` (`<b>`, `&amp;`).
+Los cambios se aplican al reiniciar.
+
+Los colores de equipo son los nombres de `team_colors` (`white`, `black`, ...), y cada
+consumidor los muestra desde una clave `color.<nombre>` (`color.white` es `blanco` en
+`es`). Un color sin clave se muestra con su nombre en inglés.
 
 ## `data/legacy_stats.json` (opcional)
 

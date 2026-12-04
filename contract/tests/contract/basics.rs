@@ -46,9 +46,26 @@ fn the_pages_read_the_same_settings() {
         json!({
             "display_date_format": "%Y-%m-%d %H:%M",
             "locale": "en_US.UTF-8",
-            "languages": ["en", "es", "es_ES"],
+            "languages": ["en", "es", "es_AR", "es_ES"],
         })
     );
+}
+
+#[test]
+fn a_club_table_is_laid_over_the_built_in_one_of_its_name() {
+    let core = Core::start();
+    let get = |name: &str| {
+        core.page_request("GET", &format!("/lang/{name}.json"))
+            .send()
+            .unwrap()
+    };
+    let table = |name: &str| get(name).json::<serde_json::Value>().unwrap();
+    let (built_in, es, es_ar) = (table("en"), table("es"), table("es_AR"));
+    assert_eq!(built_in["common.cancel"], "Cancel");
+    assert_eq!(es["common.cancel"], "Anular");
+    assert_eq!(es["callup.title"], "Convocatoria");
+    assert_eq!(es_ar, json!({ "common.cancel": "Cancelá" }));
+    assert_eq!(get("fr").status(), 404);
 }
 
 #[test]

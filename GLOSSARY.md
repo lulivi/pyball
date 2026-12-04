@@ -49,6 +49,9 @@ the plugin API, and starts the plugins.
 **Contract suite**: the black-box tests that define what any core must do, seen only from
 its HTTP API and its `data/` files.
 
+**Message table**: the `<locale>.json` file of messages a consumer shows people, built in or
+put by the club in its `data/` folder over the built-in one.
+
 **Season** (_temporada_): from 1 September to 31 August; a meetup belongs to the season
 its date falls in.
 

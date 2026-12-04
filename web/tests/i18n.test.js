@@ -34,7 +34,7 @@ describe('loadMessages', () => {
         await loadMessages({ locale: 'es_AR.UTF-8', languages: ['en', 'es', 'es_ES'] });
         expect(warn).toHaveBeenCalledOnce();
         expect(warn.mock.calls[0][0]).toBe('no messages for es_AR, using es; available: ' +
-            'en, es, es_ES. Open a PR to add lang/es_AR.json');
+            "en, es, es_ES. Open a PR to add lang/es_AR.json or put it in the club's data/lang/web/");
         expect(t('hi', { name: 'Ana' })).toBe('Hola Ana');
     });
 

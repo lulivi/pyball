@@ -20,7 +20,8 @@
 
 """The plugin's messages, from ``lang/<locale>.json`` following the club's locale.
 
-The locale's file over its language's over English's, key by key.
+The locale's file over its language's over English's, key by key, each built-in file with
+the club's own of that name, from its ``data/plugins/telegram/lang/``, laid over it.
 """
 
 from __future__ import annotations
@@ -39,10 +40,17 @@ _HOLE = re.compile(r"\{(\w+)\}")
 _messages: dict[str, str] = {}
 
 
-def load(locale_name: str) -> None:
-    """Load the messages of the club's ``locale_name``, warning when it has no file of its own."""
+def load(locale_name: str, club_dir: Path | None = None) -> None:
+    """Load the messages of the club's ``locale_name``, with the club's files of ``club_dir``.
+
+    Warns when neither the built-in tables nor the club's have a file of its own, and when a
+    club file is not a JSON object, which is then left out.
+    """
     global _messages  # pylint: disable=global-statement
-    available = sorted(path.stem for path in _LANG_DIR.glob("*.json"))
+    tables = {path.stem: [path] for path in _LANG_DIR.glob("*.json")}
+    for path in club_dir.glob("*.json") if club_dir else ():
+        tables.setdefault(path.stem, []).append(path)
+    available = sorted(tables)
     exact = re.split(r"[.@]", locale_name)[0]
     language = exact.split("_")[0]
     chain = [
@@ -50,7 +58,8 @@ def load(locale_name: str) -> None:
     ]
     if exact not in available and exact not in ("C", "POSIX"):
         logger.warning(
-            "no messages for %s, using %s; available: %s. Open a PR to add lang/%s.json",
+            "no messages for %s, using %s; available: %s. Open a PR to add lang/%s.json "
+            "or put it in the club's data/plugins/telegram/lang/",
             exact,
             chain[-1],
             ", ".join(available),
@@ -58,12 +67,32 @@ def load(locale_name: str) -> None:
         )
     _messages = {}
     for name in chain:
-        _messages.update(json.loads((_LANG_DIR / f"{name}.json").read_text(encoding="utf-8")))
+        for path in tables[name]:
+            _messages.update(_read(path))
+
+
+def color(name: str) -> str:
+    """Return the team color ``name`` in the club's language, capitalized."""
+    return _messages.get(f"color.{name}", name).capitalize()
 
 
 def t(key: str, **params: object) -> str:
     """Return the message ``key`` with each ``{name}`` replaced by ``params['name']``."""
     return _HOLE.sub(lambda hole: str(params.get(hole[1], hole[0])), _messages.get(key, key))
+
+
+def _read(path: Path) -> dict[str, str]:
+    """Return the table in ``path``; a club file that is not a JSON object is left out."""
+    try:
+        table = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(table, dict):
+            return table
+        raise ValueError("not a JSON object")
+    except ValueError as error:
+        if path.is_relative_to(_LANG_DIR):
+            raise
+        logger.warning("ignoring %s: %s", path, error)
+        return {}
 
 
 load(DEFAULT_LANGUAGE)
