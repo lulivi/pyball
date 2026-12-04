@@ -20,8 +20,7 @@
 //! The balanced algorithm, `balanced`: teams balanced by each player's history.
 //!
 //! Each player gets a [0, 1] strength from their goals, assists and win rate per match,
-//! this season's when they played at least [`SEASON_MIN_MATCHES`] matches in it, else all
-//! time's. Players in goal are dealt first, one per team, by a lottery favouring those who
+//! blending this season's with all time's: the more matches this season, the more it counts. Players in goal are dealt first, one per team, by a lottery favouring those who
 //! concede least.
 //!
 //! Two teams: every split, or a sample of them for big rosters, is scored by strength
@@ -45,8 +44,8 @@ use crate::api::ApiError;
 use crate::data::{LegacyStats, Meetup, Position};
 use crate::teams::{self, Assignment, History, team_players, winner_index};
 
-/// The matches a player needs this season for their season stats to rate them.
-const SEASON_MIN_MATCHES: u32 = 3;
+/// The season matches that give this season's stats as much say as all time's.
+const SEASON_HALF_WEIGHT: f64 = 8.0;
 /// How much an uneven spread of positions weighs in a split's cost.
 const POSITION_WEIGHT: f64 = 0.15;
 /// The positions spread evenly across the teams.
@@ -56,11 +55,11 @@ const OUTFIELD: [Position; 3] = [
     Position::Delantero,
 ];
 /// The weight of goals per match in a player's score.
-const W_GOALS: f64 = 0.40;
+const W_GOALS: f64 = 0.50;
 /// The weight of assists per match in a player's score.
-const W_ASSISTS: f64 = 0.30;
+const W_ASSISTS: f64 = 0.40;
 /// The weight of wins per match in a player's score.
-const W_WINS: f64 = 0.30;
+const W_WINS: f64 = 0.10;
 /// How much an uneven spread of the strongest players weighs in a split's cost.
 const STAR_WEIGHT: f64 = 0.3;
 /// How much repeating pairs that won together weighs in a split's cost.
@@ -194,14 +193,14 @@ fn player_scores(
 ) -> Scores {
     let mut known: Vec<(Uuid, [f64; 3])> = vec![];
     for &id in ids {
-        let (played, rates) = player_stats(id, season, legacy, Some(season_start));
-        if played >= SEASON_MIN_MATCHES {
-            known.push((id, rates));
-        } else {
-            let (played, rates) = player_stats(id, all, legacy, None);
-            if played > 0 {
-                known.push((id, rates));
-            }
+        let (played, recent) = player_stats(id, season, legacy, Some(season_start));
+        let (total, long) = player_stats(id, all, legacy, None);
+        if total > 0 {
+            let w = season_weight(played);
+            known.push((
+                id,
+                std::array::from_fn(|i| w * recent[i] + (1.0 - w) * long[i]),
+            ));
         }
     }
     if known.is_empty() {
@@ -229,13 +228,12 @@ fn goalkeeper_scores(ids: &[Uuid], season: &[&Meetup], all: &[&Meetup]) -> Score
     let mut known: Vec<(Uuid, f64)> = vec![];
     for &id in ids {
         let (played, conceded) = goalkeeper_stats(id, season);
-        if played >= SEASON_MIN_MATCHES {
-            known.push((id, f64::from(conceded) / f64::from(played)));
-        } else {
-            let (played, conceded) = goalkeeper_stats(id, all);
-            if played > 0 {
-                known.push((id, f64::from(conceded) / f64::from(played)));
-            }
+        let (total, all_conceded) = goalkeeper_stats(id, all);
+        if total > 0 {
+            let rate = |n: u32, played: u32| f64::from(n) / f64::from(played.max(1));
+            let w = season_weight(played);
+            let blend = w * rate(conceded, played) + (1.0 - w) * rate(all_conceded, total);
+            known.push((id, blend));
         }
     }
     if known.is_empty() {
@@ -251,6 +249,12 @@ fn goalkeeper_scores(ids: &[Uuid], season: &[&Meetup], all: &[&Meetup]) -> Score
     ids.iter()
         .map(|id| (*id, known.get(id).copied().unwrap_or(mean)))
         .collect()
+}
+
+/// How much of a player's rating this season's `played` matches give, the rest all time's.
+fn season_weight(played: u32) -> f64 {
+    let played = f64::from(played);
+    played / (played + SEASON_HALF_WEIGHT)
 }
 
 /// The mean of `scores`, summed in the order of `ids` they were made in.
@@ -707,6 +711,13 @@ mod tests {
             NaiveDateTime::MIN,
         );
         assert!(scores.values().all(|s| *s == 0.5));
+    }
+
+    #[test]
+    fn the_season_counts_more_with_every_match_played_in_it() {
+        assert_eq!(season_weight(0), 0.0);
+        assert_eq!(season_weight(8), 0.5);
+        assert!(season_weight(3) < season_weight(12));
     }
 
     #[test]
