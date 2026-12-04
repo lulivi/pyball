@@ -43,7 +43,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
 use pyball_client::Frame;
-use pyball_client::plugin::{load_event_id, save_event_id};
+use pyball_client::plugin::{data_dir, load_event_id, save_event_id};
 
 use crate::api::{Api, Event, Meetup, Player};
 use crate::config::Config;
@@ -157,7 +157,11 @@ impl Ctx {
             cfg,
             api,
             players: Vec::new(),
-            messages: Messages::load(message::TABLES, &settings.locale),
+            messages: Messages::load(
+                message::TABLES,
+                &settings.locale,
+                &data_dir("siesta").join("lang"),
+            ),
         };
         ctx.refresh()?;
         Ok(ctx)
@@ -213,7 +217,7 @@ impl Ctx {
             teams: meetup.teams.as_ref().map(|teams| {
                 teams
                     .iter()
-                    .map(|t| (t.name.clone(), self.names(&t.players)))
+                    .map(|t| (self.messages.color(&t.color), self.names(&t.players)))
                     .collect()
             }),
         }

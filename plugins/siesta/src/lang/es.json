@@ -1,4 +1,13 @@
 {
+  "color.black": "negro",
+  "color.blue": "azul",
+  "color.brown": "marrón",
+  "color.green": "verde",
+  "color.orange": "naranja",
+  "color.purple": "morado",
+  "color.red": "rojo",
+  "color.white": "blanco",
+  "color.yellow": "amarillo",
   "title_draw": "Sorteo",
   "title_callup": "Convocatoria",
   "title_change": "Cambio",

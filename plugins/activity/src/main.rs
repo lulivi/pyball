@@ -32,7 +32,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::Result;
-use pyball_client::plugin::{load_event_id, save_event_id};
+use pyball_client::plugin::{data_dir, load_event_id, save_event_id};
 use pyball_client::{Api, Frame, Messages};
 
 use crate::api::{EVENTS, Event, SETTINGS};
@@ -54,7 +54,7 @@ fn run() -> Result<()> {
     let cfg = Config::load(Path::new("config.toml"))?;
     let api = Api::new(&cfg.api_url, &cfg.api_token);
     let settings = api.call(&SETTINGS, "")?;
-    let messages = Messages::load(TABLES, &settings.locale);
+    let messages = Messages::load(TABLES, &settings.locale, &data_dir("activity").join("lang"));
     let target: Box<dyn Target> = match cfg.telegram {
         Some(chat) => {
             println!(

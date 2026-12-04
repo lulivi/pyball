@@ -236,11 +236,16 @@ fn esc(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use super::*;
 
     #[test]
     fn writes_dates_in_the_clubs_language() {
-        let (es, en) = (Messages::load(TABLES, "es"), Messages::load(TABLES, "en"));
+        let (es, en) = (
+            Messages::load(TABLES, "es", Path::new("none")),
+            Messages::load(TABLES, "en", Path::new("none")),
+        );
         assert_eq!(
             written_date("2026-11-18T20:00:00", &es),
             "miércoles 18 de noviembre, 20:00"
