@@ -20,7 +20,8 @@
 //! The balanced algorithm, `balanced`: teams balanced by each player's history.
 //!
 //! Each player gets a [0, 1] strength from their goals, assists and win rate per match,
-//! blending this season's with all time's: the more matches this season, the more it counts. Players in goal are dealt first, one per team, by a lottery favouring those who
+//! blending this season's with all time's: the more matches this season, the more it counts;
+//! a skill level the club set by hand counts as much as those stats. Players in goal are dealt first, one per team, by a lottery favouring those who
 //! concede least.
 //!
 //! Two teams: every split, or a sample of them for big rosters, is scored by strength
@@ -54,6 +55,8 @@ const OUTFIELD: [Position; 3] = [
     Position::Centrocampista,
     Position::Delantero,
 ];
+/// How much a player's skill level counts against their stats in their score.
+const SKILL_WEIGHT: f64 = 0.5;
 /// The weight of goals per match in a player's score.
 const W_GOALS: f64 = 0.50;
 /// The weight of assists per match in a player's score.
@@ -87,6 +90,8 @@ const POSITION_FIT_BOOST: f64 = 3.0;
 
 /// Each player's usual position, by id.
 type Positions = HashMap<Uuid, Option<Position>>;
+/// Each rated player's skill level, 1 to 5, by id.
+type Skills = HashMap<Uuid, u8>;
 /// Each player's score, by id.
 type Scores = HashMap<Uuid, f64>;
 /// Wins shared by each pair of players, by pair of ids.
@@ -103,6 +108,11 @@ pub fn assign<R: Rng + ?Sized>(
     rng: &mut R,
 ) -> Result<Vec<Assignment>, ApiError> {
     let scope = teams::season_scope(history.meetups, history.today);
+    let skills: Skills = history
+        .players
+        .iter()
+        .filter_map(|p| p.skill.map(|level| (p.id, level)))
+        .collect();
     let positions = teams::positions(players, history.players);
     let candidates: Vec<Uuid> = players
         .iter()
@@ -118,6 +128,7 @@ pub fn assign<R: Rng + ?Sized>(
         &scope.finished,
         history.legacy,
         scope.start,
+        &skills,
     );
     let groups = if count == 2 {
         let counts = winning_pair_counts(&scope.finished);
@@ -190,6 +201,7 @@ fn player_scores(
     all: &[&Meetup],
     legacy: &LegacyStats,
     season_start: NaiveDateTime,
+    skills: &Skills,
 ) -> Scores {
     let mut known: Vec<(Uuid, [f64; 3])> = vec![];
     for &id in ids {
@@ -203,12 +215,9 @@ fn player_scores(
             ));
         }
     }
-    if known.is_empty() {
-        return ids.iter().map(|id| (*id, 0.5)).collect();
-    }
     let column = |i: usize| normalize(&known.iter().map(|(_, r)| r[i]).collect::<Vec<_>>());
     let (goals, assists, wins) = (column(0), column(1), column(2));
-    let known: Scores = known
+    let stats: Scores = known
         .iter()
         .enumerate()
         .map(|(i, (id, _))| {
@@ -216,9 +225,21 @@ fn player_scores(
             (*id, score)
         })
         .collect();
-    let mean = mean_of(&known, ids);
+    let mean = if stats.is_empty() {
+        0.5
+    } else {
+        mean_of(&stats, ids)
+    };
     ids.iter()
-        .map(|id| (*id, known.get(id).copied().unwrap_or(mean)))
+        .map(|id| {
+            let level = skills.get(id).map(|l| f64::from(l - 1) / 4.0);
+            let score = match (stats.get(id).copied(), level) {
+                (Some(stat), Some(level)) => SKILL_WEIGHT * level + (1.0 - SKILL_WEIGHT) * stat,
+                (Some(only), None) | (None, Some(only)) => only,
+                (None, None) => mean,
+            };
+            (*id, score)
+        })
         .collect()
 }
 
@@ -709,6 +730,7 @@ mod tests {
             &[],
             &LegacyStats::default(),
             NaiveDateTime::MIN,
+            &Skills::new(),
         );
         assert!(scores.values().all(|s| *s == 0.5));
     }
@@ -718,6 +740,22 @@ mod tests {
         assert_eq!(season_weight(0), 0.0);
         assert_eq!(season_weight(8), 0.5);
         assert!(season_weight(3) < season_weight(12));
+    }
+
+    #[test]
+    fn a_skill_level_counts_as_much_as_the_stats() {
+        let roster = ids(2);
+        let skills: Skills = [(roster[0], 5)].into();
+        let scores = player_scores(
+            &roster,
+            &[],
+            &[],
+            &LegacyStats::default(),
+            NaiveDateTime::MIN,
+            &skills,
+        );
+        assert_eq!(scores[&roster[0]], 1.0);
+        assert_eq!(scores[&roster[1]], 0.5);
     }
 
     #[test]
@@ -751,6 +789,7 @@ mod tests {
                 name: format!("P{i}"),
                 group: Group::Regular,
                 position: (i % 5 == 0).then_some(Position::Portero),
+                skill: None,
             })
             .collect();
         let history = History {

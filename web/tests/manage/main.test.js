@@ -426,13 +426,14 @@ describe('jugadores tab', () => {
         await vi.waitFor(() => expect($('#player-count-label').textContent)
             .toBe('Jugadores (4)'));
         expect(requests.at(-1)).toEqual(['POST /api/players',
-            { name: 'Carmen', group: 'substitute', position: 'delantero' }]);
+            { name: 'Carmen', group: 'substitute', position: 'delantero', skill: null }]);
 
         $('#player-list [data-pid="p3"]').click();
         click('#edit-group .pill', 'Suplente');
         click('#edit-position .pill', 'Ninguna');
+        click('#edit-skill .pill', '4');
         click('button', 'Guardar');
-        await vi.waitFor(() => expect(rows()).toContain('Bruno Suplente · — ✏️ ✕'));
+        await vi.waitFor(() => expect(rows()).toContain('Bruno Suplente · — · 4/5 ✏️ ✕'));
 
         confirm.mockReturnValueOnce(false);
         $('.remove-btn[data-pid="p2"]').click();

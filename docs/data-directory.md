@@ -59,6 +59,9 @@ One shared file listing every player ever created, independent of any meetup:
   unset. A loose, typical position, not a rigid assignment — used only as a signal by
   the balanced team-generation algorithm (see
   [docs/workflow.md](workflow.md#3-generate-teams)).
+- `skill` — optional whole number from 1 to 5 that the club gives a player, left out when
+  unrated. The balanced algorithm counts it as much as the player's match stats, which
+  cannot see what goals and assists miss, such as defending. Set it in `/manage`.
 
 ## `data/meetups/<date>.json`
 

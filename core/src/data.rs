@@ -60,6 +60,9 @@ pub struct Player {
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     #[serde(default)]
     pub position: Option<Position>,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skill: Option<u8>,
 }
 
 /// Whether a player is a regular or a substitute.
@@ -504,6 +507,7 @@ mod tests {
             name: name.to_owned(),
             group: Group::Regular,
             position: None,
+            skill: None,
         }
     }
 
