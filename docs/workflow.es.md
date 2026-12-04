@@ -97,7 +97,10 @@ ponderado por un dato histórico de goles encajados, así que ningún equipo tie
 garantizado, pero los mejores porteros disponibles tienden a acabar en equipos
 distintos. El resto de posiciones (`defensa`/`centrocampista`/`delantero`) se usan como
 una señal más suave para evitar amontonar en un mismo equipo a todos los jugadores de
-una misma posición. Siempre puedes ver o cambiar quién es el portero de un equipo desde
+una misma posición. El algoritmo puntúa a cada jugador con sus goles, asistencias y victorias,
+mezclando esta temporada con todo el historial, y mantiene a los más fuertes en equipos
+distintos. El nivel de un jugador (de 1 a 5, se fija en `/manage`) cuenta tanto como esas
+estadísticas, así que dáselo a quienes su juego no refleja. Siempre puedes ver o cambiar quién es el portero de un equipo desde
 "✏️ Editar convocatoria".
 
 Nada más existir los equipos, la convocatoria se cierra automáticamente: los

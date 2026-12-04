@@ -63,6 +63,10 @@ independientemente de cualquier partido:
   no se ha fijado. Una posición orientativa, no una asignación rígida — solo se usa como
   señal por el algoritmo de generación de equipos equilibrados (ver
   [docs/workflow.es.md](workflow.es.md#3-generar-equipos)).
+- `skill` — número entero opcional del 1 al 5 que el club da a un jugador; se omite si no
+  tiene nivel. El algoritmo equilibrado lo cuenta tanto como las estadísticas de partidos
+  del jugador, que no ven lo que los goles y las asistencias no recogen, como defender.
+  Se fija en `/manage`.
 
 ## `data/meetups/<fecha>.json`
 

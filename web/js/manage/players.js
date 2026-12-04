@@ -4,7 +4,7 @@ import { t } from '../i18n.js';
 import { escHtml, escAttr } from './views.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────
-let players = [];          // [{id, name, group, position}, ...]
+let players = [];          // [{id, name, group, position, skill?}, ...]
 let createOpen = false;
 let editingId = null;      // id of the row currently in edit mode, or null
 let searchQuery = '';      // current search-box filter text
@@ -67,7 +67,7 @@ function buildRow(p) {
     <div class="edit-chip">
       <div class="chip-text-col">
         <div class="chip-primary">${escHtml(p.name)}</div>
-        <div class="cand-score">${groupLabel} · ${posLabel}</div>
+        <div class="cand-score">${groupLabel} · ${posLabel}${p.skill ? ` · ${p.skill}/5` : ''}</div>
       </div>
       <button class="btn-sm gray" style="padding:3px 8px;" data-pid="${escHtml(p.id)}"
         onclick="togglePlayerEdit(this.dataset.pid)">✏️</button>
@@ -83,6 +83,9 @@ function buildFieldsForm(idPrefix, values) {
     const posPill = (value, label) => `
       <div class="pill${values.position === value ? ' sel-pos' : ''}" data-value="${value || ''}"
         onclick="selectField('${idPrefix}-position', this)">${label}</div>`;
+    const skillPill = value => `
+      <div class="pill${(values.skill || '') === value ? ' sel' : ''}" data-value="${value}"
+        onclick="selectField('${idPrefix}-skill', this)">${value || t('common.none_m')}</div>`;
     return `
     <input class="search-box" id="${idPrefix}-name" type="text" placeholder="${t('manage.players.name')}"
       value="${escHtml(values.name || '')}">
@@ -94,13 +97,17 @@ function buildFieldsForm(idPrefix, values) {
     <div class="pill-row" id="${idPrefix}-position" data-selected="${values.position || ''}">
       ${posPill('', t('common.none_f'))}${posPill('portero', t('position.portero'))}${posPill('defensa', t('position.defensa'))}
       ${posPill('centrocampista', t('position.centrocampista_short'))}${posPill('delantero', t('position.delantero'))}
+    </div>
+    <div class="field-label">${t('manage.players.skill')}</div>
+    <div class="pill-row" id="${idPrefix}-skill" data-selected="${values.skill || ''}">
+      ${['', 1, 2, 3, 4, 5].map(skillPill).join('')}
     </div>`;
 }
 
 function buildCreatePanel() {
     return `
     <div class="edit-panel">
-      ${buildFieldsForm('create', { group: 'substitute', position: '' })}
+      ${buildFieldsForm('create', { group: 'substitute', position: '', skill: null })}
       <button class="btn btn-green" style="margin-top:8px;" onclick="createPlayer()">${t('common.create')}</button>
     </div>`;
 }
@@ -139,8 +146,9 @@ async function createPlayer() {
     if (!name) { alert(t('error.player_name_empty')); return; }
     const group = document.getElementById('create-group').dataset.selected;
     const position = document.getElementById('create-position').dataset.selected || null;
+    const skill = Number(document.getElementById('create-skill').dataset.selected) || null;
     try {
-        const created = await post('/api/players', { name, group, position });
+        const created = await post('/api/players', { name, group, position, skill });
         players.push(created);
     } catch (err) {
         alert(t('manage.players.create_error', { message: err.message }));
@@ -155,9 +163,10 @@ async function savePlayerEdit(id) {
     if (!name) { alert(t('error.player_name_empty')); return; }
     const group = document.getElementById('edit-group').dataset.selected;
     const position = document.getElementById('edit-position').dataset.selected || null;
+    const skill = Number(document.getElementById('edit-skill').dataset.selected) || null;
     let updated;
     try {
-        updated = await patch(`/api/players/${id}`, { name, group, position });
+        updated = await patch(`/api/players/${id}`, { name, group, position, skill });
     } catch (err) {
         alert(t('manage.players.save_error', { message: err.message }));
         return;

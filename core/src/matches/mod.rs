@@ -522,6 +522,7 @@ mod tests {
             name: name.into(),
             group: Group::Regular,
             position: None,
+            skill: None,
         }
     }
 

@@ -19,7 +19,7 @@
 // SOFTWARE.
 
 //! The players `/manage` keeps, over the page API: `/api/players` lists and creates them,
-//! `PATCH /api/players/{id}` renames, regroups and repositions one, and `DELETE
+//! `PATCH /api/players/{id}` renames, regroups and repositions and rates one, and `DELETE
 //! /api/players/{id}` deletes one. A name is trimmed and unique ignoring case.
 
 pub mod fuzzy;
@@ -61,7 +61,7 @@ async fn create(State(state): State<ApiState>, body: Bytes) -> Result<Response, 
     let body = json_object(&body)?;
     let name = text(&body, "name")?.ok_or_else(|| missing("name"))?;
     let group = text(&body, "group")?.unwrap_or_else(|| "substitute".to_owned());
-    let (name, group, position) = validate(&name, &group, &body)?;
+    let (name, group, position, skill) = validate(&name, &group, &body)?;
     let player = state.data.update_players(|players| {
         let lowered = name.to_lowercase();
         if players.iter().any(|p| p.name.to_lowercase() == lowered) {
@@ -72,6 +72,7 @@ async fn create(State(state): State<ApiState>, body: Bytes) -> Result<Response, 
             name,
             group,
             position,
+            skill,
         };
         players.push(player.clone());
         Ok(player)
@@ -79,7 +80,7 @@ async fn create(State(state): State<ApiState>, body: Bytes) -> Result<Response, 
     Ok((StatusCode::CREATED, Json(player)).into_response())
 }
 
-/// Rename a player and set their group and position.
+/// Rename a player and set their group, position and skill.
 async fn edit(
     State(state): State<ApiState>,
     Path(player_id): Path<String>,
@@ -88,7 +89,7 @@ async fn edit(
     let body = json_object(&body)?;
     let name = text(&body, "name")?.ok_or_else(|| missing("name"))?;
     let group = text(&body, "group")?.ok_or_else(|| missing("group"))?;
-    let (name, group, position) = validate(&name, &group, &body)?;
+    let (name, group, position, skill) = validate(&name, &group, &body)?;
     let id = parse_id(&player_id)?;
     let player = state.data.update_players(|players| {
         let index = find(players, id, &player_id)?;
@@ -104,6 +105,7 @@ async fn edit(
             name,
             group,
             position,
+            skill,
         };
         Ok(players[index].clone())
     })?;
@@ -129,13 +131,13 @@ fn taken(name: &str) -> ApiError {
     ApiError::new(StatusCode::CONFLICT, "player_name_taken").with(json!({ "name": name }))
 }
 
-/// The trimmed name, group and position of a create or edit body, or the 422 `/manage`
+/// The trimmed name, group, position and skill of a create or edit body, or the 422 `/manage`
 /// shows.
 fn validate(
     name: &str,
     group: &str,
     body: &Map<String, Value>,
-) -> Result<(String, Group, Option<Position>), ApiError> {
+) -> Result<(String, Group, Option<Position>, Option<u8>), ApiError> {
     let invalid = |code| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code);
     let name = name.trim();
     if name.is_empty() {
@@ -148,7 +150,17 @@ fn validate(
             invalid("player_position_invalid").with(json!({ "position": position }))
         })?),
     };
-    Ok((name.to_owned(), group, position))
+    let skill = match body.get("skill") {
+        None | Some(Value::Null) => None,
+        Some(value) => match value.as_u64() {
+            Some(level @ 1..=5) => Some(level as u8),
+            _ if value.is_number() => {
+                return Err(invalid("player_skill_invalid").with(json!({ "skill": value })));
+            }
+            _ => return Err(ApiError::invalid(json!(["body", "skill"]), "int_type")),
+        },
+    };
+    Ok((name.to_owned(), group, position, skill))
 }
 
 /// A lowercase enum value, such as a [`Group`] or a [`Position`], from its name.

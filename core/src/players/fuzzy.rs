@@ -210,6 +210,7 @@ mod tests {
                 name: name.to_owned(),
                 group: Group::Regular,
                 position: None,
+                skill: None,
             })
             .collect()
     }

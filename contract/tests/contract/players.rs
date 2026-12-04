@@ -81,6 +81,51 @@ fn a_new_player_is_trimmed_defaults_to_substitute_and_is_appended() {
 }
 
 #[test]
+fn a_player_keeps_a_skill_level_until_an_edit_clears_it() {
+    let core = Core::start();
+    let reply = core.page(
+        "POST",
+        "/api/players",
+        Some(json!({ "name": "Óscar", "skill": 4 })),
+    );
+    assert_eq!(reply.status, 201, "{reply:?}");
+    assert_eq!(reply.json["skill"], 4);
+    let id = reply.json["id"].as_str().unwrap().to_owned();
+    let path = format!("/api/players/{id}");
+    let body = json!({ "name": "Óscar", "group": "regular", "skill": 2 });
+    assert_eq!(core.page("PATCH", &path, Some(body)).json["skill"], 2);
+    let body = json!({ "name": "Óscar", "group": "regular", "skill": null });
+    let reply = core.page("PATCH", &path, Some(body));
+    assert_eq!(reply.json.get("skill"), None);
+}
+
+#[test]
+fn a_skill_level_outside_one_to_five_is_rejected() {
+    let core = Core::start();
+    let before = players(&core);
+    for skill in [json!(0), json!(6), json!(2.5)] {
+        let reply = core.page(
+            "POST",
+            "/api/players",
+            Some(json!({ "name": "Óscar", "skill": skill })),
+        );
+        assert_error(
+            &reply,
+            422,
+            "player_skill_invalid",
+            json!({ "skill": skill }),
+        );
+    }
+    let reply = core.page(
+        "POST",
+        "/api/players",
+        Some(json!({ "name": "Óscar", "skill": "high" })),
+    );
+    assert_eq!(reply.status, 422);
+    assert_eq!(players(&core), before);
+}
+
+#[test]
 fn a_new_player_takes_the_given_group_and_no_position() {
     let core = Core::start();
     let body = json!({ "name": "Óscar", "group": "regular" });

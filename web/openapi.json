@@ -1227,6 +1227,7 @@
               "player_not_found",
               "player_not_in_meetup",
               "player_position_invalid",
+              "player_skill_invalid",
               "players_missing",
               "players_repeated",
               "query_empty",
@@ -1336,6 +1337,12 @@
                 "type": "null"
               }
             ]
+          },
+          "skill": {
+            "description": "Skill level the club gave the player, 1 to 5; absent when unrated.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
           }
         },
         "required": [
@@ -1380,6 +1387,13 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "skill": {
+            "description": "Skill level to give the player, 1 to 5, or null for none.",
+            "type": [
+              "integer",
+              "null"
             ]
           }
         },

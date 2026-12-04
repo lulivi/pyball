@@ -89,7 +89,10 @@ their team's designated goalkeeper for the session — weighted by a historical
 goals-conceded score, so a team is never guaranteed one but the strongest available
 keepers tend to end up on different teams. The other three positions
 (`defensa`/`centrocampista`/`delantero`) are used as a softer signal to avoid stacking
-one team with every player of the same position. You can always see or override which
+one team with every player of the same position. The algorithm rates each player from
+their goals, assists and wins, blending this season with all time, and keeps the
+strongest players on different teams. A player's skill level (1 to 5, set in `/manage`)
+counts as much as those stats, so give one to players whose game they do not show. You can always see or override which
 player is a team's goalkeeper from "✏️ Editar convocatoria".
 
 The moment teams exist, signup closes automatically: Telegram's "✔ Join" /
