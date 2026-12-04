@@ -32,9 +32,19 @@ import httpx
 import pytest
 from pyball_client import Api
 
+from pyball_telegram import messages
 from pyball_telegram.api import Meetup, Settings
 from pyball_telegram.callups import Callups
 from pyball_telegram.config import Chat, Config
+
+
+@pytest.fixture(autouse=True)
+def spanish_messages():
+    """Write the messages in Spanish, as a Spanish club's plugin does."""
+    messages.load("es")
+    yield
+    messages.load(messages.DEFAULT_LANGUAGE)
+
 
 DATE = datetime(2026, 11, 25, 20, 0)
 LUIS = "11111111-1111-4111-8111-111111111111"

@@ -43,11 +43,10 @@ from pyball_telegram.formatters import (
     main_keyboard,
     subs_keyboard,
 )
+from pyball_telegram.messages import t
 from pyball_telegram.state import ChatType, MessageStore, TrackedMessage
 
 logger = logging.getLogger(__name__)
-
-_CANCELLED = "🚫 *CANCELADO*\n\n"
 
 
 @dataclass
@@ -74,7 +73,7 @@ class Callups:
                 self.messages.rename_date(event.previous_date, meetup.date)
                 await self.refresh(meetup, keyboard=meetup.signup_open())
             case "meetup.cancelled":
-                await self.refresh(meetup, keyboard=False, prefix=_CANCELLED)
+                await self.refresh(meetup, keyboard=False, prefix=t("cancelled"))
                 self._untrack(meetup)
             case "match.closed" | "meetup.closed":
                 await self.refresh(meetup, keyboard=False)
@@ -133,7 +132,7 @@ class Callups:
             await self.bot.send_photo(
                 chat_id=chat.chat_id,
                 photo=png,
-                caption="📊 Estadísticas",
+                caption=t("stats_caption"),
                 message_thread_id=chat.thread_id,
             )
         except telegram.error.TelegramError as error:
@@ -142,7 +141,7 @@ class Callups:
     async def _announce_correction(self, meetup: Meetup) -> None:
         """Post a corrected result as a new message: the old callups are no longer tracked."""
         chat = self.config.regulars_meetups
-        text = f"✏️ Resultado corregido\n\n{escape_summary(await self._summary(meetup))}"
+        text = f"{t('result_corrected')}\n\n{escape_summary(await self._summary(meetup))}"
         try:
             await self.bot.send_message(
                 chat_id=chat.chat_id,

@@ -76,7 +76,7 @@ async def test_non_admins_are_refused(callups, bot, core):
     """An admin command from anyone else is refused before it does anything."""
     update, message = _update(user_id=99)
     await _guarded(link_command)(update, _context(callups, bot, "Luis,", "7"))
-    assert "Unauthorized" in message.reply_text.call_args.args[0]
+    assert "No autorizado" in message.reply_text.call_args.args[0]
     assert not core.calls
 
 

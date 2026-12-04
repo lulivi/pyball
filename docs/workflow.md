@@ -158,7 +158,7 @@ never needs this — it closes itself the moment its one match finishes.
   per-player stats) and its win/draw/loss record for the session (e.g.
   `⚪ Blanco (1V 1E 0D)`), then each round shows just its score and its own events list.
   Telegram's post-match message uses this same format.
-- **Telegram:** `/meetup_stats [temporada|historico]` posts season or all-time stats as
+- **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) posts season or all-time stats as
   an image. The standings rank by points; on equal points, the player with fewer
   matches played ranks first.
 

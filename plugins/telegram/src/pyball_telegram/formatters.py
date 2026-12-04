@@ -32,6 +32,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.constants import KeyboardButtonStyle
 
 from pyball_telegram.api import Match, Meetup, Team
+from pyball_telegram.messages import t
 
 ACTIONS = ("join", "leave", "join_sub", "leave_sub")
 
@@ -50,21 +51,18 @@ def format_main_message(meetup: Meetup, names: dict[str, str], date_fmt: str, su
     lines = _header(meetup, date_fmt)
     lines.append("")
     if meetup.teams is None:
-        lines.append(rf"*Jugadores \({len(meetup.players)}/{meetup.capacity}\):*")
+        lines.append(t("players", count=len(meetup.players), capacity=meetup.capacity))
         lines.extend(
             rf"  \- `{name}`" for name in _sorted(names.get(p, "") for p in meetup.players)
         )
         return "\n".join(lines)
 
-    lines.append("*Equipos:*")
+    lines.append(t("teams"))
     for team in meetup.teams:
         display = _escape(team.color.capitalize())
         score = _latest_score(team, meetup.matches)
-        lines.append(
-            rf"{team.emoji} Equipo *{display} \({score}\):*"
-            if score is not None
-            else f"\n{team.emoji} *{display}:*"
-        )
+        key = "team_scored" if score is not None else "team_unscored"
+        lines.append(t(key, emoji=team.emoji, display=display, score=score))
         lines.extend(rf"  \- `{name}`" for name in _sorted(names.get(p, "") for p in team.players))
     return "\n".join(lines)
 
@@ -74,7 +72,7 @@ def format_subs_message(
 ) -> str:
     """Format the substitutes callup: only the substitutes, by team once there are teams."""
     if meetup.closed:
-        return "*Partido terminado*"
+        return t("match_finished")
 
     subs = [p for p in meetup.players if groups.get(p, "regular") != "regular"]
     lines = _header(meetup, date_fmt)
@@ -84,8 +82,8 @@ def format_subs_message(
         team_of = {p: i for i, team in enumerate(meetup.teams) for p in team.players}
         by_team: dict[int, list[str]] = {}
         for player in subs:
-            by_team.setdefault(team_of.get(player, -1), []).append(names.get(player, "Unknown"))
-        lines.append(f"Jugadores apuntados {len(meetup.players)}")
+            by_team.setdefault(team_of.get(player, -1), []).append(names.get(player, t("unknown")))
+        lines.append(t("signed_up", count=len(meetup.players)))
         lines.append("")
         for index in sorted(by_team):
             team = meetup.teams[index]
@@ -93,24 +91,24 @@ def format_subs_message(
             lines.append(rf"{team.emoji} *{team.color.capitalize()}:* {joined}")
         return "\n".join(lines)
 
-    listed = _sorted(f"`{names.get(p, 'Unknown')}`" for p in subs)
+    listed = _sorted(f"`{names.get(p, t('unknown'))}`" for p in subs)
     if not meetup.substitute_search and len(meetup.players) >= meetup.capacity:
-        lines.append(rf"✅ *Completo* \({len(meetup.players)} jugadores\)")
+        lines.append(t("full", count=len(meetup.players)))
         if not listed:
             return "\n".join(lines)
         lines.append("")
     elif not meetup.substitute_search:
-        lines.append(f"Jugadores apuntados {len(meetup.players)}")
+        lines.append(t("signed_up", count=len(meetup.players)))
         lines.append("")
     else:
-        lines.append(f"Jugadores apuntados {len(meetup.players)}/{meetup.capacity}")
+        lines.append(t("signed_up_capacity", count=len(meetup.players), capacity=meetup.capacity))
         lines.append("")
 
     if listed:
-        lines.append(rf"*Suplentes \({len(listed)}\):*")
+        lines.append(t("substitutes", count=len(listed)))
         lines.extend(rf"  \- {name}" for name in listed)
     else:
-        lines.append("*No hay suplentes*")
+        lines.append(t("no_substitutes"))
     return "\n".join(lines)
 
 
@@ -153,12 +151,14 @@ def _keyboard(join: str, leave: str, date: datetime) -> InlineKeyboardMarkup:
         [
             [
                 InlineKeyboardButton(
-                    text="✔ Unirse",
+                    text=t("button_join"),
                     style=KeyboardButtonStyle.GREEN,
                     callback_data=f"{join}:{stamp}",
                 ),
                 InlineKeyboardButton(
-                    text="✖ Salir", style=KeyboardButtonStyle.RED, callback_data=f"{leave}:{stamp}"
+                    text=t("button_leave"),
+                    style=KeyboardButtonStyle.RED,
+                    callback_data=f"{leave}:{stamp}",
                 ),
             ]
         ]
@@ -166,9 +166,9 @@ def _keyboard(join: str, leave: str, date: datetime) -> InlineKeyboardMarkup:
 
 
 def _header(meetup: Meetup, date_fmt: str) -> list[str]:
-    lines = [f"📅 *Convocatoria:* `{format_display(meetup.date, date_fmt)}`"]
+    lines = [t("header_callup", date=format_display(meetup.date, date_fmt))]
     if meetup.location:
-        lines.append(f"📍 *Lugar:* {_escape(meetup.location)}")
+        lines.append(t("header_place", location=_escape(meetup.location)))
     return lines
 
 
