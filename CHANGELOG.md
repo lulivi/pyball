@@ -2,6 +2,29 @@
 
 <!-- version list -->
 
+## v15.2.0 (2026-12-04)
+
+### Bug Fixes
+
+- **teams**: Keep the strongest players apart and count goalkeepers' strength
+  ([#79](https://github.com/lulivi/pyball/pull/79),
+  [`42d7ab5`](https://github.com/lulivi/pyball/commit/42d7ab546a4ee82db996c25e06b983efa08e18e1))
+
+### Features
+
+- **players**: Rate players with a skill level that counts in team balance
+  ([#79](https://github.com/lulivi/pyball/pull/79),
+  [`42d7ab5`](https://github.com/lulivi/pyball/commit/42d7ab546a4ee82db996c25e06b983efa08e18e1))
+
+- **teams**: Blend season and all-time stats and weigh wins less
+  ([#79](https://github.com/lulivi/pyball/pull/79),
+  [`42d7ab5`](https://github.com/lulivi/pyball/commit/42d7ab546a4ee82db996c25e06b983efa08e18e1))
+
+- **teams**: Keep the best players apart and let clubs rate players from 1 to 5
+  ([#79](https://github.com/lulivi/pyball/pull/79),
+  [`42d7ab5`](https://github.com/lulivi/pyball/commit/42d7ab546a4ee82db996c25e06b983efa08e18e1))
+
+
 ## v15.1.1 (2026-12-04)
 
 ### Bug Fixes
