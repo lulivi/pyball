@@ -2,6 +2,7 @@ import {
     ctx, store, getGoals, clearSaved, applyTeamColors, saveTeamsSnapshot, persistStateNow,
 } from './state.js';
 import { post, put } from '../api.js';
+import { t as tr } from '../i18n.js';
 import { startAudio, requestWakeLock, releaseWakeLock, clampMinutes } from './timer.js';
 
 let _saveArmTimer = null;
@@ -151,7 +152,7 @@ async function _submitFinish() {
         resetTimer();
         if (store.get().hourWarnEnabled) toggleHourWarn();
         clearSaved();
-        _renderDone('✅ Partido guardado', 'Vuelve a /manage<br>para el próximo partido.');
+        _renderDone(tr('match.saved'), tr('match.saved_msg'));
     } catch (err) {
         store.set({ saving: false, saveError: _errMsg(err) });
     }
@@ -160,7 +161,7 @@ async function _submitFinish() {
 async function _submitEdit() {
     try {
         await put(_resultPath(), _payload());
-        _renderDone('✅ Corrección guardada', 'Resultado corregido correctamente.');
+        _renderDone(tr('match.fix_saved'), tr('match.fix_saved_msg'));
     } catch (err) {
         store.set({ saving: false, saveError: _errMsg(err) });
     }
@@ -209,8 +210,8 @@ function _renderDone(banner, message) {
 
 function _errMsg(err) {
     return err.status === 0
-        ? '❌ Error de red. Revisa la conexión e inténtalo de nuevo.'
-        : `❌ Error del servidor: ${err.message}`;
+        ? tr('match.error.network')
+        : tr('match.error.server', { message: err.message });
 }
 
 function _now() {

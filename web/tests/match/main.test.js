@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useMessages } from '../messages.js';
 import { click, loadPage, reply, serveApi, startPage, stopPage } from '../page.js';
 
 const DATE = '2026-12-02T20:00';
@@ -23,7 +24,8 @@ const score = () => texts('.score-number');
 const saved = key => JSON.parse(localStorage.getItem(key));
 const flush = () => vi.advanceTimersByTimeAsync(0);
 
-beforeEach(() => {
+beforeEach(async () => {
+    await useMessages('es');
     vi.useFakeTimers();
     vi.setSystemTime(Date.UTC(2026, 11, 2, 20, 10));
 });

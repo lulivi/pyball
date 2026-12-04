@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useMessages } from '../messages.js';
 import { ctx, store } from '../../js/match/state.js';
 import {
     renderApp, renderIdleScreen, renderNoMatch, renderOffline, renderStaleMatchChoice,
@@ -18,7 +19,8 @@ const OWN_GOAL = {
     scorer: 'Dani', assistant: null, team: 'A', timestamp: '20:09', is_own_goal: true,
 };
 
-beforeEach(() => {
+beforeEach(async () => {
+    await useMessages('es');
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     document.body.innerHTML = '<div id="app"></div>';

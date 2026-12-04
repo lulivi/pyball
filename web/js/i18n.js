@@ -21,6 +21,11 @@ export function translatePage(root = document) {
     });
 }
 
+// Whether any messages are loaded or kept.
+export function hasMessages() {
+    return Object.keys(messages).length > 0;
+}
+
 // Whether there is a message for `key`.
 export function has(key) {
     return key in messages;

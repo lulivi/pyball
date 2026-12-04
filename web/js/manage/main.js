@@ -8,7 +8,7 @@ import {
     escHtml, escAttr, _buildFreshFlowHTML,
 } from './views.js';
 import { formatDate, loadSettings } from '../dates.js';
-import { t as tr, translatePage } from '../i18n.js';
+import { hasMessages, t as tr, translatePage } from '../i18n.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────────
 let allPlayers = [];        // [{id, name}, ...] from /api/players
@@ -1019,4 +1019,5 @@ if ('serviceWorker' in navigator) {
 
 translatePage();
 const settingsLoaded = loadSettings();
-bootstrap();
+// With no kept messages, the first screen waits for them.
+(hasMessages() ? Promise.resolve() : settingsLoaded).then(bootstrap);
