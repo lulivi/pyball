@@ -31,6 +31,7 @@ WORKDIR /src
 COPY core/Cargo.toml core/Cargo.lock core/
 COPY core/src core/src
 COPY core/assets core/assets
+COPY core/lang core/lang
 COPY web web
 COPY core/templates core/templates
 COPY plugins/openapi.json plugins/openapi.json
