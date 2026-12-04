@@ -25,7 +25,7 @@
 //! concede least.
 //!
 //! Two teams: every split, or a sample of them for big rosters, is scored by strength
-//! imbalance, by keeping pairs that often won together, and by outfield position
+//! imbalance (goalkeepers included), by the strongest players sitting together, by keeping pairs that often won together, and by outfield position
 //! imbalance; the teams are drawn from a pool of the cheapest splits, so making them again
 //! gives different, still balanced teams. Three teams: a draft, the smallest team picking
 //! next by a lottery that favours strong players and positions the team lacks.
@@ -61,6 +61,8 @@ const W_GOALS: f64 = 0.40;
 const W_ASSISTS: f64 = 0.30;
 /// The weight of wins per match in a player's score.
 const W_WINS: f64 = 0.30;
+/// How much an uneven spread of the strongest players weighs in a split's cost.
+const STAR_WEIGHT: f64 = 0.3;
 /// How much repeating pairs that won together weighs in a split's cost.
 const PAIR_WEIGHT: f64 = 1.0;
 /// The most players whose every split is tried; above, splits are sampled.
@@ -120,7 +122,11 @@ pub fn assign<R: Rng + ?Sized>(
     );
     let groups = if count == 2 {
         let counts = winning_pair_counts(&scope.finished);
-        let (a, b) = optimize(&rest, &scores, &counts, &positions, &initial, rng)?;
+        let held: Vec<f64> = keepers
+            .iter()
+            .map(|k| k.map_or(0.0, |k| keeper_scores.get(&k).copied().unwrap_or(0.5)))
+            .collect();
+        let (a, b) = optimize(&rest, &scores, &counts, &positions, (&initial, &held), rng)?;
         vec![a, b]
     } else {
         draft(&rest, &scores, count, &positions, &initial, rng)
@@ -136,13 +142,14 @@ pub fn assign<R: Rng + ?Sized>(
 }
 
 /// Split `ids` in two teams drawn from a pool of the cheapest splits; `initial` counts the
-/// members each team already has, so their final sizes differ by at most one.
+/// members each team already has, so their final sizes differ by at most one, and `held`
+/// is the strength they bring.
 fn optimize<R: Rng + ?Sized>(
     ids: &[Uuid],
     scores: &Scores,
     counts: &PairCounts,
     positions: &Positions,
-    initial: &[usize],
+    (initial, held): (&[usize], &[f64]),
     rng: &mut R,
 ) -> Result<Split, ApiError> {
     if ids.len() < 2 {
@@ -157,10 +164,19 @@ fn optimize<R: Rng + ?Sized>(
         sampled_splits(ids, initial, rng)
     };
     let max_pair_wins = counts.values().copied().max().unwrap_or(0);
+    let stars = top_players(ids, scores);
     let mut candidates: Vec<(f64, Split)> = splits
         .into_iter()
         .map(|split| {
-            let cost = cost(&split, scores, counts, max_pair_wins, positions);
+            let cost = cost(
+                &split,
+                scores,
+                counts,
+                max_pair_wins,
+                positions,
+                &stars,
+                held,
+            );
             (cost, split)
         })
         .collect();
@@ -257,12 +273,10 @@ fn selection_pool(candidates: &mut [(f64, Split)]) -> &[(f64, Split)] {
         .iter()
         .take_while(|c| c.0 <= best + COST_EPSILON)
         .count();
-    let pool = if close < MIN_SELECTION_POOL {
-        MIN_SELECTION_POOL.min(candidates.len())
-    } else {
-        close
-    };
-    &candidates[..pool.min(target)]
+    &candidates[..close
+        .max(MIN_SELECTION_POOL)
+        .min(target)
+        .min(candidates.len())]
 }
 
 /// A candidate drawn favouring the cheaper ones without always taking the cheapest.
@@ -270,7 +284,7 @@ fn weighted_choice<R: Rng + ?Sized>(candidates: &[(f64, Split)], rng: &mut R) ->
     let best = candidates[0].0;
     let weights = candidates
         .iter()
-        .map(|(cost, _)| 1.0 / (1.0 + ((cost - best) / WEIGHTED_PICK_TEMPERATURE)));
+        .map(|(cost, _)| (-(cost - best) / WEIGHTED_PICK_TEMPERATURE).exp());
     let index = WeightedIndex::new(weights).expect("positive weights");
     candidates[index.sample(rng)].1.clone()
 }
@@ -354,20 +368,35 @@ fn cost(
     counts: &PairCounts,
     max_pair_wins: u32,
     positions: &Positions,
+    stars: &HashSet<Uuid>,
+    held: &[f64],
 ) -> f64 {
     let strength = |team: &[Uuid]| -> f64 {
         team.iter()
             .map(|id| scores.get(id).copied().unwrap_or(0.5))
             .sum()
     };
-    let balance = (strength(a) - strength(b)).abs();
+    let balance = (strength(a) + held[0] - strength(b) - held[1]).abs();
     let pairs = pair_repeat_penalty(a, b, counts, max_pair_wins);
     let position = if positions.is_empty() {
         0.0
     } else {
         position_imbalance(a, b, positions)
     };
-    balance + PAIR_WEIGHT * pairs + POSITION_WEIGHT * position
+    let spread = if stars.is_empty() {
+        0.0
+    } else {
+        let held = |team: &[Uuid]| team.iter().filter(|id| stars.contains(id)).count() as f64;
+        (held(a) - held(b)).abs() / stars.len() as f64
+    };
+    balance + PAIR_WEIGHT * pairs + POSITION_WEIGHT * position + STAR_WEIGHT * spread
+}
+
+/// The strongest fifth of `ids` by score, at least two when there are that many.
+fn top_players(ids: &[Uuid], scores: &Scores) -> HashSet<Uuid> {
+    let mut ranked = ids.to_vec();
+    ranked.sort_by(|a, b| scores[b].total_cmp(&scores[a]));
+    ranked.into_iter().take((ids.len() / 5).max(2)).collect()
 }
 
 /// The mean share, of the most wins any pair shares, of the wins each pair of teammates
@@ -730,5 +759,46 @@ mod tests {
                     .all(|t| t.players.len() == 5 && t.players[0] == t.goalkeeper.unwrap())
             );
         }
+    }
+
+    #[test]
+    fn the_two_strongest_players_end_up_apart() {
+        let roster = ids(10);
+        let score = [0.77, 0.67, 0.66, 0.57, 0.52, 0.23, 0.21, 0.19, 0.18, 0.12];
+        let scores: Scores = roster.iter().copied().zip(score).collect();
+        for seed in 0..200 {
+            let rng = &mut StdRng::seed_from_u64(seed);
+            let (a, _) = optimize(
+                &roster,
+                &scores,
+                &PairCounts::new(),
+                &Positions::new(),
+                (&[0, 0], &[0.0, 0.0]),
+                rng,
+            )
+            .unwrap();
+            assert_ne!(a.contains(&roster[0]), a.contains(&roster[1]));
+        }
+    }
+
+    #[test]
+    fn a_goalkeepers_strength_evens_the_teams() {
+        let roster = ids(4);
+        let scores: Scores = roster.iter().copied().zip([0.5, 0.4, 0.3, 0.2]).collect();
+        let stars = HashSet::new();
+        let split = (vec![roster[0], roster[3]], vec![roster[1], roster[2]]);
+        let cost = |held: [f64; 2]| {
+            cost(
+                &split,
+                &scores,
+                &PairCounts::new(),
+                0,
+                &Positions::new(),
+                &stars,
+                &held,
+            )
+        };
+        assert!((cost([0.0, 0.0]) - 0.0).abs() < 1e-9);
+        assert!((cost([0.3, 0.0]) - 0.3).abs() < 1e-9);
     }
 }
