@@ -10,7 +10,7 @@ runs once you declare it, with or without the Telegram bot.
 
 ## The messages
 
-One message per event, in Spanish:
+One message per event, in the club's `locale` (shown here in Spanish):
 
 | Event | Message |
 |---|---|

@@ -10,7 +10,7 @@ traen, y se ejecuta cuando lo declaras, con o sin el bot de Telegram.
 
 ## Los mensajes
 
-Un mensaje por evento:
+Un mensaje por evento, en el `locale` del club (aquí en español):
 
 | Evento | Mensaje |
 |---|---|

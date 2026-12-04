@@ -18,9 +18,16 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! Spanish Telegram messages (HTML parse mode).
+//! Telegram messages in the club's language (HTML parse mode).
 
 use chrono::{Datelike, NaiveDateTime};
+use pyball_client::Messages;
+
+/// The tables of `lang/`, by the locale or language they are for.
+pub const TABLES: &[(&str, &str)] = &[
+    ("en", include_str!("lang/en.json")),
+    ("es", include_str!("lang/es.json")),
+];
 
 /// A meetup as the messages show it: names, not ids.
 pub struct MeetupView {
@@ -55,33 +62,37 @@ pub struct DrawSummary<'a> {
 }
 
 /// The message announcing a draw.
-pub fn draw_message(d: &DrawSummary) -> String {
-    let mut s = header("🎲", "Sorteo", d.meetup);
+pub fn draw_message(d: &DrawSummary, m: &Messages) -> String {
+    let mut s = header("🎲", "title_draw", d.meetup, m);
     let out = d.left_out.len();
+    let signed_up = d.signed_up.to_string();
     if out == 0 {
-        s += &format!("Apuntados: {} · ¡Juegan todos! 🎉\n", d.signed_up);
+        s += &m.t("everyone_plays", &[("signed_up", &signed_up)]);
     } else {
-        s += &format!(
-            "Apuntados: {} · Juegan: {}\n",
-            d.signed_up,
-            d.signed_up - out
+        let playing = (d.signed_up - out).to_string();
+        s += &m.t(
+            "signed_up_and_playing",
+            &[("signed_up", &signed_up), ("playing", &playing)],
         );
     }
     if out > 0 {
-        s += "\n😴 <b>Descansan esta semana</b>\n";
+        s += &m.t("sitting_out", &[]);
         s += &bullets(&d.left_out);
     }
-    s += &lineup(d.meetup);
-    s += &siesta_table(&d.siesta);
+    s += &lineup(d.meetup, m);
+    s += &siesta_table(&d.siesta, m);
     s
 }
 
 /// The message saying the meetup is not full and the substitute search opens.
-pub fn not_full_message(meetup: &MeetupView, capacity: usize) -> String {
-    let mut s = header("📣", "Convocatoria", meetup);
-    s += &format!(
-        "Apuntados: {}/{capacity}\nLa convocatoria no está llena, pasamos a buscar suplentes. 🔎\n",
-        meetup.players.len()
+pub fn not_full_message(meetup: &MeetupView, capacity: usize, m: &Messages) -> String {
+    let mut s = header("📣", "title_callup", meetup, m);
+    s += &m.t(
+        "not_full",
+        &[
+            ("signed_up", &meetup.players.len().to_string()),
+            ("capacity", &capacity.to_string()),
+        ],
     );
     s
 }
@@ -92,18 +103,16 @@ pub fn reinstate_message(
     player_in: &str,
     player_out: Option<&str>,
     siesta: &[SiestaRow],
+    m: &Messages,
 ) -> String {
-    let mut s = header("🔄", "Cambio", meetup);
+    let mut s = header("🔄", "title_change", meetup, m);
     match player_out {
-        Some(out) => s += &format!("Se baja {}, entra <b>{}</b>.\n", esc(out), esc(player_in)),
-        None => s += &format!("Entra <b>{}</b>.\n", esc(player_in)),
+        Some(out) => s += &m.t("swap", &[("out", &esc(out)), ("in", &esc(player_in))]),
+        None => s += &m.t("comes_in", &[("in", &esc(player_in))]),
     }
-    s += &format!(
-        "{} recupera su descanso (no cuenta en la lista).\n",
-        esc(player_in)
-    );
-    s += &lineup(meetup);
-    s += &siesta_table(siesta);
+    s += &m.t("rest_back", &[("name", &esc(player_in))]);
+    s += &lineup(meetup, m);
+    s += &siesta_table(siesta, m);
     s
 }
 
@@ -124,11 +133,13 @@ pub fn to_plain(html: &str) -> String {
         .replace("&amp;", "&")
 }
 
-/// The message's first lines: `emoji`, `title`, the meetup's date and its location.
-fn header(emoji: &str, title: &str, meetup: &MeetupView) -> String {
+/// The message's first lines: `emoji`, the message `title_key`, the meetup's date and its
+/// location.
+fn header(emoji: &str, title_key: &str, meetup: &MeetupView, m: &Messages) -> String {
     let mut s = format!(
-        "{emoji} <b>{title} · {}</b>\n",
-        esc(&spanish_date(&meetup.date))
+        "{emoji} <b>{} · {}</b>\n",
+        m.t(title_key, &[]),
+        esc(&written_date(&meetup.date, m))
     );
     if !meetup.location.is_empty() {
         s += &format!("📍 {}\n", esc(&meetup.location));
@@ -142,22 +153,22 @@ fn bullets(names: &[String]) -> String {
 }
 
 /// The meetup's teams, or its players before there are teams.
-fn lineup(meetup: &MeetupView) -> String {
+fn lineup(meetup: &MeetupView, m: &Messages) -> String {
     match &meetup.teams {
         Some(teams) => {
-            let mut s = String::from("\n⚽ <b>Equipos</b>\n");
+            let mut s = m.t("teams", &[]);
             for (name, players) in teams {
                 let names: Vec<String> = players.iter().map(|p| esc(p)).collect();
                 s += &format!("👕 <b>{}</b>: {}\n", esc(name), names.join(", "));
             }
             s
         }
-        None => format!("\n⚽ <b>Juegan</b>\n{}", bullets(&meetup.players)),
+        None => m.t("playing", &[]) + &bullets(&meetup.players),
     }
 }
 
 /// The regulars left out at least once, most often first.
-fn siesta_table(rows: &[SiestaRow]) -> String {
+fn siesta_table(rows: &[SiestaRow], m: &Messages) -> String {
     let mut rows: Vec<&SiestaRow> = rows.iter().filter(|r| r.outs > 0).collect();
     if rows.is_empty() {
         return String::new();
@@ -167,47 +178,33 @@ fn siesta_table(rows: &[SiestaRow]) -> String {
             .cmp(&a.outs)
             .then_with(|| fold(&a.name).cmp(&fold(&b.name)))
     });
-    let mut s = String::from("\n📋 <b>Lista de siesta</b> (veces que han descansado)\n");
+    let mut s = m.t("siesta_list", &[]);
     for r in rows {
         s += &format!("{} · {}\n", r.outs, esc(&r.name));
     }
     s
 }
 
-/// The ISO date `iso` written in Spanish, or `iso` itself if it does not parse.
-fn spanish_date(iso: &str) -> String {
-    const DAYS: [&str; 7] = [
-        "lunes",
-        "martes",
-        "miércoles",
-        "jueves",
-        "viernes",
-        "sábado",
-        "domingo",
-    ];
-    const MONTHS: [&str; 12] = [
-        "enero",
-        "febrero",
-        "marzo",
-        "abril",
-        "mayo",
-        "junio",
-        "julio",
-        "agosto",
-        "septiembre",
-        "octubre",
-        "noviembre",
-        "diciembre",
-    ];
+/// The ISO date `iso` written with the messages' day and month names, or `iso` itself if it
+/// does not parse.
+fn written_date(iso: &str, m: &Messages) -> String {
     let parsed = NaiveDateTime::parse_from_str(iso, "%Y-%m-%dT%H:%M:%S")
         .or_else(|_| NaiveDateTime::parse_from_str(iso, "%Y-%m-%dT%H:%M"));
     match parsed {
-        Ok(dt) => format!(
-            "{} {} de {}, {}",
-            DAYS[dt.weekday().num_days_from_monday() as usize],
-            dt.day(),
-            MONTHS[dt.month0() as usize],
-            dt.format("%H:%M")
+        Ok(dt) => m.t(
+            "date",
+            &[
+                (
+                    "weekday",
+                    &m.t(
+                        &format!("weekday.{}", dt.weekday().num_days_from_monday()),
+                        &[],
+                    ),
+                ),
+                ("day", &dt.day().to_string()),
+                ("month", &m.t(&format!("month.{}", dt.month()), &[])),
+                ("time", &dt.format("%H:%M").to_string()),
+            ],
         ),
         Err(_) => iso.to_string(),
     }
@@ -241,15 +238,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn formats_spanish_dates() {
+    fn writes_dates_in_the_clubs_language() {
+        let (es, en) = (Messages::load(TABLES, "es"), Messages::load(TABLES, "en"));
         assert_eq!(
-            spanish_date("2026-11-18T20:00:00"),
+            written_date("2026-11-18T20:00:00", &es),
             "miércoles 18 de noviembre, 20:00"
         );
         assert_eq!(
-            spanish_date("2028-02-29T21:30"),
+            written_date("2028-02-29T21:30", &es),
             "martes 29 de febrero, 21:30"
         );
+        assert_eq!(
+            written_date("2026-11-18T20:00:00", &en),
+            "Wednesday 18 November, 20:00"
+        );
+        assert_eq!(written_date("not a date", &en), "not a date");
+    }
+
+    #[test]
+    fn every_table_has_the_keys_of_english() {
+        let keys = |text: &str| -> Vec<String> {
+            let table: std::collections::BTreeMap<String, String> =
+                serde_json::from_str(text).unwrap();
+            table.into_keys().collect()
+        };
+        let english = keys(TABLES[0].1);
+        for (name, text) in TABLES.iter().filter(|(name, _)| !name.contains('_')) {
+            assert_eq!(keys(text), english, "{name}");
+        }
     }
 
     #[test]

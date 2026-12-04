@@ -49,6 +49,7 @@ use crate::api::{Api, Event, Meetup, Player};
 use crate::config::Config;
 use crate::message::{DrawSummary, MeetupView, SiestaRow};
 use crate::state::{Draw, State};
+use pyball_client::Messages;
 
 /// Fair sit-out draw for PyBall, run as a PyBall plugin
 #[derive(Parser)]
@@ -139,6 +140,8 @@ struct Ctx {
     state: State,
     /// Every player of the club, for their names.
     players: Vec<Player>,
+    /// The Telegram messages, in the club's language.
+    messages: Messages,
 }
 
 impl Ctx {
@@ -146,11 +149,15 @@ impl Ctx {
     fn load(config_path: &std::path::Path) -> Result<Self> {
         let cfg = Config::load(config_path)?;
         let api = Api::new(&cfg.api_url, &cfg.api_token);
+        let settings = api
+            .settings()
+            .with_context(|| format!("PyBall at {}", cfg.api_url))?;
         let mut ctx = Self {
             state: State::load(&cfg.state_file)?,
             cfg,
             api,
             players: Vec::new(),
+            messages: Messages::load(message::TABLES, &settings.locale),
         };
         ctx.refresh()?;
         Ok(ctx)
@@ -226,12 +233,15 @@ impl Ctx {
 
     /// Post the result of `draw` on `meetup`.
     fn announce_draw(&self, meetup: &Meetup, draw: &Draw) -> Result<()> {
-        self.announce(&message::draw_message(&DrawSummary {
-            meetup: &self.view(meetup),
-            signed_up: draw.signed_up.len(),
-            left_out: self.names(&draw.left_out),
-            siesta: self.siesta_rows(&self.state),
-        }))
+        self.announce(&message::draw_message(
+            &DrawSummary {
+                meetup: &self.view(meetup),
+                signed_up: draw.signed_up.len(),
+                left_out: self.names(&draw.left_out),
+                siesta: self.siesta_rows(&self.state),
+            },
+            &self.messages,
+        ))
     }
 
     /// Post to Telegram. A failure is only reported: PyBall and the list are already
@@ -384,7 +394,7 @@ fn draw(ctx: &mut Ctx, meetup: Meetup, dry_run: bool) -> Result<()> {
     let signed_up = meetup.players.clone();
     if signed_up.len() < meetup.capacity && meetup.teams.is_none() {
         // Teams would close signup: the search fills it first, then on_event draws.
-        let msg = message::not_full_message(&ctx.view(&meetup), meetup.capacity);
+        let msg = message::not_full_message(&ctx.view(&meetup), meetup.capacity, &ctx.messages);
         if dry_run {
             println!("[dry run] nothing changed. Would open the substitute search and send:\n");
             println!("{}", message::to_plain(&msg));
@@ -434,12 +444,15 @@ fn draw(ctx: &mut Ctx, meetup: Meetup, dry_run: bool) -> Result<()> {
         println!("[dry run] nothing changed. This is the message that would be sent:\n");
         println!(
             "{}",
-            message::to_plain(&message::draw_message(&DrawSummary {
-                meetup: &ctx.view(&preview),
-                signed_up: record.signed_up.len(),
-                left_out: ctx.names(&record.left_out),
-                siesta: ctx.siesta_rows(&next),
-            }))
+            message::to_plain(&message::draw_message(
+                &DrawSummary {
+                    meetup: &ctx.view(&preview),
+                    signed_up: record.signed_up.len(),
+                    left_out: ctx.names(&record.left_out),
+                    siesta: ctx.siesta_rows(&next),
+                },
+                &ctx.messages
+            ))
         );
         return Ok(());
     }
@@ -539,6 +552,7 @@ fn cmd_reinstate(
         &in_name,
         out_name.as_deref(),
         &ctx.siesta_rows(&ctx.state),
+        &ctx.messages,
     ))
 }
 

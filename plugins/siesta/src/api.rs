@@ -31,6 +31,15 @@ endpoints! {
     LINEUP: PUT "/meetups/{meetup_id}/lineup" (LineupBody) -> Meetup;
     SUBSTITUTE_SEARCH: POST "/meetups/{meetup_id}/substitute-search" -> Meetup;
     EVENTS: GET "/events" -> Event;
+    SETTINGS: GET "/settings" -> Settings;
+}
+
+/// The club settings messages are written with.
+#[derive(Debug, Clone, Deserialize)]
+#[cfg_attr(test, derive(Serialize))]
+pub struct Settings {
+    /// The club's `locale`, such as `es_ES.UTF-8`.
+    pub locale: String,
 }
 
 /// A meetup, as the plugin API sends it.
@@ -172,6 +181,11 @@ impl Api {
         self.0
             .call(&SUBSTITUTE_SEARCH, meetup_id)
             .context("decoding the meetup")
+    }
+
+    /// The club's settings.
+    pub fn settings(&self) -> Result<Settings> {
+        self.0.call(&SETTINGS, "").context("decoding the settings")
     }
 
     /// Open the event stream after `last_event_id` (only new events if `None`).

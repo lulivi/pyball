@@ -1,0 +1,21 @@
+{
+  "status_substitute": "substitute",
+  "status_regular": "regular",
+  "meetup.created": "🆕 *Callup created* — new callup for `{date}`\\.",
+  "meetup.cancelled": "🚫 *Callup cancelled* — the callup for `{date}` has been cancelled\\.",
+  "meetup.closed": "🏁 *Callup closed* — the callup for `{date}` is over\\.",
+  "meetup.closed_with_results": "🏁 *Callup closed* — the callup for `{date}` is over with `{results}`\\.",
+  "meetup.date_changed": "📅 *Date changed* — the callup for `{previous}` moves to `{date}`\\.",
+  "meetup.date_changed_unknown": "📅 *Date changed* — the callup moves to `{date}`\\.",
+  "meetup.location_changed": "📍 *Place changed* — the callup for `{date}` will be at `{location}`\\.",
+  "substitute_search.opened": "🔎 *Looking for substitutes* — players are missing for the callup for `{date}`\\.",
+  "substitute_search.closed": "🔒 *Substitute search closed* — the callup for `{date}` no longer looks for substitutes\\.",
+  "teams.set": "⚽ *Teams made* — the teams of the callup for `{date}` are ready\\.",
+  "teams.dropped": "♻️ *Teams dropped* — the callup for `{date}` admits signups and dropouts again\\.",
+  "match.closed": "🏆 *Match finished* — the callup for `{date}` is finished\\.",
+  "match.closed_with_results": "🏆 *Match finished* — the callup for `{date}` ends with `{results}`\\.",
+  "match.edited": "✏️ *Result corrected* — in the callup for `{date}`\\.",
+  "match.edited_with_results": "✏️ *Result corrected* — the callup for `{date}` stands at `{results}`\\.",
+  "player.joined": "✅ *Joined* — `{name}` signs up as {status} for the callup for `{date}`\\.",
+  "player.left": "❌ *Left* — `{name}` drops out as {status} of the callup for `{date}`\\."
+}

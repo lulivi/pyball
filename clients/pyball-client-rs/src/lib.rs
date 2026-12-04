@@ -24,7 +24,9 @@
 
 pub mod api;
 pub mod contract;
+pub mod messages;
 pub mod plugin;
 
 pub use api::{Api, Endpoint, EventStream, Frame};
+pub use messages::Messages;
 pub use serde_json;

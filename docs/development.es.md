@@ -90,6 +90,11 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
 - comprueba, en su objetivo `check`, cada llamada que hace contra
   `plugins/openapi.json`: cada ruta que llama, los campos que lee con sus tipos y los
   cuerpos que envía;
+- escribe sus mensajes desde sus propias tablas `lang/<locale>.json` (`en` y `es`), que
+  busca por el `locale` del club de `GET /api/v1/settings`: el archivo del locale, luego el
+  de su idioma, luego el inglés, clave a clave, avisando una vez al arrancar si el locale
+  exacto no tiene; un plugin en Rust incluye sus tablas en el binario y las carga con
+  `pyball_client::Messages`;
 - se documenta en `docs/plugins/<nombre>/README.es.md` (EN/ES) y aparece en
   `docs/plugins/README.es.md`.
 

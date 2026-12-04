@@ -83,6 +83,10 @@ uses only the plugin API, like any other plugin. Each one:
   `/usr/local/bin/<name>`, so `command = ["<name>", ...]` finds it;
 - checks, in its `check` target, every call it makes against `plugins/openapi.json`:
   each route it calls, the fields it reads with their types, and the bodies it sends;
+- writes its messages from its own `lang/<locale>.json` tables (`en` and `es`), looked up by
+  the club's `locale` from `GET /api/v1/settings`: the locale's file, then its language's,
+  then English's, key by key, warning once at startup when the exact locale has none; a
+  Rust plugin embeds its tables and loads them with `pyball_client::Messages`;
 - is documented in `docs/plugins/<name>/README.md` (EN/ES) and listed in
   `docs/plugins/README.md`.
 

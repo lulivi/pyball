@@ -1,0 +1,21 @@
+{
+  "status_substitute": "suplente",
+  "status_regular": "titular",
+  "meetup.created": "🆕 *Convocatoria creada* — nueva convocatoria para el `{date}`\\.",
+  "meetup.cancelled": "🚫 *Convocatoria cancelada* — se ha cancelado la convocatoria del `{date}`\\.",
+  "meetup.closed": "🏁 *Convocatoria cerrada* — la convocatoria del `{date}` ha finalizado\\.",
+  "meetup.closed_with_results": "🏁 *Convocatoria cerrada* — la convocatoria del `{date}` ha finalizado con `{results}`\\.",
+  "meetup.date_changed": "📅 *Cambio de fecha* — la convocatoria del `{previous}` pasa al `{date}`\\.",
+  "meetup.date_changed_unknown": "📅 *Cambio de fecha* — la convocatoria pasa al `{date}`\\.",
+  "meetup.location_changed": "📍 *Cambio de lugar* — la convocatoria del `{date}` será en `{location}`\\.",
+  "substitute_search.opened": "🔎 *Se buscan suplentes* — faltan jugadores para la convocatoria del `{date}`\\.",
+  "substitute_search.closed": "🔒 *Búsqueda de suplentes cerrada* — la convocatoria del `{date}` ya no busca suplentes\\.",
+  "teams.set": "⚽ *Equipos hechos* — ya están los equipos de la convocatoria del `{date}`\\.",
+  "teams.dropped": "♻️ *Equipos deshechos* — la convocatoria del `{date}` vuelve a admitir altas y bajas\\.",
+  "match.closed": "🏆 *Partido terminado* — la convocatoria del `{date}` ha terminado\\.",
+  "match.closed_with_results": "🏆 *Partido terminado* — la convocatoria del `{date}` acaba con `{results}`\\.",
+  "match.edited": "✏️ *Resultado corregido* — en la convocatoria del `{date}`\\.",
+  "match.edited_with_results": "✏️ *Resultado corregido* — la convocatoria del `{date}` queda con `{results}`\\.",
+  "player.joined": "✅ *Alta* — `{name}` se apunta como {status} a la convocatoria del `{date}`\\.",
+  "player.left": "❌ *Baja* — `{name}` se desapunta como {status} de la convocatoria del `{date}`\\."
+}

@@ -33,11 +33,11 @@ use std::time::Duration;
 
 use anyhow::Result;
 use pyball_client::plugin::{load_event_id, save_event_id};
-use pyball_client::{Api, Frame};
+use pyball_client::{Api, Frame, Messages};
 
-use crate::api::{EVENTS, Event};
+use crate::api::{EVENTS, Event, SETTINGS};
 use crate::config::Config;
-use crate::target::{FEED, LogTarget, Target, TelegramTarget};
+use crate::target::{FEED, LogTarget, TABLES, Target, TelegramTarget};
 
 fn main() {
     if let Err(err) = run() {
@@ -53,6 +53,8 @@ fn main() {
 fn run() -> Result<()> {
     let cfg = Config::load(Path::new("config.toml"))?;
     let api = Api::new(&cfg.api_url, &cfg.api_token);
+    let settings = api.call(&SETTINGS, "")?;
+    let messages = Messages::load(TABLES, &settings.locale);
     let target: Box<dyn Target> = match cfg.telegram {
         Some(chat) => {
             println!(
@@ -62,12 +64,14 @@ fn run() -> Result<()> {
             Box::new(TelegramTarget {
                 chat,
                 date_format: cfg.date_format,
+                messages,
             })
         }
         None => {
             println!("No Telegram chat configured: the activity feed goes to the log.");
             Box::new(LogTarget {
                 date_format: cfg.date_format,
+                messages,
             })
         }
     };
