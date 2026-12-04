@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 import { vi } from 'vitest';
 
-const SETTINGS = { display_date_format: '%Y-%m-%d %H:%M', locale: 'C', languages: ['en', 'es'] };
+const SETTINGS = { display_date_format: '%Y-%m-%d %H:%M', locale: 'es', languages: ['en', 'es'] };
 const BASELINE = new Set(Object.keys(globalThis));
 const HANDLER_WINDOW = _handlerWindow();
 const ADDERS = [document, window].map(target => [target, target.addEventListener]);

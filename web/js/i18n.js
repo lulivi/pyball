@@ -14,6 +14,13 @@ export function t(key, params = {}) {
     return (messages[key] ?? key).replace(/\{(\w+)\}/g, (hole, name) => params[name] ?? hole);
 }
 
+// Write the messages into the markup of `root`: each `data-i18n="key"` element's text.
+export function translatePage(root = document) {
+    root.querySelectorAll('[data-i18n]').forEach(el => {
+        if (has(el.dataset.i18n)) el.textContent = t(el.dataset.i18n);
+    });
+}
+
 // Whether there is a message for `key`.
 export function has(key) {
     return key in messages;
@@ -39,5 +46,7 @@ export async function loadMessages({ locale, languages }) {
         }));
         messages = Object.assign({}, ...files);
         localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages));
+        translatePage();
+        document.documentElement.lang = chain.at(-1).replace('_', '-');
     } catch { /* offline or refused: keep the kept messages */ }
 }

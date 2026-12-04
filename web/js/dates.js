@@ -55,6 +55,11 @@ function _directive(date, directive, language) {
     }
 }
 
+// The language of the club's day and month names, as the core reads them: `es` or `en`.
+export function language() {
+    return _language(settings.locale);
+}
+
 // The language of `locale`'s names, as the core reads them: Spanish for `es`, else English.
 function _language(locale) {
     return locale.toLowerCase().startsWith('es') ? 'es' : 'en';

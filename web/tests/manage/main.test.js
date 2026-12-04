@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useMessages } from '../messages.js';
 import {
     click, loadPage, reply, serveApi, startPage, stopPage, type,
 } from '../page.js';
@@ -72,6 +73,7 @@ describe('bootstrap', () => {
     });
 
     it('waits offline and loads once back online', async () => {
+        await useMessages('es');
         const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
         serveApi({ 'GET /api/meetups/active': ROSTER });
         await startPage('../js/manage/main.js');
@@ -455,6 +457,6 @@ describe('jugadores tab', () => {
         $('#create-name').value = 'Ana';
         click('button', 'Crear');
         await vi.waitFor(() => expect(alert)
-            .toHaveBeenCalledWith('Error al crear jugador: A player named "Ana" already exists.'));
+            .toHaveBeenCalledWith('Error al crear jugador: Ya existe un jugador llamado "Ana".'));
     });
 });

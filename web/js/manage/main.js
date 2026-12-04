@@ -8,6 +8,7 @@ import {
     escHtml, escAttr, _buildFreshFlowHTML,
 } from './views.js';
 import { formatDate, loadSettings } from '../dates.js';
+import { t as tr, translatePage } from '../i18n.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────────
 let allPlayers = [];        // [{id, name}, ...] from /api/players
@@ -44,7 +45,7 @@ async function createNextMeetup() {
     try {
         data = await post('/api/meetups/next', {});
     } catch (err) {
-        alert('Error: ' + (err.message));
+        alert(tr('common.error', { message: err.message }));
         return;
     }
     activeMatchData = data;
@@ -64,11 +65,11 @@ async function confirmManualCreate() {
     const time = document.getElementById('create-time-input').value;
     const location = document.getElementById('create-location-input').value.trim();
     if (!date || !time || !location) {
-        alert('Completa fecha, hora y ubicación.');
+        alert(tr('manage.meetup.fill_all'));
         return;
     }
     if (!_isValidTime24h(time)) {
-        alert('Hora inválida. Usa formato 24h HH:MM (ej. 20:00).');
+        alert(tr('manage.meetup.time_invalid'));
         return;
     }
     const iso = `${date}T${time}`;
@@ -77,7 +78,7 @@ async function confirmManualCreate() {
         created = await post('/api/meetups', { date: iso, player_ids: [] });
         created = await patch(_meetupPath(created.date), { location });
     } catch (err) {
-        alert('Error: ' + (err.message));
+        alert(tr('common.error', { message: err.message }));
         return;
     }
     activeMatchData = created;
@@ -95,7 +96,7 @@ function togglePasteFlow() {
 // ── STEP 1 → 2: PARSE CALLUP ─────────────────────────────────────────────────
 async function parseCallup() {
     const text = document.getElementById('callup-input').value.trim();
-    if (!text) { alert('Pega la convocatoria primero.'); return; }
+    if (!text) { alert(tr('manage.callup.paste_first')); return; }
     try {
         const [playersRes, parseRes] = await Promise.all([
             get('/api/players'),
@@ -112,7 +113,7 @@ async function parseCallup() {
         expandedIdx = null;
         showStep('review');
         renderChips();
-    } catch (e) { alert('Error al reconocer jugadores: ' + e.message); }
+    } catch (e) { alert(tr('manage.callup.parse_error', { message: e.message })); }
 }
 
 // ── CHIP RENDERING ────────────────────────────────────────────────────────────
@@ -171,20 +172,20 @@ function closePanel() { expandedIdx = null; renderChips(); }
 async function generateTeams() {
     const confirmed = parsedPlayers.filter(p => !p.excluded && p.player_id);
     if (confirmed.length < 2) {
-        alert('Necesitas al menos 2 jugadores reconocidos para generar equipos.');
+        alert(tr('manage.teams.need_two'));
         return;
     }
     const unresolved = parsedPlayers.filter(p => !p.excluded && !p.player_id);
     if (unresolved.length > 0) {
         const names = unresolved.map(p => p.raw).join(', ');
-        if (!confirm(`Hay ${unresolved.length} jugador(es) sin resolver: ${names}.\n¿Continuar igualmente?`)) return;
+        if (!confirm(tr('manage.teams.unresolved', { count: unresolved.length, names }))) return;
     }
 
     let data;
     try {
         data = await post('/api/meetups', { date: lastParsedDate, player_ids: confirmed.map(p => p.player_id) });
     } catch (err) {
-        alert('Error: ' + (err.message));
+        alert(tr('common.error', { message: err.message }));
         return;
     }
     activeMatchData = data;
@@ -199,8 +200,8 @@ function renderState1(data) {
     }
     document.getElementById('tab-equipos').innerHTML = `
     <div id="roster-text" class="summary-box">${escHtml(buildRosterText(data))}</div>
-    <button class="btn btn-teal" onclick="copyRosterText()">📋 Copiar convocatoria</button>
-    <button class="btn btn-gray" onclick="toggleEditPanel()">✏️ Editar convocatoria</button>
+    <button class="btn btn-teal" onclick="copyRosterText()">${tr('manage.roster.copy')}</button>
+    <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
     ${_buildCapacityRow(data)}
     ${buildTeamButtonsRow()}
     ${buildCancelTrigger()}
@@ -209,31 +210,31 @@ function renderState1(data) {
 
 async function createOrRegenerateTeams(teamCount, btn) {
     if (activeMatchData?.teams
-        && !confirm('¿Regenerar los equipos? Se perderá la composición actual.')) return;
+        && !confirm(tr('manage.teams.regenerate_confirm'))) return;
     const buttons = document.querySelectorAll('.gen-btn');
     const originalLabels = Array.from(buttons).map(b => b.textContent);
     buttons.forEach(b => { b.disabled = true; });
-    if (btn) btn.textContent = 'Creando...';
+    if (btn) btn.textContent = tr('manage.teams.creating');
     try {
         activeMatchData = await _callGenerateTeams(teamCount);
         if (!activeMatchData.teams) {
-            alert('Error: el servidor no devolvió equipos.');
+            alert(tr('common.error', { message: tr('manage.teams.none_returned') }));
             buttons.forEach((b, i) => { b.disabled = false; b.textContent = originalLabels[i]; });
             return;
         }
         renderState2(activeMatchData);
     } catch (e) {
-        alert('Error: ' + e.message);
+        alert(tr('common.error', { message: e.message }));
         buttons.forEach((b, i) => { b.disabled = false; b.textContent = originalLabels[i]; });
     }
 }
 
 async function changeCapacity() {
-    const value = prompt('¿Con cuántos jugadores se juega este partido?', activeMatchData.capacity);
+    const value = prompt(tr('manage.capacity.prompt'), activeMatchData.capacity);
     if (value === null) return;
     const capacity = Number(value);
     if (!Number.isInteger(capacity) || capacity < 2) {
-        alert('La capacidad debe ser un número entero de al menos 2.');
+        alert(tr('manage.capacity.invalid'));
         return;
     }
     await _updateActiveMeetup(() => patch(_meetupPath(activeMatchData.date), { capacity }));
@@ -262,11 +263,11 @@ async function saveDateLocationEdit() {
     const newTime = document.getElementById('edit-time-input').value;
     const newLocation = document.getElementById('edit-location-input').value.trim();
     if (!newDate || !newTime || !newLocation) {
-        alert('Completa fecha, hora y ubicación.');
+        alert(tr('manage.meetup.fill_all'));
         return;
     }
     if (!_isValidTime24h(newTime)) {
-        alert('Hora inválida. Usa formato 24h HH:MM (ej. 20:00).');
+        alert(tr('manage.meetup.time_invalid'));
         return;
     }
     const newIso = `${newDate}T${newTime}`;
@@ -275,7 +276,7 @@ async function saveDateLocationEdit() {
         await patch(_meetupPath(activeMatchData.date), body);
         Object.assign(activeMatchData, body);
     } catch (err) {
-        alert('Error: ' + (err.message));
+        alert(tr('common.error', { message: err.message }));
         return;
     }
     dateLocationEditOpen = false;
@@ -284,7 +285,7 @@ async function saveDateLocationEdit() {
 
 // ── STATE 2: match with teams ─────────────────────────────────────────────
 function renderState2(data) {
-    const t = data.teams;
+    const teams = data.teams;
     if (editPanelOpen) {
         _renderEditMode(data);
         return;
@@ -296,21 +297,21 @@ function renderState2(data) {
         return names.map(name => name === goalkeeperName ? `🧤 ${name}` : name);
     };
     const blocks = [
-        `${t.emojiA} *${t.nameA}*\n${markGoalkeeper(t.teamA, t.goalkeeperA).join('\n')}`,
-        `${t.emojiB} *${t.nameB}*\n${markGoalkeeper(t.teamB, t.goalkeeperB).join('\n')}`,
+        `${teams.emojiA} *${teams.nameA}*\n${markGoalkeeper(teams.teamA, teams.goalkeeperA).join('\n')}`,
+        `${teams.emojiB} *${teams.nameB}*\n${markGoalkeeper(teams.teamB, teams.goalkeeperB).join('\n')}`,
     ];
-    if (t.teamC) blocks.push(`${t.emojiC} *${t.nameC}*\n${markGoalkeeper(t.teamC, t.goalkeeperC).join('\n')}`);
+    if (teams.teamC) blocks.push(`${teams.emojiC} *${teams.nameC}*\n${markGoalkeeper(teams.teamC, teams.goalkeeperC).join('\n')}`);
     const header = buildConvocatoriaHeader(data.date, data.location);
     const teamsText = `${header}\n\n${blocks.join('\n\n')}`;
     document.getElementById('tab-equipos').innerHTML = `
     <div id="teams-text" class="teams-box">${escHtml(teamsText)}</div>
-    ${t.hasRecordedResults ? '' : buildTeamButtonsRow()}
-    <button class="btn btn-gray" onclick="toggleEditPanel()">✏️ Editar convocatoria</button>
-    <button class="btn btn-teal" onclick="copyTeams()">📋 Copiar equipos</button>
-    ${t.matchUrl ? copyLinkButton('🔗 Copiar link partido', t.matchUrl) : ''}
-    ${t.teamC ? '<button class="btn btn-amber" onclick="closeMeetup()">🏁 Cerrar triangular</button>' : ''}
-    ${t.hasRecordedResults ? '' : '<button class="btn btn-amber" onclick="destroyTeams()">♻️ Destruir equipos</button>'}
-    ${t.hasRecordedResults ? '' : buildCancelTrigger()}
+    ${teams.hasRecordedResults ? '' : buildTeamButtonsRow()}
+    <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
+    <button class="btn btn-teal" onclick="copyTeams()">${tr('manage.teams.copy')}</button>
+    ${teams.matchUrl ? copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl) : ''}
+    ${teams.teamC ? `<button class="btn btn-amber" onclick="closeMeetup()">${tr('manage.teams.close_triangular')}</button>` : ''}
+    ${teams.hasRecordedResults ? '' : `<button class="btn btn-amber" onclick="destroyTeams()">${tr('manage.teams.destroy')}</button>`}
+    ${teams.hasRecordedResults ? '' : buildCancelTrigger()}
   `;
 }
 
@@ -327,11 +328,11 @@ function copyManageLink(url) {
 }
 
 async function destroyTeams() {
-    if (!confirm('¿Seguro que quieres destruir los equipos? Se perderá la composición actual y el meetup volverá a estar abierto para apuntarse.')) return;
+    if (!confirm(tr('manage.teams.destroy_confirm'))) return;
     try {
         activeMatchData = await del(`${_meetupPath(activeMatchData.date)}/teams`);
     } catch (err) {
-        alert('Error: ' + (err.message));
+        alert(tr('common.error', { message: err.message }));
         return;
     }
     _rerenderActiveState();
@@ -345,16 +346,16 @@ async function toggleEditPanel() {
         return;
     }
     const open = () => {
-        const t = activeMatchData.teams;
-        if (!t) {
+        const teams = activeMatchData.teams;
+        if (!teams) {
             editTeamLetters = ['R'];
             editTeams.R = activeMatchData.players.map(p => ({ id: p.id, name: p.name }));
         } else {
             const byName = {};
             activeMatchData.players.forEach(p => { byName[p.name] = p; });
-            editTeamLetters = t.teamC ? ['A', 'B', 'C'] : ['A', 'B'];
-            const namesByLetter = { A: t.teamA, B: t.teamB, C: t.teamC };
-            const gkByLetter = { A: t.goalkeeperA, B: t.goalkeeperB, C: t.goalkeeperC };
+            editTeamLetters = teams.teamC ? ['A', 'B', 'C'] : ['A', 'B'];
+            const namesByLetter = { A: teams.teamA, B: teams.teamB, C: teams.teamC };
+            const gkByLetter = { A: teams.goalkeeperA, B: teams.goalkeeperB, C: teams.goalkeeperC };
             editTeamLetters.forEach(letter => { editGoalkeepers[letter] = gkByLetter[letter] || null; });
             editTeamLetters.forEach(letter => {
                 editTeams[letter] = namesByLetter[letter].map(name => byName[name] || { id: null, name });
@@ -365,7 +366,7 @@ async function toggleEditPanel() {
                 .map(p => p.name);
             if (missing.length) {
                 editTeamLetters.forEach(letter => { editTeams[letter] = []; });
-                alert('No se encontró ID para: ' + missing.join(', ') + '. Recarga la página e inténtalo de nuevo.');
+                alert(tr('manage.edit.ids_missing', { names: missing.join(', ') }));
                 return;
             }
         }
@@ -378,7 +379,7 @@ async function toggleEditPanel() {
         try {
             allPlayers = await get('/api/players');
             open();
-        } catch (e) { alert('Error al cargar jugadores: ' + e.message); }
+        } catch (e) { alert(tr('manage.edit.players_error', { message: e.message })); }
         return;
     }
     open();
@@ -478,7 +479,7 @@ function renderReplaceSearchResults() {
 
 async function saveTeams() {
     const saveBtn = document.querySelector('#teams-edit-panel .btn-green');
-    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Guardando...'; }
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = tr('common.saving'); }
     const body = {
         team_a_ids: editTeams.A.map(p => p.id),
         team_b_ids: editTeams.B.map(p => p.id),
@@ -493,8 +494,8 @@ async function saveTeams() {
     try {
         data = await put(`${_meetupPath(activeMatchData.date)}/teams`, body);
     } catch (err) {
-        alert('Error: ' + (err.message));
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Guardar equipos'; }
+        alert(tr('common.error', { message: err.message }));
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = tr('manage.edit.save_teams'); }
         return;
     }
     activeMatchData = data;
@@ -504,16 +505,16 @@ async function saveTeams() {
 
 async function saveRosterEdit() {
     const saveBtn = document.querySelector('#teams-edit-panel .btn-green');
-    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Guardando...'; }
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = tr('common.saving'); }
     await _saveRoster(editTeams.R.map(p => p.id));
 }
 
 async function cancelMeetup() {
-    if (!confirm('¿Seguro que quieres cancelar el partido? Esta acción no se puede deshacer.')) return;
+    if (!confirm(tr('manage.cancel_confirm'))) return;
     try {
         await del('/api/meetups/active');
     } catch (err) {
-        alert('Error: ' + (err.message));
+        alert(tr('common.error', { message: err.message }));
         return;
     }
     activeMatchData = null;
@@ -525,11 +526,11 @@ async function cancelMeetup() {
 }
 
 async function closeMeetup() {
-    if (!confirm('¿Seguro que quieres cerrar el triangular? Esta acción no se puede deshacer.')) return;
+    if (!confirm(tr('manage.close_confirm'))) return;
     try {
         await post('/api/meetups/active/close');
     } catch (err) {
-        alert('Error: ' + (err.message));
+        alert(tr('common.error', { message: err.message }));
         return;
     }
     activeMatchData = null;
@@ -543,16 +544,16 @@ async function closeMeetup() {
 // ── TAB: CONVOCATORIAS ────────────────────────────────────────────────────────
 async function loadConvocatorias() {
     const el = document.getElementById('convocatorias-content');
-    el.innerHTML = '<div class="empty-state">Cargando...</div>';
+    el.innerHTML = `<div class="empty-state">${tr('common.loading')}</div>`;
     let history;
     try {
         history = await get('/api/meetups/closed');
     } catch {
-        el.innerHTML = '<div class="empty-state">Error al cargar el historial.</div>';
+        el.innerHTML = `<div class="empty-state">${tr('manage.history.error')}</div>`;
         return;
     }
     if (!history.length) {
-        el.innerHTML = '<div class="empty-state">Aún no hay convocatorias cerradas.</div>';
+        el.innerHTML = `<div class="empty-state">${tr('manage.history.empty')}</div>`;
         return;
     }
     el.innerHTML = history.map(item => buildConvocatoriaRow(item, item.date === expandedConvocatoriaDate)).join('');
@@ -560,7 +561,7 @@ async function loadConvocatorias() {
 }
 
 // Toggles one row's expand state in place (arrow + detail panel only) — never
-// rebuilds the whole list, so the page never collapses to a "Cargando..."
+// rebuilds the whole list, so the page never collapses to a loading
 // placeholder and the browser has no reason to reset scroll position.
 async function toggleConvocatoriaRow(date) {
     const previous = expandedConvocatoriaDate;
@@ -586,23 +587,23 @@ async function downloadStats(date) {
 }
 
 async function shareStats(btn, date, summaryText) {
-    if (btn) { btn.disabled = true; btn.textContent = 'Preparando…'; }
+    if (btn) { btn.disabled = true; btn.textContent = tr('manage.share.preparing'); }
     try {
         const url = `/api/matches/${encodeURIComponent(date)}/stats.png`;
         // binary response: raw fetch
         const res = await fetch(url);
-        if (!res.ok) throw new Error('Error al descargar la imagen');
+        if (!res.ok) throw new Error(tr('manage.share.download_error'));
         const blob = await res.blob();
         const file = new File([blob], `stats-${date}.png`, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], text: summaryText || document.getElementById('summary-msg-' + date)?.textContent || '' });
         } else {
-            alert('Compartir archivos no está disponible en este navegador.');
+            alert(tr('manage.share.unavailable'));
         }
     } catch (e) {
-        if (e.name !== 'AbortError') alert('Error al compartir: ' + e.message);
+        if (e.name !== 'AbortError') alert(tr('manage.share.error', { message: e.message }));
     } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '📤 Compartir imagen con texto'; }
+        if (btn) { btn.disabled = false; btn.textContent = tr('manage.detail.share'); }
     }
 }
 
@@ -614,7 +615,7 @@ function showStep(name) {
 }
 
 function openEditMode(date) {
-    if (!date) { alert('Selecciona una fecha.'); return; }
+    if (!date) { alert(tr('manage.date.select')); return; }
     window.location.href = '/match?edit=1&date=' + encodeURIComponent(date);
 }
 
@@ -623,7 +624,7 @@ function showOffline() {
       <div class="no-match">
         <div class="no-match-icon">📡</div>
         <div class="no-match-title">PyBall</div>
-        <div class="no-match-msg">Sin conexión.<br>Se reintentará al recuperar internet.</div>
+        <div class="no-match-msg">${tr('manage.offline')}</div>
       </div>
     `;
 }
@@ -640,8 +641,8 @@ async function bootstrap() {
 
     const showConnecting = () => {
         const msg = attempts >= 3
-            ? 'Está tardando más de lo esperado...'
-            : 'Conectando con el servidor...';
+            ? tr('manage.connecting.slow')
+            : tr('manage.connecting');
         document.getElementById('tab-equipos').innerHTML = `
       <div class="no-match">
         <div class="no-match-icon">⚽</div>
@@ -681,7 +682,7 @@ async function bootstrap() {
                     showStep('paste');
                     document.getElementById('step-paste').insertAdjacentHTML(
                         'afterbegin',
-                        '<div class="load-warning">⚠ Error al cargar el partido activo. Puedes crear uno nuevo.</div>'
+                        `<div class="load-warning">${tr('manage.active.load_error')}</div>`
                     );
                     return;
                 }
@@ -729,7 +730,7 @@ async function _saveRoster(playerIds) {
     try {
         data = await post('/api/meetups', { date: activeMatchData.date, player_ids: playerIds });
     } catch (err) {
-        alert('Error: ' + (err.message));
+        alert(tr('common.error', { message: err.message }));
         if (err instanceof ApiError && err.status === 409) bootstrap();
         else renderState1(activeMatchData);
         return;
@@ -750,7 +751,7 @@ async function _updateActiveMeetup(send) {
     try {
         activeMatchData = await send();
     } catch (err) {
-        alert('Error: ' + (err.message));
+        alert(tr('common.error', { message: err.message }));
         return;
     }
     renderState1(activeMatchData);
@@ -758,15 +759,18 @@ async function _updateActiveMeetup(send) {
 
 function _buildCapacityRow(data) {
     const count = data.players.length;
-    const searchLabel = data.substituteSearch ? '✖ Cerrar búsqueda' : '🔎 Buscar suplentes';
+    const searchLabel = data.substituteSearch
+        ? tr('manage.capacity.close_search') : tr('manage.capacity.search');
     const full = !data.substituteSearch && count >= data.capacity;
+    const counts = { count, capacity: data.capacity };
     const status = data.substituteSearch
-        ? `Buscando suplentes: ${count}/${data.capacity}`
-        : `Jugadores: ${count}/${data.capacity}${full ? ' · completo, sube la capacidad para buscar más' : ''}`;
+        ? tr('manage.capacity.searching', counts)
+        : tr('manage.capacity.players', counts);
+    const statusText = full ? tr('manage.capacity.full', { status }) : status;
     return `
-    <div class="date-badge">👥 ${escHtml(status)}</div>
+    <div class="date-badge">👥 ${escHtml(statusText)}</div>
     <div class="action-row">
-      <button class="btn btn-gray" onclick="changeCapacity()">👥 Capacidad</button>
+      <button class="btn btn-gray" onclick="changeCapacity()">${tr('manage.capacity.button')}</button>
       <button class="btn btn-blue" onclick="toggleSubstituteSearch()" ${full ? 'disabled' : ''}>${searchLabel}</button>
     </div>`;
 }
@@ -791,9 +795,9 @@ function _renderPasteContainer() {
     const el = document.getElementById('paste-flow-container');
     if (!el) return;
     el.innerHTML = pasteFlowOpen ? `
-    <div class="step-label" style="margin-top:12px;">Pega la convocatoria</div>
-    <textarea id="callup-input" class="paste-area" placeholder="📅 *Convocatoria: Lunes 18 Mayo*&#10;📍 *Parque*&#10;&#10;1. Juande&#10;2. David Quesada&#10;...&#10;&#10;Reservas&#10;- Manu&#10;..."></textarea>
-    <button class="btn btn-blue" onclick="parseCallup()">🔍 Reconocer jugadores</button>` : '';
+    <div class="step-label" style="margin-top:12px;">${tr('manage.paste.label')}</div>
+    <textarea id="callup-input" class="paste-area" placeholder="${tr('manage.paste.placeholder')}"></textarea>
+    <button class="btn btn-blue" onclick="parseCallup()">${tr('manage.paste.parse')}</button>` : '';
 }
 
 // Edit-mode shell shared by state 1 and state 2: date badge + edit panel.
@@ -812,15 +816,15 @@ function _renderEditMode(data) {
 function _renderEditPanel() {
     const sizes = editTeamLetters.map(letter => editTeams[letter].length);
     const tooUneven = Math.max(...sizes) - Math.min(...sizes) > 1;
-    const t = activeMatchData.teams;
-    const isRoster = !t;
-    const nameByLetter = isRoster ? {} : { A: t.nameA, B: t.nameB, C: t.nameC };
-    const emojiByLetter = isRoster ? {} : { A: t.emojiA, B: t.emojiB, C: t.emojiC };
+    const teams = activeMatchData.teams;
+    const isRoster = !teams;
+    const nameByLetter = isRoster ? {} : { A: teams.nameA, B: teams.nameB, C: teams.nameC };
+    const emojiByLetter = isRoster ? {} : { A: teams.emojiA, B: teams.emojiB, C: teams.emojiC };
     const blockTitle = (letter) => (isRoster
-        ? 'Jugadores convocados'
+        ? tr('manage.edit.roster_title')
         : `${emojiByLetter[letter]} ${nameByLetter[letter]}`);
 
-    const swapRow = (isRoster || t.hasRecordedResults) ? '' : `
+    const swapRow = (isRoster || teams.hasRecordedResults) ? '' : `
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
       ${editTeamLetters.slice(0, -1).map((letter, i) => {
           const other = editTeamLetters[i + 1];
@@ -846,7 +850,7 @@ function _renderEditPanel() {
 
     const addBtn = (team) => `<button class="btn-sm gray"
     style="width:100%;margin-top:4px;padding:4px;font-size:0.78rem;"
-    onclick="toggleEditAdd('${team}')">${editAddOpenTeam === team ? '✕ Cerrar' : '＋ Añadir'}</button>`;
+    onclick="toggleEditAdd('${team}')">${editAddOpenTeam === team ? tr('manage.edit.close') : tr('manage.edit.add')}</button>`;
 
     const gkSelector = (letter) => {
         const options = editTeams[letter].map(p =>
@@ -854,9 +858,9 @@ function _renderEditPanel() {
         ).join('');
         return `
         <div class="gk-row" style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-          <span style="font-size:0.78rem;color:#94a3b8;white-space:nowrap;">🧤 Portero</span>
+          <span style="font-size:0.78rem;color:#94a3b8;white-space:nowrap;">${tr('manage.edit.goalkeeper')}</span>
           <select class="search-box" style="margin:0;" data-team="${letter}" onchange="setEditGoalkeeper('${letter}', this.value)">
-            <option value="">Ninguno</option>
+            <option value="">${tr('common.none_m')}</option>
             ${options}
           </select>
         </div>`;
@@ -865,21 +869,21 @@ function _renderEditPanel() {
     const addPanel = editAddOpenTeam ? `
     <div style="margin-bottom:8px;">
       <div class="step-label" style="font-size:0.65rem;">
-        ${isRoster ? '＋ Añadir jugador' : `＋ Añadir a ${escHtml(nameByLetter[editAddOpenTeam])}`}</div>
+        ${isRoster ? tr('manage.edit.add_player') : tr('manage.edit.add_to', { team: escHtml(nameByLetter[editAddOpenTeam]) })}</div>
       ${buildAddPlayerPanel('edit-add', 'searchEditAdd()')}
     </div>` : '';
 
     const replaceSearch = editReplacingPlayer ? `
     <div style="background:#1e293b;border:1px solid #3b82f6;border-radius:6px;padding:8px;margin-bottom:8px;">
       <div style="font-size:0.72rem;color:#94a3b8;margin-bottom:5px;">
-        Reemplazar a <strong style="color:#fca5a5;">${escHtml(editReplacingPlayer.name)}</strong>:</div>
-      <input class="search-box" id="replace-search" type="text" placeholder="Buscar jugador..."
+        ${tr('manage.edit.replace', { name: `<strong style="color:#fca5a5;">${escHtml(editReplacingPlayer.name)}</strong>` })}</div>
+      <input class="search-box" id="replace-search" type="text" placeholder="${tr('common.search_player')}"
         oninput="renderReplaceSearchResults()">
       <div id="replace-results" class="cand-list"></div>
-      <button class="skip-link" style="margin-top:4px;" onclick="cancelReplace()">✕ Cancelar</button>
+      <button class="skip-link" style="margin-top:4px;" onclick="cancelReplace()">${tr('manage.edit.cancel_replace')}</button>
     </div>` : '';
 
-    const saveLabel = isRoster ? '💾 Guardar convocatoria' : '💾 Guardar equipos';
+    const saveLabel = isRoster ? tr('manage.edit.save_roster') : tr('manage.edit.save_teams');
     const saveFn = isRoster ? 'saveRosterEdit()' : 'saveTeams()';
     const saveBtn = tooUneven
         ? `<button class="btn btn-green" style="margin-top:4px;opacity:0.5;cursor:not-allowed;"
@@ -903,8 +907,8 @@ function _renderEditPanel() {
       ${replaceSearch}
       ${teamsSection}
       ${addPanel}
-      ${tooUneven ? '<div class="load-warning">⚠ Los equipos no pueden diferir en más de 1 jugador</div>' : ''}
-      <button class="btn btn-gray" onclick="toggleEditPanel()">✕ Cancelar edición</button>
+      ${tooUneven ? `<div class="load-warning">${tr('manage.edit.uneven')}</div>` : ''}
+      <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.cancel_edit')}</button>
       ${saveBtn}
     </div>
   `;
@@ -930,16 +934,16 @@ function _setConvocatoriaExpanded(date, expanded) {
 async function _loadConvocatoriaDetail(date) {
     const container = document.getElementById('convocatoria-detail-' + date);
     if (!container) return;
-    container.innerHTML = '<div class="empty-state">Cargando...</div>';
+    container.innerHTML = `<div class="empty-state">${tr('common.loading')}</div>`;
     try {
         const { message } = await get(`/api/matches/${encodeURIComponent(date)}/summary`);
         container.innerHTML = buildConvocatoriaDetail(date, message);
     } catch {
-        container.innerHTML = '<div class="empty-state">Error al cargar el resumen.</div>';
+        container.innerHTML = `<div class="empty-state">${tr('manage.history.summary_error')}</div>`;
     }
 }
 
-function copyToClipboard(text, onDone = () => alert('Copiado al portapapeles ✓')) {
+function copyToClipboard(text, onDone = () => alert(tr('common.copied'))) {
     if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(onDone);
         return;
@@ -954,7 +958,7 @@ function copyToClipboard(text, onDone = () => alert('Copiado al portapapeles ✓
         document.execCommand('copy');
         onDone();
     } catch (e) {
-        alert('No se pudo copiar. Por favor copia el texto manualmente.');
+        alert(tr('common.copy_failed'));
     }
     document.body.removeChild(ta);
 }
@@ -1013,5 +1017,6 @@ if ('serviceWorker' in navigator) {
         .catch(err => console.warn('SW registration failed:', err));
 }
 
+translatePage();
 const settingsLoaded = loadSettings();
 bootstrap();

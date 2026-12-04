@@ -149,7 +149,7 @@ describe('a fresh match from the URL', () => {
         click('#save-btn');
         click('#save-btn');
         await flush();
-        expect($('.save-error').textContent).toBe('❌ Error del servidor: Internal server error.');
+        expect($('.save-error').textContent).toBe('❌ Error del servidor: Error interno del servidor.');
         up = true;
         click('#save-btn');
         click('#save-btn');
