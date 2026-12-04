@@ -30,7 +30,7 @@ PUSH=false
 RELEASE=false
 
 usage() {
-    echo "Usage: $0 [--push] [--release] [--image NAME]" >&2
+    echo "Usage: $0 [--push] [--release] [--image NAME] [-- DOCKER_BUILD_ARGS...]" >&2
     exit 1
 }
 
@@ -39,6 +39,7 @@ while [ $# -gt 0 ]; do
         --push) PUSH=true; shift ;;
         --release) RELEASE=true; shift ;;
         --image) IMAGE="$2"; shift 2 ;;
+        --) shift; break ;;
         *) usage ;;
     esac
 done
@@ -63,6 +64,7 @@ docker build \
     --target pyball \
     -t "${IMAGE_TAG}" \
     -f "${ROOT_DIR}/docker/Dockerfile" \
+    "$@" \
     "${ROOT_DIR}"
 
 if $PUSH; then

@@ -209,6 +209,14 @@ the page, and `stopPage`, in `afterEach`, removes the listeners they added. The 
 clicks the page as a user would; a test of `/match` uses Vitest's fake timers for its
 clocks.
 
+## Image
+
+The `image` CI job always runs: it builds `docker/Dockerfile` through
+`deploy/docker_build.sh`, the script `publish-deploy` pushes with, then starts the
+container with the template's `[pyball.core]` table as its only config and fails unless
+`/manage` answers 200. A file the Dockerfile leaves out fails `check` before the merge,
+not after the release tag. The build cache lives in `type=gha`.
+
 ## Match formats
 
 A meetup holds 2 or 3 teams. With 2 teams it is a single classic match, which closes the

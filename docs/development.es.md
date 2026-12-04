@@ -224,6 +224,15 @@ la página en el documento, `serveApi` sustituye `fetch` por una tabla de rutas,
 haría un usuario; un test de `/match` usa los temporizadores falsos de Vitest para sus
 relojes.
 
+## Imagen
+
+El job `image` de la CI se ejecuta siempre: construye `docker/Dockerfile` con
+`deploy/docker_build.sh`, el script con el que `publish-deploy` publica, arranca el
+contenedor con la tabla `[pyball.core]` de la plantilla como única configuración y falla
+si `/manage` no responde 200. Un archivo que el Dockerfile no copie hace fallar `check`
+antes de fusionar, no después de la etiqueta de la versión. La caché de la construcción
+vive en `type=gha`.
+
 ## Formatos de partido
 
 Un partido tiene 2 o 3 equipos. Con 2 equipos es un único partido clásico, que se cierra
