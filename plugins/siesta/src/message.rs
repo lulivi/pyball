@@ -27,6 +27,7 @@ use pyball_client::Messages;
 pub const TABLES: &[(&str, &str)] = &[
     ("en", include_str!("lang/en.json")),
     ("es", include_str!("lang/es.json")),
+    ("es_ES", include_str!("lang/es_ES.json")),
 ];
 
 /// A meetup as the messages show it: names, not ids.

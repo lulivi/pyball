@@ -50,7 +50,8 @@ def test_a_locale_without_a_file_warns_naming_what_it_used(caplog):
         messages.load("es_AR.UTF-8")
     assert messages.t("cb_not_in") == "No estás en este meetup."
     assert [r.getMessage() for r in caplog.records] == [
-        "no messages for es_AR, using es; available: en, es. Open a PR to add lang/es_AR.json"
+        "no messages for es_AR, using es; available: en, es, es_ES. "
+        "Open a PR to add lang/es_AR.json"
     ]
 
 

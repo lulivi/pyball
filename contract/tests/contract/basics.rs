@@ -46,7 +46,7 @@ fn the_pages_read_the_same_settings() {
         json!({
             "display_date_format": "%Y-%m-%d %H:%M",
             "locale": "en_US.UTF-8",
-            "languages": ["en", "es"],
+            "languages": ["en", "es", "es_ES"],
         })
     );
 }

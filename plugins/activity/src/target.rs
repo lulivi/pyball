@@ -31,6 +31,7 @@ use crate::telegram::Telegram;
 pub const TABLES: &[(&str, &str)] = &[
     ("en", include_str!("lang/en.json")),
     ("es", include_str!("lang/es.json")),
+    ("es_ES", include_str!("lang/es_ES.json")),
 ];
 
 /// The event types in the activity feed; the rest of the stream, a capacity change or a
