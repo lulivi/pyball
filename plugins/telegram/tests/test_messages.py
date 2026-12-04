@@ -51,7 +51,7 @@ def test_a_locale_without_a_file_warns_naming_what_it_used(caplog):
     assert messages.t("cb_not_in") == "No estás en este meetup."
     assert [r.getMessage() for r in caplog.records] == [
         "no messages for es_AR, using es; available: en, es, es_ES. "
-        "Open a PR to add lang/es_AR.json"
+        "Open a PR to add lang/es_AR.json or put it in the club's data/plugins/telegram/lang/"
     ]
 
 
@@ -67,3 +67,19 @@ def test_holes_take_their_params_and_a_missing_key_is_its_name():
     """Holes take their params and a key without a message reads as itself."""
     assert messages.t("players", count=3, capacity=10).startswith("*Jugadores")
     assert messages.t("nope") == "nope"
+
+
+def test_a_club_file_layers_over_the_built_in_one_and_a_bad_one_is_left_out(tmp_path, caplog):
+    """A club file adds a locale and its keys win; a malformed one is warned about and skipped."""
+    (tmp_path / "es.json").write_text("{oops", encoding="utf-8")
+    (tmp_path / "es_AR.json").write_text('{"cb_not_in": "No estás", "color.red": "colorado"}')
+    with caplog.at_level(logging.WARNING, logger="telegram_plugin"):
+        messages.load("es_AR.UTF-8", tmp_path)
+    assert messages.t("cb_not_in") == "No estás"
+    assert messages.t("teams") == "*Equipos:*"
+    assert messages.color("red") == "Colorado"
+    assert messages.color("blue") == "Azul"
+    assert [r.getMessage() for r in caplog.records] == [
+        f"ignoring {tmp_path / 'es.json'}: Expecting property name enclosed in double quotes: "
+        "line 1 column 2 (char 1)"
+    ]
