@@ -85,8 +85,9 @@ uses only the plugin API, like any other plugin. Each one:
   each route it calls, the fields it reads with their types, and the bodies it sends;
 - writes its messages from its own `lang/<locale>.json` tables (`en` and `es`), looked up by
   the club's `locale` from `GET /api/v1/settings`: the locale's file, then its language's,
-  then English's, key by key, warning once at startup when the exact locale has none; a
-  Rust plugin embeds its tables and loads them with `pyball_client::Messages`;
+  then English's, key by key, with the club's files of `data/plugins/<name>/lang/` laid over
+  each, warning once at startup when the exact locale has none; a Rust plugin embeds its
+  tables and loads them with `pyball_client::Messages`;
 - is documented in `docs/plugins/<name>/README.md` (EN/ES) and listed in
   `docs/plugins/README.md`.
 
@@ -157,7 +158,7 @@ it, and so does the `contract` CI job. A change to `/api/v1`, the page API or th
 - `api.rs` is `/api/v1`, its bearer scopes and each plugin's random token; `pages.rs` the
   page tokens of `/manage` and `/match`; `web.rs` serves `web/`, built into the binary, the
   manifests and `/api/settings`, the club's settings the pages write dates with and the
-  languages `web/lang/` has messages for;
+  languages `web/lang/` and `data/lang/web/` have messages for;
   `server.rs` wires them and serves until SIGINT or SIGTERM.
 - `VERSION`, in `lib.rs`, is `PYBALL_VERSION` at build time, which the image build sets
   to the release; `/sw.js` names its cache after it. Unset, it is `0.0.0`.

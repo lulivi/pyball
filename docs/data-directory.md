@@ -27,6 +27,9 @@ pyball/
 │   │   ├── 2026-04-15T20:00.json
 │   │   ├── 2026-04-22T20:00.json
 │   │   └── ...         # one file per meetup, named after its date/time
+│   ├── lang/          # optional — your own message tables, see below
+│   │   ├── core/      # the core: summary, manifests, stats image
+│   │   └── web/       # /manage and /match
 │   └── plugins/
 │       └── <name>/     # each plugin's own state — see docs/plugins/README.md
 ```
@@ -171,6 +174,30 @@ happened to a meetup, in order, kept forever so a plugin that was down can catch
 
 Back it up with the rest of `data/`. Deleting it loses the history plugins resume from,
 nothing else.
+
+## Message tables (optional)
+
+Every message people read comes from a `<locale>.json` table, a flat JSON object of keys
+and texts, built into PyBall. To change a wording or add a locale such as `es_AR`, put a
+file of that name in the folder of its consumer. It is laid over the built-in table of the
+same name, key by key, so it holds only the keys it changes; a locale that is not built in
+adds a table of its own (the lookup is `en`, then the language, then the exact locale).
+
+| Consumer | Folder |
+|---|---|
+| The core: the pasted summary, the manifests, the stats image and the team names of the pages | `data/lang/core/` |
+| `/manage` and `/match` | `data/lang/web/` |
+| `telegram`, `siesta`, `activity` | `data/plugins/<name>/lang/` |
+
+A file for the exact `locale` also silences the startup warning `no messages for es_AR`.
+There is no validation: a missing key shows as its name, and a file that is not a JSON
+object of strings is warned about and ignored. Keep the escapes of the built-in text:
+MarkdownV2 in `telegram` and `activity` (`\.`, `\(`), HTML in `siesta` (`<b>`, `&amp;`).
+Changes apply after a restart.
+
+Team colors are the names of `team_colors` (`white`, `black`, ...), and each consumer shows
+them from a `color.<name>` key (`color.white` is `blanco` in `es`). A color with no key shows
+as its English name.
 
 ## `data/legacy_stats.json` (optional)
 

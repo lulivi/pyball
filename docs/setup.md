@@ -63,7 +63,7 @@ out of `config.toml` or overriding a value per-deployment without editing the fi
 | `team_colors` | Two or three color names: the first two are the classic-match teams, the third is only used for triangulars (auto-filled if you list just two) | `["white", "black", "red"]` |
 | `base_url` | Public URL used to build the `/match` link | *(required)* |
 | `api_port` | HTTP server port | `8000` |
-| `locale` | Language of the text people read: the messages of `/manage`, `/match` and the plugins, and the day and month names they show and a pasted callup reads. Each looks for `lang/<locale>.json` (`es_AR`), then the language's (`es`), then `en`, and warns at startup when the exact locale has none; `C` and `POSIX` mean `en`. Served to plugins by `GET /api/v1/settings` | `en_US.UTF-8` |
+| `locale` | Language of the text people read: the messages of `/manage`, `/match` and the plugins, and the day and month names they show and a pasted callup reads. Each looks for `lang/<locale>.json` (`es_AR`), then the language's (`es`), then `en`, and warns at startup when the exact locale has none; `C` and `POSIX` mean `en`. Your own tables go in `data/lang/` ([message tables](data-directory.md#message-tables-optional)). Served to plugins by `GET /api/v1/settings` | `en_US.UTF-8` |
 | `data_dir` | Directory for JSON data files; a relative path starts from the folder holding `config.toml` | `data` |
 | `match_token` | Access token for `/match` only (optional, see [Access tokens](#6-access-tokens)) | *(empty)* |
 | `manage_token` | Access token for everything, including `/manage` (optional) | *(empty)* |
