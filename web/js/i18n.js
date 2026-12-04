@@ -41,7 +41,8 @@ export async function loadMessages({ locale, languages }) {
     if (!languages.includes(exact) && !['C', 'POSIX'].includes(exact)) {
         const used = chain.at(-1) ?? DEFAULT_LANGUAGE;
         console.warn(`no messages for ${exact}, using ${used}; available: ` +
-            `${languages.join(', ')}. Open a PR to add lang/${exact}.json`);
+            `${languages.join(', ')}. Open a PR to add lang/${exact}.json or put it in ` +
+            "the club's data/lang/web/");
     }
     try {
         const files = await Promise.all(chain.map(async name => {

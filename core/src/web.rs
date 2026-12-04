@@ -21,10 +21,13 @@
 //! The web pages, built into the binary from `web/`: `/` answers a health check, `/match`
 //! and `/manage` their pages, and every other file of `web/` is served at its path.
 //! `/sw.js` names its cache after the version, the manifests carry the club's name and
-//! theme colour, `/api/settings` the club's date settings and the languages of the pages, and a configured `icons_dir`
-//! serves `/icons/` in place of the bundled icons.
+//! theme colour, `/api/settings` the club's date settings and the languages of the pages, and a
+//! configured `icons_dir` serves `/icons/` in place of the bundled icons. `/lang/<name>.json`
+//! is the built-in table with the club's `data/lang/web/<name>.json` over it, key by key.
 
 use std::path::{Component, Path, PathBuf};
+
+use serde_json::Map;
 
 use axum::Json;
 use axum::Router;
@@ -38,6 +41,9 @@ use serde_json::{Value, json};
 use crate::VERSION;
 use crate::api::{ApiError, display_settings};
 use crate::config::Config;
+
+/// The club's folder of page tables under `data_dir`.
+const CLUB_LANG: &str = "lang/web";
 
 /// The files of `web/`, embedded in the binary, without its test tooling or the page
 /// API's schema.
@@ -65,6 +71,10 @@ pub fn router(config: &Config) -> Router {
         .route("/manifest-match.json", match_manifest)
         .route("/manifest-manage.json", manage_manifest)
         .route("/api/settings", get(Json(page_settings(config))))
+        .route(
+            "/lang/{name}",
+            get(lang).with_state(config.data_dir.join(CLUB_LANG)),
+        )
         .fallback(|uri: Uri| async move { embedded(uri.path().trim_start_matches('/')) });
     match config.icons_dir.clone().filter(|dir| dir.is_dir()) {
         Some(dir) => router.route("/icons/{*name}", get(icon).with_state(dir)),
@@ -73,7 +83,7 @@ pub fn router(config: &Config) -> Router {
 }
 
 /// The display settings of `/api/v1/settings` plus the `languages` the pages have messages for,
-/// the names of the `web/lang/*.json` files.
+/// the names of the `web/lang/*.json` files and of the club's.
 fn page_settings(config: &Config) -> Value {
     let mut languages: Vec<String> = Web::iter()
         .filter_map(|path| {
@@ -82,10 +92,48 @@ fn page_settings(config: &Config) -> Value {
                 .map(str::to_owned)
         })
         .collect();
+    let club = std::fs::read_dir(config.data_dir.join(CLUB_LANG))
+        .into_iter()
+        .flatten();
+    languages.extend(club.flatten().filter_map(|entry| {
+        let name = entry.file_name().into_string().ok()?;
+        let stem = name.strip_suffix(".json")?;
+        club_table(&entry.path()).map(|_| stem.to_owned())
+    }));
     languages.sort();
+    languages.dedup();
     let mut settings = display_settings(config);
     settings["languages"] = json!(languages);
     settings
+}
+
+/// The table `name` (`<name>.json`): the built-in file with the club's over it, or a 404.
+async fn lang(State(dir): State<PathBuf>, extract::Path(name): extract::Path<String>) -> Response {
+    let stem = name.strip_suffix(".json").unwrap_or_default();
+    let safe = !stem.is_empty() && stem.chars().all(|c| c.is_alphanumeric() || c == '_');
+    if !safe {
+        return not_found();
+    }
+    let built_in = Web::get(&format!("lang/{name}"))
+        .and_then(|file| serde_json::from_slice::<Map<String, Value>>(&file.data).ok());
+    let club = club_table(&dir.join(&name));
+    match (built_in, club) {
+        (None, None) => not_found(),
+        (built_in, club) => {
+            let mut table = built_in.unwrap_or_default();
+            table.extend(club.unwrap_or_default());
+            Json(table).into_response()
+        }
+    }
+}
+
+/// The club's table at `path`, or `None` when there is no file or it is not a JSON object,
+/// which is warned about on stderr.
+fn club_table(path: &Path) -> Option<Map<String, Value>> {
+    let text = std::fs::read_to_string(path).ok()?;
+    serde_json::from_str(&text)
+        .map_err(|e| eprintln!("warning: ignoring {}: {e}", path.display()))
+        .ok()
 }
 
 /// The service worker, its cache named after this version so a release drops the old one.
