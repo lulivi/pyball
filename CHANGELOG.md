@@ -2,6 +2,37 @@
 
 <!-- version list -->
 
+## v15.1.0 (2026-12-04)
+
+### Documentation
+
+- Describe the club's message tables and translated team colors
+  ([#76](https://github.com/lulivi/pyball/pull/76),
+  [`53457c0`](https://github.com/lulivi/pyball/commit/53457c04cbbca6332703174d6830555719397d5c))
+
+### Features
+
+- Let a club override message tables and translate team colors
+  ([#76](https://github.com/lulivi/pyball/pull/76),
+  [`53457c0`](https://github.com/lulivi/pyball/commit/53457c04cbbca6332703174d6830555719397d5c))
+
+- **core**: Read the club's message tables and translate team colors
+  ([#76](https://github.com/lulivi/pyball/pull/76),
+  [`53457c0`](https://github.com/lulivi/pyball/commit/53457c04cbbca6332703174d6830555719397d5c))
+
+- **plugins**: Read the club's message tables in activity and siesta
+  ([#76](https://github.com/lulivi/pyball/pull/76),
+  [`53457c0`](https://github.com/lulivi/pyball/commit/53457c04cbbca6332703174d6830555719397d5c))
+
+- **telegram**: Read the club's message tables and translate team colors
+  ([#76](https://github.com/lulivi/pyball/pull/76),
+  [`53457c0`](https://github.com/lulivi/pyball/commit/53457c04cbbca6332703174d6830555719397d5c))
+
+- **web**: Serve the club's page message tables over the built-in ones
+  ([#76](https://github.com/lulivi/pyball/pull/76),
+  [`53457c0`](https://github.com/lulivi/pyball/commit/53457c04cbbca6332703174d6830555719397d5c))
+
+
 ## v15.0.0 (2026-12-04)
 
 ### Continuous Integration
