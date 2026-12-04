@@ -2,6 +2,54 @@
 
 <!-- version list -->
 
+## v15.0.0 (2026-12-04)
+
+### Continuous Integration
+
+- Re-trigger the workflow ([#75](https://github.com/lulivi/pyball/pull/75),
+  [`c78102d`](https://github.com/lulivi/pyball/commit/c78102d49f6a516317691ffc44fcf61d7c84d46c))
+
+### Features
+
+- Add an empty es_ES table to every consumer ([#75](https://github.com/lulivi/pyball/pull/75),
+  [`c78102d`](https://github.com/lulivi/pyball/commit/c78102d49f6a516317691ffc44fcf61d7c84d46c))
+
+- Follow the club's locale and use English names ([#75](https://github.com/lulivi/pyball/pull/75),
+  [`c78102d`](https://github.com/lulivi/pyball/commit/c78102d49f6a516317691ffc44fcf61d7c84d46c))
+
+- **core**: English color names, algorithm name and operator messages
+  ([#75](https://github.com/lulivi/pyball/pull/75),
+  [`c78102d`](https://github.com/lulivi/pyball/commit/c78102d49f6a516317691ffc44fcf61d7c84d46c))
+
+- **core**: Write the match summary and the manifests in the club's locale
+  ([#75](https://github.com/lulivi/pyball/pull/75),
+  [`c78102d`](https://github.com/lulivi/pyball/commit/c78102d49f6a516317691ffc44fcf61d7c84d46c))
+
+- **siesta,activity**: Write the messages in the club's locale
+  ([#75](https://github.com/lulivi/pyball/pull/75),
+  [`c78102d`](https://github.com/lulivi/pyball/commit/c78102d49f6a516317691ffc44fcf61d7c84d46c))
+
+- **telegram**: Write the messages in the club's locale
+  ([#75](https://github.com/lulivi/pyball/pull/75),
+  [`c78102d`](https://github.com/lulivi/pyball/commit/c78102d49f6a516317691ffc44fcf61d7c84d46c))
+
+- **web**: Follow the club's locale in /manage ([#75](https://github.com/lulivi/pyball/pull/75),
+  [`c78102d`](https://github.com/lulivi/pyball/commit/c78102d49f6a516317691ffc44fcf61d7c84d46c))
+
+- **web**: Follow the club's locale in /match ([#75](https://github.com/lulivi/pyball/pull/75),
+  [`c78102d`](https://github.com/lulivi/pyball/commit/c78102d49f6a516317691ffc44fcf61d7c84d46c))
+
+- **web**: Load the pages' messages from web/lang by the club's locale
+  ([#75](https://github.com/lulivi/pyball/pull/75),
+  [`c78102d`](https://github.com/lulivi/pyball/commit/c78102d49f6a516317691ffc44fcf61d7c84d46c))
+
+### Refactoring
+
+- **core**: Read the stats image's labels from lang/
+  ([#75](https://github.com/lulivi/pyball/pull/75),
+  [`c78102d`](https://github.com/lulivi/pyball/commit/c78102d49f6a516317691ffc44fcf61d7c84d46c))
+
+
 ## v14.0.0 (2026-12-03)
 
 ### Documentation
