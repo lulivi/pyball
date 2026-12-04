@@ -296,7 +296,7 @@ pub fn present(state: &ApiState, meetup: &Meetup) -> Result<Value, ApiError> {
             payload.insert(format!("team{letter}"), json!(names));
             payload.insert(
                 format!("name{letter}"),
-                json!(capitalize(&config.team_colors[i])),
+                json!(capitalize(&config.messages.color(&config.team_colors[i]))),
             );
             payload.insert(format!("emoji{letter}"), json!(emojis[i]));
             payload.insert(format!("color{letter}"), json!(hex[i].0));

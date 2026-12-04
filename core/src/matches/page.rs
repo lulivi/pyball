@@ -226,7 +226,8 @@ fn teams(
     let (a, b) = (index(&playing[0]), index(&playing[1]));
     let fields = json!({
         "teamA": roster(a), "teamB": roster(b),
-        "nameA": capitalize(&config.team_colors[a]), "nameB": capitalize(&config.team_colors[b]),
+        "nameA": capitalize(&config.messages.color(&config.team_colors[a])),
+        "nameB": capitalize(&config.messages.color(&config.team_colors[b])),
         "colorA": hex[a].0, "colorB": hex[b].0, "colorTextA": hex[a].1, "colorTextB": hex[b].1,
     });
     let Value::Object(fields) = fields else {

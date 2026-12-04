@@ -630,14 +630,18 @@ mod tests {
     #[test]
     fn an_empty_club_still_draws_its_card() {
         let report = report(&[], &[], &LegacyStats::default(), None);
-        let png = render(&report, Scope::Season, &Messages::load("es_ES.UTF-8"));
+        let png = render(
+            &report,
+            Scope::Season,
+            &Messages::load("es_ES.UTF-8", std::path::Path::new("none")),
+        );
         assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
     }
 
     #[test]
     fn labels_follow_the_clubs_language() {
-        let spanish = Labels::of(&Messages::load("es_ES.UTF-8"));
-        let english = Labels::of(&Messages::load("C.UTF-8"));
+        let spanish = Labels::of(&Messages::load("es_ES.UTF-8", std::path::Path::new("none")));
+        let english = Labels::of(&Messages::load("C.UTF-8", std::path::Path::new("none")));
         assert_eq!(
             (spanish.season.as_str(), spanish.columns[1].as_str()),
             ("Esta temporada", "Jugador")

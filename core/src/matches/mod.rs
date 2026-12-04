@@ -311,10 +311,7 @@ impl Summary<'_> {
             "summary.record",
             &[
                 ("emoji", self.emojis[index]),
-                (
-                    "team",
-                    &crate::meetups::page::capitalize(&self.colors[index]),
-                ),
+                ("team", &self.color_name(index)),
                 ("wins", &wins.to_string()),
                 ("draws", &draws.to_string()),
                 ("losses", &losses.to_string()),
@@ -334,10 +331,15 @@ impl Summary<'_> {
         lines
     }
 
+    /// The name of team `index`'s club color in the club's language, capitalized.
+    fn color_name(&self, index: usize) -> String {
+        crate::meetups::page::capitalize(&self.messages.color(&self.colors[index]))
+    }
+
     /// The bold "{emoji} {Name} - {score}" of team `name`, in its club color.
     fn score_header(&self, name: &str, score: u32) -> String {
         let index = self.teams.iter().position(|t| t.name == name).unwrap_or(0);
-        let color = crate::meetups::page::capitalize(&self.colors[index]);
+        let color = self.color_name(index);
         format!("{} *{color} - {score}*", self.emojis[index])
     }
 

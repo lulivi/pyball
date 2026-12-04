@@ -1,4 +1,13 @@
 {
+  "color.black": "negro",
+  "color.blue": "azul",
+  "color.brown": "marrón",
+  "color.green": "verde",
+  "color.orange": "naranja",
+  "color.purple": "morado",
+  "color.red": "rojo",
+  "color.white": "blanco",
+  "color.yellow": "amarillo",
   "manifest.manage": "Gestión",
   "manifest.match": "Partido",
   "stats.all_time": "Histórico",

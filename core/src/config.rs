@@ -225,6 +225,7 @@ impl Config {
         let workspace = workspace_of(path);
         let icons_dir = text_of("icons_dir", "")?;
         let locale = text_of("locale", "")?;
+        let data_dir = workspace.join(text_of("data_dir", "")?);
         Ok(Config {
             location: text_of("location", "")?,
             name: text_of("name", "")?,
@@ -232,7 +233,7 @@ impl Config {
             default_hour: text_of("default_hour", "")?,
             base_url: text_of("base_url", "")?,
             team_colors: team_colors(&raw("team_colors").unwrap())?,
-            messages: Messages::load(&locale),
+            messages: Messages::load(&locale, &data_dir.join("lang/core")),
             locale,
             display_date_format: text_of("display_date_format", "")?,
             api_port: integer(&raw("api_port").unwrap())
@@ -245,7 +246,7 @@ impl Config {
                 .unwrap_or_else(|| "#0f172a".to_owned()),
             icons_dir: (!icons_dir.is_empty()).then(|| workspace.join(icons_dir)),
             meetup_capacity: meetup_capacity(raw("meetup_capacity"))?,
-            data_dir: workspace.join(text_of("data_dir", "")?),
+            data_dir,
             plugins: plugins(&section("plugins"))?,
             alerts: alerts(&section("alerts"), env)?,
             workspace,
