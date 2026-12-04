@@ -1,0 +1,11 @@
+{
+  "summary.title": "Convocatoria",
+  "summary.teams": "*EQUIPOS:*",
+  "summary.result": "*RESULTADO:*",
+  "summary.goals": "*GOLES:*",
+  "summary.record": "{emoji} *{team}* ({wins}V {draws}E {losses}D)",
+  "summary.own_goal": "(en propia)",
+  "summary.assist": "(asist. {name})",
+  "manifest.match": "Partido",
+  "manifest.manage": "Gestión"
+}

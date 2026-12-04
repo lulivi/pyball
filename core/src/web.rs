@@ -52,8 +52,10 @@ struct Web;
 
 /// The page routes, with every other path answered from `web/`.
 pub fn router(config: &Config) -> Router {
-    let manifests = [("match", "Partido"), ("manage", "Gestión")]
-        .map(|(page, label)| manifest(&config.name, &config.theme_color, page, label));
+    let manifests = ["match", "manage"].map(|page| {
+        let label = config.messages.t(&format!("manifest.{page}"), &[]);
+        manifest(&config.name, &config.theme_color, page, &label)
+    });
     let [match_manifest, manage_manifest] = manifests.map(|m| get(move || async { Json(m) }));
     let router = Router::new()
         .route("/", get(|| async { Json(json!({ "status": "ok" })) }))

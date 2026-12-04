@@ -27,6 +27,8 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 use chrono::Weekday;
+
+use crate::messages::Messages;
 use toml::{Table, Value};
 
 /// The scopes a plugin may be granted.
@@ -89,6 +91,8 @@ pub struct Config {
     pub team_colors: [String; 3],
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub locale: String,
+    /// The core's messages in the club's language.
+    pub messages: Messages,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub display_date_format: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
@@ -222,6 +226,7 @@ impl Config {
         };
         let workspace = workspace_of(path);
         let icons_dir = text_of("icons_dir", "")?;
+        let locale = text_of("locale", "")?;
         Ok(Config {
             location: text_of("location", "")?,
             name: text_of("name", "")?,
@@ -229,7 +234,8 @@ impl Config {
             default_hour: text_of("default_hour", "")?,
             base_url: text_of("base_url", "")?,
             team_colors: team_colors(&raw("team_colors").unwrap())?,
-            locale: text_of("locale", "")?,
+            messages: Messages::load(&locale),
+            locale,
             display_date_format: text_of("display_date_format", "")?,
             api_port: integer(&raw("api_port").unwrap())
                 .and_then(|port| u16::try_from(port).ok())

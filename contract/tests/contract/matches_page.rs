@@ -224,10 +224,10 @@ fn a_finished_classic_match_has_a_summary_to_paste() {
     let reply = core.page("GET", &format!("/api/matches/{CLOSED_DATE}/summary"), None);
     assert_eq!(reply.status, 200, "{reply:?}");
     let message = "\
-🎉 *Convocatoria: 2026-11-25 20:00*
+🎉 *Callup: 2026-11-25 20:00*
 📍 *Campo*
 
-*RESULTADO:*
+*RESULT:*
 
 ⚪ *Blanco - 2*
 🧤 Álvaro
@@ -243,8 +243,8 @@ Hugo ⚽
 Iván
 Javi
 
-*GOLES:*
-  - ⚽ 10' Dani (asist. Edu)
+*GOALS:*
+  - ⚽ 10' Dani (assist. Edu)
   - ⚽ 25' Hugo
   - ⚽ 40' Edu";
     assert_eq!(
@@ -271,33 +271,33 @@ fn a_finished_triangular_has_each_team_record_and_every_round_in_its_summary() {
     let reply = core.page("GET", &format!("/api/matches/{DATE}/summary"), None);
     assert_eq!(reply.status, 200, "{reply:?}");
     let message = "\
-🎉 *Convocatoria: 2026-12-02 20:00*
+🎉 *Callup: 2026-12-02 20:00*
 📍 *Campo*
 
-*EQUIPOS:*
+*TEAMS:*
 
-⚪ *Blanco* (2V 0E 0D)
+⚪ *Blanco* (2W 0D 0L)
 🧤 Álvaro 🅰️
 Bruno ⚽
 Carlos
 
-⚫ *Negro* (0V 0E 1D)
+⚫ *Negro* (0W 0D 1L)
 Dani
 Edu
 Fran
 
-🔴 *Rojo* (0V 0E 1D)
+🔴 *Rojo* (0W 0D 1L)
 Gonzalo
 Hugo 🥅
 Iván
 
-*RESULTADO:*
+*RESULT:*
 
 ⚪ *Blanco - 1*
 
 ⚫ *Negro - 0*
 
-  - ⚽ 07' Bruno (asist. Álvaro)
+  - ⚽ 07' Bruno (assist. Álvaro)
 
 ➖➖➖➖➖➖➖➖➖➖
 
@@ -305,7 +305,7 @@ Iván
 
 🔴 *Rojo - 0*
 
-  - 🥅 19' Hugo (en propia)";
+  - 🥅 19' Hugo (own goal)";
     assert_eq!(
         reply.json,
         json!({ "date_label": "2 December", "message": message })

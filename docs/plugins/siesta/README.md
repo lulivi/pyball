@@ -43,7 +43,7 @@ With `open_next_meetup = true`, when a meetup ends, its match finished in `/matc
 the meetup closed from `/manage`, siesta opens the next one, unless another is already
 active. PyBall creates it empty on the club's next `default_week_day` at `default_hour`
 (see [setup](../../setup.md#3-configure-configtoml)), never the same day, at its location and capacity, as the
-"📅 Siguiente convocatoria" button in `/manage` does. The Telegram callup and the
+"📅 Next meetup" button in `/manage` does. The Telegram callup and the
 activity feed announce it as any new meetup.
 
 ## Enable it
