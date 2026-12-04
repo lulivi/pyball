@@ -156,7 +156,7 @@ never needs this — it closes itself the moment its one match finishes.
   player's goals/assists/own-goals, followed by a chronological events list under `*GOALS:*`.
   For a triangular, the summary opens with each team's roster (with session-wide
   per-player stats) and its win/draw/loss record for the session (e.g.
-  `⚪ Blanco (1V 1E 0D)`), then each round shows just its score and its own events list.
+  `⚪ White (1W 1D 0L)`), then each round shows just its score and its own events list.
   Telegram's post-match message uses this same format.
 - **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) posts season or all-time stats as
   an image. The standings rank by points; on equal points, the player with fewer

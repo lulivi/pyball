@@ -11,7 +11,7 @@
   "common.save": "Guardar",
   "common.saving": "Guardando...",
   "common.search_player": "Buscar jugador...",
-  "error.algorithm_unknown": "Algoritmo desconocido '{name}'. Disponibles: balanceado, random.",
+  "error.algorithm_unknown": "Algoritmo desconocido '{name}'. Disponibles: balanced, random.",
   "error.callup_date_unreadable": "No se puede leer la fecha de la convocatoria.",
   "error.date_invalid": "Fecha no válida. Usa el formato AAAA-MM-DDTHH:MM.",
   "error.forbidden": "No tienes permiso para hacer esto.",

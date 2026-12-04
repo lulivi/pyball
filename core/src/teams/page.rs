@@ -43,7 +43,7 @@ pub fn router(state: ApiState) -> axum::Router {
         .with_state(state)
 }
 
-/// Make the teams of the meetup at `date` with `algorithm`, `balanceado` by default.
+/// Make the teams of the meetup at `date` with `algorithm`, `balanced` by default.
 async fn generate(
     State(state): State<ApiState>,
     Path(date): Path<String>,
@@ -58,7 +58,7 @@ async fn generate(
     if meetup.closed {
         return Err(conflict("meetup_closed"));
     }
-    let algorithm = Algorithm::parse(algorithm.as_deref().unwrap_or("balanceado"))?;
+    let algorithm = Algorithm::parse(algorithm.as_deref().unwrap_or("balanced"))?;
     if !(2..=3).contains(&count) {
         return Err(invalid("team_count_invalid"));
     }

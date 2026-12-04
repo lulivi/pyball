@@ -25,7 +25,7 @@ beforeEach(async () => {
     vi.setSystemTime(NOW);
     document.body.innerHTML = '<div id="app"></div>';
     Object.assign(ctx, {
-        teamA: ['Ana', 'Bea'], teamB: ['Carla', 'Dani'], nameA: 'Rojo', nameB: 'Azul',
+        teamA: ['Ana', 'Bea'], teamB: ['Carla', 'Dani'], nameA: 'Red', nameB: 'Blue',
         meetupDate: '2026-12-02T20:00', isEditMode: false,
     });
 });
@@ -44,7 +44,7 @@ describe('players tab', () => {
     it('shows the score and every player to pick a scorer', () => {
         show({ activeTab: 'players', events: [GOAL, OWN_GOAL, { ...GOAL, team: 'B' }] });
         expect($('.match-date').textContent).toBe('2026-12-02 20:00');
-        expect(texts('.team-name')).toEqual(['Rojo', 'Azul']);
+        expect(texts('.team-name')).toEqual(['Red', 'Blue']);
         expect(texts('.score-number')).toEqual(['2', '1']);
         expect($('.instruction').textContent).toBe('¿Quién ha marcado gol?');
         expect(texts('.player-btn')).toEqual(['Ana', 'Bea', 'Carla', 'Dani']);
@@ -55,10 +55,10 @@ describe('players tab', () => {
     it('shows names with quotes and HTML as plain text', () => {
         Object.assign(ctx, {
             teamA: ["D'Angelo", 'Say "hi"'], teamB: ['<b>Tom</b> & Co'],
-            nameA: '<i>Rojo</i>', nameB: 'A&B',
+            nameA: '<i>Red</i>', nameB: 'A&B',
         });
         show({ activeTab: 'players', currentStep: 2, tempScorer: 'Say "hi"', tempScorerTeam: 'A' });
-        expect(texts('.team-name')).toEqual(['<i>Rojo</i>', 'A&B']);
+        expect(texts('.team-name')).toEqual(['<i>Red</i>', 'A&B']);
         expect($('.instruction').textContent).toBe('⚽ Say "hi" marcó — ¿quién asistió?');
         expect($$('.team-col:first-child .player-btn').map(b => [b.textContent, b.dataset.player]))
             .toEqual([["D'Angelo", "D'Angelo"], ['Sin asistente', undefined]]);

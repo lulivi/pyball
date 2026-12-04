@@ -35,12 +35,12 @@ describe('match state', () => {
 
     it('snapshots the teams with their colours and clears both keys', () => {
         Object.assign(ctx, {
-            teamA: ['Ana'], teamB: ['Bea'], nameA: 'Rojo', nameB: 'Azul',
+            teamA: ['Ana'], teamB: ['Bea'], nameA: 'Red', nameB: 'Blue',
             meetupDate: '2026-12-02T20:00',
         });
         saveTeamsSnapshot({ colorA: '#f00', colorTextA: '#fff' });
         expect(JSON.parse(localStorage.getItem(TEAMS_KEY))).toEqual({
-            teamA: ['Ana'], teamB: ['Bea'], nameA: 'Rojo', nameB: 'Azul',
+            teamA: ['Ana'], teamB: ['Bea'], nameA: 'Red', nameB: 'Blue',
             meetupDate: '2026-12-02T20:00',
             colorA: '#f00', colorB: null, colorTextA: '#fff', colorTextB: null,
         });

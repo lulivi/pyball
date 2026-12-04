@@ -11,7 +11,7 @@
   "common.save": "Save",
   "common.saving": "Saving...",
   "common.search_player": "Search player...",
-  "error.algorithm_unknown": "Unknown algorithm '{name}'. Available: balanceado, random.",
+  "error.algorithm_unknown": "Unknown algorithm '{name}'. Available: balanced, random.",
   "error.callup_date_unreadable": "Cannot read the callup date.",
   "error.date_invalid": "Invalid date. Use the format YYYY-MM-DDTHH:MM.",
   "error.forbidden": "You are not allowed to do this.",

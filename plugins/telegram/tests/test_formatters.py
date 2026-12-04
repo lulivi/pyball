@@ -30,8 +30,8 @@ FMT = "%Y-%m-%d %H:%M"
 
 def _teams(scores=None):
     teams = [
-        {"name": "A", "color": "blanco", "emoji": "⚪", "players": [LUIS], "goalkeeper": None},
-        {"name": "B", "color": "amarillo", "emoji": "🟡", "players": [SUB], "goalkeeper": None},
+        {"name": "A", "color": "white", "emoji": "⚪", "players": [LUIS], "goalkeeper": None},
+        {"name": "B", "color": "yellow", "emoji": "🟡", "players": [SUB], "goalkeeper": None},
     ]
     matches = [{"teams": ["A", "B"], "score": scores}] if scores else []
     return parse(meetup(players=[LUIS, SUB], teams=teams, matches=matches))
@@ -50,16 +50,16 @@ def test_open_meetup_lists_the_players():
 
 def test_teams_show_their_club_color_and_latest_score():
     """With teams, each one under its color; with a result, its score."""
-    assert "⚪ *Blanco:*" in format_main_message(_teams(), NAMES, FMT, "")
+    assert "⚪ *White:*" in format_main_message(_teams(), NAMES, FMT, "")
     text = format_main_message(_teams([2, 1]), NAMES, FMT, "")
-    assert "⚪ Equipo *Blanco \\(2\\):*" in text
-    assert "🟡 Equipo *Amarillo \\(1\\):*" in text
+    assert "⚪ Equipo *White \\(2\\):*" in text
+    assert "🟡 Equipo *Yellow \\(1\\):*" in text
 
 
 def test_closed_meetup_shows_the_core_summary_escaped():
     """Once closed, the message is the core's summary with its bold spans kept."""
-    text = format_main_message(parse(meetup(closed=True)), NAMES, FMT, "⚪ *Blanco - 2*\nAna.")
-    assert text == "⚪ *Blanco \\- 2*\nAna\\."
+    text = format_main_message(parse(meetup(closed=True)), NAMES, FMT, "⚪ *White - 2*\nAna.")
+    assert text == "⚪ *White \\- 2*\nAna\\."
     assert escape_summary("*A:* (x)") == "*A:* \\(x\\)"
 
 
@@ -74,7 +74,7 @@ def test_substitutes_message_follows_the_search():
     text = format_subs_message(full, NAMES, GROUPS, FMT)
     assert text.endswith("✅ *Completo* \\(10 jugadores\\)")
 
-    assert "🟡 *Amarillo:* `Manu (Sub)`" in format_subs_message(_teams(), NAMES, GROUPS, FMT)
+    assert "🟡 *Yellow:* `Manu (Sub)`" in format_subs_message(_teams(), NAMES, GROUPS, FMT)
     assert format_subs_message(parse(meetup(closed=True)), NAMES, GROUPS, FMT) == (
         "*Partido terminado*"
     )

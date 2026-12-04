@@ -60,7 +60,7 @@ out of `config.toml` or overriding a value per-deployment without editing the fi
 | `default_hour` | Default start time (`HH:MM`) | `20:00` |
 | `meetup_capacity` | Players a new meetup plays with; each meetup's capacity can then be changed from `/manage` | `10` |
 | `display_date_format` | Date format of messages, of the dates `/manage` and `/match` show, and of the date line of a pasted callup, served to plugins by `GET /api/v1/settings`; a pasted callup reads `%d %m %Y %y %H %M %A %a %B %b` | `%Y-%m-%d %H:%M` |
-| `team_colors` | Two or three color names: the first two are the classic-match teams, the third is only used for triangulars (auto-filled if you list just two) | `["blanco", "negro", "rojo"]` |
+| `team_colors` | Two or three color names: the first two are the classic-match teams, the third is only used for triangulars (auto-filled if you list just two) | `["white", "black", "red"]` |
 | `base_url` | Public URL used to build the `/match` link | *(required)* |
 | `api_port` | HTTP server port | `8000` |
 | `locale` | Language of the text people read: the messages of `/manage`, `/match` and the plugins, and the day and month names they show and a pasted callup reads. Each looks for `lang/<locale>.json` (`es_AR`), then the language's (`es`), then `en`, and warns at startup when the exact locale has none; `C` and `POSIX` mean `en`. Served to plugins by `GET /api/v1/settings` | `en_US.UTF-8` |
@@ -70,8 +70,8 @@ out of `config.toml` or overriding a value per-deployment without editing the fi
 | `theme_color` | PWA theme/background color | `#0f172a` |
 | `icons_dir` | Custom PWA icons directory (optional); a relative path starts from the folder holding `config.toml` | *(empty)* |
 
-Available team colors: `blanco` `negro` `rojo` `naranja` `amarillo` `verde` `azul`
-`morado` `marron`.
+Available team colors: `white` `black` `red` `orange` `yellow` `green` `blue`
+`purple` `brown`.
 
 `deploy/deploy.sh` sends its own deploy notifications with the bot token, chat and
 forum topic in the `DEPLOY_NOTIFY_TOKEN`, `DEPLOY_NOTIFY_CHAT_ID` and

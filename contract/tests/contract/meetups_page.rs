@@ -68,7 +68,7 @@ fn the_active_meetup_shows_its_teams_in_the_club_colors() {
         reply.json["teams"],
         json!({
             "teamA": names([1, 2, 3]), "teamB": names([4, 5, 6]), "teamC": names([7, 8, 9]),
-            "nameA": "Blanco", "nameB": "Negro", "nameC": "Rojo",
+            "nameA": "White", "nameB": "Black", "nameC": "Red",
             "emojiA": "⚪", "emojiB": "⚫", "emojiC": "🔴",
             "colorA": "#e4e4e7", "colorB": "#27272a", "colorC": "#b91c1c",
             "colorTextA": "#27272a", "colorTextB": "#e4e4e7", "colorTextC": "#fff1f2",

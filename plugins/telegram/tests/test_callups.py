@@ -63,14 +63,14 @@ async def test_a_closed_meetup_shows_the_summary_untracks_and_posts_stats(
     callups, bot, core, kind
 ):
     """A closed meetup edits in the core's summary, forgets the messages, posts the stats."""
-    core.routes[("GET", "/api/v1/meetups/m1/summary")] = {"text": "*Blanco - 1*"}
+    core.routes[("GET", "/api/v1/meetups/m1/summary")] = {"text": "*White - 1*"}
     core.routes[("GET", "/api/v1/stats.png")] = b"png"
     callups.messages.save(DATE, "regular", TrackedMessage(-10, 1))
 
     await callups.handle(_event(kind, meetup(closed=True)))
 
     edit = bot.edit_message_text.call_args.kwargs
-    assert edit["text"] == "*Blanco \\- 1*" and edit["reply_markup"] is None
+    assert edit["text"] == "*White \\- 1*" and edit["reply_markup"] is None
     assert callups.messages.get(DATE, "regular") is None
     photo = bot.send_photo.call_args.kwargs
     assert (photo["chat_id"], photo["photo"], photo["message_thread_id"]) == (-30, b"png", 7)
@@ -129,7 +129,7 @@ async def test_a_corrected_result_is_a_new_message(callups, bot, core):
 async def test_any_other_change_edits_the_callup_with_buttons_while_signup_is_open(callups, bot):
     """teams.set, like every change without a case of its own, edits the callup."""
     callups.messages.save(DATE, "regular", TrackedMessage(-10, 1))
-    teams = [{"name": "A", "color": "Blanco", "emoji": "⚪", "players": [LUIS]}] * 2
+    teams = [{"name": "A", "color": "White", "emoji": "⚪", "players": [LUIS]}] * 2
 
     await callups.handle(_event("meetup.location_changed", meetup(location="Pista 2")))
     assert bot.edit_message_text.call_args.kwargs["reply_markup"] is not None

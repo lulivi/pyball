@@ -74,7 +74,7 @@ fn main() -> ExitCode {
     let config = match Config::load(&config) {
         Ok(config) => config,
         Err(error) => {
-            eprintln!("Error de configuración: {error}");
+            eprintln!("Configuration error: {error}");
             return ExitCode::FAILURE;
         }
     };
@@ -90,10 +90,10 @@ fn main() -> ExitCode {
         .with(layer)
         .init();
     match sender {
-        Some(_) => tracing::warn!("PyBall v{} arrancado.", pyball::VERSION),
-        None => tracing::warn!(
-            "pyball.alerts.telegram no está configurado: las alertas no se enviarán."
-        ),
+        Some(_) => tracing::warn!("PyBall v{} started.", pyball::VERSION),
+        None => {
+            tracing::warn!("pyball.alerts.telegram is not configured: alerts will not be sent.")
+        }
     }
     let runtime = tokio::runtime::Runtime::new().expect("cannot start the async runtime");
     let code = match runtime.block_on(server::run(config)) {
@@ -104,7 +104,7 @@ fn main() -> ExitCode {
         }
     };
     if let Some(sender) = sender {
-        tracing::warn!("PyBall detenido.");
+        tracing::warn!("PyBall stopped.");
         sender.stop();
     }
     code

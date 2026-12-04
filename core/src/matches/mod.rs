@@ -560,8 +560,8 @@ mod tests {
         let text = summary_text(&meetup, &players, &sample_config(), &legacy, None);
         assert_eq!(
             text,
-            "🎉 *Callup: 2024-05-08 20:00*\n\n*RESULT:*\n\n⚪ *Blanco - 0*\nAna\n\n\
-             ⚫ *Negro - 0*\nBea 🅰️🅰️"
+            "🎉 *Callup: 2024-05-08 20:00*\n\n*RESULT:*\n\n⚪ *White - 0*\nAna\n\n\
+             ⚫ *Black - 0*\nBea 🅰️🅰️"
         );
     }
 

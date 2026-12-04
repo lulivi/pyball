@@ -17,7 +17,7 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-//! The balanced algorithm, `balanceado`: teams balanced by each player's history.
+//! The balanced algorithm, `balanced`: teams balanced by each player's history.
 //!
 //! Each player gets a [0, 1] strength from their goals, assists and win rate per match,
 //! this season's when they played at least [`SEASON_MIN_MATCHES`] matches in it, else all

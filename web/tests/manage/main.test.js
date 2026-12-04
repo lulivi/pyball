@@ -19,12 +19,12 @@ const ROSTER = {
     players: PLAYERS.slice(0, 4),
 };
 const TEAMS = {
-    nameA: 'Rojo', emojiA: '🔴', teamA: ['Ana', 'Bea'], goalkeeperA: 'p1',
-    nameB: 'Azul', emojiB: '🔵', teamB: ['Carla', 'Dani'], goalkeeperB: 'p4',
+    nameA: 'Red', emojiA: '🔴', teamA: ['Ana', 'Bea'], goalkeeperA: 'p1',
+    nameB: 'Blue', emojiB: '🔵', teamB: ['Carla', 'Dani'], goalkeeperB: 'p4',
     matchUrl: '/match?date=x', hasRecordedResults: false,
 };
 const TRIANGULAR = {
-    ...TEAMS, nameC: 'Verde', emojiC: '🟢', teamC: ['Eva', 'Fran'], goalkeeperC: null,
+    ...TEAMS, nameC: 'Green', emojiC: '🟢', teamC: ['Eva', 'Fran'], goalkeeperC: null,
 };
 
 const $ = selector => document.querySelector(selector);
@@ -160,8 +160,8 @@ describe('paste a callup through review to teams', () => {
         await vi.waitFor(() => expect($('#teams-text')).not.toBeNull());
         click('button', 'Copiar equipos');
         await vi.waitFor(() => expect(clipboard).toHaveLength(2));
-        expect(clipboard[1]).toBe(`${HEADER}\n\n🔴 *Rojo*\n🧤 Ana\nBea\n\n`
-            + '🔵 *Azul*\nCarla\n🧤 Dani\n\n🟢 *Verde*\nEva\nFran');
+        expect(clipboard[1]).toBe(`${HEADER}\n\n🔴 *Red*\n🧤 Ana\nBea\n\n`
+            + '🔵 *Blue*\nCarla\n🧤 Dani\n\n🟢 *Green*\nEva\nFran');
         expect(equipos()).toContain('Cerrar triangular');
     });
 
@@ -302,14 +302,14 @@ describe('active meetup', () => {
         });
         click('button', 'Editar convocatoria');
         await vi.waitFor(() => expect($('#teams-edit-panel')).not.toBeNull());
-        // Ana, the Rojo goalkeeper, moves to Azul: Rojo loses its goalkeeper.
-        click('.edit-chip button', '→ Azul');
+        // Ana, the Red goalkeeper, moves to Blue: Red loses its goalkeeper.
+        click('.edit-chip button', '→ Blue');
         expect($('.load-warning').textContent).toContain('no pueden diferir en más de 1');
         expect($('#teams-edit-panel .btn-green').disabled).toBe(true);
-        // Rojo, now Carla, Dani and Ana, keeps Azul's goalkeeper Dani and sends Carla back.
-        click('button', '🔄 Rojo ↔ Azul');
+        // Red, now Carla, Dani and Ana, keeps Blue's goalkeeper Dani and sends Carla back.
+        click('button', '🔄 Red ↔ Blue');
         expect($('select[data-team="A"]').value).toBe('p4');
-        click('.edit-chip button', '→ Azul');
+        click('.edit-chip button', '→ Blue');
         const select = $('select[data-team="A"]');
         select.value = 'p1';
         select.dispatchEvent(new Event('change'));
@@ -367,15 +367,15 @@ describe('convocatorias tab', () => {
             'GET /api/meetups/closed': [
                 { date: DATE, location: 'Campo' }, { date: '2026-11-25T20:00', location: 'Pista' },
             ],
-            [`GET /api/matches/${encodeURIComponent(DATE)}/summary`]: { message: 'Rojo 3 - 2 Azul' },
+            [`GET /api/matches/${encodeURIComponent(DATE)}/summary`]: { message: 'Red 3 - 2 Blue' },
         });
         click('.tab-btn', 'Convocatorias');
         await vi.waitFor(() => expect(document.querySelectorAll('.edit-chip')).toHaveLength(2));
         click('.edit-chip', '2026-12-02');
         await vi.waitFor(() => expect($('.summary-box')).not.toBeNull());
-        expect($('.summary-box').textContent).toBe('Rojo 3 - 2 Azul');
+        expect($('.summary-box').textContent).toBe('Red 3 - 2 Blue');
         click('button', 'Copiar texto');
-        await vi.waitFor(() => expect(clipboard).toEqual(['Rojo 3 - 2 Azul']));
+        await vi.waitFor(() => expect(clipboard).toEqual(['Red 3 - 2 Blue']));
         click('.edit-chip', '2026-11-25');
         await vi.waitFor(() => expect($('.empty-state').textContent)
             .toBe('Error al cargar el resumen.'));

@@ -40,13 +40,13 @@ fn the_core_posts_to_the_chat_when_it_starts_and_stops() {
     assert_eq!(body["chat_id"], json!(-100));
     assert_eq!(body["message_thread_id"], json!(7));
     assert_eq!(body["parse_mode"], json!("MarkdownV2"));
-    assert!(telegram.texts()[0].contains("arrancado"), "{body}");
+    assert!(telegram.texts()[0].contains("started"), "{body}");
 
     drop(core);
 
     let texts = telegram.texts();
     assert!(
-        texts.last().unwrap().contains("PyBall detenido."),
+        texts.last().unwrap().contains("PyBall stopped."),
         "{texts:#?}"
     );
 }

@@ -23,9 +23,9 @@ Un mensaje por evento, en el `locale` del club (aquí en español):
 | Se cierra una búsqueda de suplentes | 🔒 **Búsqueda de suplentes cerrada** — la convocatoria del `2026-11-25 20:00` ya no busca suplentes. |
 | Se generan o asignan los equipos | ⚽ **Equipos hechos** — ya están los equipos de la convocatoria del `2026-11-25 20:00`. |
 | Se deshacen los equipos | ♻️ **Equipos deshechos** — la convocatoria del `2026-11-25 20:00` vuelve a admitir altas y bajas. |
-| Un resultado cierra una convocatoria de dos equipos | 🏆 **Partido terminado** — la convocatoria del `2026-11-25 20:00` acaba con `Rojo 3-2 Azul`. |
-| Se corrige un resultado | ✏️ **Resultado corregido** — la convocatoria del `2026-11-25 20:00` queda con `Rojo 3-2 Azul, Azul 1-1 Verde`. |
-| Se cierra una convocatoria a mano | 🏁 **Convocatoria cerrada** — la convocatoria del `2026-11-25 20:00` ha finalizado con `Rojo 3-2 Azul, Azul 1-1 Verde`. |
+| Un resultado cierra una convocatoria de dos equipos | 🏆 **Partido terminado** — la convocatoria del `2026-11-25 20:00` acaba con `Red 3-2 Blue`. |
+| Se corrige un resultado | ✏️ **Resultado corregido** — la convocatoria del `2026-11-25 20:00` queda con `Red 3-2 Blue, Blue 1-1 Green`. |
+| Se cierra una convocatoria a mano | 🏁 **Convocatoria cerrada** — la convocatoria del `2026-11-25 20:00` ha finalizado con `Red 3-2 Blue, Blue 1-1 Green`. |
 | Se cancela una convocatoria | 🚫 **Convocatoria cancelada** — se ha cancelado la convocatoria del `2026-11-25 20:00`. |
 
 Los resultados enumeran cada partido con marcador, cada equipo por su color; una

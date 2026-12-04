@@ -153,7 +153,7 @@ fn player(event: &Event, m: &Messages) -> Result<(String, String)> {
     }
 }
 
-/// Every scored match of `meetup` as `Rojo 3-2 Azul`, comma-separated, each team by its
+/// Every scored match of `meetup` as `Red 3-2 Blue`, comma-separated, each team by its
 /// color; empty when none has a score.
 fn results(meetup: &Meetup) -> String {
     let color = |name: &String| {
@@ -215,7 +215,7 @@ mod tests {
     fn played(kind: &str) -> Event {
         let mut event = event(kind, None);
         event.meetup.teams = Some(
-            [("A", "Rojo"), ("B", "Azul"), ("C", "Verde")]
+            [("A", "Red"), ("B", "Blue"), ("C", "Green")]
                 .map(|(name, color)| Team {
                     name: name.to_string(),
                     color: color.to_string(),
@@ -304,17 +304,17 @@ mod tests {
         assert_eq!(
             written(&played("match.closed")),
             "🏆 *Partido terminado* — la convocatoria del `2026-11-25 20:00` acaba con \
-             `Rojo 3-2 Azul, Azul 1-1 Verde`\\."
+             `Red 3-2 Blue, Blue 1-1 Green`\\."
         );
         assert_eq!(
             written(&played("match.edited")),
             "✏️ *Resultado corregido* — la convocatoria del `2026-11-25 20:00` queda con \
-             `Rojo 3-2 Azul, Azul 1-1 Verde`\\."
+             `Red 3-2 Blue, Blue 1-1 Green`\\."
         );
         assert_eq!(
             written(&played("meetup.closed")),
             "🏁 *Convocatoria cerrada* — la convocatoria del `2026-11-25 20:00` ha finalizado \
-             con `Rojo 3-2 Azul, Azul 1-1 Verde`\\."
+             con `Red 3-2 Blue, Blue 1-1 Green`\\."
         );
     }
 

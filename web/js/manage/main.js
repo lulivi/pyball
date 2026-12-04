@@ -708,7 +708,7 @@ async function bootstrap() {
 async function _callGenerateTeams(teamCount) {
     try {
         return await post(`${_meetupPath(activeMatchData.date)}/teams`, {
-            algorithm: 'balanceado', team_count: teamCount,
+            algorithm: 'balanced', team_count: teamCount,
         });
     } catch (err) {
         throw new Error(err.message);
