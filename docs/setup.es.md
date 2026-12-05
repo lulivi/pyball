@@ -82,6 +82,11 @@ bot, el chat y el tema del foro de los secretos de GitHub `DEPLOY_NOTIFY_TOKEN`,
 que [`alerts.telegram`](#pyballalertstelegram--alertas). Sin `DEPLOY_NOTIFY_TOKEN`, los despliegues no
 envían notificaciones.
 
+`/manage` edita por ti las claves editables, en su pestaña Configuración (Settings): todas las de arriba
+salvo `base_url`, `api_port`, `data_dir`, `icons_dir`, `match_token` y `manage_token`; ver
+[páginas](pages.es.md#configuración). Al guardar se reescribe `config.toml`, conservando sus
+comentarios, y el servidor se reinicia con él.
+
 ### `[pyball.alerts.telegram]` — alertas
 
 Los avisos y errores del propio PyBall, incluido un plugin que falla o se reinicia una y
@@ -111,7 +116,8 @@ Una tabla por plugin, con su nombre (ver [Plugins](#8-plugins)). Estas tablas no
 | `scopes` | Lo que el plugin puede hacer con la API de plugins: cualquiera de `players:read`, `players:write`, `meetups:read` (incluye el flujo de eventos), `meetups:write` | No (ninguno) |
 
 Cualquier otra clave de la tabla es un ajuste propio del plugin: cada plugin incluido
-documenta las suyas, p. ej. [siesta](plugins/siesta/README.es.md#actívalo).
+documenta las suyas, p. ej. [siesta](plugins/siesta/README.es.md#actívalo). `/manage` las
+edita como TOML, salvo las claves que guardan un token.
 
 ## 4. Arranca la aplicación
 

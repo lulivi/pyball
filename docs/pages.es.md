@@ -33,9 +33,26 @@ hay ningún partido activo.
 Historial de todos los partidos cerrados, del más reciente al más antiguo, cada uno
 desplegable en su resumen — ver [paso 6](workflow.es.md#6-ver-estadísticas).
 
-### Datos
+### Configuración
 
-Copia de seguridad y traslado del club, sin acceso al servidor. **Exportar** descarga un
+Los ajustes del club, y después la copia de seguridad y el traslado del club, sin acceso al
+servidor.
+
+Los **ajustes** editan `config.toml` desde la página: un formulario con las claves del club
+de `[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `team_colors`,
+`locale`, `display_date_format`, `theme_color`, `meetup_capacity`) y, por cada plugin
+declarado, un cuadro de texto TOML con sus claves propias. Al guardar se comprueba el
+resultado con el mismo lector que carga el archivo al arrancar, se reescribe `config.toml`
+conservando sus comentarios y se reinician el listener y los plugins con él. Un TOML
+inválido, o una clave que no es editable, se rechaza y no cambia nada. Una clave fijada por
+una variable `PYBALL_*` aparece de solo lectura: cámbiala allí. No se editan desde `/manage`,
+así que van en `config.toml`: `base_url`, `api_port`, `data_dir`, `icons_dir`, todos los
+tokens, los ajustes de alertas y el `command`, los `scopes` y los tokens de cada plugin,
+porque `command` permitiría ejecutar programas en el servidor a quien tenga el token. Si no
+se puede escribir `config.toml` (un montaje de solo lectura, un archivo de otro usuario), la
+página dice por qué.
+
+**Exportar** descarga un
 `.zip` con `data/` (con el estado de los plugins, sin `data/backups/`) y las claves del club
 de `config.toml`: nunca un token, `base_url`, un puerto, una alerta, ni el `command` o los
 `scopes` de un plugin. Un comentario al principio lo avisa, y cada clave omitida queda como
@@ -48,7 +65,14 @@ contraseña. Sirve para restaurar un servidor entero a mano, no por importación
 mezclar: antes guarda el `data/` actual como `.zip` en `data/backups/`, vuelve a leer los
 eventos y reinicia los plugins. El zip se comprueba antes de reemplazar nada: una ruta fuera
 de `data/`, un archivo inesperado o un JSON que PyBall no sabe leer lo rechazan y dejan
-`data/` intacto. El `config.toml` del zip se ignora.
+`data/` intacto.
+
+Si el zip trae un `config.toml`, una pantalla de revisión muestra antes lo que cambiaría
+importar sus ajustes y lo que se **ignora**: el `command` y los `scopes` de cada plugin,
+los tokens, las claves de infraestructura, las alertas, los plugins que este servidor no
+declara y las claves que fija una variable `PYBALL_*`. **Importar los datos y los ajustes**
+aplica solo los ajustes editables, con las mismas comprobaciones que un guardado;
+**Importar solo los datos** deja `config.toml` como está.
 
 ## `/match`
 

@@ -29,7 +29,7 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 logging, and runs `server::run`. Plugins start once the HTTP server accepts connections,
 and stop first on SIGINT or SIGTERM, before the event streams close and the server exits.
 
-A reload (`server::Reload::trigger`, no route yet) rereads `config.toml`, then stops the
+A reload (`server::Reload::trigger`, which saving the settings from `/manage` calls) rereads `config.toml`, then stops the
 listener and the plugins and starts them again with it. A file that fails to load, or a port
 that cannot be bound, keeps the previous configuration running and returns the error.
 
