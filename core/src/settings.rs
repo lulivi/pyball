@@ -109,8 +109,8 @@ fn path(state: &ApiState) -> std::path::PathBuf {
     state.config.workspace.join("config.toml")
 }
 
-/// The editable settings of `text`: each core key with its `value` (`null` when unset) and
-/// whether a variable `pinned` it, and each plugin's own keys as TOML.
+/// The editable settings of `text`: each core key with its `value` in the file (`null` when
+/// unset), whether a variable `pinned` it and the `env` value that then applies, and each plugin's own keys as TOML.
 fn view(text: &str, env: &dyn Fn(&str) -> Option<String>) -> Result<Value, String> {
     let root: toml::Table = text.parse().map_err(|e| format!("{e}"))?;
     let pyball = root.get("pyball").and_then(toml::Value::as_table);
@@ -124,11 +124,9 @@ fn view(text: &str, env: &dyn Fn(&str) -> Option<String>) -> Result<Value, Strin
         .map(|key| {
             let value = table("core").and_then(|c| c.get(*key));
             let value = value.map_or(Value::Null, |v| json!(v));
-            let pinned = env(&env_name("core", key)).is_some();
-            (
-                (*key).to_owned(),
-                json!({ "value": value, "pinned": pinned }),
-            )
+            let env = env(&env_name("core", key));
+            let entry = json!({ "value": value, "pinned": env.is_some(), "env": env });
+            ((*key).to_owned(), entry)
         })
         .collect();
     let mut plugins = Map::new();
@@ -241,17 +239,24 @@ fn edit(
         for (key, item) in new.iter() {
             if old_plain.and_then(|p| p.get(key)) != new_plain.get(key) {
                 let mut item = item.clone();
-                if let (Some(Item::Value(old)), Item::Value(new)) = (table.get(key), &mut item) {
-                    let kept = old.decor().suffix().cloned();
-                    if new
-                        .decor()
-                        .suffix()
-                        .is_none_or(|s| s.as_str().is_none_or(str::is_empty))
-                    {
-                        new.decor_mut().set_suffix(kept.unwrap_or_default());
+                match (table.get_mut(key), &mut item) {
+                    (Some(Item::Value(old)), Item::Value(new)) => {
+                        if new
+                            .decor()
+                            .suffix()
+                            .is_none_or(|s| s.as_str().is_none_or(str::is_empty))
+                        {
+                            *new.decor_mut() = old.decor().clone();
+                        } else {
+                            new.decor_mut()
+                                .set_prefix(old.decor().prefix().cloned().unwrap_or_default());
+                        }
+                        *old = new.clone();
+                    }
+                    _ => {
+                        table.insert(key, item);
                     }
                 }
-                table.insert(key, item);
             }
         }
     }
@@ -424,6 +429,14 @@ bot_token = "t"
     }
 
     #[test]
+    fn a_comment_above_a_changed_plugin_key_stays() {
+        let text = TEXT.replace("chat_id = 5", "# note\nchat_id = 5");
+        let body = json!({ "plugins": { "tg": "chat_id = 6\n" } });
+        let after = edit(Path::new("config.toml"), &text, &body, &no_env).unwrap();
+        assert!(after.contains("# note\nchat_id = 6 # the chat"), "{after}");
+    }
+
+    #[test]
     fn an_unchanged_value_leaves_the_text_as_it_was() {
         let body = json!({ "core": { "team_colors": ["red", "blue"] }, "plugins": { "tg": "chat_id = 5\n" } });
         assert_eq!(
@@ -488,7 +501,7 @@ bot_token = "t"
         let shown = view(TEXT, &pinned).unwrap();
         assert_eq!(
             shown["core"]["name"],
-            json!({ "value": "Club", "pinned": true })
+            json!({ "value": "Club", "pinned": true, "env": "Env" })
         );
         assert_eq!(shown["core"]["location"]["pinned"], false);
     }

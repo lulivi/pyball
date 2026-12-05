@@ -61,7 +61,6 @@
   "error.players_missing": "At least {needed} players are needed to create teams.",
   "error.players_repeated": "Some players are assigned to more than one team.",
   "error.query_empty": "The player name cannot be empty.",
-  "error.reload_failed": "The server could not reload: {detail}",
   "error.signup_closed": "The meetup already has teams: its roster cannot change.",
   "error.team_count_invalid": "The number of teams must be 2 or 3.",
   "error.team_sizes_unbalanced": "Team sizes may differ by at most 1 player ({sizes}).",

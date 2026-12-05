@@ -1319,6 +1319,13 @@
                           "value": {},
                           "pinned": {
                             "type": "boolean"
+                          },
+                          "env": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "What the variable sets, when `pinned`: the value the server runs with"
                           }
                         },
                         "required": [
@@ -1585,7 +1592,6 @@
               "players_missing",
               "players_repeated",
               "query_empty",
-              "reload_failed",
               "signup_closed",
               "team_count_invalid",
               "team_sizes_unbalanced",

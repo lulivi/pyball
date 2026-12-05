@@ -43,16 +43,17 @@ function buildForm({ core, plugins }) {
       ${t(`manage.settings.${key}`)}${core[key].pinned ? ` <em>${t('manage.settings.pinned')}</em>` : ''}
       ${input}</label>`;
     const lock = key => (core[key].pinned ? ' disabled' : '');
+    const shown = key => core[key].pinned ? core[key].env : core[key].value;
     const text = key => row(key, `<input class="search-box" data-key="${key}" type="${FIELDS[key]}"
-      value="${escHtml(String(core[key].value ?? ''))}"${lock(key)}>`);
+      value="${escHtml(String(shown(key) ?? ''))}"${lock(key)}>`);
     const days = [1, 2, 3, 4, 5, 6, 7].map(d => `<option value="${d}"${
-        Number(core.default_week_day.value) === d ? ' selected' : ''}>${t(`manage.settings.day.${d}`)}</option>`);
-    const picked = colors(core.team_colors.value);
+        Number(shown('default_week_day')) === d ? ' selected' : ''}>${t(`manage.settings.day.${d}`)}</option>`);
+    const picked = colors(shown('team_colors'));
     const selects = [0, 1, 2].map(i => `<select class="search-box" data-colors="${i}"${lock('team_colors')}>
       ${i === 2 ? `<option value="">${t('manage.settings.no_color')}</option>` : ''}${COLORS.map(c =>
         `<option value="${c}"${picked[i] === c ? ' selected' : ''}>${t(`manage.settings.color.${c}`)}</option>`).join('')}
       </select>`).join('');
-    const theme = core.theme_color.value || DEFAULT_THEME;
+    const theme = shown('theme_color') || DEFAULT_THEME;
     const own = Object.entries(plugins).map(([name, source]) => `<label class="data-help" style="display:block;">
       ${t('manage.settings.plugin', { name: escHtml(name) })}
       <textarea class="search-box" data-plugin="${escHtml(name)}" rows="4" spellcheck="false">${escHtml(source)}</textarea>

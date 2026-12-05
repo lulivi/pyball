@@ -12,7 +12,7 @@ const CONFIG = {
         default_week_day: { value: 3, pinned: false },
         default_hour: { value: '20:00', pinned: false },
         team_colors: { value: ['red', 'blue'], pinned: false },
-        locale: { value: 'es_ES', pinned: true },
+        locale: { value: 'es_ES', pinned: true, env: 'en_GB' },
         display_date_format: { value: '%Y', pinned: false },
         theme_color: { value: null, pinned: false },
         meetup_capacity: { value: null, pinned: false },
@@ -44,6 +44,7 @@ describe('settings', () => {
         await flush();
         await flush();
         expect($('[data-key=locale]').disabled).toBe(true);
+        expect($('[data-key=locale]').value).toBe('en_GB');
         $('[data-key=name]').value = 'Peña';
         $('[data-plugin=tg]').value = 'chat_id = 6\n';
         click('#settings-form button', 'Guardar');

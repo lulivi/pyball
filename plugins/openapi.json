@@ -1538,7 +1538,6 @@
               "players_missing",
               "players_repeated",
               "query_empty",
-              "reload_failed",
               "signup_closed",
               "team_count_invalid",
               "team_sizes_unbalanced",

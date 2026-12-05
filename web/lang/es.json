@@ -61,7 +61,6 @@
   "error.players_missing": "Hacen falta al menos {needed} jugadores para crear equipos.",
   "error.players_repeated": "Hay jugadores asignados a más de un equipo.",
   "error.query_empty": "El nombre del jugador no puede estar vacío.",
-  "error.reload_failed": "El servidor no pudo recargar: {detail}",
   "error.signup_closed": "La convocatoria ya tiene equipos: su lista no puede cambiar.",
   "error.team_count_invalid": "El número de equipos debe ser 2 o 3.",
   "error.team_sizes_unbalanced": "Los equipos pueden diferir como mucho en 1 jugador ({sizes}).",

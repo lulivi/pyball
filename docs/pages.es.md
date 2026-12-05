@@ -48,7 +48,8 @@ inválido, o una clave que no es editable, se rechaza y no cambia nada. Una clav
 una variable `PYBALL_*` aparece de solo lectura: cámbiala allí. No se editan desde `/manage`,
 así que van en `config.toml`: `base_url`, `api_port`, `data_dir`, `icons_dir`, todos los
 tokens, los ajustes de alertas y el `command`, los `scopes` y los tokens de cada plugin,
-porque `command` permitiría ejecutar programas en el servidor a quien tenga el token. Si no
+porque `command` permitiría ejecutar programas en el servidor a quien tenga el token. El servidor se reinicia justo después de responder; si ese reinicio falla, el archivo vuelve
+al estado anterior y el log dice por qué. Si no
 se puede escribir `config.toml` (un montaje de solo lectura, un archivo de otro usuario), la
 página dice por qué.
 

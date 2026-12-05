@@ -46,7 +46,8 @@ and changes nothing. A key set by a `PYBALL_*` variable shows as read-only: chan
 Not editable from `/manage`, so set in `config.toml`: `base_url`, `api_port`, `data_dir`,
 `icons_dir`, every token, the alert settings, and each plugin's `command`, `scopes` and
 tokens, since `command` would let whoever holds the token run programs on the server.
-If `config.toml` cannot be written (a read-only mount, a file another user owns), the page
+The server restarts right after answering; if that restart fails, the file is put back and the
+log says why. If `config.toml` cannot be written (a read-only mount, a file another user owns), the page
 says why.
 
 **Export** downloads a `.zip` with `data/`
