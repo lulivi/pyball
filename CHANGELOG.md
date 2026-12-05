@@ -2,6 +2,51 @@
 
 <!-- version list -->
 
+## v17.0.0 (2026-12-05)
+
+### Bug Fixes
+
+- **telegram**: Do not log an edit that changes nothing
+  ([#91](https://github.com/lulivi/pyball/pull/91),
+  [`562c6f6`](https://github.com/lulivi/pyball/commit/562c6f611d91b398abf8bdf2567a23fb1f88e399))
+
+### Build System
+
+- **docker**: Install fontconfig so the core finds the fonts
+  ([#91](https://github.com/lulivi/pyball/pull/91),
+  [`562c6f6`](https://github.com/lulivi/pyball/commit/562c6f611d91b398abf8bdf2567a23fb1f88e399))
+
+### Refactoring
+
+- **telegram**: Add the admin commands and run the bot
+  ([#91](https://github.com/lulivi/pyball/pull/91),
+  [`562c6f6`](https://github.com/lulivi/pyball/commit/562c6f611d91b398abf8bdf2567a23fb1f88e399))
+
+- **telegram**: Add the Bot API client and a stand-in Bot API for tests
+  ([#91](https://github.com/lulivi/pyball/pull/91),
+  [`562c6f6`](https://github.com/lulivi/pyball/commit/562c6f611d91b398abf8bdf2567a23fb1f88e399))
+
+- **telegram**: Add the plugin API calls, dates and callup formatters
+  ([#91](https://github.com/lulivi/pyball/pull/91),
+  [`562c6f6`](https://github.com/lulivi/pyball/commit/562c6f611d91b398abf8bdf2567a23fb1f88e399))
+
+- **telegram**: Keep the callups in step with events and handle the buttons
+  ([#91](https://github.com/lulivi/pyball/pull/91),
+  [`562c6f6`](https://github.com/lulivi/pyball/commit/562c6f611d91b398abf8bdf2567a23fb1f88e399))
+
+- **telegram**: Rewrite the telegram plugin in Rust
+  ([#91](https://github.com/lulivi/pyball/pull/91),
+  [`562c6f6`](https://github.com/lulivi/pyball/commit/562c6f611d91b398abf8bdf2567a23fb1f88e399))
+
+- **telegram**: Ship the Rust plugin and drop Python from the image
+  ([#91](https://github.com/lulivi/pyball/pull/91),
+  [`562c6f6`](https://github.com/lulivi/pyball/commit/562c6f611d91b398abf8bdf2567a23fb1f88e399))
+
+- **telegram**: Start the Rust rewrite with config, state, name sort and player match
+  ([#91](https://github.com/lulivi/pyball/pull/91),
+  [`562c6f6`](https://github.com/lulivi/pyball/commit/562c6f611d91b398abf8bdf2567a23fb1f88e399))
+
+
 ## v16.1.0 (2026-12-05)
 
 ### Chores
