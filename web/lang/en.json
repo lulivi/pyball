@@ -18,6 +18,7 @@
   "error.goal_time_invalid": "Invalid goal time: '{time}'.",
   "error.goalkeeper_not_in_team": "A goalkeeper must be a player of their team.",
   "error.internal_error": "Internal server error.",
+  "error.invalid_archive": "The zip cannot be imported ({detail}).",
   "error.invalid_field.invalid": "Invalid value in {field}.",
   "error.invalid_field.missing": "Missing required field: {field}.",
   "error.invalid_token": "Invalid token.",

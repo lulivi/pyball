@@ -61,6 +61,14 @@ const STOP_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// The running plugins, kept running until [`Supervisor::stop`].
 pub struct Supervisor {
+    /// The declared plugins.
+    plugins: Vec<Plugin>,
+    /// The tokens the plugins run with.
+    credentials: Arc<Credentials>,
+    /// The plugin API's URL.
+    api_url: String,
+    /// The workspace the plugins run in.
+    cwd: PathBuf,
     /// Set to `true` to stop every plugin.
     stopping: watch::Sender<bool>,
     /// One task per plugin, keeping it running.
@@ -76,31 +84,48 @@ impl Supervisor {
         cwd: PathBuf,
     ) -> Self {
         let (stopping, _) = watch::channel(false);
-        let tasks = plugins
+        let mut supervisor = Self {
+            plugins: plugins.to_vec(),
+            credentials,
+            api_url: api_url.to_owned(),
+            cwd,
+            stopping,
+            tasks: vec![],
+        };
+        supervisor.resume();
+        supervisor
+    }
+
+    /// Stop restarting, send SIGTERM to every plugin, and SIGKILL what outlives the wait.
+    pub async fn stop(&mut self) {
+        self.stopping.send_replace(true);
+        for task in std::mem::take(&mut self.tasks) {
+            let _ = task.await;
+        }
+    }
+
+    /// Start the plugins again once [`Supervisor::stop`] stopped them.
+    pub fn resume(&mut self) {
+        let (stopping, _) = watch::channel(false);
+        self.tasks = self
+            .plugins
             .iter()
             .map(|plugin| {
                 let run = Run {
                     plugin: plugin.clone(),
-                    token: credentials
+                    token: self
+                        .credentials
                         .token_for(&plugin.name)
                         .unwrap_or_default()
                         .to_owned(),
-                    api_url: api_url.to_owned(),
-                    cwd: cwd.clone(),
+                    api_url: self.api_url.clone(),
+                    cwd: self.cwd.clone(),
                     stopping: stopping.subscribe(),
                 };
                 tokio::spawn(run.keep_running())
             })
             .collect();
-        Self { stopping, tasks }
-    }
-
-    /// Stop restarting, send SIGTERM to every plugin, and SIGKILL what outlives the wait.
-    pub async fn stop(self) {
-        self.stopping.send_replace(true);
-        for task in self.tasks {
-            let _ = task.await;
-        }
+        self.stopping = stopping;
     }
 }
 

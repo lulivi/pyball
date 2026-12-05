@@ -21,6 +21,7 @@
 //! The contract suite: one module per area.
 
 mod alerts;
+mod backup;
 mod basics;
 mod events;
 mod matches;

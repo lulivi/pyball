@@ -1498,6 +1498,7 @@
               "goal_time_invalid",
               "goalkeeper_not_in_team",
               "internal_error",
+              "invalid_archive",
               "invalid_token",
               "meetup_capacity_too_low",
               "meetup_closed",

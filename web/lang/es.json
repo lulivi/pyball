@@ -18,6 +18,7 @@
   "error.goal_time_invalid": "Minuto de gol no válido: '{time}'.",
   "error.goalkeeper_not_in_team": "Un portero debe ser jugador de su equipo.",
   "error.internal_error": "Error interno del servidor.",
+  "error.invalid_archive": "No se puede importar el zip ({detail}).",
   "error.invalid_field.invalid": "Valor no válido en {field}.",
   "error.invalid_field.missing": "Falta el campo obligatorio: {field}.",
   "error.invalid_token": "Token no válido.",

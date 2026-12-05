@@ -37,6 +37,7 @@ use serde_json::{Map, Value, json};
 use crate::config::{Config, PLUGIN_SCOPES, Plugin};
 use crate::data::{DataDir, DataError, Player};
 use crate::events::EventLog;
+use crate::plugins::Supervisor;
 
 /// The committed contract, `plugins/openapi.json`.
 pub const OPENAPI: &str = include_str!("../../plugins/openapi.json");
@@ -57,6 +58,8 @@ pub struct ApiState {
     pub credentials: Arc<Credentials>,
     /// The event log, for writing events and streaming them.
     pub events: EventLog,
+    /// The plugins, which an import stops while it replaces `data/`.
+    pub plugins: Arc<tokio::sync::Mutex<Supervisor>>,
     /// The data folder.
     pub data: DataDir,
 }
@@ -362,6 +365,12 @@ mod tests {
             config: Arc::new(sample_config()),
             credentials: Arc::new(credentials),
             events,
+            plugins: Arc::new(tokio::sync::Mutex::new(Supervisor::start(
+                &[],
+                Arc::default(),
+                "",
+                std::path::PathBuf::new(),
+            ))),
             data: DataDir::new(std::env::temp_dir().join("pyball-api-tests/none"), 10),
         };
         axum::Router::new().nest("/api/v1", router(state))
