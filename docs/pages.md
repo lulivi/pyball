@@ -10,7 +10,7 @@ instead.
 
 ## `/manage`
 
-The admin page. Three tabs:
+The admin page. Four tabs:
 
 ### Jugadores
 
@@ -31,6 +31,21 @@ meetup is active.
 
 History of every closed meetup, newest first, each expandable into its summary — see
 [step 6](workflow.md#6-view-stats).
+
+### Datos
+
+Backup and moving a club, with no shell access. **Export** downloads a `.zip` with `data/`
+(plugin state included, `data/backups/` left out) and the club's keys of `config.toml`:
+never a token, `base_url`, a port, an alert, or a plugin's `command` or `scopes`.
+**Export with secrets** downloads `data/` and the whole `config.toml`; it asks for
+confirmation first, because the file holds tokens and commands: treat it like a password. It
+is for restoring a whole server by hand, not through import.
+
+**Import** takes a `.zip` and, after a confirmation, replaces `data/` entirely, with no
+merging: the current `data/` is first saved as a `.zip` in `data/backups/`, the events are
+read again and the plugins restart. The zip is checked before anything is replaced: a path
+outside `data/`, an unexpected file or a JSON file PyBall cannot read refuses it and leaves
+`data/` untouched. The `config.toml` of the zip is ignored.
 
 ## `/match`
 
