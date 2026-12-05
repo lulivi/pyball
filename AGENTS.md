@@ -31,6 +31,9 @@ Before creating a branch, committing or opening a pull request, read
 [CONTRIBUTING.md](CONTRIBUTING.md) and follow its branch, commit and pull request
 conventions: the release automation tags `main` from the commit types.
 
+Run `make check` and fix every failure before pushing a branch for a pull request: it runs
+what CI runs.
+
 ## Architecture rules
 
 - The core is `core/`, a Rust crate. Integrations are plugins on `/api/v1`.

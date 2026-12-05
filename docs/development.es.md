@@ -227,9 +227,10 @@ relojes.
 ## Imagen
 
 El job `image` de la CI se ejecuta siempre: construye `docker/Dockerfile` con
-`deploy/docker_build.sh`, el script con el que `publish-deploy` publica, arranca el
-contenedor con la tabla `[pyball.core]` de la plantilla como única configuración y falla
-si `/manage` no responde 200. Un archivo que el Dockerfile no copie hace fallar `check`
+`deploy/docker_build.sh`, el script con el que `publish-deploy` publica, y
+`deploy/smoke_image.sh` arranca el contenedor con la tabla `[pyball.core]` de la
+plantilla como única configuración y falla si `/manage` no responde 200.
+`make image-smoke` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
 antes de fusionar, no después de la etiqueta de la versión. La caché de la construcción
 vive en `type=gha`.
 

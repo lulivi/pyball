@@ -152,3 +152,24 @@ El plan gratuito de ngrok asigna una URL aleatoria nueva cada vez que el túnel 
 reinicia — no supone ningún problema con los pasos anteriores, ya que
 `PYBALL_CORE_BASE_URL` se vuelve a capturar cada vez. Cierra el túnel (`kill %1`, o
 `Ctrl+C` si lo ejecutaste en primer plano) cuando termines.
+
+## Plataformas sin bind mounts
+
+Algunas plataformas no pueden montar un archivo, así que la imagen no puede recibir su
+`config.toml`, y un volumen nuevo pertenece a root. El entrypoint de la imagen resuelve
+ambas cosas:
+
+- Monta un volumen en `/pyball`.
+- Define `PYBALL_CONFIG` con el contenido completo de tu `config.toml`. Al arrancar, si
+  `/pyball/config.toml` no existe, el entrypoint escribe en él el contenido de la
+  variable. Un archivo existente nunca se sobrescribe, así que las ediciones posteriores
+  (y un `PYBALL_CONFIG` distinto) lo dejan como está.
+- Arrancado como root, el entrypoint entrega `/pyball` a `pyballuser` y ejecuta PyBall
+  con ese usuario, lo que también cambia el propietario de cualquier archivo montado que
+  pueda escribir. Arrancado con `--user UID:GID`, como hace `compose.yaml`, ejecuta
+  PyBall directamente con ese usuario y no toca los permisos de tus archivos.
+
+```bash
+docker run -d -p 8000:8000 -v pyball:/pyball \
+  -e PYBALL_CONFIG="$(cat config.toml)" lulivi/pyball
+```

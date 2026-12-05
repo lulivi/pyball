@@ -77,6 +77,13 @@ build:
 publish:
 	./deploy/docker_build.sh --push
 
+# Build the release image as CI does, then check that it serves /manage; BUILD_ARGS go to docker build
+
+.PHONY: image-smoke
+image-smoke:
+	./deploy/docker_build.sh --image pyball-smoke -- --load $(BUILD_ARGS)
+	./deploy/smoke_image.sh "pyball-smoke:$$(./deploy/get_app_version.sh)"
+
 .PHONY: run
 run:
 	./deploy/run_locally.sh

@@ -102,8 +102,10 @@ COPY --from=activity /src/plugins/activity/target/release/activity /usr/local/bi
 COPY --from=telegram /opt/telegram /opt/telegram
 RUN ln -s /opt/telegram/bin/telegram /usr/local/bin/telegram
 
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+
 WORKDIR /pyball
 RUN chown -R pyballuser:pyballgroup /pyball
 
-USER pyballuser
-ENTRYPOINT ["pyball"]
+# Starts as root so the entrypoint can fix the volume's owner, then drops to pyballuser.
+ENTRYPOINT ["entrypoint.sh"]
