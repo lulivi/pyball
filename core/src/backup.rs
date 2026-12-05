@@ -166,6 +166,7 @@ mod tests {
                 "",
                 dir.to_owned(),
             ))),
+            reload: crate::server::reload_channel().0,
             data: DataDir::new(&data, 10),
         };
         (router(state), events)

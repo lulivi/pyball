@@ -196,6 +196,16 @@ impl Config {
                 path.display()
             ))
         })?;
+        Self::from_text(path, &text, env)
+    }
+
+    /// Read `text` as the `config.toml` at `path`, reading the `PYBALL_*` overrides through
+    /// `env`; nothing is read from or written to `path` itself.
+    pub fn from_text(
+        path: &Path,
+        text: &str,
+        env: &dyn Fn(&str) -> Option<String>,
+    ) -> Result<Self, ConfigError> {
         let root: Table = text
             .parse()
             .map_err(|e| error(format!("config.toml is not valid TOML: {e}")))?;
@@ -334,12 +344,16 @@ fn override_or(
     key: &str,
     value: Option<Value>,
 ) -> Option<Value> {
-    let name = format!(
+    env(&env_name(section, key)).map(Value::String).or(value)
+}
+
+/// The variable that overrides `key` of `section`: `PYBALL_<SECTION>_<KEY>`.
+pub fn env_name(section: &str, key: &str) -> String {
+    format!(
         "PYBALL_{}_{}",
         section.to_uppercase().replace('.', "_"),
         key.to_uppercase()
-    );
-    env(&name).map(Value::String).or(value)
+    )
 }
 
 /// An integer from TOML, or from the text an env override gives.

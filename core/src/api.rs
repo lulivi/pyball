@@ -38,6 +38,7 @@ use crate::config::{Config, PLUGIN_SCOPES, Plugin};
 use crate::data::{DataDir, DataError, Player};
 use crate::events::EventLog;
 use crate::plugins::Supervisor;
+use crate::server::Reload;
 
 /// The committed contract, `plugins/openapi.json`.
 pub const OPENAPI: &str = include_str!("../../plugins/openapi.json");
@@ -60,6 +61,8 @@ pub struct ApiState {
     pub events: EventLog,
     /// The plugins, which an import stops while it replaces `data/`.
     pub plugins: Arc<tokio::sync::Mutex<Supervisor>>,
+    /// Makes the server reread `config.toml`.
+    pub reload: Reload,
     /// The data folder.
     pub data: DataDir,
 }
@@ -371,6 +374,7 @@ mod tests {
                 "",
                 std::path::PathBuf::new(),
             ))),
+            reload: crate::server::reload_channel().0,
             data: DataDir::new(std::env::temp_dir().join("pyball-api-tests/none"), 10),
         };
         axum::Router::new().nest("/api/v1", router(state))

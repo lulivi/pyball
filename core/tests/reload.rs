@@ -60,21 +60,26 @@ fn free_port() -> u16 {
         .port()
 }
 
-/// The name the manage manifest of the server on `port` carries.
-async fn served_name(port: u16) -> String {
+/// The name the manage manifest of the server on `port` carries, `None` while it is down.
+async fn try_served_name(port: u16) -> Option<String> {
     tokio::task::spawn_blocking(move || {
         let url = format!("http://127.0.0.1:{port}/manifest-manage.json?token=secret");
         let text = ureq::get(&url)
             .call()
-            .unwrap()
+            .ok()?
             .body_mut()
             .read_to_string()
-            .unwrap();
-        let body: serde_json::Value = serde_json::from_str(&text).unwrap();
-        body["name"].as_str().unwrap().to_owned()
+            .ok()?;
+        let body: serde_json::Value = serde_json::from_str(&text).ok()?;
+        Some(body["name"].as_str()?.to_owned())
     })
     .await
     .unwrap()
+}
+
+/// The name the manage manifest of the server on `port` carries.
+async fn served_name(port: u16) -> String {
+    try_served_name(port).await.unwrap()
 }
 
 /// The number of times the plugin started.
@@ -150,5 +155,52 @@ async fn a_port_that_cannot_be_bound_keeps_the_previous_configuration() {
     assert!(reload.trigger().await.is_err());
 
     assert_eq!(served_name(port).await, "PyBall – Management Before");
+    task.abort();
+}
+
+#[tokio::test]
+async fn a_save_over_http_answers_then_the_new_configuration_serves() {
+    let dir = tempfile::tempdir().unwrap();
+    let (file, log) = (dir.path().join("config.toml"), dir.path().join("starts"));
+    let port = free_port();
+    std::fs::write(&file, config_text("Before", port, &log)).unwrap();
+    let (_reload, task) = start(&file, port).await;
+
+    let status = tokio::task::spawn_blocking(move || {
+        let url = format!("http://127.0.0.1:{port}/api/config?token=secret");
+        let agent = ureq::Agent::new_with_config(
+            ureq::Agent::config_builder()
+                .timeout_global(Some(Duration::from_secs(10)))
+                .http_status_as_error(false)
+                .build(),
+        );
+        let cookie = "pyball_manage_token=secret";
+        let reply = agent
+            .put(&url.replace("?token=secret", ""))
+            .header("cookie", cookie)
+            .header("content-type", "application/json")
+            .send(r#"{ "core": { "name": "After" } }"#)
+            .map(|r| r.status().as_u16());
+        reply.map_err(|e| e.to_string())
+    })
+    .await
+    .unwrap();
+
+    assert_eq!(status, Ok(200));
+    for _ in 0..50 {
+        if try_served_name(port)
+            .await
+            .is_some_and(|n| n.ends_with("After"))
+        {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(served_name(port).await, "PyBall – Management After");
+    assert!(
+        std::fs::read_to_string(&file)
+            .unwrap()
+            .contains("name = \"After\"")
+    );
     task.abort();
 }

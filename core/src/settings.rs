@@ -1,0 +1,396 @@
+// Copyright (c) 2026 Luis Liñán
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+//! The editable settings over the page API: `GET /api/config` reads them and `PUT /api/config`
+//! saves them to `config.toml`, which keeps its comments, then reloads the server. They take
+//! the manage token like every page route that is not `/match`'s.
+
+use axum::Json;
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::routing::get;
+use serde_json::{Map, Value, json};
+use toml_edit::{DocumentMut, Item};
+
+use crate::api::{ApiError, ApiState};
+use crate::config::{Config, EDITABLE_CORE, env_name, plugin_key_editable};
+
+/// Serializes saves, so each rereads the file the one before wrote.
+static SAVING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// The `PYBALL_*` variables of the process.
+fn process_env(name: &str) -> Option<String> {
+    std::env::var(name).ok()
+}
+
+/// The routes of the editable settings.
+pub fn router(state: ApiState) -> axum::Router {
+    axum::Router::new()
+        .route("/api/config", get(show).put(save))
+        .with_state(state)
+}
+
+/// The editable settings as they stand in `config.toml`.
+async fn show(State(state): State<ApiState>) -> Result<Json<Value>, ApiError> {
+    let text = tokio::fs::read_to_string(path(&state))
+        .await
+        .map_err(internal)?;
+    Ok(Json(view(&text, &process_env).map_err(internal)?))
+}
+
+/// Save the settings in the body and rewrite `config.toml`, refused untouched when the result
+/// does not load. The reload runs after the answer, which the old server must send before
+/// it stops: a reload that fails then puts the previous file back, unless it changed again.
+async fn save(
+    State(state): State<ApiState>,
+    Json(body): Json<Value>,
+) -> Result<Json<Value>, ApiError> {
+    let _saving = SAVING.lock().await;
+    let path = path(&state);
+    let before = tokio::fs::read_to_string(&path).await.map_err(internal)?;
+    let after = edit(&path, &before, &body, &process_env)?;
+    if after != before {
+        tokio::fs::write(&path, &after).await.map_err(unwritable)?;
+        let (reload, written) = (state.reload.clone(), after.clone());
+        tokio::spawn(async move {
+            let Err(reason) = reload.trigger().await else {
+                return;
+            };
+            tracing::error!("Reload after a save failed: {reason}");
+            let _saving = SAVING.lock().await;
+            let unchanged = tokio::fs::read_to_string(&path)
+                .await
+                .is_ok_and(|now| now == written);
+            if unchanged && let Err(error) = tokio::fs::write(&path, &before).await {
+                tracing::error!("config.toml cannot be restored: {error}");
+            }
+        });
+    }
+    Ok(Json(view(&after, &process_env).map_err(internal)?))
+}
+
+/// Where `config.toml` is.
+fn path(state: &ApiState) -> std::path::PathBuf {
+    state.config.workspace.join("config.toml")
+}
+
+/// The editable settings of `text`: each core key with its `value` (`null` when unset) and
+/// whether a variable `pinned` it, and each plugin's own keys as TOML.
+fn view(text: &str, env: &dyn Fn(&str) -> Option<String>) -> Result<Value, String> {
+    let root: toml::Table = text.parse().map_err(|e| format!("{e}"))?;
+    let pyball = root.get("pyball").and_then(toml::Value::as_table);
+    let table = |name: &str| {
+        pyball
+            .and_then(|p| p.get(name))
+            .and_then(toml::Value::as_table)
+    };
+    let core: Map<String, Value> = EDITABLE_CORE
+        .iter()
+        .map(|key| {
+            let value = table("core").and_then(|c| c.get(*key));
+            let value = value.map_or(Value::Null, |v| json!(v));
+            let pinned = env(&env_name("core", key)).is_some();
+            (
+                (*key).to_owned(),
+                json!({ "value": value, "pinned": pinned }),
+            )
+        })
+        .collect();
+    let mut plugins = Map::new();
+    for (name, plugin) in table("plugins").into_iter().flatten() {
+        let own: toml::Table = plugin
+            .as_table()
+            .into_iter()
+            .flatten()
+            .filter(|(key, _)| plugin_key_editable(key))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        plugins.insert(
+            name.clone(),
+            json!(toml::to_string(&own).map_err(|e| format!("{e}"))?),
+        );
+    }
+    Ok(json!({ "core": core, "plugins": plugins }))
+}
+
+/// `text` with the settings in `body` applied: `{"core": {key: value | null}, "plugins":
+/// {name: toml}}`. A core key left out is left alone and `null` unsets it; a plugin's text
+/// replaces its own keys. Refused when it touches what is not editable, changes a pinned
+/// key, or does not load as the `config.toml` at `path`.
+fn edit(
+    path: &std::path::Path,
+    text: &str,
+    body: &Value,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<String, ApiError> {
+    let refuse = |code, params| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code).with(params);
+    let invalid = |detail: String| refuse("invalid_toml", json!({ "detail": detail }));
+    let current: toml::Table = text.parse().map_err(|e| invalid(format!("{e}")))?;
+    let mut doc: DocumentMut = text.parse().map_err(|e| invalid(format!("{e}")))?;
+    let section = |name: &str| body.get(name).and_then(Value::as_object);
+    if body
+        .as_object()
+        .is_none_or(|o| o.keys().any(|k| k != "core" && k != "plugins"))
+    {
+        return Err(refuse("invalid_body", json!({})));
+    }
+
+    let before = |part: &str, name: &str| -> Option<&toml::Table> {
+        let pyball = current.get("pyball")?.as_table()?;
+        let part = pyball.get(part)?.as_table()?;
+        if name.is_empty() {
+            Some(part)
+        } else {
+            part.get(name)?.as_table()
+        }
+    };
+    let pyball = doc.get_mut("pyball").and_then(Item::as_table_mut);
+    let tables = pyball.ok_or_else(|| refuse("invalid_config", json!({})))?;
+    let core = tables
+        .get_mut("core")
+        .and_then(Item::as_table_mut)
+        .ok_or_else(|| refuse("invalid_config", json!({})))?;
+    for (key, value) in section("core").into_iter().flatten() {
+        if !EDITABLE_CORE.contains(&key.as_str()) {
+            return Err(refuse("forbidden_key", json!({ "key": key })));
+        }
+        let new = match value {
+            Value::Null => None,
+            other => Some(
+                toml::Value::try_from(other)
+                    .map_err(|_| refuse("invalid_value", json!({ "key": key })))?,
+            ),
+        };
+        let old = before("core", "").and_then(|c| c.get(key));
+        if old == new.as_ref() {
+            continue;
+        }
+        if env(&env_name("core", key)).is_some() {
+            return Err(refuse("pinned_key", json!({ "key": key })));
+        }
+        match new {
+            None => {
+                core.remove(key);
+            }
+            Some(new) => set(core, key, &new),
+        }
+    }
+
+    let mut plugins = tables.get_mut("plugins").and_then(Item::as_table_mut);
+    for (name, source) in section("plugins").into_iter().flatten() {
+        let table = plugins
+            .as_deref_mut()
+            .and_then(|p| p.get_mut(name))
+            .and_then(Item::as_table_mut)
+            .ok_or_else(|| refuse("unknown_plugin", json!({ "plugin": name })))?;
+        let source = source.as_str().unwrap_or_default();
+        let new: DocumentMut = source
+            .parse()
+            .map_err(|e| invalid(format!("{name}: {e}")))?;
+        if let Some((key, _)) = new.iter().find(|(key, _)| !plugin_key_editable(key)) {
+            return Err(refuse(
+                "forbidden_key",
+                json!({ "plugin": name, "key": key }),
+            ));
+        }
+        let new_plain: toml::Table = source.parse().map_err(|e| invalid(format!("{e}")))?;
+        let old_plain = before("plugins", name);
+        let gone: Vec<String> = table
+            .iter()
+            .map(|(key, _)| key.to_owned())
+            .filter(|key| plugin_key_editable(key) && !new_plain.contains_key(key))
+            .collect();
+        for key in gone {
+            table.remove(&key);
+        }
+        for (key, item) in new.iter() {
+            if old_plain.and_then(|p| p.get(key)) != new_plain.get(key) {
+                table.insert(key, item.clone());
+            }
+        }
+    }
+
+    let after = doc.to_string();
+    Config::from_text(path, &after, env)
+        .map_err(|e| refuse("invalid_config", json!({ "detail": e.to_string() })))?;
+    Ok(after)
+}
+
+/// Set `key` of `table` to `value`, keeping the comment after the old one.
+fn set(table: &mut toml_edit::Table, key: &str, value: &toml::Value) {
+    let parsed: DocumentMut = format!("v = {value}")
+        .parse()
+        .expect("a TOML value prints as TOML");
+    let Some(Item::Value(mut new)) = parsed.get("v").cloned() else {
+        return;
+    };
+    match table.get_mut(key) {
+        Some(Item::Value(old)) => {
+            *new.decor_mut() = old.decor().clone();
+            *old = new;
+        }
+        _ => {
+            table.insert(key, Item::Value(new));
+        }
+    }
+}
+
+/// The 500 of `config.toml` that cannot be written, with the cause for whoever reads it.
+fn unwritable(error: std::io::Error) -> ApiError {
+    tracing::error!("config.toml cannot be written: {error}");
+    ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "config_not_writable")
+        .with(json!({ "reason": error.to_string() }))
+}
+
+/// Log `error` and answer a 500.
+fn internal(error: impl std::fmt::Display) -> ApiError {
+    tracing::error!("{error}");
+    ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+
+    /// A `config.toml` with comments, a plugin and a token.
+    const TEXT: &str = r#"# the club
+[pyball.core]
+location = "Campo"
+name = "Club" # shown on top
+default_week_day = 3
+default_hour = "20:00"
+base_url = "http://x"
+team_colors = [ "red", "blue" ]
+locale = "en_US"
+display_date_format = "%Y"
+api_port = 8000
+data_dir = "data"
+
+[pyball.plugins.tg]
+command = ["./tg"]
+scopes = []
+chat_id = 5 # the chat
+bot_token = "t"
+"#;
+
+    /// No variable is set.
+    fn no_env(_: &str) -> Option<String> {
+        None
+    }
+
+    /// The error code of an edit that was refused.
+    fn refused(body: Value, env: &dyn Fn(&str) -> Option<String>) -> &'static str {
+        edit(Path::new("config.toml"), TEXT, &body, env)
+            .unwrap_err()
+            .code
+    }
+
+    #[test]
+    fn a_save_changes_the_value_and_keeps_the_comments() {
+        let body = json!({ "core": { "name": "Peña" }, "plugins": { "tg": "chat_id = 6\n" } });
+        let after = edit(Path::new("config.toml"), TEXT, &body, &no_env).unwrap();
+        assert!(after.starts_with("# the club\n"));
+        assert!(after.contains("name = \"Peña\" # shown on top"));
+        assert!(after.contains("team_colors = [ \"red\", \"blue\" ]"));
+        assert!(after.contains("chat_id = 6"));
+        assert!(after.contains("bot_token = \"t\"") && after.contains("command = [\"./tg\"]"));
+    }
+
+    #[test]
+    fn an_unchanged_value_leaves_the_text_as_it_was() {
+        let body = json!({ "core": { "team_colors": ["red", "blue"] }, "plugins": { "tg": "chat_id = 5\n" } });
+        assert_eq!(
+            edit(Path::new("config.toml"), TEXT, &body, &no_env).unwrap(),
+            TEXT
+        );
+    }
+
+    #[test]
+    fn what_is_not_editable_is_refused() {
+        for key in [
+            "base_url",
+            "api_port",
+            "data_dir",
+            "match_token",
+            "manage_token",
+            "icons_dir",
+        ] {
+            assert_eq!(
+                refused(json!({ "core": { key: "x" } }), &no_env),
+                "forbidden_key"
+            );
+        }
+        for text in ["command = []", "scopes = []", "bot_token = \"z\""] {
+            assert_eq!(
+                refused(json!({ "plugins": { "tg": text } }), &no_env),
+                "forbidden_key"
+            );
+        }
+        assert_eq!(refused(json!({ "alerts": {} }), &no_env), "invalid_body");
+        assert_eq!(
+            refused(json!({ "plugins": { "nope": "" } }), &no_env),
+            "unknown_plugin"
+        );
+    }
+
+    #[test]
+    fn invalid_toml_or_an_invalid_value_is_refused() {
+        assert_eq!(
+            refused(json!({ "plugins": { "tg": "chat_id = " } }), &no_env),
+            "invalid_toml"
+        );
+        assert_eq!(
+            refused(json!({ "core": { "default_week_day": 9 } }), &no_env),
+            "invalid_config"
+        );
+        assert_eq!(
+            refused(json!({ "core": { "name": "" } }), &no_env),
+            "invalid_config"
+        );
+    }
+
+    #[test]
+    fn a_pinned_key_cannot_change_but_can_be_sent_back_as_it_is() {
+        let pinned = |name: &str| (name == "PYBALL_CORE_NAME").then(|| "Env".to_owned());
+        assert_eq!(
+            refused(json!({ "core": { "name": "Peña" } }), &pinned),
+            "pinned_key"
+        );
+        let body = json!({ "core": { "name": "Club", "location": "Pista" } });
+        assert!(edit(Path::new("config.toml"), TEXT, &body, &pinned).is_ok());
+        let shown = view(TEXT, &pinned).unwrap();
+        assert_eq!(
+            shown["core"]["name"],
+            json!({ "value": "Club", "pinned": true })
+        );
+        assert_eq!(shown["core"]["location"]["pinned"], false);
+    }
+
+    #[test]
+    fn the_view_lists_the_editable_keys_and_each_plugins_own() {
+        let shown = view(TEXT, &no_env).unwrap();
+        assert_eq!(shown["core"]["default_week_day"]["value"], 3);
+        assert_eq!(shown["core"]["theme_color"]["value"], Value::Null);
+        assert!(shown["core"].get("base_url").is_none());
+        assert_eq!(shown["plugins"]["tg"], "chat_id = 5\n");
+    }
+}
