@@ -24,9 +24,7 @@
 //! plugin API (which checks bearers itself) are never gated, and with both tokens empty
 //! nothing is.
 
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
-
-use axum::extract::{ConnectInfo, Request, State};
+use axum::extract::{Request, State};
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Redirect, Response};
@@ -49,16 +47,16 @@ const MATCH_API_ROUTES: [(Method, &str); 3] = [
     (Method::GET, "/api/matches/active"),
     (Method::POST, "/api/matches/{date}/result"),
 ];
-/// The one peer whose `X-Forwarded-Proto` is believed: a proxy on the same host.
-const TRUSTED_PROXY: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 
-/// The two page tokens; an empty one opens nothing.
+/// The two page tokens, and whether their cookies are `Secure`; an empty token opens nothing.
 #[derive(Debug, Clone, Default)]
 pub struct PageTokens {
     /// The token opening `/match`.
     pub match_token: String,
     /// The token opening `/match` and `/manage`.
     pub manage_token: String,
+    /// Whether the cookies carry `Secure`: the club is served over `https://`.
+    pub secure: bool,
 }
 
 /// What a page token opens.
@@ -96,7 +94,7 @@ pub async fn check(State(tokens): State<PageTokens>, request: Request, next: Nex
         } else {
             format!("{path}?{}", serde_urlencoded::to_string(rest).unwrap())
         };
-        let secure = if https(&request) { "; Secure" } else { "" };
+        let secure = if tokens.secure { "; Secure" } else { "" };
         let cookie = format!(
             "{}={token}; HttpOnly; Max-Age=31536000; Path=/; SameSite=lax{secure}",
             cookie_name(scope)
@@ -184,20 +182,6 @@ fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
         .map(|(_, value)| value.trim_matches('"'))
 }
 
-/// Whether the request came over HTTPS: only a trusted proxy's `X-Forwarded-Proto` says so.
-fn https(request: &Request) -> bool {
-    let trusted = request
-        .extensions()
-        .get::<ConnectInfo<SocketAddr>>()
-        .is_some_and(|ConnectInfo(peer)| peer.ip() == TRUSTED_PROXY);
-    trusted
-        && request
-            .headers()
-            .get("x-forwarded-proto")
-            .and_then(|v| v.to_str().ok())
-            .is_some_and(|v| v.trim().eq_ignore_ascii_case("https"))
-}
-
 /// A response with `status` and the refusal `code`, as an `ErrorOut`.
 fn refusal(status: StatusCode, code: &'static str) -> Response {
     ApiError::new(status, code).into_response()
@@ -215,9 +199,15 @@ mod tests {
 
     /// Stub pages and API routes behind the middleware, each answering "ok".
     fn app(match_token: &str, manage_token: &str) -> Router {
+        secure_app(match_token, manage_token, false)
+    }
+
+    /// Like [`app`], its cookies `Secure` or not.
+    fn secure_app(match_token: &str, manage_token: &str, secure: bool) -> Router {
         let tokens = PageTokens {
             match_token: match_token.into(),
             manage_token: manage_token.into(),
+            secure,
         };
         Router::new()
             .route("/match", get(|| async { "ok" }))
@@ -285,6 +275,28 @@ mod tests {
                 .unwrap()
                 .starts_with("pyball_match_token=m;")
         );
+    }
+
+    #[tokio::test]
+    async fn cookies_are_secure_only_when_the_club_is_served_over_https() {
+        for (secure, scope, token) in [
+            (false, "manage", "M"),
+            (false, "match", "m"),
+            (true, "manage", "M"),
+            (true, "match", "m"),
+        ] {
+            let request = Request::get(format!("/{scope}?token={token}"));
+            let reply = send(secure_app("m", "M", secure), request).await;
+            let cookie = reply.headers[header::SET_COOKIE]
+                .to_str()
+                .unwrap()
+                .to_owned();
+            assert!(
+                cookie.starts_with(&format!("pyball_{scope}_token=")),
+                "{cookie}"
+            );
+            assert_eq!(cookie.ends_with("; Secure"), secure, "{cookie}");
+        }
     }
 
     #[tokio::test]
@@ -364,21 +376,5 @@ mod tests {
                 "{path}"
             );
         }
-    }
-
-    #[test]
-    fn only_a_local_proxy_makes_the_cookie_secure() {
-        let request = |peer: [u8; 4]| {
-            let mut request = Request::get("/manage")
-                .header("x-forwarded-proto", "https")
-                .body(Body::empty())
-                .unwrap();
-            request
-                .extensions_mut()
-                .insert(ConnectInfo(SocketAddr::from((peer, 4000))));
-            request
-        };
-        assert!(https(&request([127, 0, 0, 1])));
-        assert!(!https(&request([172, 17, 0, 1])));
     }
 }

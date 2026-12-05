@@ -222,6 +222,25 @@ impl Config {
                 Some(other) => Err(error(format!("core.{key} must be text, got: {other}."))),
             }
         };
+        let base_url = text_of("base_url", "")?;
+        let tokens = [
+            ("match_token", text_of("match_token", "")?),
+            ("manage_token", text_of("manage_token", "")?),
+        ];
+        if base_url.starts_with("https://") {
+            let empty: Vec<String> = tokens
+                .iter()
+                .filter(|(_, token)| token.is_empty())
+                .map(|(key, _)| format!("core.{key}"))
+                .collect();
+            if !empty.is_empty() {
+                return Err(error(format!(
+                    "core.base_url is https://, so the page tokens must be set: {} (is empty).",
+                    empty.join(", ")
+                )));
+            }
+        }
+        let [(_, match_token), (_, manage_token)] = tokens;
         let workspace = workspace_of(path);
         let icons_dir = text_of("icons_dir", "")?;
         let locale = text_of("locale", "")?;
@@ -231,7 +250,7 @@ impl Config {
             name: text_of("name", "")?,
             default_week_day: week_day(&raw("default_week_day").unwrap())?,
             default_hour: text_of("default_hour", "")?,
-            base_url: text_of("base_url", "")?,
+            base_url,
             team_colors: team_colors(&raw("team_colors").unwrap())?,
             messages: Messages::load(&locale, &data_dir.join("lang/core")),
             locale,
@@ -239,8 +258,8 @@ impl Config {
             api_port: integer(&raw("api_port").unwrap())
                 .and_then(|port| u16::try_from(port).ok())
                 .unwrap_or(8000),
-            match_token: text_of("match_token", "")?,
-            manage_token: text_of("manage_token", "")?,
+            match_token,
+            manage_token,
             theme_color: Some(text_of("theme_color", "")?)
                 .filter(|c| !c.is_empty())
                 .unwrap_or_else(|| "#0f172a".to_owned()),
@@ -584,6 +603,33 @@ manage_token = "secret"
             "Missing required parameters: core.locale, core.location (is empty). \
              Run 'pyball --bootstrap' to generate a sample config.toml."
         );
+    }
+
+    #[test]
+    fn https_needs_both_page_tokens() {
+        let https = FULL.replace("http://localhost", "https://club.example");
+        let both = format!("{https}match_token = \"m\"\n");
+        assert!(load(&both, &[]).is_ok());
+        let only_manage = message(&https, &[]);
+        assert!(
+            only_manage.contains("core.match_token (is empty)"),
+            "{only_manage}"
+        );
+        assert!(!only_manage.contains("core.manage_token"), "{only_manage}");
+        let only_match = https.replace("manage_token = \"secret\"\n", "match_token = \"m\"\n");
+        let only_match = message(&only_match, &[]);
+        assert!(
+            only_match.contains("core.manage_token (is empty)"),
+            "{only_match}"
+        );
+        let neither = message(&https.replace("manage_token = \"secret\"\n", ""), &[]);
+        assert!(
+            neither.contains("core.match_token, core.manage_token (is empty)"),
+            "{neither}"
+        );
+        let by_env = message(&https, &[("PYBALL_CORE_MANAGE_TOKEN", "")]);
+        assert!(by_env.contains("core.manage_token"), "{by_env}");
+        assert!(load(FULL, &[]).is_ok(), "http:// stays open");
     }
 
     #[test]
