@@ -38,7 +38,7 @@ Each `player_` and `meetup_` command also answers to a short alias: `p_link`, `m
 | `/help` | Anyone | Lists the commands |
 | `/player_link <name>, <telegram_id>` | Admins | Links a Telegram user to a player, matching the name loosely |
 | `/player_unlink <name>` | Admins | Removes the player's link |
-| `/meetup_show [date]` | Admins | Posts the callup again, of the active meetup or of the one at that date (written in `display_date_format`) |
+| `/meetup_show [date]` | Admins | Posts the callup again, of the active meetup or of the one at that date (written `YYYY-MM-DD HH:MM`) |
 | `/meetup_stats season\|alltime` (or `temporada\|historico`) | Admins | Sends the season or all-time stats image to the chat |
 
 ## Enable it

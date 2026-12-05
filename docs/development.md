@@ -91,11 +91,11 @@ uses only the plugin API, like any other plugin. Each one:
 - is documented in `docs/plugins/<name>/README.md` (EN/ES) and listed in
   `docs/plugins/README.md`.
 
-`siesta` and `activity` are written in Rust: each `rust-toolchain.toml` pins the same Rust
-version, and `docker/Dockerfile.ci` and their stages in `docker/Dockerfile` use it too.
-`telegram` is written in Python: its stage installs it with its locked dependencies into
-its own venv, `/opt/telegram`, linked as `/usr/local/bin/telegram`: the only Python in the
-image.
+`siesta`, `activity` and `telegram` are written in Rust: each `rust-toolchain.toml` pins
+the same Rust version, and `docker/Dockerfile.ci` and their stages in `docker/Dockerfile`
+use it too. The image holds no Python: its binaries are static, and it adds only
+fontconfig and the emoji font the stats image's section titles use, and `setpriv` for the
+entrypoint.
 
 A Rust plugin talks to PyBall through `clients/pyball-client-rs`, a path dependency: the
 plugin API client and its event stream, the `endpoints!` table every call goes through,
@@ -104,12 +104,6 @@ the contract check of those calls against `plugins/openapi.json`, and the enviro
 own types, with only the fields it reads. `clients/pyball-client-rs` has the same `check` and
 `build` targets and the same toolchain, and the Dockerfile stage of each plugin that uses
 it copies it too.
-
-A Python plugin talks to PyBall through `clients/pyball-client-py`, a uv path dependency
-with the same pieces: an async `Api` on httpx and its event stream, the `Endpoint` values
-every call goes through, `contract.check_endpoints` against `plugins/openapi.json`, and
-the helpers in `pyball_client.plugin`. Each plugin keeps its own pydantic models, with
-only the fields it reads. Its `check` target runs black, isort, mypy, pylint and pytest.
 
 ## Contract suite
 

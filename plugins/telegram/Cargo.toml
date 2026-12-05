@@ -1,0 +1,17 @@
+[package]
+name = "telegram"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.104"
+chrono = { version = "0.4.45", default-features = false, features = ["std", "clock", "unstable-locales"] }
+pyball-client = { path = "../../clients/pyball-client-rs" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+toml = "1.2.1"
+unicode-normalization = "0.1.26"
+ureq = { version = "3.5.2", features = ["json"] }
+
+[lints.clippy]
+missing_docs_in_private_items = "warn"

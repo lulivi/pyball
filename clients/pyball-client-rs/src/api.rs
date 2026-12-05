@@ -73,11 +73,24 @@ impl<In, Out> Endpoint<In, Out> {
         }
     }
 
-    /// The path for one meetup, and how errors name the call.
-    fn at(&self, meetup_id: &str) -> (String, String) {
-        let path = self.path.replace("{meetup_id}", meetup_id);
+    /// The path with each `{name}` replaced by its value in `vars` and the `query` after
+    /// it, and how errors name the call.
+    fn at(&self, vars: &[(&str, &str)], query: &[(&str, &str)]) -> (String, String) {
+        let mut path = self.path.to_owned();
+        for (name, value) in vars {
+            path = path.replace(&format!("{{{name}}}"), value);
+        }
         let what = format!("{} {path}", self.method);
+        for (n, (name, value)) in query.iter().enumerate() {
+            let sep = if n == 0 { '?' } else { '&' };
+            path = format!("{path}{sep}{}={}", encode(name), encode(value));
+        }
         (path, what)
+    }
+
+    /// The path for one meetup, and how errors name the call.
+    fn for_meetup(&self, meetup_id: &str) -> (String, String) {
+        self.at(&[("meetup_id", meetup_id)], &[])
     }
 }
 
@@ -145,8 +158,41 @@ impl Api {
         if resp.status() == StatusCode::NOT_FOUND {
             return Ok(None);
         }
-        let resp = check(resp, &endpoint.at(meetup_id).1)?;
+        let resp = check(resp, &endpoint.for_meetup(meetup_id).1)?;
         Ok(Some(json_body(resp)?))
+    }
+
+    /// Call a bodyless `endpoint` whose path has the `{name}` placeholders of `vars` and
+    /// which takes the `query` parameters, and decode its answer.
+    pub fn call_params<Out: DeserializeOwned>(
+        &self,
+        endpoint: &Endpoint<(), Out>,
+        vars: &[(&str, &str)],
+        query: &[(&str, &str)],
+    ) -> Result<Out> {
+        json_body(self.send_at(endpoint, vars, query)?)
+    }
+
+    /// Call a bodyless `endpoint` with the `query` parameters and return the bytes it
+    /// answers with, such as an image.
+    pub fn call_bytes(
+        &self,
+        endpoint: &Endpoint<(), Vec<u8>>,
+        query: &[(&str, &str)],
+    ) -> Result<Vec<u8>> {
+        let mut resp = self.send_at(endpoint, &[], query)?;
+        Ok(resp.body_mut().read_to_vec()?)
+    }
+
+    /// Call `endpoint` as `call_params` does; fail on any error status.
+    fn send_at<In, Out>(
+        &self,
+        endpoint: &Endpoint<In, Out>,
+        vars: &[(&str, &str)],
+        query: &[(&str, &str)],
+    ) -> Result<Response<Body>> {
+        let (path, what) = endpoint.at(vars, query);
+        check(self.request_at(endpoint, &path, None)?, &what)
     }
 
     /// Open the event stream `endpoint` after `last_event_id` (only new events if `None`).
@@ -155,7 +201,7 @@ impl Api {
         endpoint: &Endpoint<(), Out>,
         last_event_id: Option<u64>,
     ) -> Result<EventStream<Out>> {
-        let (path, what) = endpoint.at("");
+        let (path, what) = endpoint.for_meetup("");
         let mut req = self
             .builder(endpoint, &path)
             .header("Accept", "text/event-stream");
@@ -176,7 +222,7 @@ impl Api {
         json: Option<Vec<u8>>,
     ) -> Result<Response<Body>> {
         let resp = self.request(endpoint, meetup_id, json)?;
-        check(resp, &endpoint.at(meetup_id).1)
+        check(resp, &endpoint.for_meetup(meetup_id).1)
     }
 
     /// Call `endpoint`, handing back whatever status PyBall answered with.
@@ -186,8 +232,18 @@ impl Api {
         meetup_id: &str,
         json: Option<Vec<u8>>,
     ) -> Result<Response<Body>> {
-        let (path, _) = endpoint.at(meetup_id);
-        let req = self.builder(endpoint, &path);
+        let (path, _) = endpoint.for_meetup(meetup_id);
+        self.request_at(endpoint, &path, json)
+    }
+
+    /// Call `endpoint` on `path`, handing back whatever status PyBall answered with.
+    fn request_at<In, Out>(
+        &self,
+        endpoint: &Endpoint<In, Out>,
+        path: &str,
+        json: Option<Vec<u8>>,
+    ) -> Result<Response<Body>> {
+        let req = self.builder(endpoint, path);
         let sent = match (json, endpoint.method) {
             (Some(body), _) => self
                 .http
@@ -256,6 +312,18 @@ impl<Out: DeserializeOwned> EventStream<Out> {
     }
 }
 
+/// `text` percent-encoded for a query string.
+fn encode(text: &str) -> String {
+    text.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                char::from(b).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
 /// Decode the JSON body of `resp`.
 fn json_body<Out: DeserializeOwned>(mut resp: Response<Body>) -> Result<Out> {
     Ok(resp.body_mut().read_json()?)
@@ -291,6 +359,21 @@ mod tests {
         id: u64,
         #[serde(rename = "type")]
         kind: String,
+    }
+
+    #[test]
+    fn fills_the_path_and_encodes_the_query() {
+        let endpoint: Endpoint<(), ()> =
+            Endpoint::new("PUT", "/meetups/{meetup_id}/players/{player_id}");
+        let (path, what) = endpoint.at(
+            &[("meetup_id", "m1"), ("player_id", "p2")],
+            &[("date", "2026-11-25T20:00"), ("a b", "ñ")],
+        );
+        assert_eq!(
+            path,
+            "/meetups/m1/players/p2?date=2026-11-25T20%3A00&a%20b=%C3%B1"
+        );
+        assert_eq!(what, "PUT /meetups/m1/players/p2");
     }
 
     #[test]

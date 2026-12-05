@@ -40,7 +40,7 @@ Cada comando `player_` y `meetup_` responde también a un alias corto: `p_link`,
 | `/help` | Cualquiera | Lista los comandos |
 | `/player_link <nombre>, <telegram_id>` | Administradores | Vincula un usuario de Telegram a un jugador, buscando el nombre de forma aproximada |
 | `/player_unlink <nombre>` | Administradores | Quita el vínculo del jugador |
-| `/meetup_show [fecha]` | Administradores | Vuelve a publicar la convocatoria, del partido activo o del de esa fecha (escrita con `display_date_format`) |
+| `/meetup_show [fecha]` | Administradores | Vuelve a publicar la convocatoria, del partido activo o del de esa fecha (escrita `YYYY-MM-DD HH:MM`) |
 | `/meetup_stats season\|alltime` (o `temporada\|historico`) | Administradores | Envía al chat la imagen de estadísticas de la temporada o de siempre |
 
 ## Activarlo

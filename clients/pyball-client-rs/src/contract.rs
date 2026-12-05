@@ -65,6 +65,9 @@ pub fn check<In: Sample, T: DeserializeOwned + Serialize>(
             "{method} {path} now needs a body, which the plugin does not send"
         ),
     }
+    if returns_a_file(operation(schema, endpoint)) {
+        return;
+    }
     let target = response(operation(schema, endpoint))
         .unwrap_or_else(|| panic!("{method} {path} has no success response schema"));
     for filled in [true, false] {
@@ -84,6 +87,19 @@ pub fn operation<'a, In, T>(schema: &'a Value, endpoint: &Endpoint<In, T>) -> &'
     let op = &schema["paths"][path][method.to_lowercase()];
     assert!(op.is_object(), "{method} {path} is not in the schema");
     op
+}
+
+/// Whether the success response is a file, such as an image, with no JSON to decode.
+fn returns_a_file(op: &Value) -> bool {
+    let ok = op["responses"]
+        .as_object()
+        .and_then(|responses| responses.iter().find(|(code, _)| code.starts_with('2')));
+    ok.and_then(|(_, ok)| ok["content"].as_object())
+        .is_some_and(|content| {
+            content
+                .keys()
+                .all(|kind| !kind.contains("json") && !kind.contains("event-stream"))
+        })
 }
 
 /// The success response's schema: JSON, or the data of each server-sent event.

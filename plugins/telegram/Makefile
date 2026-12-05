@@ -20,12 +20,10 @@
 
 .PHONY: check
 check:
-	uv run --locked black --check src tests
-	uv run --locked isort --check-only src tests
-	uv run --locked mypy src tests
-	uv run --locked pylint src tests
-	uv run --locked pytest -q
+	cargo fmt --check
+	cargo clippy --all-targets --locked -- -D warnings
+	cargo test --locked
 
 .PHONY: build
 build:
-	uv build --wheel
+	cargo build --release --locked
