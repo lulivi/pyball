@@ -24,7 +24,7 @@
 //! club's keys alone, the editable settings: no token, no address or port, no alert and no
 //! plugin `command` or `scopes`, or, for the export with secrets, the whole file. An import
 //! replaces `data/` entirely, once the zip passed [`read`], after saving the folder it
-//! replaces to `data/backups/`; the zip's `config.toml` is never applied here.
+//! replaces to `data/backups/`; the zip's `config.toml` is only read, for [`crate::settings`] to apply.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -73,6 +73,8 @@ pub struct ArchiveError {
 pub struct Unpacked {
     /// The files, by path relative to `data/`.
     pub files: BTreeMap<PathBuf, Vec<u8>>,
+    /// The text of the zip's `config.toml`, when it has one.
+    pub config: Option<String>,
 }
 
 impl fmt::Display for ArchiveError {
@@ -131,7 +133,7 @@ pub fn read(bytes: &[u8]) -> Result<Unpacked, ArchiveError> {
     let mut unpacked = Unpacked::default();
     let mut total = 0u64;
     for i in 0..zip.len() {
-        let file = zip.by_index(i)?;
+        let mut file = zip.by_index(i)?;
         let name = file
             .name()
             .map_or_else(|_| String::new(), |n| n.into_owned());
@@ -141,7 +143,13 @@ pub fn read(bytes: &[u8]) -> Result<Unpacked, ArchiveError> {
         let Some(path) = file.enclosed_name() else {
             return Err(ArchiveError::new("unsafe_path", name));
         };
-        if path == Path::new("config.toml") || file.is_dir() {
+        if path == Path::new("config.toml") {
+            let mut text = String::new();
+            (&mut file).take(MAX_UNPACKED).read_to_string(&mut text)?;
+            unpacked.config = Some(text);
+            continue;
+        }
+        if file.is_dir() {
             continue;
         }
         let Ok(inner) = path.strip_prefix(DATA) else {

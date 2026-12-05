@@ -62,10 +62,15 @@ async fn save(
     State(state): State<ApiState>,
     Json(body): Json<Value>,
 ) -> Result<Json<Value>, ApiError> {
+    Ok(Json(store(&state, &body).await?))
+}
+
+/// Apply `body` to `config.toml` as [`save`] does, and answer the settings that result.
+pub async fn store(state: &ApiState, body: &Value) -> Result<Value, ApiError> {
     let _saving = SAVING.lock().await;
-    let path = path(&state);
+    let path = path(state);
     let before = tokio::fs::read_to_string(&path).await.map_err(internal)?;
-    let after = edit(&path, &before, &body, &process_env)?;
+    let after = edit(&path, &before, body, &process_env)?;
     if after != before {
         tokio::fs::write(&path, &after).await.map_err(unwritable)?;
         let (reload, written) = (state.reload.clone(), after.clone());
@@ -83,7 +88,20 @@ async fn save(
             }
         });
     }
-    Ok(Json(view(&after, &process_env).map_err(internal)?))
+    view(&after, &process_env).map_err(internal)
+}
+
+/// What importing `imported`, the `config.toml` of a zip, would do to the current one: the
+/// `apply` body for [`store`] and what is `ignored`, which is everything outside the editable
+/// settings, and the keys a variable pins.
+pub async fn plan(state: &ApiState, imported: &str) -> Result<Value, ApiError> {
+    let current = tokio::fs::read_to_string(path(state))
+        .await
+        .map_err(internal)?;
+    plan_of(&current, imported, &process_env).map_err(|detail| {
+        ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_toml")
+            .with(json!({ "detail": detail }))
+    })
 }
 
 /// Where `config.toml` is.
@@ -231,6 +249,85 @@ fn edit(
     Config::from_text(path, &after, env)
         .map_err(|e| refuse("invalid_config", json!({ "detail": e.to_string() })))?;
     Ok(after)
+}
+
+/// [`plan`] over the text of both files.
+fn plan_of(
+    current: &str,
+    imported: &str,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<Value, String> {
+    let (current, imported): (toml::Table, toml::Table) = (
+        current.parse().map_err(|e| format!("{e}"))?,
+        imported.parse().map_err(|e| format!("{e}"))?,
+    );
+    let tables = |root: &toml::Table, name: &str| -> toml::Table {
+        let part = root.get("pyball").and_then(toml::Value::as_table);
+        let part = part
+            .and_then(|p| p.get(name))
+            .and_then(toml::Value::as_table);
+        part.cloned().unwrap_or_default()
+    };
+    let (have_core, core) = (tables(&current, "core"), tables(&imported, "core"));
+    let (have_plugins, plugins) = (tables(&current, "plugins"), tables(&imported, "plugins"));
+    let (mut apply_core, mut pinned) = (Map::new(), vec![]);
+    let (mut other, mut tokens) = (vec![], 0);
+    for (key, value) in &core {
+        if key.contains("token") {
+            tokens += 1;
+        } else if !EDITABLE_CORE.contains(&key.as_str()) {
+            other.push(key.clone());
+        } else if have_core.get(key) != Some(value) {
+            if env(&env_name("core", key)).is_some() {
+                pinned.push(key.clone());
+            } else {
+                apply_core.insert(key.clone(), json!(value));
+            }
+        }
+    }
+    let (mut apply_plugins, mut locked, mut unknown) = (Map::new(), Map::new(), vec![]);
+    for (name, plugin) in &plugins {
+        let Some(plugin) = plugin.as_table() else {
+            continue;
+        };
+        let (own, rest): (Vec<_>, Vec<_>) =
+            plugin.iter().partition(|(k, _)| plugin_key_editable(k));
+        for (key, _) in rest {
+            if key.contains("token") {
+                tokens += 1;
+            } else {
+                let keys = locked.entry(name.clone()).or_insert_with(|| json!([]));
+                keys.as_array_mut().unwrap().push(json!(key));
+            }
+        }
+        let Some(have) = have_plugins.get(name).and_then(toml::Value::as_table) else {
+            unknown.push(name.clone());
+            continue;
+        };
+        let own: toml::Table = own
+            .into_iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        let had: toml::Table = have
+            .iter()
+            .filter(|(k, _)| plugin_key_editable(k))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        if own != had {
+            apply_plugins.insert(
+                name.clone(),
+                json!(toml::to_string(&own).map_err(|e| format!("{e}"))?),
+            );
+        }
+    }
+    let alerts = !tables(&imported, "alerts").is_empty();
+    Ok(json!({
+        "apply": { "core": apply_core, "plugins": apply_plugins },
+        "ignored": {
+            "core": other, "tokens": tokens, "locked": locked,
+            "unknown_plugins": unknown, "alerts": alerts, "pinned": pinned,
+        },
+    }))
 }
 
 /// Set `key` of `table` to `value`, keeping the comment after the old one.
@@ -392,5 +489,42 @@ bot_token = "t"
         assert_eq!(shown["core"]["theme_color"]["value"], Value::Null);
         assert!(shown["core"].get("base_url").is_none());
         assert_eq!(shown["plugins"]["tg"], "chat_id = 5\n");
+    }
+
+    #[test]
+    fn an_import_applies_the_editable_keys_and_lists_the_rest_as_ignored() {
+        let imported = r#"[pyball.core]
+name = "Other"
+location = "Campo"
+base_url = "http://elsewhere"
+manage_token = "m"
+match_token = "x"
+locale = "es_ES"
+
+[pyball.plugins.tg]
+command = ["./evil"]
+scopes = ["players:write"]
+chat_id = 9
+bot_token = "t"
+
+[pyball.plugins.gone]
+chat_id = 1
+
+[pyball.alerts.telegram]
+bot_token = "t"
+"#;
+        let pinned = |name: &str| (name == "PYBALL_CORE_LOCALE").then(|| "en".to_owned());
+        let plan = plan_of(TEXT, imported, &pinned).unwrap();
+        assert_eq!(
+            plan["apply"],
+            json!({ "core": { "name": "Other" }, "plugins": { "tg": "chat_id = 9\n" } })
+        );
+        assert_eq!(
+            plan["ignored"],
+            json!({
+                "core": ["base_url"], "tokens": 3, "locked": { "tg": ["command", "scopes"] },
+                "unknown_plugins": ["gone"], "alerts": true, "pinned": ["locale"],
+            })
+        );
     }
 }
