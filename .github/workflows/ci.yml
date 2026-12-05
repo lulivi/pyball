@@ -194,24 +194,10 @@ jobs:
           fetch-depth: 0
       - uses: docker/setup-buildx-action@v4
       - uses: crazy-max/ghaction-github-runtime@v4
-      - name: Build the image
+      - name: Build the image and smoke test /manage
         run: |
-          ./deploy/docker_build.sh --image pyball-smoke -- --load \
-            --cache-from type=gha,scope=image --cache-to type=gha,scope=image,mode=max
-      - name: Smoke test /manage
-        run: |
-          # The template's [pyball.core] table: the only one a club must have.
-          sed '/^\[pyball\.[a-z]*\./,$d' core/templates/config.toml > config.toml
-          mkdir -m 777 data
-          docker run -d --name smoke -p 8000:8000 \
-            -v "$PWD/config.toml:/pyball/config.toml:ro" -v "$PWD/data:/pyball/data" \
-            "pyball-smoke:$(./deploy/get_app_version.sh)"
-          for _ in $(seq 30); do
-            curl -fs -o /dev/null http://localhost:8000/manage && exit 0
-            sleep 1
-          done
-          docker logs smoke
-          exit 1
+          make image-smoke BUILD_ARGS="--cache-from type=gha,scope=image \
+            --cache-to type=gha,scope=image,mode=max"
 
   actionlint:
     if: github.event_name != 'workflow_dispatch'
