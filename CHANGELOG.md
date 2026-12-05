@@ -2,6 +2,33 @@
 
 <!-- version list -->
 
+## v16.1.0 (2026-12-05)
+
+### Chores
+
+- **docker**: Add the license header to the entrypoint
+  ([#89](https://github.com/lulivi/pyball/pull/89),
+  [`b0cd081`](https://github.com/lulivi/pyball/commit/b0cd0813b75a49e23f1241346fad802edeef3577))
+
+### Continuous Integration
+
+- **docker**: Run the image smoke test from a script and a make target
+  ([#89](https://github.com/lulivi/pyball/pull/89),
+  [`b0cd081`](https://github.com/lulivi/pyball/commit/b0cd0813b75a49e23f1241346fad802edeef3577))
+
+### Documentation
+
+- **agents**: Run make check before pushing a pull request
+  ([#89](https://github.com/lulivi/pyball/pull/89),
+  [`b0cd081`](https://github.com/lulivi/pyball/commit/b0cd0813b75a49e23f1241346fad802edeef3577))
+
+### Features
+
+- **docker**: Entrypoint that seeds config and fixes volume ownership
+  ([#89](https://github.com/lulivi/pyball/pull/89),
+  [`b0cd081`](https://github.com/lulivi/pyball/commit/b0cd0813b75a49e23f1241346fad802edeef3577))
+
+
 ## v16.0.0 (2026-12-05)
 
 ### Bug Fixes
