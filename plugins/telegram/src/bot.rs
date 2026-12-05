@@ -184,7 +184,11 @@ impl Bot {
         let mut body = markdown(chat_id, text);
         body["message_id"] = json!(message_id);
         add(&mut body, "reply_markup", keyboard);
-        self.call::<Value>("editMessageText", &body).map(drop)
+        match self.call::<Value>("editMessageText", &body) {
+            // Telegram refuses an edit that changes nothing: the message already is so.
+            Err(error) if error.to_string().contains("message is not modified") => Ok(()),
+            result => result.map(drop),
+        }
     }
 
     /// Send the PNG `photo` with `caption` to `chat_id` (in the forum topic `thread_id`).
@@ -358,6 +362,17 @@ mod tests {
             fake.calls("setMyCommands")[0].json(),
             json!({ "commands": [{ "command": "help", "description": "Show this message" }] })
         );
+    }
+
+    #[test]
+    fn an_edit_that_changes_nothing_is_not_an_error() {
+        let fake = FakeBot::start();
+        let reply = json!({ "ok": false, "description": "Bad Request: message is not modified" });
+        fake.reply("editMessageText", 400, reply);
+        fake.bot().edit_message_text(-1, 5, "same", None).unwrap();
+        let other = json!({ "ok": false, "description": "Bad Request: message to edit not found" });
+        fake.reply("editMessageText", 400, other);
+        assert!(fake.bot().edit_message_text(-1, 5, "same", None).is_err());
     }
 
     #[test]
