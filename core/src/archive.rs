@@ -21,10 +21,10 @@
 //! The zip of a club: `data/` and a part of `config.toml`, to download and to restore.
 //!
 //! An export holds `data/` (without `data/backups/`) and a `config.toml` that is either the
-//! club's keys alone, with no token, no address or port, no alert and no plugin `command` or
-//! `scopes`, or, for the export with secrets, the whole file. An import replaces `data/`
-//! entirely, once the zip passed [`read`], after saving the folder it replaces to
-//! `data/backups/`; the zip's `config.toml` is never applied.
+//! club's keys alone, the editable settings: no token, no address or port, no alert and no
+//! plugin `command` or `scopes`, or, for the export with secrets, the whole file. An import
+//! replaces `data/` entirely, once the zip passed [`read`], after saving the folder it
+//! replaces to `data/backups/`; the zip's `config.toml` is never applied here.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -35,6 +35,7 @@ use chrono::Local;
 use zip::write::SimpleFileOptions;
 use zip::{ZipArchive, ZipWriter};
 
+use crate::config::{EDITABLE_CORE, plugin_key_editable};
 use crate::data::{LegacyStats, Meetup, Player};
 
 /// The most bytes a zip may hold once unpacked, so a small zip cannot fill the disk.
@@ -51,16 +52,12 @@ const STAGING: &str = ".import";
 const TOP_FILES: [&str; 3] = ["players.json", "legacy_stats.json", "events.jsonl"];
 /// The folders of `data/` a zip may hold.
 const TOP_DIRS: [&str; 3] = ["meetups", "lang", "plugins"];
-/// The `[pyball.core]` keys an export without secrets drops, besides any holding `token`.
-const INFRASTRUCTURE: [&str; 4] = ["base_url", "api_port", "data_dir", "icons_dir"];
 /// The comment an export without secrets starts with.
 const EXPORT_NOTE: &str =
     "# Exported without secrets. Left out on purpose: tokens, base_url, ports,
 # data_dir, icons_dir, alerts, and each plugin's command and scopes.
 # They stay below as blank commented lines: set them in the config.toml of the
 # server you restore this to.";
-/// The keys of a `[pyball.plugins.<name>]` table an export without secrets drops.
-const PLUGIN_SECRETS: [&str; 2] = ["command", "scopes"];
 
 /// Why a zip was refused, or a folder could not be read or written.
 #[derive(Debug, PartialEq)]
@@ -310,7 +307,7 @@ fn without_secrets(text: &str) -> Result<String, ArchiveError> {
             }
         }
         if let Some(core) = pyball.get_mut("core").and_then(|v| v.as_table_mut()) {
-            let secret = |k: &str| k.contains("token") || INFRASTRUCTURE.contains(&k);
+            let secret = |k: &str| !EDITABLE_CORE.contains(&k);
             omitted.push(("pyball.core".to_owned(), take(core, secret)));
         }
         if let Some(plugins) = pyball.get_mut("plugins").and_then(|v| v.as_table_mut()) {
@@ -318,7 +315,7 @@ fn without_secrets(text: &str) -> Result<String, ArchiveError> {
                 let Some(plugin) = plugin.as_table_mut() else {
                     continue;
                 };
-                let secret = |k: &str| k.contains("token") || PLUGIN_SECRETS.contains(&k);
+                let secret = |k: &str| !plugin_key_editable(k);
                 omitted.push((format!("pyball.plugins.{name}"), take(plugin, secret)));
             }
         }

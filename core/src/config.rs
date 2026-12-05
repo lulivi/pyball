@@ -71,6 +71,29 @@ const CORE_KEYS: [&str; 15] = [
     "meetup_capacity",
 ];
 
+/// The `[pyball.core]` keys a manager may change from `/manage`: the club's own.
+pub const EDITABLE_CORE: [&str; 9] = [
+    "location",
+    "name",
+    "default_week_day",
+    "default_hour",
+    "team_colors",
+    "locale",
+    "display_date_format",
+    "theme_color",
+    "meetup_capacity",
+];
+
+/// The keys of a `[pyball.plugins.<name>]` table that stay in `config.toml`: what the plugin
+/// runs and what it may do.
+const PLUGIN_LOCKED: [&str; 2] = ["command", "scopes"];
+
+/// Whether `key` of a `[pyball.plugins.<name>]` table may be changed from `/manage`: any
+/// key of the plugin's own but its `command`, its `scopes` and its tokens.
+pub fn plugin_key_editable(key: &str) -> bool {
+    !PLUGIN_LOCKED.contains(&key) && !key.contains("token")
+}
+
 /// How to get a sample `config.toml`, appended to the errors of a missing or incomplete one.
 const BOOTSTRAP_HINT: &str = "Run 'pyball --bootstrap' to generate a sample config.toml.";
 
@@ -520,6 +543,14 @@ pub(crate) mod tests {
     use std::collections::HashMap;
 
     use super::*;
+
+    #[test]
+    fn a_plugin_keeps_its_command_scopes_and_tokens_out_of_the_editable_keys() {
+        for key in ["command", "scopes", "bot_token", "token"] {
+            assert!(!plugin_key_editable(key), "{key}");
+        }
+        assert!(plugin_key_editable("chat_id"));
+    }
 
     /// The config the contract suite writes, for other modules' tests.
     pub(crate) fn sample_config() -> Config {
