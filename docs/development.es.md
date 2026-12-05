@@ -33,6 +33,10 @@ los logs, y ejecuta `server::run`. Los plugins arrancan cuando el servidor HTTP 
 conexiones, y se paran primero con SIGINT o SIGTERM, antes de cerrar los flujos de
 eventos y salir del servidor.
 
+Una recarga (`server::Reload::trigger`, aún sin ruta) vuelve a leer `config.toml`, para el
+listener y los plugins y los arranca de nuevo con ella. Un archivo que no carga, o un puerto
+que no se puede abrir, mantiene la configuración anterior en marcha y devuelve el error.
+
 `pyball --bootstrap` solo genera un espacio de trabajo de despliegue (`config.toml`,
 `compose.yaml`, `.env`, ...) y termina. Nunca toca una aplicación en marcha.
 

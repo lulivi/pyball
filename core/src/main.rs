@@ -71,7 +71,8 @@ fn main() -> ExitCode {
             }
         };
     }
-    let config = match Config::load(&config) {
+    let path = config;
+    let config = match Config::load(&path) {
         Ok(config) => config,
         Err(error) => {
             eprintln!("Configuration error: {error}");
@@ -95,8 +96,9 @@ fn main() -> ExitCode {
             tracing::warn!("pyball.alerts.telegram is not configured: alerts will not be sent.")
         }
     }
+    let (_reload, reloads) = server::reload_channel();
     let runtime = tokio::runtime::Runtime::new().expect("cannot start the async runtime");
-    let code = match runtime.block_on(server::run(config)) {
+    let code = match runtime.block_on(server::run(&path, config, reloads)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             tracing::error!("{error}");
