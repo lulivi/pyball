@@ -2,6 +2,53 @@
 
 <!-- version list -->
 
+## v17.1.0 (2026-12-05)
+
+### Code Style
+
+- **manage**: Fit four tabs on a narrow screen ([#93](https://github.com/lulivi/pyball/pull/93),
+  [`e7f74a7`](https://github.com/lulivi/pyball/commit/e7f74a7768c6d60b31698475ae5f4b730ba8de69))
+
+- **manage**: Show the export with secrets in red ([#93](https://github.com/lulivi/pyball/pull/93),
+  [`e7f74a7`](https://github.com/lulivi/pyball/commit/e7f74a7768c6d60b31698475ae5f4b730ba8de69))
+
+- **manage**: Space and mute the Data tab ([#93](https://github.com/lulivi/pyball/pull/93),
+  [`e7f74a7`](https://github.com/lulivi/pyball/commit/e7f74a7768c6d60b31698475ae5f4b730ba8de69))
+
+### Continuous Integration
+
+- **docker**: Cache the Rust dependencies of the core stage
+  ([#92](https://github.com/lulivi/pyball/pull/92),
+  [`b256d3d`](https://github.com/lulivi/pyball/commit/b256d3da1e6d5a1e2bdfc6a0b84dd2ccdd625dd4))
+
+### Documentation
+
+- **manage**: Document the export and import of data/
+  ([#93](https://github.com/lulivi/pyball/pull/93),
+  [`e7f74a7`](https://github.com/lulivi/pyball/commit/e7f74a7768c6d60b31698475ae5f4b730ba8de69))
+
+### Features
+
+- **core**: Zip export and import of data/ in an archive module
+  ([#93](https://github.com/lulivi/pyball/pull/93),
+  [`e7f74a7`](https://github.com/lulivi/pyball/commit/e7f74a7768c6d60b31698475ae5f4b730ba8de69))
+
+- **manage**: A Data tab to export and import from /manage
+  ([#93](https://github.com/lulivi/pyball/pull/93),
+  [`e7f74a7`](https://github.com/lulivi/pyball/commit/e7f74a7768c6d60b31698475ae5f4b730ba8de69))
+
+- **manage**: Export and import routes for the data directory
+  ([#93](https://github.com/lulivi/pyball/pull/93),
+  [`e7f74a7`](https://github.com/lulivi/pyball/commit/e7f74a7768c6d60b31698475ae5f4b730ba8de69))
+
+- **manage**: Export and import the data directory ([#93](https://github.com/lulivi/pyball/pull/93),
+  [`e7f74a7`](https://github.com/lulivi/pyball/commit/e7f74a7768c6d60b31698475ae5f4b730ba8de69))
+
+- **manage**: Note the keys the export without secrets leaves out
+  ([#93](https://github.com/lulivi/pyball/pull/93),
+  [`e7f74a7`](https://github.com/lulivi/pyball/commit/e7f74a7768c6d60b31698475ae5f4b730ba8de69))
+
+
 ## v17.0.0 (2026-12-05)
 
 ### Bug Fixes
