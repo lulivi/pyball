@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v17.2.0 (2026-12-05)
+
+### Features
+
+- **core**: Reload configuration in-process ([#94](https://github.com/lulivi/pyball/pull/94),
+  [`c8a8bad`](https://github.com/lulivi/pyball/commit/c8a8bad8fa59317440ebde56849d0103dcbd01a6))
+
+
 ## v17.1.0 (2026-12-05)
 
 ### Code Style
