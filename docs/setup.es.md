@@ -158,7 +158,7 @@ VPN, túnel, etc.) depende de ti — estos tokens funcionan igual en cualquier c
 
 Dale el `match_token` (solo marcador) a un dispositivo que solo deba ver `/match` (ej.
 una tablet montada en el campo), y el `manage_token` a los admins. Visitar una URL con `?token=<valor>` una vez valida el
-token y guarda una cookie `HttpOnly` que dura un año — no hace falta volver a pasar el
+token y guarda una cookie `HttpOnly` que dura un año (también `Secure` cuando `base_url` empieza por `https://`) — no hace falta volver a pasar el
 token en ese mismo dispositivo/navegador.
 
 ## 7. Actualizar

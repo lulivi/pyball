@@ -153,7 +153,7 @@ etc.) is up to you — these tokens work the same regardless.
 
 Give the scoreboard-only `match_token` to a device that should only ever see `/match`
 (e.g. a tablet mounted at the pitch), and the `manage_token` to admins. Visiting a URL with `?token=<value>` once validates it
-and sets an `HttpOnly` cookie that lasts a year — no need to pass the token again after
+and sets an `HttpOnly` cookie that lasts a year (also `Secure` when `base_url` starts with `https://`) — no need to pass the token again after
 that on the same device/browser.
 
 ## 7. Updating

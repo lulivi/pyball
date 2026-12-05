@@ -73,6 +73,7 @@ pub fn app(config: &Config, events: EventLog, credentials: Arc<Credentials>) -> 
     let tokens = PageTokens {
         match_token: config.match_token.clone(),
         manage_token: config.manage_token.clone(),
+        secure: config.base_url.starts_with("https://"),
     };
     Router::new()
         .nest("/api/v1", api::router(state.clone()))
