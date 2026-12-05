@@ -42,7 +42,8 @@ locale = "en_US.UTF-8"
 # Override with PYBALL_CORE_DATA_DIR
 data_dir = "data"
 
-# Static tokens for public access (optional -- leave empty to disable auth)
+# Static tokens for public access (optional -- leave empty to disable auth).
+# Both are required when base_url starts with https://
 # Override with PYBALL_CORE_MATCH_TOKEN
 # match_token = ""
 

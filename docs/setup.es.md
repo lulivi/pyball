@@ -144,7 +144,9 @@ Ver [docs/workflow.es.md](workflow.es.md) para el flujo completo paso a paso.
 más allá de tu propia red privada (ej. a través de un proxy inverso en internet) — sin
 ellos, `/manage` y `/match` quedan abiertos a cualquiera que llegue a la URL.
 Si ambos se dejan vacíos, no se aplica ninguna autenticación (correcto para una red
-privada en la que ya confías). Cómo expongas la aplicación públicamente (proxy inverso,
+privada en la que ya confías). La excepción es un `base_url` que empiece por `https://`: el
+núcleo se niega entonces a arrancar mientras `match_token` o `manage_token` estén vacíos, y
+nombra la clave que falta. Cómo expongas la aplicación públicamente (proxy inverso,
 VPN, túnel, etc.) depende de ti — estos tokens funcionan igual en cualquier caso.
 
 | Ruta | Token requerido |

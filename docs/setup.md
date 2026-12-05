@@ -139,7 +139,9 @@ See [docs/workflow.md](workflow.md) for the full step-by-step flow.
 beyond your own private network (e.g. through a reverse proxy on the public internet) —
 without them, `/manage` and `/match` are open to anyone who reaches the URL.
 If both are left empty, no authentication is enforced at all (fine for a private
-network you already trust). How you expose the app publicly (reverse proxy, VPN, tunnel,
+network you already trust). The exception is a `base_url` starting with `https://`: the
+core then refuses to start while `match_token` or `manage_token` is empty, and names the
+missing key. How you expose the app publicly (reverse proxy, VPN, tunnel,
 etc.) is up to you — these tokens work the same regardless.
 
 | Path | Required token |
