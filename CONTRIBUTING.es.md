@@ -11,8 +11,7 @@ se integre un cambio. Para ver cómo está organizado el código, consulta
 Necesitas:
 
 - [rustup](https://rustup.rs/) para el núcleo, la suite de contrato y los plugins de Rust
-- Python >= 3.11 y [uv](https://docs.astral.sh/uv/) para el plugin de telegram, su cliente
-  y `funnelbot`
+- Python >= 3.11 y [uv](https://docs.astral.sh/uv/) para `funnelbot`
 - Node >= 22.12 para los tests de `web/`; sin él, ejecuta `make web` en la imagen de la CI:
 
   ```bash

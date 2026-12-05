@@ -10,8 +10,7 @@ code is organised, see [docs/development.md](docs/development.md).
 You need:
 
 - [rustup](https://rustup.rs/) for the core, the contract suite and the Rust plugins
-- Python >= 3.11 and [uv](https://docs.astral.sh/uv/) for the telegram plugin, its client
-  and `funnelbot`
+- Python >= 3.11 and [uv](https://docs.astral.sh/uv/) for `funnelbot`
 - Node >= 22.12 for the tests of `web/`; without it, run `make web` in the CI image:
 
   ```bash

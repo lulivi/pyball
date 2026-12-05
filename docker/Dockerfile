@@ -65,42 +65,35 @@ COPY plugins/activity/Cargo.toml plugins/activity/Cargo.lock plugins/activity/
 COPY plugins/activity/src plugins/activity/src
 RUN cd plugins/activity && cargo build --release --locked
 
-# --- telegram: the bundled telegram plugin, in its own venv ---
-# Same Python as base, so the venv runs there unchanged.
-FROM python:3.12.13-slim-trixie AS telegram
+# --- telegram: the bundled telegram plugin, a static (musl) binary ---
+# Same Rust version as plugins/telegram/rust-toolchain.toml.
+FROM rust:1.97-alpine AS telegram
 
-RUN pip install uv --no-cache-dir
+RUN apk add --no-cache musl-dev
 
 WORKDIR /src
-COPY clients/pyball-client-py clients/pyball-client-py
-COPY plugins/telegram plugins/telegram
-RUN cd plugins/telegram \
-    && UV_PROJECT_ENVIRONMENT=/opt/telegram uv sync --locked --no-dev --no-editable
+COPY clients/pyball-client-rs/Cargo.toml clients/pyball-client-rs/
+COPY clients/pyball-client-rs/src clients/pyball-client-rs/src
+COPY plugins/telegram/Cargo.toml plugins/telegram/Cargo.lock plugins/telegram/
+COPY plugins/telegram/src plugins/telegram/src
+RUN cd plugins/telegram && cargo build --release --locked
 
 
 # --- pyball: the PyBall image, its bundled plugins included ---
-# Python only for the telegram plugin's venv; its locales let the plugin sort and format
-# dates in the club's language, and the emoji font draws the stats image's emoji.
-FROM python:3.12.13-slim-trixie AS pyball
+# Every binary is static; setpriv drops root in the entrypoint and the emoji font draws
+# the stats image's emoji.
+FROM alpine:3.24 AS pyball
 
 ENV HOME=/tmp
 
-ARG DEBIAN_FRONTEND=noninteractive
-
-RUN apt-get update && apt-get install --no-install-recommends -y \
-    locales \
-    fonts-noto-color-emoji \
-    && rm -rf /var/lib/apt/lists/* \
-    && localedef -i en_US -c -f UTF-8 -A /usr/share/locale/locale.alias en_US.UTF-8 \
-    && localedef -i es_ES -c -f UTF-8 -A /usr/share/locale/locale.alias es_ES.UTF-8 \
-    && groupadd -r pyballgroup && useradd -r -g pyballgroup pyballuser
+RUN apk add --no-cache font-noto-emoji setpriv \
+    && addgroup -S pyballgroup && adduser -S -H -D -G pyballgroup pyballuser
 
 # Bundled plugins go outside /pyball/plugins, which the workspace mounts over.
 COPY --from=core /src/core/target/release/pyball /usr/local/bin/pyball
 COPY --from=siesta /src/plugins/siesta/target/release/siesta /usr/local/bin/siesta
 COPY --from=activity /src/plugins/activity/target/release/activity /usr/local/bin/activity
-COPY --from=telegram /opt/telegram /opt/telegram
-RUN ln -s /opt/telegram/bin/telegram /usr/local/bin/telegram
+COPY --from=telegram /src/plugins/telegram/target/release/telegram /usr/local/bin/telegram
 
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 
