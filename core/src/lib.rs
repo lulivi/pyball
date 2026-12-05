@@ -22,6 +22,7 @@
 
 pub mod alerts;
 pub mod api;
+pub mod archive;
 pub mod bootstrap;
 pub mod config;
 pub mod data;
