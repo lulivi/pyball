@@ -80,13 +80,13 @@ RUN cd plugins/telegram && cargo build --release --locked
 
 
 # --- pyball: the PyBall image, its bundled plugins included ---
-# Every binary is static; setpriv drops root in the entrypoint and the emoji font draws
-# the stats image's emoji.
+# Every binary is static; setpriv drops root in the entrypoint, the emoji font draws the
+# stats image's emoji and fontconfig tells the core where fonts are.
 FROM alpine:3.24 AS pyball
 
 ENV HOME=/tmp
 
-RUN apk add --no-cache font-noto-emoji setpriv \
+RUN apk add --no-cache fontconfig font-noto-emoji setpriv \
     && addgroup -S pyballgroup && adduser -S -H -D -G pyballgroup pyballuser
 
 # Bundled plugins go outside /pyball/plugins, which the workspace mounts over.

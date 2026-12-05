@@ -101,9 +101,9 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
 
 `siesta`, `activity` y `telegram` están escritos en Rust: cada `rust-toolchain.toml` fija
 la misma versión de Rust, y `docker/Dockerfile.ci` y sus etapas de `docker/Dockerfile` la
-usan también. La imagen no lleva Python: sus binarios son estáticos y solo añade la fuente
-de emojis que usan los títulos de sección de la imagen de estadísticas y `setpriv` para el
-entrypoint.
+usan también. La imagen no lleva Python: sus binarios son estáticos y solo añade
+fontconfig, la fuente de emojis que usan los títulos de sección de la imagen de
+estadísticas y `setpriv` para el entrypoint.
 
 Un plugin en Rust habla con PyBall a través de `clients/pyball-client-rs`, una dependencia por
 ruta: el cliente de la API de plugins y su flujo de eventos, la tabla `endpoints!` por la

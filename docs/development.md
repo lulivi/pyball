@@ -93,8 +93,9 @@ uses only the plugin API, like any other plugin. Each one:
 
 `siesta`, `activity` and `telegram` are written in Rust: each `rust-toolchain.toml` pins
 the same Rust version, and `docker/Dockerfile.ci` and their stages in `docker/Dockerfile`
-use it too. The image holds no Python: its binaries are static, and it adds only the emoji
-font the stats image's section titles use and `setpriv` for the entrypoint.
+use it too. The image holds no Python: its binaries are static, and it adds only
+fontconfig and the emoji font the stats image's section titles use, and `setpriv` for the
+entrypoint.
 
 A Rust plugin talks to PyBall through `clients/pyball-client-rs`, a path dependency: the
 plugin API client and its event stream, the `endpoints!` table every call goes through,
