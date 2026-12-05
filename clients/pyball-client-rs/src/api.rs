@@ -162,6 +162,39 @@ impl Api {
         Ok(Some(json_body(resp)?))
     }
 
+    /// Call a bodyless `endpoint` whose path has the `{name}` placeholders of `vars` and
+    /// which takes the `query` parameters, and decode its answer.
+    pub fn call_params<Out: DeserializeOwned>(
+        &self,
+        endpoint: &Endpoint<(), Out>,
+        vars: &[(&str, &str)],
+        query: &[(&str, &str)],
+    ) -> Result<Out> {
+        json_body(self.send_at(endpoint, vars, query)?)
+    }
+
+    /// Call a bodyless `endpoint` with the `query` parameters and return the bytes it
+    /// answers with, such as an image.
+    pub fn call_bytes(
+        &self,
+        endpoint: &Endpoint<(), Vec<u8>>,
+        query: &[(&str, &str)],
+    ) -> Result<Vec<u8>> {
+        let mut resp = self.send_at(endpoint, &[], query)?;
+        Ok(resp.body_mut().read_to_vec()?)
+    }
+
+    /// Call `endpoint` as `call_params` does; fail on any error status.
+    fn send_at<In, Out>(
+        &self,
+        endpoint: &Endpoint<In, Out>,
+        vars: &[(&str, &str)],
+        query: &[(&str, &str)],
+    ) -> Result<Response<Body>> {
+        let (path, what) = endpoint.at(vars, query);
+        check(self.request_at(endpoint, &path, None)?, &what)
+    }
+
     /// Open the event stream `endpoint` after `last_event_id` (only new events if `None`).
     pub fn events<Out: DeserializeOwned>(
         &self,

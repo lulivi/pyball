@@ -25,6 +25,8 @@
 
 mod api;
 mod bot;
+mod callbacks;
+mod callups;
 mod config;
 #[cfg(test)]
 mod contract;

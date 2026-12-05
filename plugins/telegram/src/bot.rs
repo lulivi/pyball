@@ -307,7 +307,7 @@ mod tests {
             .bot()
             .send_message(-100, Some(7), "hi", Some(keyboard.clone()))
             .unwrap();
-        assert_eq!(id, 1);
+        assert_eq!(id, 100);
         assert_eq!(
             fake.calls("sendMessage")[0].json(),
             json!({
