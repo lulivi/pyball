@@ -2,6 +2,27 @@
 
 <!-- version list -->
 
+## v16.0.0 (2026-12-05)
+
+### Bug Fixes
+
+- **core**: Harden public deployments ([#88](https://github.com/lulivi/pyball/pull/88),
+  [`6912119`](https://github.com/lulivi/pyball/commit/69121193e7e63688406f951d07b87ce7f33ab607))
+
+- **core**: Mark the page cookies Secure when base_url is https
+  ([#88](https://github.com/lulivi/pyball/pull/88),
+  [`6912119`](https://github.com/lulivi/pyball/commit/69121193e7e63688406f951d07b87ce7f33ab607))
+
+- **core**: Refuse to start behind https with an empty page token
+  ([#88](https://github.com/lulivi/pyball/pull/88),
+  [`6912119`](https://github.com/lulivi/pyball/commit/69121193e7e63688406f951d07b87ce7f33ab607))
+
+### Continuous Integration
+
+- Smoke-test the Docker image before merging ([#80](https://github.com/lulivi/pyball/pull/80),
+  [`3240722`](https://github.com/lulivi/pyball/commit/3240722e30fcbfc3684107a11dfc20145663cf71))
+
+
 ## v15.2.0 (2026-12-04)
 
 ### Bug Fixes
