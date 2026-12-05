@@ -31,6 +31,7 @@ mod meetups_page;
 mod pages;
 mod players;
 mod plugins;
+mod settings;
 mod stats;
 mod teams;
 mod teams_page;

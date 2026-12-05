@@ -240,7 +240,18 @@ fn edit(
         }
         for (key, item) in new.iter() {
             if old_plain.and_then(|p| p.get(key)) != new_plain.get(key) {
-                table.insert(key, item.clone());
+                let mut item = item.clone();
+                if let (Some(Item::Value(old)), Item::Value(new)) = (table.get(key), &mut item) {
+                    let kept = old.decor().suffix().cloned();
+                    if new
+                        .decor()
+                        .suffix()
+                        .is_none_or(|s| s.as_str().is_none_or(str::is_empty))
+                    {
+                        new.decor_mut().set_suffix(kept.unwrap_or_default());
+                    }
+                }
+                table.insert(key, item);
             }
         }
     }
@@ -408,7 +419,7 @@ bot_token = "t"
         assert!(after.starts_with("# the club\n"));
         assert!(after.contains("name = \"Peña\" # shown on top"));
         assert!(after.contains("team_colors = [ \"red\", \"blue\" ]"));
-        assert!(after.contains("chat_id = 6"));
+        assert!(after.contains("chat_id = 6 # the chat"), "{after}");
         assert!(after.contains("bot_token = \"t\"") && after.contains("command = [\"./tg\"]"));
     }
 
