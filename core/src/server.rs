@@ -21,13 +21,14 @@
 //! The HTTP server: its routes, and serving them and the plugins until SIGINT or SIGTERM.
 
 use std::net::SocketAddr;
+use std::path::Path;
 use std::sync::Arc;
 
 use axum::Router;
 use axum::middleware::from_fn_with_state;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, mpsc, oneshot};
 
 use crate::api::{self, ApiState, Credentials};
 use crate::config::Config;
@@ -37,12 +38,89 @@ use crate::pages::{self, PageTokens};
 use crate::plugins::Supervisor;
 use crate::{backup, matches, meetups, players, stats, teams, web};
 
+/// Asks the running server to reread `config.toml` and restart with it.
+#[derive(Clone)]
+pub struct Reload(mpsc::Sender<Reply>);
+
+impl Reload {
+    /// Reload the configuration, and return once the new server listens. On an `Err` the
+    /// previous configuration is running.
+    pub async fn trigger(&self) -> Result<(), String> {
+        let (reply, answer) = oneshot::channel();
+        self.0
+            .send(reply)
+            .await
+            .map_err(|_| "the server is stopped".to_owned())?;
+        answer
+            .await
+            .map_err(|_| "the server stopped before it answered".to_owned())?
+    }
+}
+
+/// A [`Reload`] handle and the receiver [`run`] listens on.
+pub fn reload_channel() -> (Reload, Receiver) {
+    let (sender, receiver) = mpsc::channel(1);
+    (Reload(sender), Receiver(Arc::new(Mutex::new(receiver))))
+}
+
+/// The requests of a [`Reload`], for [`run`].
+#[derive(Clone)]
+pub struct Receiver(Arc<Mutex<mpsc::Receiver<Reply>>>);
+
+/// Where a reload's outcome goes.
+type Reply = oneshot::Sender<Result<(), String>>;
+
 /// Serve `config`'s workspace on its `api_port`, and run its plugins once it listens,
-/// until SIGINT or SIGTERM.
-pub async fn run(config: Config) -> std::io::Result<()> {
-    log_startup(&config);
+/// until SIGINT or SIGTERM. A request on `reloads` rereads the file at `path` and restarts
+/// the listener and the plugins with it; a file that fails to load, or a port that cannot
+/// be bound, keeps the previous configuration running.
+pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Result<()> {
+    let mut config = config;
+    // The reply to a reload still waiting for its listener, and the config to go back to.
+    let mut pending: Option<(Reply, Config)> = None;
+    loop {
+        let listener = match TcpListener::bind(("0.0.0.0", config.api_port)).await {
+            Ok(listener) => listener,
+            Err(error) => {
+                let Some((reply, previous)) = pending.take() else {
+                    return Err(error);
+                };
+                let message = format!("cannot listen on port {}: {error}", config.api_port);
+                tracing::error!("Reload failed: {message}");
+                let _ = reply.send(Err(message));
+                config = previous;
+                continue;
+            }
+        };
+        if let Some((reply, _)) = pending.take() {
+            let _ = reply.send(Ok(()));
+        }
+        match serve(path, &config, listener, &reloads).await? {
+            End::Stop => return Ok(()),
+            End::Reload(next, reply) => {
+                pending = Some((reply, std::mem::replace(&mut config, *next)));
+            }
+        }
+    }
+}
+
+/// How a served configuration ended.
+enum End {
+    /// SIGINT or SIGTERM.
+    Stop,
+    /// A reload: the configuration that loaded, and who waits for the answer.
+    Reload(Box<Config>, Reply),
+}
+
+/// Serve `config` on `listener` and run its plugins, until it must stop or reload.
+async fn serve(
+    path: &Path,
+    config: &Config,
+    listener: TcpListener,
+    reloads: &Receiver,
+) -> std::io::Result<End> {
+    log_startup(config);
     let events = EventLog::open(&config.data_dir.join("events.jsonl"))?;
-    let listener = TcpListener::bind(("0.0.0.0", config.api_port)).await?;
     let credentials = Arc::new(Credentials::new(&config.manage_token, &config.plugins));
     let plugins = Arc::new(Mutex::new(Supervisor::start(
         &config.plugins,
@@ -52,17 +130,41 @@ pub async fn run(config: Config) -> std::io::Result<()> {
     )));
     let stopping = events.clone();
     let stopped = Arc::clone(&plugins);
+    let end = Arc::new(std::sync::Mutex::new(None));
+    let ended = Arc::clone(&end);
+    let (path, reloads) = (path.to_owned(), reloads.clone());
     axum::serve(
         listener,
-        app(&config, events, credentials, plugins)
+        app(config, events, credentials, plugins)
             .into_make_service_with_connect_info::<SocketAddr>(),
     )
     .with_graceful_shutdown(async move {
-        shutdown().await;
+        *ended.lock().unwrap() = Some(next_end(&path, &reloads).await);
         stopped.lock().await.stop().await;
         stopping.close();
     })
-    .await
+    .await?;
+    let end = end.lock().unwrap().take();
+    Ok(end.unwrap_or(End::Stop))
+}
+
+/// Wait for a signal, or for a reload whose file loads; answer the ones that don't.
+async fn next_end(path: &Path, reloads: &Receiver) -> End {
+    let mut reloads = reloads.0.lock().await;
+    let signalled = shutdown();
+    tokio::pin!(signalled);
+    loop {
+        tokio::select! {
+            () = &mut signalled => return End::Stop,
+            Some(reply) = reloads.recv() => match Config::load(path) {
+                Ok(config) => return End::Reload(Box::new(config), reply),
+                Err(error) => {
+                    tracing::error!("Reload failed: {error}");
+                    let _ = reply.send(Err(error.to_string()));
+                }
+            },
+        }
+    }
 }
 
 /// Every route the core serves, `/api/v1` opened by `credentials`.

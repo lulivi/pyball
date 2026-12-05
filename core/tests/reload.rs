@@ -1,0 +1,154 @@
+// Copyright (c) 2026 Luis Liñán
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+//! Reloading the configuration in-process: the new file is served, a bad one changes
+//! nothing, and the plugins start again.
+
+use std::net::TcpListener;
+use std::path::Path;
+use std::time::Duration;
+
+use pyball::config::Config;
+use pyball::server::{self, Reload};
+
+/// A config named `name` on `port`, running one plugin that logs each start to `starts`.
+fn config_text(name: &str, port: u16, starts: &Path) -> String {
+    format!(
+        r#"[pyball.core]
+location = "Campo"
+name = "{name}"
+default_week_day = 3
+default_hour = "20:00"
+base_url = "http://localhost"
+team_colors = ["white", "black", "red"]
+locale = "C.UTF-8"
+display_date_format = "%Y-%m-%d %H:%M"
+data_dir = "data"
+api_port = {port}
+manage_token = "secret"
+
+[pyball.plugins.probe]
+command = ["sh", "-c", "echo started >> {}; exec sleep 600"]
+"#,
+        starts.display()
+    )
+}
+
+/// A free port.
+fn free_port() -> u16 {
+    TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
+}
+
+/// The name the manage manifest of the server on `port` carries.
+async fn served_name(port: u16) -> String {
+    tokio::task::spawn_blocking(move || {
+        let url = format!("http://127.0.0.1:{port}/manifest-manage.json?token=secret");
+        let text = ureq::get(&url)
+            .call()
+            .unwrap()
+            .body_mut()
+            .read_to_string()
+            .unwrap();
+        let body: serde_json::Value = serde_json::from_str(&text).unwrap();
+        body["name"].as_str().unwrap().to_owned()
+    })
+    .await
+    .unwrap()
+}
+
+/// The number of times the plugin started.
+fn starts(file: &Path) -> usize {
+    std::fs::read_to_string(file).map_or(0, |text| text.lines().count())
+}
+
+/// Start the server on `file`'s config, and wait until it answers.
+async fn start(file: &Path, port: u16) -> (Reload, tokio::task::JoinHandle<()>) {
+    let (reload, reloads) = server::reload_channel();
+    let (path, config) = (file.to_owned(), Config::load(file).unwrap());
+    let task = tokio::spawn(async move {
+        server::run(&path, config, reloads).await.unwrap();
+    });
+    for _ in 0..100 {
+        if tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .is_ok()
+        {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    (reload, task)
+}
+
+#[tokio::test]
+async fn a_reload_serves_the_new_value_and_restarts_the_plugins() {
+    let dir = tempfile::tempdir().unwrap();
+    let (file, log) = (dir.path().join("config.toml"), dir.path().join("starts"));
+    let port = free_port();
+    std::fs::write(&file, config_text("Before", port, &log)).unwrap();
+    let (reload, task) = start(&file, port).await;
+    assert_eq!(served_name(port).await, "PyBall – Management Before");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(starts(&log), 1);
+
+    std::fs::write(&file, config_text("After", port, &log)).unwrap();
+    reload.trigger().await.unwrap();
+
+    assert_eq!(served_name(port).await, "PyBall – Management After");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(starts(&log), 2);
+    task.abort();
+}
+
+#[tokio::test]
+async fn an_invalid_file_keeps_the_previous_configuration() {
+    let dir = tempfile::tempdir().unwrap();
+    let (file, log) = (dir.path().join("config.toml"), dir.path().join("starts"));
+    let port = free_port();
+    std::fs::write(&file, config_text("Before", port, &log)).unwrap();
+    let (reload, task) = start(&file, port).await;
+
+    std::fs::write(&file, "not toml [").unwrap();
+    assert!(reload.trigger().await.is_err());
+
+    assert_eq!(served_name(port).await, "PyBall – Management Before");
+    assert_eq!(starts(&log), 1);
+    task.abort();
+}
+
+#[tokio::test]
+async fn a_port_that_cannot_be_bound_keeps_the_previous_configuration() {
+    let dir = tempfile::tempdir().unwrap();
+    let (file, log) = (dir.path().join("config.toml"), dir.path().join("starts"));
+    let (port, taken) = (free_port(), TcpListener::bind("0.0.0.0:0").unwrap());
+    std::fs::write(&file, config_text("Before", port, &log)).unwrap();
+    let (reload, task) = start(&file, port).await;
+
+    let busy = taken.local_addr().unwrap().port();
+    std::fs::write(&file, config_text("After", busy, &log)).unwrap();
+    assert!(reload.trigger().await.is_err());
+
+    assert_eq!(served_name(port).await, "PyBall – Management Before");
+    task.abort();
+}
