@@ -37,6 +37,7 @@ function switchTab(name, btn) {
     btn.classList.add('active');
     if (name === 'convocatorias') loadConvocatorias();
     if (name === 'jugadores') window.loadJugadores();
+    if (name === 'ajustes') window.loadConfig();
 }
 
 // ── NO ACTIVE MEETUP: three creation actions ─────────────────────────────────

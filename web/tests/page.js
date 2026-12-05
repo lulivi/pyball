@@ -30,7 +30,7 @@ export function serveApi(routes) {
     vi.stubGlobal('fetch', vi.fn(async (path, init = {}) => {
         if (path.startsWith('/lang/')) return _respond(200, JSON.parse(readFileSync(`.${path}`, 'utf8')));
         const route = `${init.method || 'GET'} ${path}`;
-        const body = init.body === undefined ? undefined : JSON.parse(init.body);
+        const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
         requests.push([route, body]);
         if (!(route in all)) return _respond(404, { code: 'not_found', params: {} });
         const handler = all[route];
