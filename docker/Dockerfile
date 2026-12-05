@@ -24,18 +24,25 @@ FROM rust:1.97-alpine AS core
 
 RUN apk add --no-cache musl-dev
 
-ARG VERSION
-ENV PYBALL_VERSION=${VERSION}
-
 WORKDIR /src
+
+# Dependencies first: this layer only changes with the manifest and lockfile.
 COPY core/Cargo.toml core/Cargo.lock core/
+RUN mkdir core/src && touch core/src/lib.rs && echo "fn main() {}" > core/src/main.rs \
+    && cd core && cargo build --release --locked
+
 COPY core/src core/src
 COPY core/assets core/assets
 COPY core/lang core/lang
 COPY web web
 COPY core/templates core/templates
 COPY plugins/openapi.json plugins/openapi.json
-RUN cd core && cargo build --release --locked
+
+# The version changes on every commit, so it comes last. The touch makes cargo rebuild the
+# crate over the empty one built above.
+ARG VERSION
+ENV PYBALL_VERSION=${VERSION}
+RUN touch core/src/lib.rs core/src/main.rs && cd core && cargo build --release --locked
 
 
 # --- siesta: the bundled siesta plugin, a static (musl) binary ---
