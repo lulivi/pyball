@@ -147,3 +147,23 @@ and `manage_token` in `config.toml` first (see
 The free ngrok tier assigns a new random URL every time the tunnel restarts —
 that's fine with the steps above, since `PYBALL_CORE_BASE_URL` is re-captured each
 time. Close the tunnel (`kill %1`, or `Ctrl+C` if run in the foreground) when done.
+
+## Platforms without bind mounts
+
+Some platforms cannot bind-mount a file, so the image cannot receive its `config.toml`,
+and a fresh volume is owned by root. The image's entrypoint covers both:
+
+- Mount a volume on `/pyball`.
+- Set `PYBALL_CONFIG` to the full content of your `config.toml`. On start, if
+  `/pyball/config.toml` does not exist, the entrypoint writes the variable's content to
+  it. An existing file is never overwritten, so edits made later (and a changed
+  `PYBALL_CONFIG`) leave it unchanged.
+- Started as root, the entrypoint gives `/pyball` to `pyballuser` and runs PyBall as
+  that user, which also changes the owner of any bind-mounted file it can write. Started
+  with `--user UID:GID`, as `compose.yaml` does, it runs PyBall as that user directly and
+  leaves the ownership of your files alone.
+
+```bash
+docker run -d -p 8000:8000 -v pyball:/pyball \
+  -e PYBALL_CONFIG="$(cat config.toml)" lulivi/pyball
+```

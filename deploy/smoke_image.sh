@@ -44,6 +44,20 @@ wait_manage() {
 # The template's [pyball.core] table: the only one a club must have.
 sed '/^\[pyball\.[a-z]*\./,$d' "$ROOT_DIR/core/templates/config.toml" > "$WORK/config.toml"
 
-# A bind-mounted config and data directory.
+# A bind-mounted config and data directory, as a non-root user, as compose runs it.
 mkdir -m 777 "$WORK/data"
-wait_manage -v "$WORK/config.toml:/pyball/config.toml:ro" -v "$WORK/data:/pyball/data"
+wait_manage --user "$(id -u):$(id -g)" \
+    -v "$WORK/config.toml:/pyball/config.toml:ro" -v "$WORK/data:/pyball/data"
+
+# Started as root on an empty volume, PYBALL_CONFIG seeds config.toml and PyBall runs as
+# pyballuser; a restart with another PYBALL_CONFIG leaves the file as it was.
+config="$(cat "$WORK/config.toml")"
+docker volume rm -f smoke-vol > /dev/null
+docker volume create smoke-vol > /dev/null
+wait_manage -v smoke-vol:/pyball -e PYBALL_CONFIG="$config"
+test "$(docker exec smoke stat -c %U /proc/1)" = pyballuser
+docker exec smoke cat /pyball/config.toml > "$WORK/first.toml"
+wait_manage -v smoke-vol:/pyball -e PYBALL_CONFIG="$config # changed"
+docker exec smoke cat /pyball/config.toml | cmp - "$WORK/first.toml"
+docker rm -f smoke > /dev/null
+docker volume rm smoke-vol > /dev/null
