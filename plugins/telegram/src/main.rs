@@ -23,8 +23,13 @@
 // ponytail: modules are wired into `main` as the rewrite lands.
 #![allow(dead_code)]
 
+mod api;
 mod bot;
 mod config;
+#[cfg(test)]
+mod contract;
+mod dates;
+mod formatters;
 mod fuzzy;
 mod sort;
 mod state;

@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1.0.104"
+chrono = { version = "0.4.45", default-features = false, features = ["std", "unstable-locales"] }
 pyball-client = { path = "../../clients/pyball-client-rs" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
