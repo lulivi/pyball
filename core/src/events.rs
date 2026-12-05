@@ -68,29 +68,7 @@ impl EventLog {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let text = match std::fs::read_to_string(path) {
-            Ok(text) => text,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
-            Err(e) => return Err(e),
-        };
-        let mut lines: Vec<&str> = text
-            .split_inclusive('\n')
-            .filter(|l| !l.trim().is_empty())
-            .collect();
-        if lines.last().is_some_and(|l| !l.ends_with('\n')) {
-            lines.pop();
-            std::fs::write(path, lines.concat())?;
-        }
-        let events = lines
-            .iter()
-            .map(|line| serde_json::from_str(line).map(Arc::new))
-            .collect::<Result<Vec<Arc<Value>>, _>>()
-            .map_err(|e| {
-                io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    format!("{}: {e}", path.display()),
-                )
-            })?;
+        let events = read_events(path)?;
         let last = events.last().map_or(0, |e| id_of(e));
         Ok(Self {
             inner: Arc::new(Mutex::new(Inner {
@@ -99,6 +77,16 @@ impl EventLog {
             })),
             changes: watch::Sender::new((last, false)),
         })
+    }
+
+    /// Read the file again, after something else replaced it: the events held are the
+    /// file's, and the subscribers are woken.
+    pub fn reload(&self) -> io::Result<()> {
+        let mut inner = self.inner.lock().unwrap();
+        inner.events = read_events(&inner.path)?;
+        let last = inner.events.last().map_or(0, |e| id_of(e));
+        self.changes.send_modify(|(id, _)| *id = last);
+        Ok(())
     }
 
     /// The id of the latest event, 0 when there is none.
@@ -186,6 +174,33 @@ impl Subscription {
             }
         }
     }
+}
+
+/// The events of the log file at `path`, dropping a last line torn by a crash.
+fn read_events(path: &Path) -> io::Result<Vec<Arc<Value>>> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e),
+    };
+    let mut lines: Vec<&str> = text
+        .split_inclusive('\n')
+        .filter(|l| !l.trim().is_empty())
+        .collect();
+    if lines.last().is_some_and(|l| !l.ends_with('\n')) {
+        lines.pop();
+        std::fs::write(path, lines.concat())?;
+    }
+    lines
+        .iter()
+        .map(|line| serde_json::from_str(line).map(Arc::new))
+        .collect::<Result<Vec<Arc<Value>>, _>>()
+        .map_err(|e| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("{}: {e}", path.display()),
+            )
+        })
 }
 
 /// `now` in ISO 8601: microseconds only when there are some, and `Z` for UTC.

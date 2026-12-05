@@ -11,7 +11,7 @@ enlaza a ambos en su lugar.
 
 ## `/manage`
 
-La página de administración. Tres pestañas:
+La página de administración. Cuatro pestañas:
 
 ### Jugadores
 
@@ -32,6 +32,23 @@ hay ningún partido activo.
 
 Historial de todos los partidos cerrados, del más reciente al más antiguo, cada uno
 desplegable en su resumen — ver [paso 6](workflow.es.md#6-ver-estadísticas).
+
+### Datos
+
+Copia de seguridad y traslado del club, sin acceso al servidor. **Exportar** descarga un
+`.zip` con `data/` (con el estado de los plugins, sin `data/backups/`) y las claves del club
+de `config.toml`: nunca un token, `base_url`, un puerto, una alerta, ni el `command` o los
+`scopes` de un plugin. Un comentario al principio lo avisa, y cada clave omitida queda como
+una línea comentada y en blanco (`# manage_token = ""`) en su tabla, para que nada arranque
+con ella. **Exportar con secretos** descarga `data/` y todo `config.toml`; pide
+confirmación antes, porque el archivo contiene tokens y comandos: trátalo como una
+contraseña. Sirve para restaurar un servidor entero a mano, no por importación.
+
+**Importar** toma un `.zip` y, tras una confirmación, reemplaza `data/` por completo, sin
+mezclar: antes guarda el `data/` actual como `.zip` en `data/backups/`, vuelve a leer los
+eventos y reinicia los plugins. El zip se comprueba antes de reemplazar nada: una ruta fuera
+de `data/`, un archivo inesperado o un JSON que PyBall no sabe leer lo rechazan y dejan
+`data/` intacto. El `config.toml` del zip se ignora.
 
 ## `/match`
 

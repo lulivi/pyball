@@ -300,6 +300,14 @@ impl DataDir {
         self.meetups_lock.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// Hold `meetups/` and `players.json` both, to replace the whole folder.
+    pub fn lock_all(&self) -> (MutexGuard<'_, ()>, MutexGuard<'_, ()>) {
+        (
+            self.lock_meetups(),
+            self.players_lock.lock().unwrap_or_else(|e| e.into_inner()),
+        )
+    }
+
     /// Delete the file of the meetup at `date`, if any.
     pub fn delete_meetup(&self, date: NaiveDateTime) -> Result<(), DataError> {
         let path = self.meetup_path(date);

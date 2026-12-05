@@ -19,8 +19,9 @@ export async function request(method, path, body = undefined) {
     try {
         res = await fetch(path, {
             method,
-            headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-            body: body !== undefined ? JSON.stringify(body) : undefined,
+            headers: body === undefined ? undefined
+                : { 'Content-Type': body instanceof Blob ? body.type : 'application/json' },
+            body: body instanceof Blob || body === undefined ? body : JSON.stringify(body),
         });
     } catch {
         throw new ApiError(0, 'network');
@@ -39,6 +40,8 @@ export async function request(method, path, body = undefined) {
 
 export const get = (path) => request('GET', path);
 export const post = (path, body) => request('POST', path, body);
+// A file (a Blob) sent as it is, as the body of a POST.
+export const upload = (path, file) => request('POST', path, file);
 export const put = (path, body) => request('PUT', path, body);
 export const patch = (path, body) => request('PATCH', path, body);
 export const del = (path) => request('DELETE', path);

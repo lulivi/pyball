@@ -17,7 +17,7 @@
 
   /* Tab bar — identical to match page */
   .tab-bar { display: flex; justify-content: space-around; background: #1e293b; border-radius: 8px; margin-bottom: 12px; padding: 4px; }
-  .tab-btn { flex: 1; min-width: 0; padding: 8px 12px; font-size: 0.9rem; font-weight: bold; color: #94a3b8; background: transparent; border: none; border-radius: 6px; cursor: pointer; }
+  .tab-btn { flex: 1 1 auto; min-width: 0; padding: 8px 3px; font-size: 0.75rem; font-weight: bold; color: #94a3b8; background: transparent; border: none; border-radius: 6px; cursor: pointer; }
   .tab-btn.active { background: #334155; color: #f8fafc; }
 
   .tab-view { display: none; }
@@ -40,6 +40,7 @@
   .btn-sm { width: auto; padding: 8px 14px; font-size: 0.82rem; font-weight: bold; color: white; border: none; border-radius: 6px; cursor: pointer; }
   .btn-sm.gray  { background: #334155; }
   .btn-sm.green { background: #16a34a; }
+  .btn-sm.red   { background: #b91c1c; }
 
   /* Player list rows */
   #chip-container { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
@@ -131,6 +132,10 @@
   .cancel-match-btn:hover { background: #7f1d1d; color: #fca5a5; }
   .create-player-item { padding: 7px 10px; border-radius: 6px; font-size: 0.82rem; cursor: pointer; color: #34d399; border: 1px solid #065f46; background: transparent; margin-top: 4px; }
   .create-player-item:hover { background: #064e3b; }
+  .data-help { font-size: 0.85rem; color: #94a3b8; margin: 0 0 10px; }
+  a.btn-sm { display: inline-block; text-decoration: none; margin-bottom: 18px; }
+  #tab-datos input[type=file] { color: #94a3b8; font-size: 0.85rem; }
+  #import-result { font-size: 0.85rem; color: #34d399; }
   .add-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 </style>
 </head>
@@ -142,6 +147,7 @@
   <button class="tab-btn" onclick="switchTab('jugadores', this)" data-i18n="manage.tab.players">Players</button>
   <button class="tab-btn active" onclick="switchTab('equipos', this)" data-i18n="manage.tab.current">Current meetup</button>
   <button class="tab-btn" onclick="switchTab('convocatorias', this)" data-i18n="manage.tab.meetups">Meetups</button>
+  <button class="tab-btn" onclick="switchTab('datos', this)" data-i18n="manage.tab.data">Data</button>
 </div>
 
 <!-- ── TAB: JUGADORES — content fully rendered by js/manage/players.js ─── -->
@@ -155,7 +161,21 @@
   <div id="convocatorias-content"></div>
 </div>
 
+<!-- ── TAB: DATOS — export and import, behaviour in js/manage/backup.js ─── -->
+<div id="tab-datos" class="tab-view">
+  <div class="step-label" data-i18n="manage.data.export_title">Export</div>
+  <p class="data-help" data-i18n="manage.data.export_help">Download the players, meetups and plugin data, with the club's settings.</p>
+  <a class="btn-sm green" href="/api/export" download data-i18n="manage.data.export">Export</a>
+  <p class="data-help" data-i18n="manage.data.secrets_help">The export with secrets also holds the tokens and commands of config.toml: treat it like a password. It restores a whole server by hand, never through import.</p>
+  <a class="btn-sm red" href="/api/export/secrets" download onclick="return confirmSecrets()" data-i18n="manage.data.export_secrets">Export with secrets</a>
+  <div class="step-label" style="margin-top:20px;" data-i18n="manage.data.import_title">Import</div>
+  <p class="data-help" data-i18n="manage.data.import_help">Replace all the data with the one in an exported zip. The current data is saved in data/backups first.</p>
+  <input type="file" id="import-file" accept=".zip,application/zip" onchange="importData(this)">
+  <p id="import-result"></p>
+</div>
+
 <script type="module" src="/js/manage/main.js"></script>
+<script type="module" src="/js/manage/backup.js"></script>
 <script type="module" src="/js/manage/players.js"></script>
 </body>
 </html>

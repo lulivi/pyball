@@ -28,6 +28,7 @@ pyball/
 │   │   ├── 2026-04-15T20:00.json
 │   │   ├── 2026-04-22T20:00.json
 │   │   └── ...         # un archivo por partido, nombrado según su fecha/hora
+│   ├── backups/       # zips de data/, guardados antes de cada importación
 │   ├── lang/          # opcional — tus propias tablas de mensajes, ver más abajo
 │   │   ├── core/      # el núcleo: resumen, manifiestos, imagen de estadísticas
 │   │   └── web/       # /manage y /match
@@ -210,6 +211,14 @@ Los cambios se aplican al reiniciar.
 Los colores de equipo son los nombres de `team_colors` (`white`, `black`, ...), y cada
 consumidor los muestra desde una clave `color.<nombre>` (`color.white` es `blanco` en
 `es`). Un color sin clave se muestra con su nombre en inglés.
+
+## Copia de seguridad y restauración
+
+`/manage` exporta e importa `data/` como un `.zip` (ver [docs/pages.es.md](pages.es.md#datos)).
+Una importación guarda el `data/` actual en `data/backups/<fecha>.zip` antes de reemplazarlo;
+esa carpeta nunca forma parte de una exportación. Un zip contiene `data/` y un `config.toml`;
+bajo `data/` solo se aceptan los archivos de arriba (`players.json`, `legacy_stats.json`,
+`events.jsonl`, `meetups/`, `lang/` y `plugins/`).
 
 ## `data/legacy_stats.json` (opcional)
 

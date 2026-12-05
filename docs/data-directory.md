@@ -27,6 +27,7 @@ pyball/
 │   │   ├── 2026-04-15T20:00.json
 │   │   ├── 2026-04-22T20:00.json
 │   │   └── ...         # one file per meetup, named after its date/time
+│   ├── backups/       # zips of data/, saved before each import
 │   ├── lang/          # optional — your own message tables, see below
 │   │   ├── core/      # the core: summary, manifests, stats image
 │   │   └── web/       # /manage and /match
@@ -201,6 +202,14 @@ Changes apply after a restart.
 Team colors are the names of `team_colors` (`white`, `black`, ...), and each consumer shows
 them from a `color.<name>` key (`color.white` is `blanco` in `es`). A color with no key shows
 as its English name.
+
+## Backup and restore
+
+`/manage` exports and imports `data/` as a `.zip` (see [docs/pages.md](pages.md#datos)). An
+import saves the current `data/` to `data/backups/<date>.zip` before replacing it; the folder
+is never part of an export. A zip holds `data/` and a `config.toml`; only the files above
+(`players.json`, `legacy_stats.json`, `events.jsonl`, `meetups/`, `lang/` and `plugins/`) are
+accepted under `data/`.
 
 ## `data/legacy_stats.json` (optional)
 

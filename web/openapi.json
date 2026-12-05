@@ -1182,6 +1182,91 @@
           }
         }
       }
+    },
+    "/api/export": {
+      "get": {
+        "summary": "Export the data and the club's keys of `config.toml`",
+        "description": "A zip of `data/` (without `data/backups/`) and a `config.toml` with the club's keys alone: no token, address, port, alert, plugin `command` or `scopes`.",
+        "responses": {
+          "200": {
+            "description": "The zip",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/secrets": {
+      "get": {
+        "summary": "Export the data and the whole `config.toml`",
+        "description": "Like `/api/export`, with the whole `config.toml`: tokens and commands included.",
+        "responses": {
+          "200": {
+            "description": "The zip",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/import": {
+      "post": {
+        "summary": "Replace `data/` with a zip",
+        "description": "The zip is checked first: a path outside `data/`, a layout or a JSON file the core does not read is a `422` `invalid_archive` and leaves `data/` untouched. Else the current `data/` is saved to `data/backups/`, replaced, and the events and plugins start over. The zip's `config.toml` is ignored.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/zip": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The name of the backup of the replaced data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "backup": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "backup"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The zip is not a club's export; its `params.reason` says why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1199,6 +1284,7 @@
               "goal_time_invalid",
               "goalkeeper_not_in_team",
               "internal_error",
+              "invalid_archive",
               "invalid_token",
               "meetup_capacity_too_low",
               "meetup_closed",

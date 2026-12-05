@@ -27,6 +27,7 @@ use axum::Router;
 use axum::middleware::from_fn_with_state;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
+use tokio::sync::Mutex;
 
 use crate::api::{self, ApiState, Credentials};
 use crate::config::Config;
@@ -34,7 +35,7 @@ use crate::data::DataDir;
 use crate::events::EventLog;
 use crate::pages::{self, PageTokens};
 use crate::plugins::Supervisor;
-use crate::{matches, meetups, players, stats, teams, web};
+use crate::{backup, matches, meetups, players, stats, teams, web};
 
 /// Serve `config`'s workspace on its `api_port`, and run its plugins once it listens,
 /// until SIGINT or SIGTERM.
@@ -43,31 +44,39 @@ pub async fn run(config: Config) -> std::io::Result<()> {
     let events = EventLog::open(&config.data_dir.join("events.jsonl"))?;
     let listener = TcpListener::bind(("0.0.0.0", config.api_port)).await?;
     let credentials = Arc::new(Credentials::new(&config.manage_token, &config.plugins));
-    let plugins = Supervisor::start(
+    let plugins = Arc::new(Mutex::new(Supervisor::start(
         &config.plugins,
         Arc::clone(&credentials),
         &format!("http://127.0.0.1:{}/api/v1", config.api_port),
         config.workspace.clone(),
-    );
+    )));
     let stopping = events.clone();
+    let stopped = Arc::clone(&plugins);
     axum::serve(
         listener,
-        app(&config, events, credentials).into_make_service_with_connect_info::<SocketAddr>(),
+        app(&config, events, credentials, plugins)
+            .into_make_service_with_connect_info::<SocketAddr>(),
     )
     .with_graceful_shutdown(async move {
         shutdown().await;
-        plugins.stop().await;
+        stopped.lock().await.stop().await;
         stopping.close();
     })
     .await
 }
 
 /// Every route the core serves, `/api/v1` opened by `credentials`.
-pub fn app(config: &Config, events: EventLog, credentials: Arc<Credentials>) -> Router {
+pub fn app(
+    config: &Config,
+    events: EventLog,
+    credentials: Arc<Credentials>,
+    plugins: Arc<Mutex<Supervisor>>,
+) -> Router {
     let state = ApiState {
         config: Arc::new(config.clone()),
         credentials,
         events,
+        plugins,
         data: DataDir::new(&config.data_dir, config.meetup_capacity),
     };
     let tokens = PageTokens {
@@ -81,7 +90,8 @@ pub fn app(config: &Config, events: EventLog, credentials: Arc<Credentials>) -> 
         .merge(teams::page::router(state.clone()))
         .merge(matches::page::router(state.clone()))
         .merge(stats::page::router(state.clone()))
-        .merge(players::router(state))
+        .merge(players::router(state.clone()))
+        .merge(backup::router(state))
         .merge(web::router(config))
         .layer(from_fn_with_state(tokens, pages::check))
 }
