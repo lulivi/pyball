@@ -23,10 +23,13 @@
 // ponytail: modules are wired into `main` as the rewrite lands.
 #![allow(dead_code)]
 
+mod bot;
 mod config;
 mod fuzzy;
 mod sort;
 mod state;
+#[cfg(test)]
+mod testing;
 
 use std::path::Path;
 
