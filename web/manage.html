@@ -40,6 +40,7 @@
   .btn-sm { width: auto; padding: 8px 14px; font-size: 0.82rem; font-weight: bold; color: white; border: none; border-radius: 6px; cursor: pointer; }
   .btn-sm.gray  { background: #334155; }
   .btn-sm.green { background: #16a34a; }
+  .btn-sm.red   { background: #b91c1c; }
 
   /* Player list rows */
   #chip-container { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
@@ -166,7 +167,7 @@
   <p class="data-help" data-i18n="manage.data.export_help">Download the players, meetups and plugin data, with the club's settings.</p>
   <a class="btn-sm green" href="/api/export" download data-i18n="manage.data.export">Export</a>
   <p class="data-help" data-i18n="manage.data.secrets_help">The export with secrets also holds the tokens and commands of config.toml: treat it like a password. It restores a whole server by hand, never through import.</p>
-  <a class="btn-sm gray" href="/api/export/secrets" download onclick="return confirmSecrets()" data-i18n="manage.data.export_secrets">Export with secrets</a>
+  <a class="btn-sm red" href="/api/export/secrets" download onclick="return confirmSecrets()" data-i18n="manage.data.export_secrets">Export with secrets</a>
   <div class="step-label" style="margin-top:20px;" data-i18n="manage.data.import_title">Import</div>
   <p class="data-help" data-i18n="manage.data.import_help">Replace all the data with the one in an exported zip. The current data is saved in data/backups first.</p>
   <input type="file" id="import-file" accept=".zip,application/zip" onchange="importData(this)">
