@@ -206,7 +206,13 @@ mod tests {
             let mut config = String::new();
             std::io::Read::read_to_string(&mut zip.by_name("config.toml").unwrap(), &mut config)
                 .unwrap();
-            assert_eq!(config.contains("manage_token"), token, "{config}");
+            let active = config.lines().filter(|l| !l.starts_with('#'));
+            assert_eq!(
+                active.clone().any(|l| l.contains("manage_token")),
+                token,
+                "{config}"
+            );
+            assert!(config.contains("manage_token"));
         }
     }
 

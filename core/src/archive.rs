@@ -53,6 +53,12 @@ const TOP_FILES: [&str; 3] = ["players.json", "legacy_stats.json", "events.jsonl
 const TOP_DIRS: [&str; 3] = ["meetups", "lang", "plugins"];
 /// The `[pyball.core]` keys an export without secrets drops, besides any holding `token`.
 const INFRASTRUCTURE: [&str; 4] = ["base_url", "api_port", "data_dir", "icons_dir"];
+/// The comment an export without secrets starts with.
+const EXPORT_NOTE: &str =
+    "# Exported without secrets. Left out on purpose: tokens, base_url, ports,
+# data_dir, icons_dir, alerts, and each plugin's command and scopes.
+# They stay below as blank commented lines: set them in the config.toml of the
+# server you restore this to.";
 /// The keys of a `[pyball.plugins.<name>]` table an export without secrets drops.
 const PLUGIN_SECRETS: [&str; 2] = ["command", "scopes"];
 
@@ -287,21 +293,69 @@ fn check_content(path: &Path, content: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-/// `text` with what an export without secrets leaves out, rewritten as TOML.
+/// `text` with what an export without secrets leaves out, rewritten as TOML. A comment on
+/// top says so, and each key left out stays as a blank commented line in its table, so
+/// whoever restores it sees where to set it and nothing starts with it.
 fn without_secrets(text: &str) -> Result<String, ArchiveError> {
     let mut config: toml::Table = text.parse().map_err(|e| ArchiveError::new("config", e))?;
+    let mut omitted: Vec<(String, Vec<String>)> = vec![];
     if let Some(pyball) = config.get_mut("pyball").and_then(|v| v.as_table_mut()) {
-        pyball.remove("alerts");
+        if let Some(alerts) = pyball
+            .remove("alerts")
+            .and_then(|v| v.try_into::<toml::Table>().ok())
+        {
+            for (name, table) in alerts {
+                let keys = table.as_table().map(|t| t.iter().map(blank).collect());
+                omitted.push((format!("pyball.alerts.{name}"), keys.unwrap_or_default()));
+            }
+        }
         if let Some(core) = pyball.get_mut("core").and_then(|v| v.as_table_mut()) {
-            core.retain(|k, _| !k.contains("token") && !INFRASTRUCTURE.contains(&k));
+            let secret = |k: &str| k.contains("token") || INFRASTRUCTURE.contains(&k);
+            omitted.push(("pyball.core".to_owned(), take(core, secret)));
         }
         if let Some(plugins) = pyball.get_mut("plugins").and_then(|v| v.as_table_mut()) {
-            for plugin in plugins.iter_mut().filter_map(|(_, v)| v.as_table_mut()) {
-                plugin.retain(|k, _| !k.contains("token") && !PLUGIN_SECRETS.contains(&k));
+            for (name, plugin) in plugins.iter_mut() {
+                let Some(plugin) = plugin.as_table_mut() else {
+                    continue;
+                };
+                let secret = |k: &str| k.contains("token") || PLUGIN_SECRETS.contains(&k);
+                omitted.push((format!("pyball.plugins.{name}"), take(plugin, secret)));
             }
         }
     }
-    toml::to_string(&config).map_err(|e| ArchiveError::new("config", e))
+    let mut body = toml::to_string(&config).map_err(|e| ArchiveError::new("config", e))?;
+    for (path, keys) in omitted.iter().filter(|(_, keys)| !keys.is_empty()) {
+        let comments: String = keys.iter().map(|k| format!("# {k}\n")).collect();
+        let header = format!("[{path}]\n");
+        match body
+            .find(&format!("\n{header}"))
+            .or(body.starts_with(&header).then_some(0))
+        {
+            Some(at) => {
+                let end = body[at..].find(&header).unwrap() + at + header.len();
+                body.insert_str(end, &comments);
+            }
+            None => body.push_str(&format!("\n# {header}{comments}")),
+        }
+    }
+    Ok(format!("{EXPORT_NOTE}\n{body}"))
+}
+
+/// Remove from `table` the keys `secret` picks, and return each as a blank commented line.
+fn take(table: &mut toml::Table, secret: impl Fn(&str) -> bool) -> Vec<String> {
+    let lines = table.iter().filter(|(k, _)| secret(k)).map(blank).collect();
+    table.retain(|k, _| !secret(k));
+    lines
+}
+
+/// `key = <blank>` for an entry of a table: an empty value of the same kind.
+fn blank((key, value): (&String, &toml::Value)) -> String {
+    let empty = match value {
+        toml::Value::Array(_) => "[]",
+        toml::Value::Table(_) => "{}",
+        _ => "\"\"",
+    };
+    format!("{key} = {empty}")
 }
 
 #[cfg(test)]
@@ -384,11 +438,30 @@ bot_token = "t"
             .read_to_string(&mut config)
             .unwrap();
         assert!(config.contains("name = \"Club\"") && config.contains("chat_id = 5"));
+        let active: Vec<_> = config.lines().filter(|l| !l.starts_with('#')).collect();
         for secret in [
             "token", "base_url", "api_port", "command", "scopes", "alerts",
         ] {
-            assert!(!config.contains(secret), "{secret} leaked: {config}");
+            assert!(
+                !active.iter().any(|l| l.contains(secret)),
+                "{secret} active: {config}"
+            );
         }
+        for value in ["https://club", "8000", "\"m\"", "\"x\"", "./tg", "\"t\""] {
+            assert!(!config.contains(value), "{value} leaked: {config}");
+        }
+        for blank in [
+            "# manage_token = \"\"",
+            "# base_url = \"\"",
+            "# command = []",
+            "# scopes = []",
+            "# bot_token = \"\"",
+            "# [pyball.alerts.telegram]",
+        ] {
+            assert!(config.contains(blank), "{blank} missing: {config}");
+        }
+        assert!(config.starts_with("# Exported without secrets."));
+        assert!(config.parse::<toml::Table>().is_ok());
     }
 
     #[test]

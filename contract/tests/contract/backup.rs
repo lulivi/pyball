@@ -69,9 +69,14 @@ fn the_export_has_the_data_and_no_secret() {
     let players = std::fs::read_to_string(core.data_path("players.json")).unwrap();
     assert_eq!(entry(&bytes, "data/players.json").unwrap(), players);
     let config = entry(&bytes, "config.toml").unwrap();
+    let active: Vec<_> = config.lines().filter(|l| !l.starts_with('#')).collect();
     for secret in ["token", "base_url", "api_port", "command", "scopes"] {
-        assert!(!config.contains(secret), "{secret} in {config}");
+        assert!(
+            !active.iter().any(|l| l.contains(secret)),
+            "{secret} in {config}"
+        );
     }
+    assert!(config.contains("# manage_token = \"\""));
     assert!(config.contains("name"));
 }
 
