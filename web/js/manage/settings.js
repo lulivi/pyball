@@ -61,7 +61,7 @@ function buildForm({ core, plugins }) {
     return `${text('name')}${text('location')}
       ${row('default_week_day', `<select class="search-box" data-key="default_week_day"${lock('default_week_day')}>${days.join('')}</select>`)}
       ${text('default_hour')}${row('team_colors', selects)}${text('locale')}${text('display_date_format')}
-      ${row('theme_color', `<input class="search-box" data-key="theme_color" type="color" value="${escHtml(theme)}"${lock('theme_color')}>`)}
+      ${row('theme_color', `<input data-key="theme_color" type="color" style="display:block;width:56px;height:36px;padding:0;border:1px solid #334155;border-radius:6px;background:transparent;cursor:pointer;" value="${escHtml(theme)}"${lock('theme_color')}>`)}
       ${text('meetup_capacity')}${own}
       <button class="btn-sm green" onclick="saveConfig()">${t('common.save')}</button>
       <p id="settings-result" class="data-help"></p>`;
