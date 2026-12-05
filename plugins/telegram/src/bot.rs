@@ -115,6 +115,16 @@ impl Bot {
         }
     }
 
+    /// The bot's username, such as `pyball_bot`, which commands may be addressed with.
+    pub fn username(&self) -> Result<String> {
+        #[derive(Deserialize)]
+        struct Me {
+            /// The bot's username, without the `@`.
+            username: String,
+        }
+        Ok(self.call::<Me>("getMe", &json!({}))?.username)
+    }
+
     /// The updates after `offset`, waiting up to [`POLL_SECONDS`] for one.
     pub fn get_updates(&self, offset: i64) -> Result<Vec<Update>> {
         let body = json!({
@@ -392,6 +402,17 @@ mod tests {
         ] {
             assert!(body.contains(part), "{part} not in {body}");
         }
+    }
+
+    #[test]
+    fn knows_its_username() {
+        let fake = FakeBot::start();
+        fake.reply(
+            "getMe",
+            200,
+            json!({ "ok": true, "result": { "id": 1, "username": "pyball_bot" } }),
+        );
+        assert_eq!(fake.bot().username().unwrap(), "pyball_bot");
     }
 
     #[test]

@@ -248,7 +248,7 @@ fn bullets(names: Vec<String>) -> impl Iterator<Item = String> {
 }
 
 /// `text` escaped for MarkdownV2.
-fn escape(text: &str) -> String {
+pub fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
         if "_*[]()~`>#+=|{}.!\\-".contains(c) {

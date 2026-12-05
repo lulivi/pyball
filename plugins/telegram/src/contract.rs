@@ -46,6 +46,7 @@ fn the_client_calls_pyball_only_through_its_endpoints() {
         ("bot.rs", include_str!("bot.rs")),
         ("callbacks.rs", include_str!("callbacks.rs")),
         ("callups.rs", include_str!("callups.rs")),
+        ("commands.rs", include_str!("commands.rs")),
         ("dates.rs", include_str!("dates.rs")),
         ("formatters.rs", include_str!("formatters.rs")),
     ];
