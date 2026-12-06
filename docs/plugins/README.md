@@ -6,7 +6,7 @@ A plugin is an optional, long-running program, written in any language, that ext
 PyBall without touching its code. It runs for as long as PyBall does, reacting to the
 event stream or keeping its own schedule: a job that runs once and exits belongs in cron.
 
-A plugin is either **bundled**, shipped inside the PyBall image, or your own program in
+A plugin is either **bundled**, shipped with PyBall, or your own program in
 the workspace's `plugins/` folder, which the generated `compose.yaml` mounts at
 `/pyball/plugins`. Either way it runs only once `config.toml` declares it (see
 [`[pyball.plugins.<name>]`](../setup.md#pyballpluginsname--optional-plugins)). Then start
@@ -19,6 +19,9 @@ PyBall as usual: it is still one command.
 | [activity](activity/README.md) | Posts what happens to each meetup to a Telegram chat: joins and leaves, teams, substitute searches, results, and the meetup created, moved, relocated, closed or cancelled | `["activity"]` |
 | [siesta](siesta/README.md) | Decides fairly who sits out when more players sign up than a meetup takes, builds the teams, and opens the next meetup when one ends | `["siesta", "run"]` |
 | [telegram](telegram/README.md) | The Telegram bot: callups with join/leave buttons, the substitutes callup, results, stats and admin commands | `["telegram"]` |
+
+Those `command`s are the Docker image's; [without Docker](../deployment.md#without-docker)
+they are paths, such as `["./plugins/siesta", "run"]`.
 
 ## How PyBall runs a plugin
 

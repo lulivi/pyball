@@ -1,0 +1,38 @@
+# PyBall
+
+PyBall is a self-hosted football meetup manager with a web UI for tracking matches,
+managing players, and recording results, and an optional Telegram bot. This folder runs
+it on Linux without Docker.
+
+## What is here
+
+| Path | What it is |
+|---|---|
+| `pyball` | The server, with the `/manage` and `/match` pages built in |
+| `plugins/` | The bundled plugins: `siesta`, `activity` and `telegram`; each runs only once `config.toml` declares it |
+| `config.toml` | A sample configuration, ready to edit |
+| `LICENSE` | PyBall's licence |
+| `OFL.txt` | The licence of the Noto Sans font built into `pyball` |
+
+PyBall creates `data/`, with your players and meetups, on its first start.
+
+## Quick start
+
+In `config.toml`, set `manage_token`, `match_token` and `base_url` (the address people
+open PyBall with), then:
+
+```bash
+./pyball
+```
+
+and open `http://localhost:8000/manage?token=<your manage_token>`. `--bootstrap` is for
+Docker; this folder needs none.
+
+## Documentation
+
+Everything else, such as starting PyBall with the system, upgrading and the plugins, is in
+the [GitHub repository](https://github.com/lulivi/pyball):
+
+- [Running without Docker](https://github.com/lulivi/pyball/blob/main/docs/deployment.md#without-docker) / [Ejecutar sin Docker](https://github.com/lulivi/pyball/blob/main/docs/deployment.es.md#sin-docker)
+- [Setup Guide](https://github.com/lulivi/pyball/blob/main/docs/setup.md) / [Guía de instalación](https://github.com/lulivi/pyball/blob/main/docs/setup.es.md)
+- [Plugins](https://github.com/lulivi/pyball/blob/main/docs/plugins/README.md) / [Plugins (es)](https://github.com/lulivi/pyball/blob/main/docs/plugins/README.es.md)

@@ -1,5 +1,5 @@
 # PyBall Configuration
-# Edit the values below, then run: docker compose up -d
+# Edit the values below, then start PyBall: docker compose up -d with Docker, ./pyball without
 # Any value can be overridden with environment variables using PYBALL_<SECTION>_<KEY>
 
 [pyball.core]

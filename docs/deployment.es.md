@@ -1,11 +1,12 @@
-# Despliegue: acceder a PyBall desde fuera de tu red local
+# Despliegue: acceder a PyBall desde fuera y ejecutarlo sin Docker
 
 🇬🇧 [English](deployment.md) | 🇪🇸 Español
 
 Por defecto, PyBall solo es accesible en la red local de la máquina que lo aloja —
 `/manage` y `/match` son HTTP plano en el puerto que hayas configurado.
 Esta guía cubre dos formas de acceder desde fuera de esa red, según lo que tengas
-disponible.
+disponible. Para ejecutar PyBall en una máquina sin Docker, ver
+[Sin Docker](#sin-docker).
 
 | Tienes... | Usa | Resultado |
 |---|---|---|
@@ -172,4 +173,85 @@ ambas cosas:
 ```bash
 docker run -d -p 8000:8000 -v pyball:/pyball \
   -e PYBALL_CONFIG="$(cat config.toml)" lulivi/pyball
+```
+
+## Sin Docker
+
+Cada [release](https://github.com/lulivi/pyball/releases) lleva PyBall para Linux de 64
+bits, `pyball-<versión>-linux-x86_64.tar.gz` (un PC o la mayoría de servidores) y
+`pyball-<versión>-linux-aarch64.tar.gz` (ARM, como una Raspberry Pi con sistema de 64
+bits), cada uno con su `.sha256`. Los binarios son estáticos, así que no necesitan
+bibliotecas de la distribución. En Windows o macOS, ejecuta PyBall en
+[WSL2](setup.es.md#ejecutar-en-windows-wsl2) o con Docker.
+
+```bash
+sha256sum -c pyball-<versión>-linux-<arch>.tar.gz.sha256
+tar -xzf pyball-<versión>-linux-<arch>.tar.gz
+cd pyball-<versión>-linux-<arch>
+# define manage_token en config.toml y después:
+./pyball
+```
+
+La carpeta contiene `pyball`, los plugins incluidos en `plugins/`, un `README.md` y un
+`config.toml` de
+ejemplo:
+
+- `./pyball` lee el `config.toml` de la carpeta actual; desde cualquier otra, ejecuta
+  `pyball --config /ruta/a/config.toml`.
+- Un `data_dir` relativo (`data` en el ejemplo) parte de la carpeta de `config.toml`, y
+  PyBall la crea.
+- Pon en `base_url` la dirección con la que la gente abre PyBall, como
+  `http://192.168.1.10:8000`: el `http://pyball:8000` del ejemplo es para Docker, y los
+  enlaces del partido se construyen con él. Define también `match_token` (ver
+  [Tokens de acceso](setup.es.md#6-tokens-de-acceso)).
+- El `command` de un plugin es una ruta desde la carpeta de `config.toml`:
+  `["./plugins/siesta", "run"]`, `["./plugins/activity"]` o `["./plugins/telegram"]`. El
+  resto de su tabla es como en [su guía](plugins/README.es.md).
+- Los emojis de la imagen de estadísticas salen del sistema: si no tienes una fuente de
+  emojis, instala una (`sudo apt install fonts-noto-color-emoji` en Debian, Ubuntu y
+  Raspberry Pi OS).
+
+### Arrancarlo con el sistema
+
+Con el contenido de la carpeta en `/opt/pyball`, crea un usuario propietario (PyBall
+escribe en `data/`, y en `config.toml` cuando guardas los ajustes en `/manage`):
+
+```bash
+sudo useradd --system pyball
+sudo mkdir /opt/pyball
+sudo tar -xzf pyball-<versión>-linux-<arch>.tar.gz -C /opt/pyball --strip-components=1
+sudo chown -R pyball: /opt/pyball
+```
+
+Guarda esto como `/etc/systemd/system/pyball.service`:
+
+```ini
+[Unit]
+Description=PyBall
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pyball
+WorkingDirectory=/opt/pyball
+ExecStart=/opt/pyball/pyball
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Después, `sudo systemctl enable --now pyball`; su registro está en `journalctl -u pyball`.
+
+### Actualizar
+
+Para PyBall y extrae la release nueva sobre su carpeta, dejando fuera el `config.toml` de
+ejemplo para conservar el tuyo; `data/` no está en el tarball.
+
+```bash
+sudo systemctl stop pyball
+sudo tar -xzf pyball-<versión>-linux-<arch>.tar.gz -C /opt/pyball --strip-components=1 \
+  --exclude='*/config.toml'
+sudo chown -R pyball: /opt/pyball
+sudo systemctl start pyball
 ```

@@ -84,6 +84,13 @@ image-smoke:
 	./deploy/docker_build.sh --image pyball-smoke -- --load $(BUILD_ARGS)
 	./deploy/smoke_image.sh "pyball-smoke:$$(./deploy/get_app_version.sh)"
 
+# Build this machine's release tarball as CI does, then check that it serves /manage
+
+.PHONY: tarball-smoke
+tarball-smoke:
+	./deploy/dist.sh
+	./deploy/smoke_tarball.sh "dist/pyball-$$(./deploy/get_app_version.sh)-linux-$$(uname -m).tar.gz"
+
 .PHONY: run
 run:
 	PYBALL_LOCAL_WORKSPACE=~/g/apps/pyball/configs/test/ ./deploy/run_locally.sh
