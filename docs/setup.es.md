@@ -70,7 +70,6 @@ despliegue sin editar el archivo.
 | `data_dir` | Directorio para los archivos de datos JSON; una ruta relativa parte de la carpeta de `config.toml` | `data` |
 | `match_token` | Token de acceso solo para `/match` (opcional, ver [Tokens de acceso](#6-tokens-de-acceso)) | *(vacío)* |
 | `manage_token` | Token de acceso para todo, incluyendo `/manage` (opcional) | *(vacío)* |
-| `theme_color` | Color de tema/fondo de la PWA | `#0f172a` |
 | `icons_dir` | Directorio de iconos PWA personalizados (opcional); una ruta relativa parte de la carpeta de `config.toml` | *(vacío)* |
 
 Colores de equipo disponibles: `white` `black` `red` `orange` `yellow` `green`
@@ -81,6 +80,11 @@ bot, el chat y el tema del foro de los secretos de GitHub `DEPLOY_NOTIFY_TOKEN`,
 `DEPLOY_NOTIFY_CHAT_ID` y `DEPLOY_NOTIFY_THREAD_ID` — apúntalos al mismo chat y tema
 que [`alerts.telegram`](#pyballalertstelegram--alertas). Sin `DEPLOY_NOTIFY_TOKEN`, los despliegues no
 envían notificaciones.
+
+`/manage` edita por ti las claves editables, en su pestaña Configuración (Settings): todas las de arriba
+salvo `base_url`, `api_port`, `data_dir`, `icons_dir`, `match_token` y `manage_token`; ver
+[páginas](pages.es.md#configuración). Al guardar se reescribe `config.toml`, conservando sus
+comentarios, y el servidor se reinicia con él.
 
 ### `[pyball.alerts.telegram]` — alertas
 
@@ -111,7 +115,8 @@ Una tabla por plugin, con su nombre (ver [Plugins](#8-plugins)). Estas tablas no
 | `scopes` | Lo que el plugin puede hacer con la API de plugins: cualquiera de `players:read`, `players:write`, `meetups:read` (incluye el flujo de eventos), `meetups:write` | No (ninguno) |
 
 Cualquier otra clave de la tabla es un ajuste propio del plugin: cada plugin incluido
-documenta las suyas, p. ej. [siesta](plugins/siesta/README.es.md#actívalo).
+documenta las suyas, p. ej. [siesta](plugins/siesta/README.es.md#actívalo). `/manage` las
+edita como TOML, salvo las claves que guardan un token.
 
 ## 4. Arranca la aplicación
 

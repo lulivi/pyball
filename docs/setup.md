@@ -67,7 +67,6 @@ out of `config.toml` or overriding a value per-deployment without editing the fi
 | `data_dir` | Directory for JSON data files; a relative path starts from the folder holding `config.toml` | `data` |
 | `match_token` | Access token for `/match` only (optional, see [Access tokens](#6-access-tokens)) | *(empty)* |
 | `manage_token` | Access token for everything, including `/manage` (optional) | *(empty)* |
-| `theme_color` | PWA theme/background color | `#0f172a` |
 | `icons_dir` | Custom PWA icons directory (optional); a relative path starts from the folder holding `config.toml` | *(empty)* |
 
 Available team colors: `white` `black` `red` `orange` `yellow` `green` `blue`
@@ -78,6 +77,11 @@ forum topic in the `DEPLOY_NOTIFY_TOKEN`, `DEPLOY_NOTIFY_CHAT_ID` and
 `DEPLOY_NOTIFY_THREAD_ID` GitHub secrets — point them at the same chat and topic as
 [`alerts.telegram`](#pyballalertstelegram--alerts). Without `DEPLOY_NOTIFY_TOKEN`, deploys send no
 notifications.
+
+`/manage` edits the editable keys for you, in its Settings tab (Configuración): every key above except
+`base_url`, `api_port`, `data_dir`, `icons_dir`, `match_token` and `manage_token`; see
+[pages](pages.md#configuración). Saving rewrites `config.toml`, keeps its comments and
+restarts the server with it.
 
 ### `[pyball.alerts.telegram]` — alerts
 
@@ -107,7 +111,8 @@ One table per plugin, named after it (see [Plugins](#8-plugins)). These tables h
 | `scopes` | What the plugin may do through the plugin API: any of `players:read`, `players:write`, `meetups:read` (includes the event stream), `meetups:write` | No (none) |
 
 Any other key in the table is the plugin's own setting: each bundled plugin documents
-its keys, e.g. [siesta](plugins/siesta/README.md#enable-it).
+its keys, e.g. [siesta](plugins/siesta/README.md#enable-it). `/manage` edits them as TOML,
+all but keys holding a token.
 
 ## 4. Start the app
 

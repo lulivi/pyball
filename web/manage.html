@@ -132,9 +132,22 @@
   .cancel-match-btn:hover { background: #7f1d1d; color: #fca5a5; }
   .create-player-item { padding: 7px 10px; border-radius: 6px; font-size: 0.82rem; cursor: pointer; color: #34d399; border: 1px solid #065f46; background: transparent; margin-top: 4px; }
   .create-player-item:hover { background: #064e3b; }
+  .fold { background: #1e293b; border-radius: 8px; margin-bottom: 12px; }
+  .fold > summary { list-style: none; cursor: pointer; padding: 12px 14px; font-size: 0.8rem; font-weight: bold; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.05em; display: flex; justify-content: space-between; align-items: center; }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::after { content: '▸'; color: #64748b; transition: transform 0.15s; }
+  .fold[open] > summary::after { transform: rotate(90deg); }
+  .fold-body { padding: 4px 14px 14px; }
+  .field { display: block; margin-bottom: 12px; font-size: 0.72rem; font-weight: bold; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
+  .field > .search-box, .field > textarea { margin-top: 5px; text-transform: none; letter-spacing: 0; font-weight: normal; }
+  .field em { font-weight: normal; text-transform: none; color: #fbbf24; letter-spacing: 0; }
+  .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0 10px; }
+  .field-row.three { grid-template-columns: repeat(3, 1fr); }
+  .field textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 0.8rem; resize: vertical; background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; }
+  .fold-sub { font-size: 0.72rem; font-weight: bold; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin: 18px 0 8px; border-top: 1px solid #334155; padding-top: 14px; }
   .data-help { font-size: 0.85rem; color: #94a3b8; margin: 0 0 10px; }
   a.btn-sm { display: inline-block; text-decoration: none; margin-bottom: 18px; }
-  #tab-datos input[type=file] { color: #94a3b8; font-size: 0.85rem; }
+  #tab-ajustes input[type=file] { color: #94a3b8; font-size: 0.85rem; }
   #import-result { font-size: 0.85rem; color: #34d399; }
   .add-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 </style>
@@ -147,7 +160,7 @@
   <button class="tab-btn" onclick="switchTab('jugadores', this)" data-i18n="manage.tab.players">Players</button>
   <button class="tab-btn active" onclick="switchTab('equipos', this)" data-i18n="manage.tab.current">Current meetup</button>
   <button class="tab-btn" onclick="switchTab('convocatorias', this)" data-i18n="manage.tab.meetups">Meetups</button>
-  <button class="tab-btn" onclick="switchTab('datos', this)" data-i18n="manage.tab.data">Data</button>
+  <button class="tab-btn" onclick="switchTab('ajustes', this)" data-i18n="manage.tab.settings">Settings</button>
 </div>
 
 <!-- ── TAB: JUGADORES — content fully rendered by js/manage/players.js ─── -->
@@ -161,8 +174,15 @@
   <div id="convocatorias-content"></div>
 </div>
 
-<!-- ── TAB: DATOS — export and import, behaviour in js/manage/backup.js ─── -->
-<div id="tab-datos" class="tab-view">
+<!-- ── TAB: AJUSTES — the settings, then export and import (js/manage/settings.js, backup.js) ─── -->
+<div id="tab-ajustes" class="tab-view">
+<details class="fold">
+  <summary data-i18n="manage.settings.title">Club settings</summary>
+  <div class="fold-body"><div id="settings-form"></div></div>
+</details>
+<details class="fold">
+  <summary data-i18n="manage.data.title">Export and import</summary>
+  <div class="fold-body">
   <div class="step-label" data-i18n="manage.data.export_title">Export</div>
   <p class="data-help" data-i18n="manage.data.export_help">Download the players, meetups and plugin data, with the club's settings.</p>
   <a class="btn-sm green" href="/api/export" download data-i18n="manage.data.export">Export</a>
@@ -171,11 +191,15 @@
   <div class="step-label" style="margin-top:20px;" data-i18n="manage.data.import_title">Import</div>
   <p class="data-help" data-i18n="manage.data.import_help">Replace all the data with the one in an exported zip. The current data is saved in data/backups first.</p>
   <input type="file" id="import-file" accept=".zip,application/zip" onchange="importData(this)">
+  <div id="import-review"></div>
   <p id="import-result"></p>
+  </div>
+</details>
 </div>
 
 <script type="module" src="/js/manage/main.js"></script>
 <script type="module" src="/js/manage/backup.js"></script>
+<script type="module" src="/js/manage/settings.js"></script>
 <script type="module" src="/js/manage/players.js"></script>
 </body>
 </html>

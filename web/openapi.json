@@ -1224,7 +1224,7 @@
     "/api/import": {
       "post": {
         "summary": "Replace `data/` with a zip",
-        "description": "The zip is checked first: a path outside `data/`, a layout or a JSON file the core does not read is a `422` `invalid_archive` and leaves `data/` untouched. Else the current `data/` is saved to `data/backups/`, replaced, and the events and plugins start over. The zip's `config.toml` is ignored.",
+        "description": "The zip is checked first: a path outside `data/`, a layout or a JSON file the core does not read is a `422` `invalid_archive` and leaves `data/` untouched. Else the current `data/` is saved to `data/backups/`, replaced, and the events and plugins start over. With `config=apply`, the editable settings of the zip's `config.toml` are then applied as `PUT /api/config` does; nothing else of it ever is.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1246,6 +1246,21 @@
                   "properties": {
                     "backup": {
                       "type": "string"
+                    },
+                    "config": {
+                      "type": "object",
+                      "description": "Present with `config=apply` when the zip has a `config.toml`",
+                      "properties": {
+                        "applied": {
+                          "type": "boolean"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "applied"
+                      ]
                     }
                   },
                   "required": [
@@ -1257,6 +1272,259 @@
           },
           "422": {
             "description": "The zip is not a club's export; its `params.reason` says why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "config",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "apply",
+                "skip"
+              ],
+              "default": "skip"
+            }
+          }
+        ]
+      }
+    },
+    "/api/config": {
+      "get": {
+        "summary": "The editable settings",
+        "description": "The `[pyball.core]` keys a manager may change and each plugin's own keys: not tokens, addresses, ports, folders, alerts, nor a plugin's `command`, `scopes` or tokens.",
+        "responses": {
+          "200": {
+            "description": "The settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "core": {
+                      "type": "object",
+                      "description": "Each editable `[pyball.core]` key: its `value` in the file (`null` when unset) and whether a `PYBALL_*` variable `pinned` it",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "value": {},
+                          "pinned": {
+                            "type": "boolean"
+                          },
+                          "env": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "What the variable sets, when `pinned`: the value the server runs with"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "pinned"
+                        ]
+                      }
+                    },
+                    "plugins": {
+                      "type": "object",
+                      "description": "Each declared plugin's own keys, as TOML",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "core",
+                    "plugins"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save settings to `config.toml`",
+        "description": "A core key left out stays as it is and `null` unsets it; a plugin's text replaces its own keys. `config.toml` keeps its comments. The result must load, else nothing is written. The server reloads right after the answer, and puts the file back if that fails.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "core": {
+                    "type": "object"
+                  },
+                  "plugins": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings that were saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "core": {
+                      "type": "object",
+                      "description": "Each editable `[pyball.core]` key: its `value` in the file (`null` when unset) and whether a `PYBALL_*` variable `pinned` it",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "value": {},
+                          "pinned": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "pinned"
+                        ]
+                      }
+                    },
+                    "plugins": {
+                      "type": "object",
+                      "description": "Each declared plugin's own keys, as TOML",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "core",
+                    "plugins"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`forbidden_key`, `pinned_key`, `invalid_toml`, `invalid_value`, `invalid_config`, `invalid_body` or `unknown_plugin`: nothing was changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`config_not_writable`: `params.reason` names the cause",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/import/preview": {
+      "post": {
+        "summary": "What the zip's `config.toml` would change",
+        "description": "Changes nothing. `null` when the zip has no `config.toml`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/zip": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What `config=apply` would apply, and what it ignores",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "apply": {
+                      "type": "object",
+                      "properties": {
+                        "core": {
+                          "type": "object"
+                        },
+                        "plugins": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "ignored": {
+                      "type": "object",
+                      "properties": {
+                        "core": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "tokens": {
+                          "type": "integer"
+                        },
+                        "locked": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "unknown_plugins": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "alerts": {
+                          "type": "boolean"
+                        },
+                        "pinned": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The zip is not a club's export",
             "content": {
               "application/json": {
                 "schema": {
@@ -1279,13 +1547,19 @@
             "enum": [
               "algorithm_unknown",
               "callup_date_unreadable",
+              "config_not_writable",
               "date_invalid",
               "forbidden",
+              "forbidden_key",
               "goal_time_invalid",
               "goalkeeper_not_in_team",
               "internal_error",
               "invalid_archive",
+              "invalid_body",
+              "invalid_config",
               "invalid_token",
+              "invalid_toml",
+              "invalid_value",
               "meetup_capacity_too_low",
               "meetup_closed",
               "meetup_date_taken",
@@ -1304,6 +1578,7 @@
               "no_pending_match",
               "not_found",
               "own_goal_with_assistant",
+              "pinned_key",
               "player_ambiguous",
               "player_group_invalid",
               "player_id_invalid",
@@ -1320,7 +1595,8 @@
               "signup_closed",
               "team_count_invalid",
               "team_sizes_unbalanced",
-              "unauthorized"
+              "unauthorized",
+              "unknown_plugin"
             ]
           },
           "params": {

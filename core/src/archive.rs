@@ -21,10 +21,10 @@
 //! The zip of a club: `data/` and a part of `config.toml`, to download and to restore.
 //!
 //! An export holds `data/` (without `data/backups/`) and a `config.toml` that is either the
-//! club's keys alone, with no token, no address or port, no alert and no plugin `command` or
-//! `scopes`, or, for the export with secrets, the whole file. An import replaces `data/`
-//! entirely, once the zip passed [`read`], after saving the folder it replaces to
-//! `data/backups/`; the zip's `config.toml` is never applied.
+//! club's keys alone, the editable settings: no token, no address or port, no alert and no
+//! plugin `command` or `scopes`, or, for the export with secrets, the whole file. An import
+//! replaces `data/` entirely, once the zip passed [`read`], after saving the folder it
+//! replaces to `data/backups/`; the zip's `config.toml` is only read, for [`crate::settings`] to apply.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -35,6 +35,7 @@ use chrono::Local;
 use zip::write::SimpleFileOptions;
 use zip::{ZipArchive, ZipWriter};
 
+use crate::config::{EDITABLE_CORE, plugin_key_editable};
 use crate::data::{LegacyStats, Meetup, Player};
 
 /// The most bytes a zip may hold once unpacked, so a small zip cannot fill the disk.
@@ -51,16 +52,12 @@ const STAGING: &str = ".import";
 const TOP_FILES: [&str; 3] = ["players.json", "legacy_stats.json", "events.jsonl"];
 /// The folders of `data/` a zip may hold.
 const TOP_DIRS: [&str; 3] = ["meetups", "lang", "plugins"];
-/// The `[pyball.core]` keys an export without secrets drops, besides any holding `token`.
-const INFRASTRUCTURE: [&str; 4] = ["base_url", "api_port", "data_dir", "icons_dir"];
 /// The comment an export without secrets starts with.
 const EXPORT_NOTE: &str =
     "# Exported without secrets. Left out on purpose: tokens, base_url, ports,
 # data_dir, icons_dir, alerts, and each plugin's command and scopes.
 # They stay below as blank commented lines: set them in the config.toml of the
 # server you restore this to.";
-/// The keys of a `[pyball.plugins.<name>]` table an export without secrets drops.
-const PLUGIN_SECRETS: [&str; 2] = ["command", "scopes"];
 
 /// Why a zip was refused, or a folder could not be read or written.
 #[derive(Debug, PartialEq)]
@@ -76,6 +73,8 @@ pub struct ArchiveError {
 pub struct Unpacked {
     /// The files, by path relative to `data/`.
     pub files: BTreeMap<PathBuf, Vec<u8>>,
+    /// The text of the zip's `config.toml`, when it has one.
+    pub config: Option<String>,
 }
 
 impl fmt::Display for ArchiveError {
@@ -134,7 +133,7 @@ pub fn read(bytes: &[u8]) -> Result<Unpacked, ArchiveError> {
     let mut unpacked = Unpacked::default();
     let mut total = 0u64;
     for i in 0..zip.len() {
-        let file = zip.by_index(i)?;
+        let mut file = zip.by_index(i)?;
         let name = file
             .name()
             .map_or_else(|_| String::new(), |n| n.into_owned());
@@ -144,7 +143,13 @@ pub fn read(bytes: &[u8]) -> Result<Unpacked, ArchiveError> {
         let Some(path) = file.enclosed_name() else {
             return Err(ArchiveError::new("unsafe_path", name));
         };
-        if path == Path::new("config.toml") || file.is_dir() {
+        if path == Path::new("config.toml") {
+            let mut text = String::new();
+            (&mut file).take(MAX_UNPACKED).read_to_string(&mut text)?;
+            unpacked.config = Some(text);
+            continue;
+        }
+        if file.is_dir() {
             continue;
         }
         let Ok(inner) = path.strip_prefix(DATA) else {
@@ -310,16 +315,17 @@ fn without_secrets(text: &str) -> Result<String, ArchiveError> {
             }
         }
         if let Some(core) = pyball.get_mut("core").and_then(|v| v.as_table_mut()) {
-            let secret = |k: &str| k.contains("token") || INFRASTRUCTURE.contains(&k);
+            let secret = |k: &str| !EDITABLE_CORE.contains(&k);
             omitted.push(("pyball.core".to_owned(), take(core, secret)));
         }
         if let Some(plugins) = pyball.get_mut("plugins").and_then(|v| v.as_table_mut()) {
             for (name, plugin) in plugins.iter_mut() {
-                let Some(plugin) = plugin.as_table_mut() else {
+                let Some(table) = plugin.as_table_mut() else {
                     continue;
                 };
-                let secret = |k: &str| k.contains("token") || PLUGIN_SECRETS.contains(&k);
-                omitted.push((format!("pyball.plugins.{name}"), take(plugin, secret)));
+                let secret = |k: &str| !plugin_key_editable(k);
+                omitted.push((format!("pyball.plugins.{name}"), take(table, secret)));
+                *plugin = crate::config::without_tokens(plugin);
             }
         }
     }
@@ -462,6 +468,17 @@ bot_token = "t"
         }
         assert!(config.starts_with("# Exported without secrets."));
         assert!(config.parse::<toml::Table>().is_ok());
+    }
+
+    #[test]
+    fn an_export_without_secrets_drops_a_token_in_a_plugins_subtable() {
+        let config = "[pyball.plugins.tg]\ncommand = [\"x\"]\nchat_id = 5\n\n\
+                      [pyball.plugins.tg.telegram]\nbot_token = \"secret\"\nchat = 1\n";
+        let text = without_secrets(config).unwrap();
+        assert!(
+            !text.contains("bot_token") && text.contains("chat = 1"),
+            "{text}"
+        );
     }
 
     #[test]

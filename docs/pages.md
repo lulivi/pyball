@@ -32,9 +32,25 @@ meetup is active.
 History of every closed meetup, newest first, each expandable into its summary — see
 [step 6](workflow.md#6-view-stats).
 
-### Datos
+### Configuración
 
-Backup and moving a club, with no shell access. **Export** downloads a `.zip` with `data/`
+The club's settings, then backup and moving a club, with no shell access.
+
+**Settings** edit `config.toml` from the page: a form for the club's keys of
+`[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `team_colors`,
+`locale`, `display_date_format`, `meetup_capacity`) and, for each declared
+plugin, a TOML textbox with its own keys. Saving checks the result with the same loader
+that reads the file at startup, rewrites `config.toml` with its comments kept and restarts the
+listener and the plugins with it. Invalid TOML, or a key that is not editable, is refused
+and changes nothing. A key set by a `PYBALL_*` variable shows as read-only: change it there.
+Not editable from `/manage`, so set in `config.toml`: `base_url`, `api_port`, `data_dir`,
+`icons_dir`, every token, the alert settings, and each plugin's `command`, `scopes` and
+tokens, since `command` would let whoever holds the token run programs on the server.
+The server restarts right after answering; if that restart fails, the file is put back and the
+log says why. If `config.toml` cannot be written (a read-only mount, a file another user owns), the page
+says why.
+
+**Export** downloads a `.zip` with `data/`
 (plugin state included, `data/backups/` left out) and the club's keys of `config.toml`:
 never a token, `base_url`, a port, an alert, or a plugin's `command` or `scopes`. A comment on
 top says so, and each key left out stays as a blank commented line (`# manage_token = ""`)
@@ -47,7 +63,13 @@ is for restoring a whole server by hand, not through import.
 merging: the current `data/` is first saved as a `.zip` in `data/backups/`, the events are
 read again and the plugins restart. The zip is checked before anything is replaced: a path
 outside `data/`, an unexpected file or a JSON file PyBall cannot read refuses it and leaves
-`data/` untouched. The `config.toml` of the zip is ignored.
+`data/` untouched.
+
+When the zip has a `config.toml`, a review screen first lists what importing its settings
+would change and what is **ignored**: the `command` and `scopes` of each plugin, tokens,
+infrastructure keys, alerts, plugins this server does not declare and keys a `PYBALL_*`
+variable sets. **Import the data and the settings** applies only the editable settings, with
+the same checks as a save; **Import the data only** leaves `config.toml` as it is.
 
 ## `/match`
 

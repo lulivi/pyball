@@ -1493,13 +1493,19 @@
             "enum": [
               "algorithm_unknown",
               "callup_date_unreadable",
+              "config_not_writable",
               "date_invalid",
               "forbidden",
+              "forbidden_key",
               "goal_time_invalid",
               "goalkeeper_not_in_team",
               "internal_error",
               "invalid_archive",
+              "invalid_body",
+              "invalid_config",
               "invalid_token",
+              "invalid_toml",
+              "invalid_value",
               "meetup_capacity_too_low",
               "meetup_closed",
               "meetup_date_taken",
@@ -1518,6 +1524,7 @@
               "no_pending_match",
               "not_found",
               "own_goal_with_assistant",
+              "pinned_key",
               "player_ambiguous",
               "player_group_invalid",
               "player_id_invalid",
@@ -1534,7 +1541,8 @@
               "signup_closed",
               "team_count_invalid",
               "team_sizes_unbalanced",
-              "unauthorized"
+              "unauthorized",
+              "unknown_plugin"
             ]
           },
           "params": {

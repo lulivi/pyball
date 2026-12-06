@@ -53,7 +53,7 @@ pub const COLOR_PALETTE: [(&str, &str, &str, &str); 9] = [
 ];
 
 /// The `[pyball.core]` keys, required unless they have a default.
-const CORE_KEYS: [&str; 15] = [
+const CORE_KEYS: [&str; 14] = [
     "location",
     "name",
     "default_week_day",
@@ -66,10 +66,67 @@ const CORE_KEYS: [&str; 15] = [
     "api_port",
     "match_token",
     "manage_token",
-    "theme_color",
     "icons_dir",
     "meetup_capacity",
 ];
+
+/// The first key holding a token in `value`, at any depth.
+pub fn first_token(value: &Value) -> Option<String> {
+    let table = value.as_table()?;
+    table.iter().find_map(|(key, value)| {
+        if key.contains("token") {
+            Some(key.clone())
+        } else {
+            first_token(value)
+        }
+    })
+}
+
+/// How many keys hold a token in `value`, at any depth.
+pub fn count_tokens(value: &Value) -> usize {
+    value.as_table().map_or(0, |table| {
+        table
+            .iter()
+            .map(|(key, value)| usize::from(key.contains("token")) + count_tokens(value))
+            .sum()
+    })
+}
+
+/// `value` without the keys holding a token, at any depth.
+pub fn without_tokens(value: &Value) -> Value {
+    match value {
+        Value::Table(table) => Value::Table(
+            table
+                .iter()
+                .filter(|(key, _)| !key.contains("token"))
+                .map(|(key, value)| (key.clone(), without_tokens(value)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
+/// The `[pyball.core]` keys a manager may change from `/manage`: the club's own.
+pub const EDITABLE_CORE: [&str; 8] = [
+    "location",
+    "name",
+    "default_week_day",
+    "default_hour",
+    "team_colors",
+    "locale",
+    "display_date_format",
+    "meetup_capacity",
+];
+
+/// The keys of a `[pyball.plugins.<name>]` table that stay in `config.toml`: what the plugin
+/// runs and what it may do.
+const PLUGIN_LOCKED: [&str; 2] = ["command", "scopes"];
+
+/// Whether `key` of a `[pyball.plugins.<name>]` table may be changed from `/manage`: any
+/// key of the plugin's own but its `command`, its `scopes` and its tokens.
+pub fn plugin_key_editable(key: &str) -> bool {
+    !PLUGIN_LOCKED.contains(&key) && !key.contains("token")
+}
 
 /// How to get a sample `config.toml`, appended to the errors of a missing or incomplete one.
 const BOOTSTRAP_HINT: &str = "Run 'pyball --bootstrap' to generate a sample config.toml.";
@@ -101,8 +158,6 @@ pub struct Config {
     pub match_token: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub manage_token: String,
-    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
-    pub theme_color: String,
     /// Absolute, or `None` when unset.
     pub icons_dir: Option<PathBuf>,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
@@ -173,6 +228,16 @@ impl Config {
                 path.display()
             ))
         })?;
+        Self::from_text(path, &text, env)
+    }
+
+    /// Read `text` as the `config.toml` at `path`, reading the `PYBALL_*` overrides through
+    /// `env`; nothing is read from or written to `path` itself.
+    pub fn from_text(
+        path: &Path,
+        text: &str,
+        env: &dyn Fn(&str) -> Option<String>,
+    ) -> Result<Self, ConfigError> {
         let root: Table = text
             .parse()
             .map_err(|e| error(format!("config.toml is not valid TOML: {e}")))?;
@@ -192,11 +257,7 @@ impl Config {
             .filter(|key| {
                 let optional = matches!(
                     **key,
-                    "match_token"
-                        | "manage_token"
-                        | "theme_color"
-                        | "icons_dir"
-                        | "meetup_capacity"
+                    "match_token" | "manage_token" | "icons_dir" | "meetup_capacity"
                 );
                 !optional && raw(key).is_none()
             })
@@ -260,9 +321,6 @@ impl Config {
                 .unwrap_or(8000),
             match_token,
             manage_token,
-            theme_color: Some(text_of("theme_color", "")?)
-                .filter(|c| !c.is_empty())
-                .unwrap_or_else(|| "#0f172a".to_owned()),
             icons_dir: (!icons_dir.is_empty()).then(|| workspace.join(icons_dir)),
             meetup_capacity: meetup_capacity(raw("meetup_capacity"))?,
             data_dir,
@@ -311,12 +369,16 @@ fn override_or(
     key: &str,
     value: Option<Value>,
 ) -> Option<Value> {
-    let name = format!(
+    env(&env_name(section, key)).map(Value::String).or(value)
+}
+
+/// The variable that overrides `key` of `section`: `PYBALL_<SECTION>_<KEY>`.
+pub fn env_name(section: &str, key: &str) -> String {
+    format!(
         "PYBALL_{}_{}",
         section.to_uppercase().replace('.', "_"),
         key.to_uppercase()
-    );
-    env(&name).map(Value::String).or(value)
+    )
 }
 
 /// An integer from TOML, or from the text an env override gives.
@@ -521,6 +583,14 @@ pub(crate) mod tests {
 
     use super::*;
 
+    #[test]
+    fn a_plugin_keeps_its_command_scopes_and_tokens_out_of_the_editable_keys() {
+        for key in ["command", "scopes", "bot_token", "token"] {
+            assert!(!plugin_key_editable(key), "{key}");
+        }
+        assert!(plugin_key_editable("chat_id"));
+    }
+
     /// The config the contract suite writes, for other modules' tests.
     pub(crate) fn sample_config() -> Config {
         load(FULL, &[]).unwrap()
@@ -562,7 +632,6 @@ manage_token = "secret"
         assert_eq!(config.api_port, 8123);
         assert_eq!(config.manage_token, "secret");
         assert_eq!(config.match_token, "");
-        assert_eq!(config.theme_color, "#0f172a");
         assert_eq!(config.icons_dir, None);
         assert_eq!(config.meetup_capacity, 10);
         assert_eq!(config.default_week_day, Weekday::Wed);

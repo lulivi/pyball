@@ -36,7 +36,7 @@ use crate::data::DataDir;
 use crate::events::EventLog;
 use crate::pages::{self, PageTokens};
 use crate::plugins::Supervisor;
-use crate::{backup, matches, meetups, players, stats, teams, web};
+use crate::{backup, matches, meetups, players, settings, stats, teams, web};
 
 /// Asks the running server to reread `config.toml` and restart with it.
 #[derive(Clone)]
@@ -60,12 +60,16 @@ impl Reload {
 /// A [`Reload`] handle and the receiver [`run`] listens on.
 pub fn reload_channel() -> (Reload, Receiver) {
     let (sender, receiver) = mpsc::channel(1);
-    (Reload(sender), Receiver(Arc::new(Mutex::new(receiver))))
+    let reload = Reload(sender);
+    (
+        reload.clone(),
+        Receiver(reload, Arc::new(Mutex::new(receiver))),
+    )
 }
 
 /// The requests of a [`Reload`], for [`run`].
 #[derive(Clone)]
-pub struct Receiver(Arc<Mutex<mpsc::Receiver<Reply>>>);
+pub struct Receiver(Reload, Arc<Mutex<mpsc::Receiver<Reply>>>);
 
 /// Where a reload's outcome goes.
 type Reply = oneshot::Sender<Result<(), String>>;
@@ -135,7 +139,7 @@ async fn serve(
     let (path, reloads) = (path.to_owned(), reloads.clone());
     axum::serve(
         listener,
-        app(config, events, credentials, plugins)
+        app(config, events, credentials, plugins, reloads.0.clone())
             .into_make_service_with_connect_info::<SocketAddr>(),
     )
     .with_graceful_shutdown(async move {
@@ -150,7 +154,7 @@ async fn serve(
 
 /// Wait for a signal, or for a reload whose file loads; answer the ones that don't.
 async fn next_end(path: &Path, reloads: &Receiver) -> End {
-    let mut reloads = reloads.0.lock().await;
+    let mut reloads = reloads.1.lock().await;
     let signalled = shutdown();
     tokio::pin!(signalled);
     loop {
@@ -173,12 +177,14 @@ pub fn app(
     events: EventLog,
     credentials: Arc<Credentials>,
     plugins: Arc<Mutex<Supervisor>>,
+    reload: Reload,
 ) -> Router {
     let state = ApiState {
         config: Arc::new(config.clone()),
         credentials,
         events,
         plugins,
+        reload,
         data: DataDir::new(&config.data_dir, config.meetup_capacity),
     };
     let tokens = PageTokens {
@@ -193,7 +199,8 @@ pub fn app(
         .merge(matches::page::router(state.clone()))
         .merge(stats::page::router(state.clone()))
         .merge(players::router(state.clone()))
-        .merge(backup::router(state))
+        .merge(backup::router(state.clone()))
+        .merge(settings::router(state))
         .merge(web::router(config))
         .layer(from_fn_with_state(tokens, pages::check))
 }

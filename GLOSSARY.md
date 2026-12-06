@@ -75,3 +75,7 @@ same team.
 
 **Locale**: the club's `core.locale`, which picks the language people read: the pages and
 each plugin look for their messages in the locale, then its language, then English.
+
+**Editable settings**: the `config.toml` keys a manager may change from `/manage`: the club's
+own keys and each plugin's own keys. Tokens, addresses, ports, folders, alerts and what a
+plugin runs and may do are not editable settings; they are set in `config.toml` itself.

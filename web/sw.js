@@ -31,6 +31,7 @@ const PRECACHE_ASSETS = [
     '/js/manage/views.js',
     '/js/manage/players.js',
     '/js/manage/backup.js',
+    '/js/manage/settings.js',
 ];
 
 // allSettled: an auth-gated shell that can't be fetched yet (no cookie set) must not
@@ -66,10 +67,12 @@ self.addEventListener('fetch', event => {
 
     const isNavigation = event.request.mode === 'navigate'
         || url.pathname === '/match' || url.pathname === '/manage'
-        || url.pathname.startsWith('/lang/');
+        || url.pathname.startsWith('/lang/')
+        || url.pathname.startsWith('/manifest-');
 
     if (isNavigation) {
-        // Network-first: fresh UI after deploys and club edits to `/lang/`, cache fallback offline.
+        // Network-first: fresh UI after deploys and club edits to `/lang/` and to the
+        // manifests, cache fallback offline.
         event.respondWith(
             caches.open(CACHE_NAME).then(async cache => {
                 try {
