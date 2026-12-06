@@ -19,7 +19,7 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
   them is a plugin.
 - `contract/` — the contract suite the core passes (see [Contract suite](#contract-suite)).
-- `deploy/` and `docker/` — the image, its deployment, and the shared Caddy and
+- `deploy/` and `docker/` — the image and the release tarballs, the deployment, and the shared Caddy and
   `funnelbot` (see [deployment.md](deployment.md)).
 - `docs/` — user-facing documentation, in English and Spanish.
 
@@ -92,6 +92,8 @@ uses only the plugin API, like any other plugin. Each one:
   then English's, key by key, with the club's files of `data/plugins/<name>/lang/` laid over
   each, warning once at startup when the exact locale has none; a Rust plugin embeds its
   tables and loads them with `pyball_client::Messages`;
+- ships in the release tarballs: it is listed in `deploy/dist.sh` and
+  `deploy/smoke_tarball.sh` (see [Release tarballs](#release-tarballs));
 - is documented in `docs/plugins/<name>/README.md` (EN/ES) and listed in
   `docs/plugins/README.md`.
 
@@ -158,8 +160,8 @@ it, and so does the `contract` CI job. A change to `/api/v1`, the page API or th
   manifests and `/api/settings`, the club's settings the pages write dates with and the
   languages `web/lang/` and `data/lang/web/` have messages for;
   `server.rs` wires them and serves until SIGINT or SIGTERM.
-- `VERSION`, in `lib.rs`, is `PYBALL_VERSION` at build time, which the image build sets
-  to the release; `/sw.js` names its cache after it. Unset, it is `0.0.0`.
+- `VERSION`, in `lib.rs`, is `PYBALL_VERSION` at build time, which the image and tarball
+  builds set to the release; `/sw.js` names its cache after it. Unset, it is `0.0.0`.
 - `plugins.rs` runs the declared plugins; `alerts.rs` is a `tracing` layer that sends the
   core's warnings and errors to the alert chat from a thread of its own.
 
@@ -215,6 +217,19 @@ The `image` CI job always runs: it builds `docker/Dockerfile` through
 its only config and fails unless `/manage` answers 200. `make image-smoke` runs both
 locally, as the job does. A file the Dockerfile leaves out fails `check` before the merge,
 not after the release tag. The build cache lives in `type=gha`.
+
+## Release tarballs
+
+`deploy/dist.sh <target>` cross-compiles the core and the bundled plugins as static
+binaries with `cargo-zigbuild` in Docker and packs
+`dist/pyball-<version>-linux-<arch>.tar.gz`. `deploy/smoke_tarball.sh` extracts one and
+fails unless `pyball` serves `/manage` and runs the `siesta` plugin, so it needs a machine
+of the tarball's architecture. `make tarball-smoke` runs both for this machine's.
+
+The `dist` CI job builds every target of its matrix and `smoke` tests each on a native
+runner, on pull requests too; both are part of `check`, so a broken tarball stops the
+release before its tag. On `main`, `dist` asks `semantic-release` for the version the
+`release` job will tag, and `publish-tarballs` attaches the tested files to that release.
 
 ## Match formats
 

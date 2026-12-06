@@ -5,7 +5,8 @@
 By default PyBall is only reachable on its host machine's local network —
 `/manage` and `/match` are plain HTTP on whatever port you configured.
 This guide covers two ways to reach them from outside that network, depending on
-what you have available.
+what you have available. To run PyBall on a machine with no Docker, see
+[Without Docker](#without-docker).
 
 | You have... | Use | Result |
 |---|---|---|
@@ -166,4 +167,81 @@ and a fresh volume is owned by root. The image's entrypoint covers both:
 ```bash
 docker run -d -p 8000:8000 -v pyball:/pyball \
   -e PYBALL_CONFIG="$(cat config.toml)" lulivi/pyball
+```
+
+## Without Docker
+
+Each [release](https://github.com/lulivi/pyball/releases) carries PyBall for 64-bit Linux,
+`pyball-<version>-linux-x86_64.tar.gz` (a PC or most servers) and
+`pyball-<version>-linux-aarch64.tar.gz` (ARM, such as a Raspberry Pi with a 64-bit
+system), each with its `.sha256`. The binaries are static, so they need no libraries from
+the distribution. On Windows or macOS, run PyBall in [WSL2](setup.md#running-on-windows-wsl2)
+or with Docker.
+
+```bash
+sha256sum -c pyball-<version>-linux-<arch>.tar.gz.sha256
+tar -xzf pyball-<version>-linux-<arch>.tar.gz
+cd pyball-<version>-linux-<arch>
+# set manage_token in config.toml, then:
+./pyball
+```
+
+The folder holds `pyball`, the bundled plugins in `plugins/` and a sample `config.toml`:
+
+- `./pyball` reads the `config.toml` of the current folder; from anywhere else, run
+  `pyball --config /path/to/config.toml`.
+- A relative `data_dir` (`data` in the sample) starts from the folder of `config.toml`,
+  and PyBall creates it.
+- Set `base_url` to the address people open PyBall with, such as `http://192.168.1.10:8000`:
+  the sample's `http://pyball:8000` is for Docker, and match links are built from it. Set
+  `match_token` too (see [Access tokens](setup.md#6-access-tokens)).
+- A plugin's `command` is a path from the folder of `config.toml`:
+  `["./plugins/siesta", "run"]`, `["./plugins/activity"]` or `["./plugins/telegram"]`. The
+  rest of its table is as in [its guide](plugins/README.md).
+- The emoji of the stats image come from the system: without an emoji font, install one
+  (`sudo apt install fonts-noto-color-emoji` on Debian, Ubuntu and Raspberry Pi OS).
+
+### Start it with the system
+
+With the folder's content in `/opt/pyball`, create a user that owns it (PyBall writes
+`data/`, and `config.toml` when you save the settings in `/manage`):
+
+```bash
+sudo useradd --system pyball
+sudo mkdir /opt/pyball
+sudo tar -xzf pyball-<version>-linux-<arch>.tar.gz -C /opt/pyball --strip-components=1
+sudo chown -R pyball: /opt/pyball
+```
+
+Save this as `/etc/systemd/system/pyball.service`:
+
+```ini
+[Unit]
+Description=PyBall
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pyball
+WorkingDirectory=/opt/pyball
+ExecStart=/opt/pyball/pyball
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then `sudo systemctl enable --now pyball`; its log is in `journalctl -u pyball`.
+
+### Upgrade
+
+Stop PyBall and extract the new release over its folder, leaving out the sample
+`config.toml` so yours stays; `data/` is not in the tarball.
+
+```bash
+sudo systemctl stop pyball
+sudo tar -xzf pyball-<version>-linux-<arch>.tar.gz -C /opt/pyball --strip-components=1 \
+  --exclude='*/config.toml'
+sudo chown -R pyball: /opt/pyball
+sudo systemctl start pyball
 ```

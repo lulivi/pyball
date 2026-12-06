@@ -22,7 +22,7 @@ comprobaciones y las convenciones de commits y pull requests, consulta
   lenguaje; ninguno es un plugin.
 - `contract/` — la suite de contrato que pasa el núcleo (ver
   [Suite de contrato](#suite-de-contrato)).
-- `deploy/` y `docker/` — la imagen, su despliegue, y el Caddy y el `funnelbot`
+- `deploy/` y `docker/` — la imagen y los tarballs de la release, el despliegue, y el Caddy y el `funnelbot`
   compartidos (ver [deployment.es.md](deployment.es.md)).
 - `docs/` — documentación para el usuario, en inglés y español.
 
@@ -100,6 +100,8 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
   exacto no tiene, y superpone los archivos del club de `data/plugins/<nombre>/lang/` a cada
   uno; un plugin en Rust incluye sus tablas en el binario y las carga con
   `pyball_client::Messages`;
+- va en los tarballs de la release: aparece en `deploy/dist.sh` y
+  `deploy/smoke_tarball.sh` (ver [Tarballs de la release](#tarballs-de-la-release));
 - se documenta en `docs/plugins/<nombre>/README.es.md` (EN/ES) y aparece en
   `docs/plugins/README.es.md`.
 
@@ -169,8 +171,8 @@ la API de páginas o en los formatos de `data/` actualiza estos tests en el mism
   incluido en el binario, los manifiestos y `/api/settings`, los ajustes del club con los
   que las páginas escriben las fechas y los idiomas de los que `web/lang/` y `data/lang/web/` tienen mensajes; `server.rs` los conecta y sirve hasta SIGINT o
   SIGTERM.
-- `VERSION`, en `lib.rs`, es `PYBALL_VERSION` al compilar, que la construcción de la
-  imagen fija a la release; `/sw.js` nombra su caché con ella. Sin fijar, es `0.0.0`.
+- `VERSION`, en `lib.rs`, es `PYBALL_VERSION` al compilar, que las construcciones de la
+  imagen y de los tarballs fijan a la release; `/sw.js` nombra su caché con ella. Sin fijar, es `0.0.0`.
 - `plugins.rs` ejecuta los plugins declarados; `alerts.rs` es una capa de `tracing` que
   envía los avisos y errores del núcleo al chat de alertas desde un hilo propio.
 
@@ -230,6 +232,21 @@ plantilla como única configuración y falla si `/manage` no responde 200.
 `make image-smoke` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
 antes de fusionar, no después de la etiqueta de la versión. La caché de la construcción
 vive en `type=gha`.
+
+## Tarballs de la release
+
+`deploy/dist.sh <target>` compila de forma cruzada el núcleo y los plugins incluidos como
+binarios estáticos con `cargo-zigbuild` en Docker y empaqueta
+`dist/pyball-<versión>-linux-<arch>.tar.gz`. `deploy/smoke_tarball.sh` extrae uno y falla
+si `pyball` no sirve `/manage` y ejecuta el plugin `siesta`, así que necesita una máquina
+de la arquitectura del tarball. `make tarball-smoke` hace ambas cosas para la de esta
+máquina.
+
+El job `dist` de la CI construye cada target de su matriz y `smoke` prueba cada uno en un
+runner nativo, también en las pull requests; los dos forman parte de `check`, así que un
+tarball roto para la release antes de su etiqueta. En `main`, `dist` pide a
+`semantic-release` la versión que etiquetará el job `release`, y `publish-tarballs`
+adjunta a esa release los ficheros probados.
 
 ## Formatos de partido
 
