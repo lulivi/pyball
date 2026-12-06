@@ -218,16 +218,20 @@ jobs:
           ref: ${{ inputs.tag || github.sha }}
           fetch-depth: 0
       # The binaries carry their version, so on main it is the one `release` will tag.
-      # Elsewhere deploy/dist.sh names a development one.
+      # Elsewhere deploy/dist.sh names a development one; pull requests still ask for the
+      # next version, so that a failure here shows before it can stop a release.
       - name: Choose the version
         env:
           TAG: ${{ inputs.tag }}
         run: |
           if [ -n "$TAG" ]; then
             echo "PYBALL_VERSION=${TAG#v}" >> "$GITHUB_ENV"
-          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
-            git checkout -B main "$GITHUB_SHA"
-            version=$(pipx run --spec "$PSR" semantic-release version --print)
+            exit 0
+          fi
+          git checkout -B main "$GITHUB_SHA"
+          version=$(pipx run --spec "$PSR" semantic-release version --print)
+          echo "Next version: $version"
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             echo "PYBALL_VERSION=$version" >> "$GITHUB_ENV"
           fi
       - run: ./deploy/dist.sh ${{ matrix.target }}
