@@ -86,4 +86,4 @@ image-smoke:
 
 .PHONY: run
 run:
-	./deploy/run_locally.sh
+	PYBALL_LOCAL_WORKSPACE=~/g/apps/pyball/configs/test/ ./deploy/run_locally.sh
