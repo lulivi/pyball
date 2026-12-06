@@ -506,6 +506,7 @@ bot_token = "t"
         for key in [
             "base_url",
             "api_port",
+            "listen_address",
             "data_dir",
             "match_token",
             "manage_token",

@@ -24,6 +24,7 @@
 
 use std::collections::BTreeSet;
 use std::fmt;
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
 use chrono::Weekday;
@@ -53,7 +54,7 @@ pub const COLOR_PALETTE: [(&str, &str, &str, &str); 9] = [
 ];
 
 /// The `[pyball.core]` keys, required unless they have a default.
-const CORE_KEYS: [&str; 14] = [
+const CORE_KEYS: [&str; 15] = [
     "location",
     "name",
     "default_week_day",
@@ -64,6 +65,7 @@ const CORE_KEYS: [&str; 14] = [
     "display_date_format",
     "data_dir",
     "api_port",
+    "listen_address",
     "match_token",
     "manage_token",
     "icons_dir",
@@ -154,6 +156,8 @@ pub struct Config {
     pub display_date_format: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub api_port: u16,
+    /// The address the server listens on; `0.0.0.0` (every interface) when unset.
+    pub listen_address: IpAddr,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub match_token: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
@@ -257,7 +261,11 @@ impl Config {
             .filter(|key| {
                 let optional = matches!(
                     **key,
-                    "match_token" | "manage_token" | "icons_dir" | "meetup_capacity"
+                    "listen_address"
+                        | "match_token"
+                        | "manage_token"
+                        | "icons_dir"
+                        | "meetup_capacity"
                 );
                 !optional && raw(key).is_none()
             })
@@ -302,6 +310,15 @@ impl Config {
             }
         }
         let [(_, match_token), (_, manage_token)] = tokens;
+        let listen_address = text_of("listen_address", "0.0.0.0")?
+            .trim()
+            .parse::<IpAddr>()
+            .map_err(|_| {
+                error(format!(
+                    "core.listen_address must be an IP address, got: {}.",
+                    text_of("listen_address", "").unwrap_or_default()
+                ))
+            })?;
         let workspace = workspace_of(path);
         let icons_dir = text_of("icons_dir", "")?;
         let locale = text_of("locale", "")?;
@@ -319,6 +336,7 @@ impl Config {
             api_port: integer(&raw("api_port").unwrap())
                 .and_then(|port| u16::try_from(port).ok())
                 .unwrap_or(8000),
+            listen_address,
             match_token,
             manage_token,
             icons_dir: (!icons_dir.is_empty()).then(|| workspace.join(icons_dir)),
@@ -328,6 +346,23 @@ impl Config {
             alerts: alerts(&section("alerts"), env)?,
             workspace,
         })
+    }
+
+    /// The base URL plugins reach the API on: loopback when the server listens on every
+    /// interface, the listen address itself otherwise.
+    pub fn plugin_api_url(&self) -> String {
+        let host = if self.listen_address.is_unspecified() {
+            if self.listen_address.is_ipv4() {
+                "127.0.0.1".into()
+            } else {
+                "[::1]".into()
+            }
+        } else if self.listen_address.is_ipv6() {
+            format!("[{}]", self.listen_address)
+        } else {
+            self.listen_address.to_string()
+        };
+        format!("http://{host}:{}/api/v1", self.api_port)
     }
 
     /// The emoji of each team color.
@@ -728,6 +763,36 @@ manage_token = "secret"
         let text = FULL.replace("location = \"Campo\"\n", "");
         let config = load(&text, &[("PYBALL_CORE_LOCATION", "Pista")]).unwrap();
         assert_eq!(config.location, "Pista");
+    }
+
+    #[test]
+    fn listen_address_defaults_to_every_interface_and_takes_file_and_env() {
+        assert_eq!(
+            load(FULL, &[]).unwrap().listen_address.to_string(),
+            "0.0.0.0"
+        );
+        let text = FULL.replace(
+            "api_port = 8123",
+            "api_port = 8123\nlisten_address = \"::1\"",
+        );
+        assert_eq!(load(&text, &[]).unwrap().listen_address.to_string(), "::1");
+        let config = load(&text, &[("PYBALL_CORE_LISTEN_ADDRESS", "127.0.0.1")]).unwrap();
+        assert_eq!(config.listen_address.to_string(), "127.0.0.1");
+        assert_eq!(config.plugin_api_url(), "http://127.0.0.1:8123/api/v1");
+        let v6 = load(&text, &[]).unwrap();
+        assert_eq!(v6.plugin_api_url(), "http://[::1]:8123/api/v1");
+        let any = load(FULL, &[("PYBALL_CORE_LISTEN_ADDRESS", "::")]).unwrap();
+        assert_eq!(any.plugin_api_url(), "http://[::1]:8123/api/v1");
+    }
+
+    #[test]
+    fn a_listen_address_that_is_not_an_ip_is_refused() {
+        let err = load(FULL, &[("PYBALL_CORE_LISTEN_ADDRESS", "localhost")]).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("core.listen_address must be an IP address"),
+            "{err}"
+        );
     }
 
     #[test]

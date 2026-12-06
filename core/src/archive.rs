@@ -376,6 +376,7 @@ mod tests {
 name = "Club"
 base_url = "https://club"
 api_port = 8000
+listen_address = "127.0.0.1"
 manage_token = "m"
 match_token = "x"
 
@@ -449,14 +450,28 @@ bot_token = "t"
         assert!(config.contains("name = \"Club\"") && config.contains("chat_id = 5"));
         let active: Vec<_> = config.lines().filter(|l| !l.starts_with('#')).collect();
         for secret in [
-            "token", "base_url", "api_port", "command", "scopes", "alerts",
+            "token",
+            "base_url",
+            "api_port",
+            "listen_address",
+            "command",
+            "scopes",
+            "alerts",
         ] {
             assert!(
                 !active.iter().any(|l| l.contains(secret)),
                 "{secret} active: {config}"
             );
         }
-        for value in ["https://club", "8000", "\"m\"", "\"x\"", "./tg", "\"t\""] {
+        for value in [
+            "https://club",
+            "8000",
+            "127.0.0.1",
+            "\"m\"",
+            "\"x\"",
+            "./tg",
+            "\"t\"",
+        ] {
             assert!(!config.contains(value), "{value} leaked: {config}");
         }
         for blank in [

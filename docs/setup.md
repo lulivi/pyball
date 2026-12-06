@@ -63,6 +63,7 @@ out of `config.toml` or overriding a value per-deployment without editing the fi
 | `team_colors` | Two or three color names: the first two are the classic-match teams, the third is only used for triangulars (auto-filled if you list just two) | `["white", "black", "red"]` |
 | `base_url` | Public URL used to build the `/match` link | *(required)* |
 | `api_port` | HTTP server port | `8000` |
+| `listen_address` | IP address the server listens on: `0.0.0.0` is every interface, `127.0.0.1` only this machine; plugins reach the core there (loopback when it is `0.0.0.0` or `::`) | `0.0.0.0` |
 | `locale` | Language of the text people read: the messages of `/manage`, `/match` and the plugins, and the day and month names they show and a pasted callup reads. Each looks for `lang/<locale>.json` (`es_AR`), then the language's (`es`), then `en`, and warns at startup when the exact locale has none; `C` and `POSIX` mean `en`. Your own tables go in `data/lang/` ([message tables](data-directory.md#message-tables-optional)). Served to plugins by `GET /api/v1/settings` | `en_US.UTF-8` |
 | `data_dir` | Directory for JSON data files; a relative path starts from the folder holding `config.toml` | `data` |
 | `match_token` | Access token for `/match` only (optional, see [Access tokens](#6-access-tokens)) | *(empty)* |
@@ -79,7 +80,7 @@ forum topic in the `DEPLOY_NOTIFY_TOKEN`, `DEPLOY_NOTIFY_CHAT_ID` and
 notifications.
 
 `/manage` edits the editable keys for you, in its Settings tab (Configuración): every key above except
-`base_url`, `api_port`, `data_dir`, `icons_dir`, `match_token` and `manage_token`; see
+`base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, `match_token` and `manage_token`; see
 [pages](pages.md#configuración). Saving rewrites `config.toml`, keeps its comments and
 restarts the server with it.
 
