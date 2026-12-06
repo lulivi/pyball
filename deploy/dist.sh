@@ -46,6 +46,7 @@ for target in "$@"; do
   mkdir -p "dist/$name/plugins"
   cp "core/target/$target/release/pyball" core/templates/config.toml LICENSE \
     core/assets/fonts/OFL.txt "dist/$name/"
+  chmod 600 "dist/$name/config.toml" # it will hold the tokens
   for plugin in "${PLUGINS[@]}"; do
     cp "plugins/$plugin/target/$target/release/$plugin" "dist/$name/plugins/"
   done
