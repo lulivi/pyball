@@ -30,7 +30,9 @@ use serde_json::{Map, Value, json};
 use toml_edit::{DocumentMut, Item};
 
 use crate::api::{ApiError, ApiState};
-use crate::config::{Config, EDITABLE_CORE, env_name, plugin_key_editable};
+use crate::config::{
+    Config, EDITABLE_CORE, count_tokens, env_name, first_token, plugin_key_editable, without_tokens,
+};
 
 /// Serializes saves, so each rereads the file the one before wrote.
 static SAVING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -131,13 +133,7 @@ fn view(text: &str, env: &dyn Fn(&str) -> Option<String>) -> Result<Value, Strin
         .collect();
     let mut plugins = Map::new();
     for (name, plugin) in table("plugins").into_iter().flatten() {
-        let own: toml::Table = plugin
-            .as_table()
-            .into_iter()
-            .flatten()
-            .filter(|(key, _)| plugin_key_editable(key))
-            .map(|(key, value)| (key.clone(), value.clone()))
-            .collect();
+        let own = own_keys(plugin.as_table().unwrap_or(&toml::Table::new()));
         plugins.insert(
             name.clone(),
             json!(toml::to_string(&own).map_err(|e| format!("{e}"))?),
@@ -227,36 +223,47 @@ fn edit(
             ));
         }
         let new_plain: toml::Table = source.parse().map_err(|e| invalid(format!("{e}")))?;
-        let old_plain = before("plugins", name);
-        let gone: Vec<String> = table
-            .iter()
-            .map(|(key, _)| key.to_owned())
-            .filter(|key| plugin_key_editable(key) && !new_plain.contains_key(key))
-            .collect();
-        for key in gone {
-            table.remove(&key);
+        if let Some(key) = new_plain.values().find_map(first_token) {
+            return Err(refuse(
+                "forbidden_key",
+                json!({ "plugin": name, "key": key }),
+            ));
         }
-        for (key, item) in new.iter() {
-            if old_plain.and_then(|p| p.get(key)) != new_plain.get(key) {
-                let mut item = item.clone();
-                match (table.get_mut(key), &mut item) {
-                    (Some(Item::Value(old)), Item::Value(new)) => {
-                        if new
-                            .decor()
-                            .suffix()
-                            .is_none_or(|s| s.as_str().is_none_or(str::is_empty))
-                        {
-                            *new.decor_mut() = old.decor().clone();
-                        } else {
-                            new.decor_mut()
-                                .set_prefix(old.decor().prefix().cloned().unwrap_or_default());
-                        }
-                        *old = new.clone();
-                    }
-                    _ => {
-                        table.insert(key, item);
-                    }
+        let old_plain = before("plugins", name);
+        let had = old_plain.map(own_keys).unwrap_or_default();
+        let holds_token = |key: &str| {
+            old_plain
+                .and_then(|p| p.get(key))
+                .is_some_and(|v| count_tokens(v) > 0)
+        };
+        let gone: Vec<String> = had
+            .keys()
+            .filter(|key| !new_plain.contains_key(*key))
+            .cloned()
+            .collect();
+        let empty = toml_edit::Table::new();
+        for key in gone
+            .iter()
+            .map(String::as_str)
+            .chain(new_plain.keys().map(String::as_str))
+        {
+            if had.get(key) == new_plain.get(key) {
+                continue;
+            }
+            let item = new.get(key);
+            match (table.get_mut(key), item) {
+                (Some(Item::Table(old)), Some(Item::Table(new))) => merge(old, new),
+                (Some(Item::Table(old)), None) if holds_token(key) => merge(old, &empty),
+                (Some(_), _) if holds_token(key) => {
+                    return Err(refuse(
+                        "forbidden_key",
+                        json!({ "plugin": name, "key": key }),
+                    ));
                 }
+                (_, None) => {
+                    table.remove(key);
+                }
+                (_, Some(item)) => put(table, key, item.clone()),
             }
         }
     }
@@ -265,6 +272,53 @@ fn edit(
     Config::from_text(path, &after, env)
         .map_err(|e| refuse("invalid_config", json!({ "detail": e.to_string() })))?;
     Ok(after)
+}
+
+/// The keys of a plugin's table that `/manage` edits: its own keys, without any token, at any
+/// depth.
+fn own_keys(plugin: &toml::Table) -> toml::Table {
+    plugin
+        .iter()
+        .filter(|(key, _)| plugin_key_editable(key))
+        .map(|(key, value)| (key.clone(), without_tokens(value)))
+        .collect()
+}
+
+/// Replace what `table` holds at `key` with `item`, keeping the comments around a value.
+fn put(table: &mut toml_edit::Table, key: &str, mut item: Item) {
+    if let (Some(Item::Value(old)), Item::Value(new)) = (table.get_mut(key), &mut item) {
+        if new
+            .decor()
+            .suffix()
+            .is_none_or(|s| s.as_str().is_none_or(str::is_empty))
+        {
+            *new.decor_mut() = old.decor().clone();
+        } else {
+            new.decor_mut()
+                .set_prefix(old.decor().prefix().cloned().unwrap_or_default());
+        }
+        *old = new.clone();
+    } else {
+        table.insert(key, item);
+    }
+}
+
+/// Make `old` hold what `new` does, but for the keys holding a token, which stay as they are.
+fn merge(old: &mut toml_edit::Table, new: &toml_edit::Table) {
+    let gone: Vec<String> = old
+        .iter()
+        .map(|(key, _)| key.to_owned())
+        .filter(|key| !key.contains("token") && !new.contains_key(key))
+        .collect();
+    for key in gone {
+        old.remove(&key);
+    }
+    for (key, item) in new.iter() {
+        match (old.get_mut(key), item) {
+            (Some(Item::Table(old)), Item::Table(new)) => merge(old, new),
+            _ => put(old, key, item.clone()),
+        }
+    }
 }
 
 /// [`plan`] over the text of both files.
@@ -308,6 +362,7 @@ fn plan_of(
         };
         let (own, rest): (Vec<_>, Vec<_>) =
             plugin.iter().partition(|(k, _)| plugin_key_editable(k));
+        let own: Vec<_> = own.into_iter().collect();
         for (key, _) in rest {
             if key.contains("token") {
                 tokens += 1;
@@ -320,15 +375,9 @@ fn plan_of(
             unknown.push(name.clone());
             continue;
         };
-        let own: toml::Table = own
-            .into_iter()
-            .map(|(k, v)| (k.clone(), v.clone()))
-            .collect();
-        let had: toml::Table = have
-            .iter()
-            .filter(|(k, _)| plugin_key_editable(k))
-            .map(|(k, v)| (k.clone(), v.clone()))
-            .collect();
+        tokens += own.iter().map(|(_, v)| count_tokens(v)).sum::<usize>();
+        let own = own_keys(plugin);
+        let had = own_keys(have);
         if own != had {
             apply_plugins.insert(
                 name.clone(),
@@ -550,5 +599,50 @@ bot_token = "t"
                 "unknown_plugins": ["gone"], "alerts": true, "pinned": ["locale"],
             })
         );
+    }
+
+    /// A plugin with a token in a subtable of its own.
+    const NESTED: &str = "[pyball.core]
+location = \"Campo\"
+name = \"Club\"
+default_week_day = 3
+default_hour = \"20:00\"
+base_url = \"http://x\"
+team_colors = [\"red\", \"blue\"]
+locale = \"en_US\"
+display_date_format = \"%Y\"
+api_port = 8000
+data_dir = \"data\"
+
+[pyball.plugins.tg]
+command = [\"./tg\"]
+chat_id = 5
+
+[pyball.plugins.tg.telegram] # the bot
+bot_token = \"secret\"
+chat = 1
+";
+
+    #[test]
+    fn a_token_in_a_subtable_is_neither_shown_nor_editable_nor_lost() {
+        let shown = view(NESTED, &no_env).unwrap();
+        assert!(!shown["plugins"]["tg"].as_str().unwrap().contains("secret"));
+        let path = Path::new("config.toml");
+        let edit_tg =
+            |text: &str| edit(path, NESTED, &json!({ "plugins": { "tg": text } }), &no_env);
+        let after = edit_tg("chat_id = 5\n[telegram]\nchat = 2\n").unwrap();
+        assert!(after.contains("bot_token = \"secret\"") && after.contains("chat = 2"));
+        assert!(after.contains("[pyball.plugins.tg.telegram] # the bot"));
+        let after = edit_tg("chat_id = 5\n").unwrap();
+        assert!(after.contains("bot_token = \"secret\"") && !after.contains("chat = 1"));
+        let refused = edit_tg("[telegram]\nbot_token = \"mine\"\n").unwrap_err();
+        assert_eq!(refused.code, "forbidden_key");
+    }
+
+    #[test]
+    fn a_token_in_a_subtable_counts_as_ignored_on_import() {
+        let plan = plan_of(NESTED, NESTED, &no_env).unwrap();
+        assert_eq!(plan["ignored"]["tokens"], 1);
+        assert_eq!(plan["apply"]["plugins"], json!({}));
     }
 }

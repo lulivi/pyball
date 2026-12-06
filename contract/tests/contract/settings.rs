@@ -241,3 +241,27 @@ fn an_import_leaves_the_config_alone_unless_asked() {
     assert_eq!(status, 200);
     assert_eq!(file(&core), before);
 }
+
+#[test]
+fn a_token_in_a_plugins_subtable_is_never_shown_and_survives_a_save() {
+    let core = Core::start_with_config(
+        "[pyball.plugins.probe]\ncommand = [\"sleep\", \"600\"]\nchat_id = 5\n\n\
+         [pyball.plugins.probe.telegram]\nbot_token = \"hunter2\"\nchat = 1\n",
+    );
+    let shown = core.page("GET", "/api/config", None);
+    assert!(
+        !shown.json.to_string().contains("hunter2"),
+        "{}",
+        shown.json
+    );
+    let body = json!({ "plugins": { "probe": "chat_id = 6\n\n[telegram]\nchat = 2\n" } });
+    assert_eq!(core.page("PUT", "/api/config", Some(body)).status, 200);
+    let after = file(&core);
+    assert!(after.contains("bot_token = \"hunter2\"") && after.contains("chat = 2"));
+    let own = json!({ "plugins": { "probe": "[telegram]\nbot_token = \"mine\"\n" } });
+    let reply = core.page("PUT", "/api/config", Some(own));
+    assert_eq!(
+        (reply.status, &reply.json["code"]),
+        (422, &json!("forbidden_key"))
+    );
+}

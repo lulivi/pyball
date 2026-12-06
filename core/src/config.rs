@@ -71,6 +71,42 @@ const CORE_KEYS: [&str; 15] = [
     "meetup_capacity",
 ];
 
+/// The first key holding a token in `value`, at any depth.
+pub fn first_token(value: &Value) -> Option<String> {
+    let table = value.as_table()?;
+    table.iter().find_map(|(key, value)| {
+        if key.contains("token") {
+            Some(key.clone())
+        } else {
+            first_token(value)
+        }
+    })
+}
+
+/// How many keys hold a token in `value`, at any depth.
+pub fn count_tokens(value: &Value) -> usize {
+    value.as_table().map_or(0, |table| {
+        table
+            .iter()
+            .map(|(key, value)| usize::from(key.contains("token")) + count_tokens(value))
+            .sum()
+    })
+}
+
+/// `value` without the keys holding a token, at any depth.
+pub fn without_tokens(value: &Value) -> Value {
+    match value {
+        Value::Table(table) => Value::Table(
+            table
+                .iter()
+                .filter(|(key, _)| !key.contains("token"))
+                .map(|(key, value)| (key.clone(), without_tokens(value)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
 /// The `[pyball.core]` keys a manager may change from `/manage`: the club's own.
 pub const EDITABLE_CORE: [&str; 9] = [
     "location",

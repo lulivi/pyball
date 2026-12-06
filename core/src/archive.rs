@@ -320,11 +320,12 @@ fn without_secrets(text: &str) -> Result<String, ArchiveError> {
         }
         if let Some(plugins) = pyball.get_mut("plugins").and_then(|v| v.as_table_mut()) {
             for (name, plugin) in plugins.iter_mut() {
-                let Some(plugin) = plugin.as_table_mut() else {
+                let Some(table) = plugin.as_table_mut() else {
                     continue;
                 };
                 let secret = |k: &str| !plugin_key_editable(k);
-                omitted.push((format!("pyball.plugins.{name}"), take(plugin, secret)));
+                omitted.push((format!("pyball.plugins.{name}"), take(table, secret)));
+                *plugin = crate::config::without_tokens(plugin);
             }
         }
     }
@@ -467,6 +468,17 @@ bot_token = "t"
         }
         assert!(config.starts_with("# Exported without secrets."));
         assert!(config.parse::<toml::Table>().is_ok());
+    }
+
+    #[test]
+    fn an_export_without_secrets_drops_a_token_in_a_plugins_subtable() {
+        let config = "[pyball.plugins.tg]\ncommand = [\"x\"]\nchat_id = 5\n\n\
+                      [pyball.plugins.tg.telegram]\nbot_token = \"secret\"\nchat = 1\n";
+        let text = without_secrets(config).unwrap();
+        assert!(
+            !text.contains("bot_token") && text.contains("chat = 1"),
+            "{text}"
+        );
     }
 
     #[test]
