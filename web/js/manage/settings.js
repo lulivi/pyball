@@ -39,7 +39,7 @@ async function saveConfig() {
 }
 
 function buildForm({ core, plugins }) {
-    const row = (key, input) => `<label class="data-help" style="display:block;">
+    const row = (key, input) => `<label class="field">
       ${t(`manage.settings.${key}`)}${core[key].pinned ? ` <em>${t('manage.settings.pinned')}</em>` : ''}
       ${input}</label>`;
     const lock = key => (core[key].pinned ? ' disabled' : '');
@@ -54,15 +54,18 @@ function buildForm({ core, plugins }) {
         `<option value="${c}"${picked[i] === c ? ' selected' : ''}>${t(`manage.settings.color.${c}`)}</option>`).join('')}
       </select>`).join('');
     const theme = shown('theme_color') || DEFAULT_THEME;
-    const own = Object.entries(plugins).map(([name, source]) => `<label class="data-help" style="display:block;">
+    const own = Object.entries(plugins).map(([name, source]) => `<label class="field">
       ${t('manage.settings.plugin', { name: escHtml(name) })}
-      <textarea class="search-box" data-plugin="${escHtml(name)}" rows="4" spellcheck="false">${escHtml(source)}</textarea>
+      <textarea data-plugin="${escHtml(name)}" rows="${Math.min(12, source.split('\n').length + 1)}" spellcheck="false">${escHtml(source)}</textarea>
       </label>`).join('');
+    const day = row('default_week_day', `<select class="search-box" data-key="default_week_day"${lock('default_week_day')}>${days.join('')}</select>`);
+    const color = row('theme_color', `<input data-key="theme_color" type="color" style="display:block;width:56px;height:36px;margin-top:5px;padding:0;border:1px solid #334155;border-radius:6px;background:transparent;cursor:pointer;" value="${escHtml(theme)}"${lock('theme_color')}>`);
     return `${text('name')}${text('location')}
-      ${row('default_week_day', `<select class="search-box" data-key="default_week_day"${lock('default_week_day')}>${days.join('')}</select>`)}
-      ${text('default_hour')}${row('team_colors', selects)}${text('locale')}${text('display_date_format')}
-      ${row('theme_color', `<input data-key="theme_color" type="color" style="display:block;width:56px;height:36px;padding:0;border:1px solid #334155;border-radius:6px;background:transparent;cursor:pointer;" value="${escHtml(theme)}"${lock('theme_color')}>`)}
-      ${text('meetup_capacity')}${own}
+      <div class="field-row">${day}${text('default_hour')}</div>
+      ${row('team_colors', `<div class="field-row three">${selects}</div>`)}
+      <div class="field-row">${text('locale')}${text('display_date_format')}</div>
+      <div class="field-row">${color}${text('meetup_capacity')}</div>
+      ${own ? `<div class="fold-sub">${t('manage.settings.plugins')}</div>${own}` : ''}
       <button class="btn-sm green" onclick="saveConfig()">${t('common.save')}</button>
       <p id="settings-result" class="data-help"></p>`;
 }
