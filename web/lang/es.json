@@ -140,7 +140,6 @@
   "manage.import.ignored_tokens": "{count} tokens",
   "manage.import.not_applied": "No se pudieron aplicar los ajustes.",
   "manage.import.nothing": "Nada: los ajustes son los mismos.",
-  "manage.import.plugin_keys": "las claves propias de {plugin}",
   "manage.import.review": "\"{name}\" también contiene un config.toml",
   "manage.import.with_config": "Importar los datos y los ajustes",
   "manage.meetup.fill_all": "Completa fecha, hora y ubicación.",

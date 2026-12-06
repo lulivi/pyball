@@ -56,10 +56,16 @@ async function replaceData(file, withConfig) {
 }
 
 // What the zip's config.toml would apply, and what it leaves for config.toml.
-function buildReview(name, { apply, ignored }) {
+function buildReview(name, { apply, before, ignored }) {
     const changes = [
-        ...Object.entries(apply.core).map(([key, value]) => `${key} = ${JSON.stringify(value)}`),
-        ...Object.keys(apply.plugins).map(plugin => t('manage.import.plugin_keys', { plugin })),
+        ...Object.entries(apply.core).flatMap(([key, value]) => [
+            ...(before.core[key] === null ? [] : [['-', `${key} = ${JSON.stringify(before.core[key])}`]]),
+            ['+', `${key} = ${JSON.stringify(value)}`],
+        ]),
+        ...Object.entries(apply.plugins).flatMap(([plugin, text]) => [
+            [' ', `[${plugin}]`],
+            ...lineDiff(before.plugins[plugin], text),
+        ]),
     ];
     const left = [
         ...Object.entries(ignored.locked).map(([plugin, keys]) =>
@@ -72,15 +78,39 @@ function buildReview(name, { apply, ignored }) {
         ...(ignored.pinned.length ? [t('manage.import.ignored_pinned', { keys: ignored.pinned.join(', ') })] : []),
     ];
     const list = items => `<ul class="data-help">${items.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul>`;
+    const diff = lines => `<div class="diff-box"><pre class="diff">${lines.map(([op, text]) =>
+        `<span class="${{ '-': 'diff-del', '+': 'diff-add', ' ': 'diff-ctx' }[op]}">${op} ${escHtml(text)}</span>`).join('')}</pre></div>`;
     return `<div class="step-label">${t('manage.import.review', { name: escHtml(name) })}</div>
       <p class="data-help">${t('manage.import.apply_title')}</p>
-      ${changes.length ? list(changes) : `<p class="data-help">${t('manage.import.nothing')}</p>`}
+      ${changes.length ? diff(changes) : `<p class="data-help">${t('manage.import.nothing')}</p>`}
       ${left.length ? `<p class="data-help">${t('manage.import.ignored_title')}</p>${list(left)}` : ''}
       <div class="edit-actions">
-        ${changes.length ? `<button class="btn-sm green" onclick="confirmImport(true)">${t('manage.import.with_config')}</button>` : ''}
-        <button class="btn-sm red" onclick="confirmImport(false)">${t('manage.import.data_only')}</button>
+        ${changes.length ? `<button class="btn-sm red" onclick="confirmImport(true)">${t('manage.import.with_config')}</button>` : ''}
+        <button class="btn-sm green" onclick="confirmImport(false)">${t('manage.import.data_only')}</button>
         <button class="btn-sm gray" onclick="cancelImport()">${t('common.cancel')}</button>
       </div>`;
+}
+
+// The lines of `before` and `after` as a diff: [op, text] with op ' ' (kept), '-' (removed) or
+// '+' (added), found by the longest common subsequence.
+function lineDiff(before, after) {
+    const a = before.split('\n').filter(Boolean);
+    const b = after.split('\n').filter(Boolean);
+    const lcs = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i--) {
+        for (let j = b.length - 1; j >= 0; j--) {
+            lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+        }
+    }
+    const lines = [];
+    let i = 0;
+    let j = 0;
+    while (i < a.length || j < b.length) {
+        if (i < a.length && j < b.length && a[i] === b[j]) lines.push([' ', a[i++]]), j++;
+        else if (j === b.length || (i < a.length && lcs[i + 1][j] >= lcs[i][j + 1])) lines.push(['-', a[i++]]);
+        else lines.push(['+', b[j++]]);
+    }
+    return lines;
 }
 
 Object.assign(window, { confirmSecrets, importData, confirmImport, cancelImport });

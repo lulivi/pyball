@@ -36,7 +36,7 @@ use zip::write::SimpleFileOptions;
 use zip::{ZipArchive, ZipWriter};
 
 use crate::config::{EDITABLE_CORE, plugin_key_editable};
-use crate::data::{LegacyStats, Meetup, Player};
+use crate::data::{LegacyStats, Player, parse_meetup};
 
 /// The most bytes a zip may hold once unpacked, so a small zip cannot fill the disk.
 pub const MAX_UNPACKED: u64 = 512 * 1024 * 1024;
@@ -293,7 +293,10 @@ fn check_content(path: &Path, content: &[u8]) -> Result<(), String> {
             serde_json::from_slice::<serde_json::Value>(line).map_err(show)?;
         }
     } else if path.starts_with("meetups") && path.extension().is_some_and(|e| e == "json") {
-        serde_json::from_slice::<Meetup>(content).map_err(show)?;
+        let value = serde_json::from_slice(content).map_err(show)?;
+        if parse_meetup(value, 0).map_err(show)?.is_none() {
+            return Err(format!("{name}: holds no meetup"));
+        }
     }
     Ok(())
 }
@@ -507,6 +510,14 @@ bot_token = "t"
                 "plugins/tg/state.json"
             ]
         );
+    }
+
+    #[test]
+    fn a_meetup_without_capacity_is_read_as_the_core_reads_it() {
+        let old = r#"{"id": "11111111-1111-4111-8111-111111111111",
+            "date": "2026-01-01T20:00", "players": []}"#;
+        let zip = zip_of(&[("data/meetups/2026-01-01T20:00.json", old)]);
+        assert!(read(&zip).is_ok());
     }
 
     #[test]

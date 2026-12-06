@@ -66,7 +66,8 @@ outside `data/`, an unexpected file or a JSON file PyBall cannot read refuses it
 `data/` untouched.
 
 When the zip has a `config.toml`, a review screen first lists what importing its settings
-would change and what is **ignored**: the `command` and `scopes` of each plugin, tokens,
+would change, as a diff with each current value in red (`-`) and the new one in green (`+`),
+and what is **ignored**: the `command` and `scopes` of each plugin, tokens,
 infrastructure keys, alerts, plugins this server does not declare and keys a `PYBALL_*`
 variable sets. **Import the data and the settings** applies only the editable settings, with
 the same checks as a save; **Import the data only** leaves `config.toml` as it is.
