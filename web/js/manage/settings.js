@@ -3,7 +3,6 @@ import { t } from '../i18n.js';
 import { escHtml } from './views.js';
 
 const COLORS = ['white', 'black', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'brown'];
-const DEFAULT_THEME = '#0f172a';
 // The form's text and number fields, by key.
 const FIELDS = {
     location: 'text', name: 'text', default_hour: 'time', locale: 'text',
@@ -53,18 +52,16 @@ function buildForm({ core, plugins }) {
       ${i === 2 ? `<option value="">${t('manage.settings.no_color')}</option>` : ''}${COLORS.map(c =>
         `<option value="${c}"${picked[i] === c ? ' selected' : ''}>${t(`manage.settings.color.${c}`)}</option>`).join('')}
       </select>`).join('');
-    const theme = shown('theme_color') || DEFAULT_THEME;
     const own = Object.entries(plugins).map(([name, source]) => `<label class="field">
       ${t('manage.settings.plugin', { name: escHtml(name) })}
       <textarea data-plugin="${escHtml(name)}" rows="${Math.min(12, source.split('\n').length + 1)}" spellcheck="false">${escHtml(source)}</textarea>
       </label>`).join('');
     const day = row('default_week_day', `<select class="search-box" data-key="default_week_day"${lock('default_week_day')}>${days.join('')}</select>`);
-    const color = row('theme_color', `<input data-key="theme_color" type="color" style="display:block;width:56px;height:36px;margin-top:5px;padding:0;border:1px solid #334155;border-radius:6px;background:transparent;cursor:pointer;" value="${escHtml(theme)}"${lock('theme_color')}>`);
     return `${text('name')}${text('location')}
       <div class="field-row">${day}${text('default_hour')}</div>
       ${row('team_colors', `<div class="field-row three">${selects}</div>`)}
       <div class="field-row">${text('locale')}${text('display_date_format')}</div>
-      <div class="field-row">${color}${text('meetup_capacity')}</div>
+      ${text('meetup_capacity')}
       ${own ? `<div class="fold-sub">${t('manage.settings.plugins')}</div>${own}` : ''}
       <button class="btn-sm green" onclick="saveConfig()">${t('common.save')}</button>
       <p id="settings-result" class="data-help"></p>`;
@@ -78,7 +75,6 @@ function collect() {
         const key = el.dataset.key;
         if (key === 'default_week_day') core[key] = Number(el.value);
         else if (key === 'meetup_capacity') core[key] = el.value === '' ? null : Number(el.value);
-        else if (key === 'theme_color') core[key] = loaded.core.theme_color.value || el.value !== DEFAULT_THEME ? el.value : null;
         else core[key] = el.value;
     }
     const picked = [...form.querySelectorAll('[data-colors]:not(:disabled)')];

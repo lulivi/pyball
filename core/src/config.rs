@@ -53,7 +53,7 @@ pub const COLOR_PALETTE: [(&str, &str, &str, &str); 9] = [
 ];
 
 /// The `[pyball.core]` keys, required unless they have a default.
-const CORE_KEYS: [&str; 15] = [
+const CORE_KEYS: [&str; 14] = [
     "location",
     "name",
     "default_week_day",
@@ -66,7 +66,6 @@ const CORE_KEYS: [&str; 15] = [
     "api_port",
     "match_token",
     "manage_token",
-    "theme_color",
     "icons_dir",
     "meetup_capacity",
 ];
@@ -108,7 +107,7 @@ pub fn without_tokens(value: &Value) -> Value {
 }
 
 /// The `[pyball.core]` keys a manager may change from `/manage`: the club's own.
-pub const EDITABLE_CORE: [&str; 9] = [
+pub const EDITABLE_CORE: [&str; 8] = [
     "location",
     "name",
     "default_week_day",
@@ -116,7 +115,6 @@ pub const EDITABLE_CORE: [&str; 9] = [
     "team_colors",
     "locale",
     "display_date_format",
-    "theme_color",
     "meetup_capacity",
 ];
 
@@ -160,8 +158,6 @@ pub struct Config {
     pub match_token: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub manage_token: String,
-    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
-    pub theme_color: String,
     /// Absolute, or `None` when unset.
     pub icons_dir: Option<PathBuf>,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
@@ -261,11 +257,7 @@ impl Config {
             .filter(|key| {
                 let optional = matches!(
                     **key,
-                    "match_token"
-                        | "manage_token"
-                        | "theme_color"
-                        | "icons_dir"
-                        | "meetup_capacity"
+                    "match_token" | "manage_token" | "icons_dir" | "meetup_capacity"
                 );
                 !optional && raw(key).is_none()
             })
@@ -329,9 +321,6 @@ impl Config {
                 .unwrap_or(8000),
             match_token,
             manage_token,
-            theme_color: Some(text_of("theme_color", "")?)
-                .filter(|c| !c.is_empty())
-                .unwrap_or_else(|| "#0f172a".to_owned()),
             icons_dir: (!icons_dir.is_empty()).then(|| workspace.join(icons_dir)),
             meetup_capacity: meetup_capacity(raw("meetup_capacity"))?,
             data_dir,
@@ -643,7 +632,6 @@ manage_token = "secret"
         assert_eq!(config.api_port, 8123);
         assert_eq!(config.manage_token, "secret");
         assert_eq!(config.match_token, "");
-        assert_eq!(config.theme_color, "#0f172a");
         assert_eq!(config.icons_dir, None);
         assert_eq!(config.meetup_capacity, 10);
         assert_eq!(config.default_week_day, Weekday::Wed);

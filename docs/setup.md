@@ -67,7 +67,6 @@ out of `config.toml` or overriding a value per-deployment without editing the fi
 | `data_dir` | Directory for JSON data files; a relative path starts from the folder holding `config.toml` | `data` |
 | `match_token` | Access token for `/match` only (optional, see [Access tokens](#6-access-tokens)) | *(empty)* |
 | `manage_token` | Access token for everything, including `/manage` (optional) | *(empty)* |
-| `theme_color` | Color of the browser bar of `/manage` and `/match`, and the theme and background color of the installed app | `#0f172a` |
 | `icons_dir` | Custom PWA icons directory (optional); a relative path starts from the folder holding `config.toml` | *(empty)* |
 
 Available team colors: `white` `black` `red` `orange` `yellow` `green` `blue`

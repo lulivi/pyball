@@ -199,7 +199,6 @@
   "manage.settings.plugins": "Plugins",
   "manage.settings.saved": "Guardado. El servidor se reinicia con ellos.",
   "manage.settings.team_colors": "Colores de los equipos",
-  "manage.settings.theme_color": "Color del tema",
   "manage.settings.title": "Configuración de la peña",
   "manage.share.download_error": "Error al descargar la imagen",
   "manage.share.error": "Error al compartir: {message}",

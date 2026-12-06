@@ -40,7 +40,7 @@ servidor.
 
 Los **ajustes** editan `config.toml` desde la página: un formulario con las claves del club
 de `[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `team_colors`,
-`locale`, `display_date_format`, `theme_color`, `meetup_capacity`) y, por cada plugin
+`locale`, `display_date_format`, `meetup_capacity`) y, por cada plugin
 declarado, un cuadro de texto TOML con sus claves propias. Al guardar se comprueba el
 resultado con el mismo lector que carga el archivo al arrancar, se reescribe `config.toml`
 conservando sus comentarios y se reinician el listener y los plugins con él. Un TOML

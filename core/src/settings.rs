@@ -559,7 +559,7 @@ bot_token = "t"
     fn the_view_lists_the_editable_keys_and_each_plugins_own() {
         let shown = view(TEXT, &no_env).unwrap();
         assert_eq!(shown["core"]["default_week_day"]["value"], 3);
-        assert_eq!(shown["core"]["theme_color"]["value"], Value::Null);
+        assert_eq!(shown["core"]["meetup_capacity"]["value"], Value::Null);
         assert!(shown["core"].get("base_url").is_none());
         assert_eq!(shown["plugins"]["tg"], "chat_id = 5\n");
     }

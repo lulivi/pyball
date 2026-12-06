@@ -60,7 +60,7 @@ struct Web;
 pub fn router(config: &Config) -> Router {
     let manifests = ["match", "manage"].map(|page| {
         let label = config.messages.t(&format!("manifest.{page}"), &[]);
-        manifest(&config.name, &config.theme_color, page, &label)
+        manifest(&config.name, page, &label)
     });
     let [match_manifest, manage_manifest] = manifests.map(|m| get(move || async { Json(m) }));
     let router = Router::new()
@@ -143,8 +143,11 @@ async fn service_worker() -> Response {
     ([(header::CONTENT_TYPE, "application/javascript")], script).into_response()
 }
 
+/// The color of the installed apps' bar and splash screen, the pages' own background.
+const THEME_COLOR: &str = "#0f172a";
+
 /// The PWA manifest of `page`, installed as "<label> <club name>".
-fn manifest(name: &str, theme_color: &str, page: &str, label: &str) -> Value {
+fn manifest(name: &str, page: &str, label: &str) -> Value {
     let icons: Vec<Value> = [192, 512]
         .map(|size| {
             json!({
@@ -161,8 +164,8 @@ fn manifest(name: &str, theme_color: &str, page: &str, label: &str) -> Value {
         "scope": format!("/{page}"),
         "start_url": format!("/{page}"),
         "display": "standalone",
-        "background_color": theme_color,
-        "theme_color": theme_color,
+        "background_color": THEME_COLOR,
+        "theme_color": THEME_COLOR,
         "icons": icons,
     })
 }

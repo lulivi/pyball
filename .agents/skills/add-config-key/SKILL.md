@@ -14,7 +14,7 @@ touches all of them in the same commit.
 1. **Settings.** Add the field and its loading in `core/src/config.rs`:
    - `[pyball.core]`: a `Config` field, plus the key in `CORE_KEYS` in `Config::load`.
      An optional key joins the `optional` list there and gets its default where it is
-     read, beside `theme_color`'s; any other key missing from the file is reported as
+     read, beside the other optional keys'; any other key missing from the file is reported as
      missing.
    - `[pyball.plugins.<name>]`: `Plugin` and `plugins()`. These tables have no env
      override; skip the next paragraph and the env-override test. A bundled plugin's own

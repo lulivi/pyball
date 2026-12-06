@@ -199,7 +199,6 @@
   "manage.settings.plugins": "Plugins",
   "manage.settings.saved": "Saved. The server is restarting with them.",
   "manage.settings.team_colors": "Team colors",
-  "manage.settings.theme_color": "Theme color",
   "manage.settings.title": "Club settings",
   "manage.share.download_error": "Error downloading the image",
   "manage.share.error": "Error sharing: {message}",

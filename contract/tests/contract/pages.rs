@@ -81,8 +81,8 @@ fn the_manifests_are_labelled_in_the_club_language() {
 }
 
 #[test]
-fn the_manifests_name_the_club_in_its_theme_colour() {
-    let core = Core::start_with_env(&[("PYBALL_CORE_THEME_COLOR", "#123456")]);
+fn the_manifests_name_the_club_in_slate() {
+    let core = Core::start();
     for (page, label) in [("match", "Match"), ("manage", "Management")] {
         let manifest: Value = get(&core, &format!("/manifest-{page}.json"))
             .json()
@@ -96,8 +96,8 @@ fn the_manifests_name_the_club_in_its_theme_colour() {
                 "scope": format!("/{page}"),
                 "start_url": format!("/{page}"),
                 "display": "standalone",
-                "background_color": "#123456",
-                "theme_color": "#123456",
+                "background_color": "#0f172a",
+                "theme_color": "#0f172a",
                 "icons": [
                     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
                     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
@@ -105,13 +105,6 @@ fn the_manifests_name_the_club_in_its_theme_colour() {
             })
         );
     }
-}
-
-#[test]
-fn the_theme_colour_defaults_to_slate() {
-    let core = Core::start();
-    let manifest: Value = get(&core, "/manifest-match.json").json().unwrap();
-    assert_eq!(manifest["theme_color"], "#0f172a");
 }
 
 #[test]

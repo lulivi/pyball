@@ -14,7 +14,6 @@ const CONFIG = {
         team_colors: { value: ['red', 'blue'], pinned: false },
         locale: { value: 'es_ES', pinned: true, env: 'en_GB' },
         display_date_format: { value: '%Y', pinned: false },
-        theme_color: { value: null, pinned: false },
         meetup_capacity: { value: null, pinned: false },
     },
     plugins: { tg: 'chat_id = 5\n' },
@@ -53,7 +52,7 @@ describe('settings', () => {
         expect(body).toEqual({
             core: {
                 name: 'Peña', location: 'Campo', default_week_day: 3, default_hour: '20:00',
-                display_date_format: '%Y', theme_color: null, meetup_capacity: null,
+                display_date_format: '%Y', meetup_capacity: null,
                 team_colors: ['red', 'blue'],
             },
             plugins: { tg: 'chat_id = 6\n' },

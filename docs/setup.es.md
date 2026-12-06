@@ -70,7 +70,6 @@ despliegue sin editar el archivo.
 | `data_dir` | Directorio para los archivos de datos JSON; una ruta relativa parte de la carpeta de `config.toml` | `data` |
 | `match_token` | Token de acceso solo para `/match` (opcional, ver [Tokens de acceso](#6-tokens-de-acceso)) | *(vacío)* |
 | `manage_token` | Token de acceso para todo, incluyendo `/manage` (opcional) | *(vacío)* |
-| `theme_color` | Color de la barra del navegador de `/manage` y `/match`, y de tema y fondo de la app instalada | `#0f172a` |
 | `icons_dir` | Directorio de iconos PWA personalizados (opcional); una ruta relativa parte de la carpeta de `config.toml` | *(vacío)* |
 
 Colores de equipo disponibles: `white` `black` `red` `orange` `yellow` `green`

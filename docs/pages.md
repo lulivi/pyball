@@ -38,7 +38,7 @@ The club's settings, then backup and moving a club, with no shell access.
 
 **Settings** edit `config.toml` from the page: a form for the club's keys of
 `[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `team_colors`,
-`locale`, `display_date_format`, `theme_color`, `meetup_capacity`) and, for each declared
+`locale`, `display_date_format`, `meetup_capacity`) and, for each declared
 plugin, a TOML textbox with its own keys. Saving checks the result with the same loader
 that reads the file at startup, rewrites `config.toml` with its comments kept and restarts the
 listener and the plugins with it. Invalid TOML, or a key that is not editable, is refused
