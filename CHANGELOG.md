@@ -2,6 +2,53 @@
 
 <!-- version list -->
 
+## v17.6.0 (2026-12-06)
+
+### Build System
+
+- **release**: Add a README to the release tarballs
+  ([#107](https://github.com/lulivi/pyball/pull/107),
+  [`5ef3c51`](https://github.com/lulivi/pyball/commit/5ef3c51b230ddc9cebc7d405659274daef73f8af))
+
+- **release**: Pack the core and bundled plugins into Linux tarballs
+  ([#107](https://github.com/lulivi/pyball/pull/107),
+  [`5ef3c51`](https://github.com/lulivi/pyball/commit/5ef3c51b230ddc9cebc7d405659274daef73f8af))
+
+- **release**: Ship config.toml readable only by its owner
+  ([#107](https://github.com/lulivi/pyball/pull/107),
+  [`5ef3c51`](https://github.com/lulivi/pyball/commit/5ef3c51b230ddc9cebc7d405659274daef73f8af))
+
+### Continuous Integration
+
+- **workflow**: Ask for the next version on pull requests too
+  ([#107](https://github.com/lulivi/pyball/pull/107),
+  [`5ef3c51`](https://github.com/lulivi/pyball/commit/5ef3c51b230ddc9cebc7d405659274daef73f8af))
+
+- **workflow**: Build, smoke test and publish the release tarballs
+  ([#107](https://github.com/lulivi/pyball/pull/107),
+  [`5ef3c51`](https://github.com/lulivi/pyball/commit/5ef3c51b230ddc9cebc7d405659274daef73f8af))
+
+- **workflow**: Silence git's initial-branch hint
+  ([#102](https://github.com/lulivi/pyball/pull/102),
+  [`aa87752`](https://github.com/lulivi/pyball/commit/aa877520c48004b08abcbe39378c5fff69c9f823))
+
+### Documentation
+
+- **deployment**: Run PyBall without Docker from the release tarballs
+  ([#107](https://github.com/lulivi/pyball/pull/107),
+  [`5ef3c51`](https://github.com/lulivi/pyball/commit/5ef3c51b230ddc9cebc7d405659274daef73f8af))
+
+- **deployment**: Title the guide after both of its subjects
+  ([#107](https://github.com/lulivi/pyball/pull/107),
+  [`5ef3c51`](https://github.com/lulivi/pyball/commit/5ef3c51b230ddc9cebc7d405659274daef73f8af))
+
+### Features
+
+- **release**: Publish Linux tarballs of the core and the bundled plugins
+  ([#107](https://github.com/lulivi/pyball/pull/107),
+  [`5ef3c51`](https://github.com/lulivi/pyball/commit/5ef3c51b230ddc9cebc7d405659274daef73f8af))
+
+
 ## v17.5.0 (2026-12-06)
 
 ### Features
