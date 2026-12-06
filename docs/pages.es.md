@@ -46,7 +46,7 @@ resultado con el mismo lector que carga el archivo al arrancar, se reescribe `co
 conservando sus comentarios y se reinician el listener y los plugins con él. Un TOML
 inválido, o una clave que no es editable, se rechaza y no cambia nada. Una clave fijada por
 una variable `PYBALL_*` aparece de solo lectura: cámbiala allí. No se editan desde `/manage`,
-así que van en `config.toml`: `base_url`, `api_port`, `data_dir`, `icons_dir`, todos los
+así que van en `config.toml`: `base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, todos los
 tokens, los ajustes de alertas y el `command`, los `scopes` y los tokens de cada plugin,
 porque `command` permitiría ejecutar programas en el servidor a quien tenga el token. El servidor se reinicia justo después de responder; si ese reinicio falla, el archivo vuelve
 al estado anterior y el log dice por qué. Si no

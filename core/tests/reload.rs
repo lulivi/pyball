@@ -159,6 +159,24 @@ async fn a_port_that_cannot_be_bound_keeps_the_previous_configuration() {
 }
 
 #[tokio::test]
+async fn an_address_that_cannot_be_bound_keeps_the_previous_configuration() {
+    let dir = tempfile::tempdir().unwrap();
+    let (file, log) = (dir.path().join("config.toml"), dir.path().join("starts"));
+    let port = free_port();
+    std::fs::write(&file, config_text("Before", port, &log)).unwrap();
+    let (reload, task) = start(&file, port).await;
+
+    // 192.0.2.1 (TEST-NET-1) is never an address of this machine.
+    let after = config_text("After", port, &log)
+        .replace("api_port =", "listen_address = \"192.0.2.1\"\napi_port =");
+    std::fs::write(&file, after).unwrap();
+    assert!(reload.trigger().await.is_err());
+
+    assert_eq!(served_name(port).await, "PyBall – Management Before");
+    task.abort();
+}
+
+#[tokio::test]
 async fn a_save_over_http_answers_then_the_new_configuration_serves() {
     let dir = tempfile::tempdir().unwrap();
     let (file, log) = (dir.path().join("config.toml"), dir.path().join("starts"));

@@ -66,6 +66,7 @@ despliegue sin editar el archivo.
 | `team_colors` | Dos o tres nombres de color: los dos primeros son los equipos del partido clásico, el tercero solo se usa en triangulares (se rellena solo si indicas dos) | `["white", "black", "red"]` |
 | `base_url` | URL pública usada para construir el enlace de `/match` | *(obligatorio)* |
 | `api_port` | Puerto del servidor HTTP | `8000` |
+| `listen_address` | Dirección IP en la que escucha el servidor: `0.0.0.0` es todas las interfaces, `127.0.0.1` solo esta máquina; los plugins llegan al core ahí (loopback si es `0.0.0.0` o `::`) | `0.0.0.0` |
 | `locale` | Idioma de los textos que lee la gente: los mensajes de `/manage`, `/match` y los plugins, y los nombres de días y meses que muestran y lee una convocatoria pegada. Cada uno busca `lang/<locale>.json` (`es_AR`), luego el del idioma (`es`), luego `en`, y avisa al arrancar cuando el locale exacto no tiene archivo; `C` y `POSIX` significan `en`. Tus propias tablas van en `data/lang/` ([tablas de mensajes](data-directory.es.md#tablas-de-mensajes-opcional)). Los plugins lo leen de `GET /api/v1/settings` | `en_US.UTF-8` |
 | `data_dir` | Directorio para los archivos de datos JSON; una ruta relativa parte de la carpeta de `config.toml` | `data` |
 | `match_token` | Token de acceso solo para `/match` (opcional, ver [Tokens de acceso](#6-tokens-de-acceso)) | *(vacío)* |
@@ -82,7 +83,7 @@ que [`alerts.telegram`](#pyballalertstelegram--alertas). Sin `DEPLOY_NOTIFY_TOKE
 envían notificaciones.
 
 `/manage` edita por ti las claves editables, en su pestaña Configuración (Settings): todas las de arriba
-salvo `base_url`, `api_port`, `data_dir`, `icons_dir`, `match_token` y `manage_token`; ver
+salvo `base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, `match_token` y `manage_token`; ver
 [páginas](pages.es.md#configuración). Al guardar se reescribe `config.toml`, conservando sus
 comentarios, y el servidor se reinicia con él.
 

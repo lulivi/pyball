@@ -85,6 +85,7 @@ fn the_settings_list_the_editable_keys_and_leave_the_rest_out() {
     for key in [
         "base_url",
         "api_port",
+        "listen_address",
         "data_dir",
         "manage_token",
         "match_token",

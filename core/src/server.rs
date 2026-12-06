@@ -74,22 +74,25 @@ pub struct Receiver(Reload, Arc<Mutex<mpsc::Receiver<Reply>>>);
 /// Where a reload's outcome goes.
 type Reply = oneshot::Sender<Result<(), String>>;
 
-/// Serve `config`'s workspace on its `api_port`, and run its plugins once it listens,
+/// Serve `config`'s workspace on its `listen_address` and `api_port`, and run its plugins once it listens,
 /// until SIGINT or SIGTERM. A request on `reloads` rereads the file at `path` and restarts
-/// the listener and the plugins with it; a file that fails to load, or a port that cannot
-/// be bound, keeps the previous configuration running.
+/// the listener and the plugins with it; a file that fails to load, or an address that
+/// cannot be bound, keeps the previous configuration running.
 pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Result<()> {
     let mut config = config;
     // The reply to a reload still waiting for its listener, and the config to go back to.
     let mut pending: Option<(Reply, Config)> = None;
     loop {
-        let listener = match TcpListener::bind(("0.0.0.0", config.api_port)).await {
+        let listener = match TcpListener::bind((config.listen_address, config.api_port)).await {
             Ok(listener) => listener,
             Err(error) => {
                 let Some((reply, previous)) = pending.take() else {
                     return Err(error);
                 };
-                let message = format!("cannot listen on port {}: {error}", config.api_port);
+                let message = format!(
+                    "cannot listen on {}:{}: {error}",
+                    config.listen_address, config.api_port
+                );
                 tracing::error!("Reload failed: {message}");
                 let _ = reply.send(Err(message));
                 config = previous;
@@ -129,7 +132,7 @@ async fn serve(
     let plugins = Arc::new(Mutex::new(Supervisor::start(
         &config.plugins,
         Arc::clone(&credentials),
-        &format!("http://127.0.0.1:{}/api/v1", config.api_port),
+        &config.plugin_api_url(),
         config.workspace.clone(),
     )));
     let stopping = events.clone();
