@@ -22,6 +22,7 @@ const PRECACHE_ASSETS = [
     '/lang/es_ES.json',
     '/js/store.js',
     '/js/dates.js',
+    '/js/theme.js',
     '/js/match/main.js',
     '/js/match/state.js',
     '/js/match/actions.js',
@@ -67,10 +68,12 @@ self.addEventListener('fetch', event => {
 
     const isNavigation = event.request.mode === 'navigate'
         || url.pathname === '/match' || url.pathname === '/manage'
-        || url.pathname.startsWith('/lang/');
+        || url.pathname.startsWith('/lang/')
+        || url.pathname.startsWith('/manifest-');
 
     if (isNavigation) {
-        // Network-first: fresh UI after deploys and club edits to `/lang/`, cache fallback offline.
+        // Network-first: fresh UI after deploys and club edits to `/lang/` and to the
+        // manifests, cache fallback offline.
         event.respondWith(
             caches.open(CACHE_NAME).then(async cache => {
                 try {
