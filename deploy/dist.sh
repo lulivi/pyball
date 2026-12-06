@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 Luis Liñán
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+# Builds the release tarballs: cross-compiles the core and the bundled plugins with
+# cargo-zigbuild in Docker for the given Linux targets (this machine's by default), then
+# writes dist/pyball-<version>-linux-<arch>.tar.gz and its .sha256. The version is
+# PYBALL_VERSION, or get_app_version.sh's. The release targets are the `dist` matrix in
+# .github/workflows/ci.yml.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+IMAGE=ghcr.io/rust-cross/cargo-zigbuild:0.24.1
+PLUGINS=(siesta activity telegram)
+
+[[ $# -gt 0 ]] || set -- "$(uname -m)-unknown-linux-musl"
+export PYBALL_VERSION="${PYBALL_VERSION:-$(./deploy/get_app_version.sh)}"
+
+# Each crate pins its toolchain, which starts without the target.
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e CARGO_HOME=/io/target/cargo-home \
+  -e PYBALL_VERSION -e PLUGINS="${PLUGINS[*]}" -v "$PWD":/io -w /io "$IMAGE" bash -euc '
+    for crate in core $(printf "plugins/%s " $PLUGINS); do
+      (cd "$crate" && rustup target add "$@" &&
+        cargo zigbuild --release --locked "${@/#/--target=}")
+    done' _ "$@"
+
+for target in "$@"; do
+  name=pyball-$PYBALL_VERSION-linux-${target%%-*}
+  mkdir -p "dist/$name/plugins"
+  cp "core/target/$target/release/pyball" core/templates/config.toml LICENSE \
+    core/assets/fonts/OFL.txt "dist/$name/"
+  for plugin in "${PLUGINS[@]}"; do
+    cp "plugins/$plugin/target/$target/release/$plugin" "dist/$name/plugins/"
+  done
+  tar -czf "dist/$name.tar.gz" --owner=0 --group=0 -C dist "$name"
+  (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
+done
+ls -l dist

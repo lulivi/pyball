@@ -12,5 +12,6 @@ docs
 clients/*/target
 plugins/*/target
 core/target
+target
 contract/target
 web/node_modules
