@@ -186,7 +186,8 @@ cd pyball-<version>-linux-<arch>
 ./pyball
 ```
 
-The folder holds `pyball`, the bundled plugins in `plugins/` and a sample `config.toml`:
+The folder holds `pyball`, the bundled plugins in `plugins/`, a sample `config.toml` and a
+`README.md`:
 
 - `./pyball` reads the `config.toml` of the current folder; from anywhere else, run
   `pyball --config /path/to/config.toml`.

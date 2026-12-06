@@ -47,6 +47,7 @@ for target in "$@"; do
   cp "core/target/$target/release/pyball" core/templates/config.toml LICENSE \
     core/assets/fonts/OFL.txt "dist/$name/"
   chmod 600 "dist/$name/config.toml" # it will hold the tokens
+  cp deploy/tarball_README.md "dist/$name/README.md"
   for plugin in "${PLUGINS[@]}"; do
     cp "plugins/$plugin/target/$target/release/$plugin" "dist/$name/plugins/"
   done

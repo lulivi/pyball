@@ -192,7 +192,8 @@ cd pyball-<versión>-linux-<arch>
 ./pyball
 ```
 
-La carpeta contiene `pyball`, los plugins incluidos en `plugins/` y un `config.toml` de
+La carpeta contiene `pyball`, los plugins incluidos en `plugins/`, un `README.md` y un
+`config.toml` de
 ejemplo:
 
 - `./pyball` lee el `config.toml` de la carpeta actual; desde cualquier otra, ejecuta
