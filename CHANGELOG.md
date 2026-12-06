@@ -2,6 +2,76 @@
 
 <!-- version list -->
 
+## v17.3.0 (2026-12-06)
+
+### Bug Fixes
+
+- **manage**: Keep tokens in a plugin's subtables out of the settings
+  ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+- **manage**: Precache the settings module for offline use
+  ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+- **manage**: Show the value a pinned key runs with, and keep comments
+  ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+- **manage**: Size the theme color picker ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+### Code Style
+
+- **manage**: Fold the settings and the export into two sections
+  ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+- **manage**: Start the Settings tab with both sections folded
+  ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+### Documentation
+
+- **manage**: Document editing the configuration ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+### Features
+
+- **core**: Define the editable settings once ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+- **manage**: A Settings tab to edit the configuration
+  ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+- **manage**: Apply the editable settings of an imported zip
+  ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+- **manage**: Edit the configuration from /manage ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+- **manage**: Read and save the configuration over the page API
+  ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+- **web**: Paint the browser bar with the club's theme color
+  ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+### Refactoring
+
+- **core**: Drop the theme_color key ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+### Testing
+
+- **contract**: Cover saving and importing a configuration
+  ([#95](https://github.com/lulivi/pyball/pull/95),
+  [`4c84c30`](https://github.com/lulivi/pyball/commit/4c84c30e583d55334a1f2743f1d4793f029b5248))
+
+
 ## v17.2.0 (2026-12-05)
 
 ### Features
