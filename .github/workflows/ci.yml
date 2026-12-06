@@ -24,6 +24,7 @@ env:
   GIT_CONFIG_COUNT: 1
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
+  PSR: python-semantic-release>=10.5,<11
 
 jobs:
   ci-image:
@@ -203,6 +204,60 @@ jobs:
           make image-smoke BUILD_ARGS="--cache-from type=gha,scope=image \
             --cache-to type=gha,scope=image,mode=max"
 
+  # The release tarballs, on PRs too so a broken one never reaches a release. This matrix
+  # is the release targets; deploy/dist.sh has none.
+  dist:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64-unknown-linux-musl, aarch64-unknown-linux-musl]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+          fetch-depth: 0
+      # The binaries carry their version, so on main it is the one `release` will tag.
+      # Elsewhere deploy/dist.sh names a development one.
+      - name: Choose the version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$TAG" ]; then
+            echo "PYBALL_VERSION=${TAG#v}" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            git checkout -B main "$GITHUB_SHA"
+            version=$(pipx run --spec "$PSR" semantic-release version --print)
+            echo "PYBALL_VERSION=$version" >> "$GITHUB_ENV"
+          fi
+      - run: ./deploy/dist.sh ${{ matrix.target }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*.tar.gz*
+
+  # Each tarball on a machine of its architecture.
+  smoke:
+    needs: dist
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist
+      - run: ./deploy/smoke_tarball.sh dist/*.tar.gz
+
   actionlint:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -226,10 +281,10 @@ jobs:
           caddy validate --adapter caddyfile --config deploy/caddy/Caddyfile
 
   # The one check the main ruleset requires: it fails when any job above failed or was
-  # cancelled, and lets skipped ones through (workflow_dispatch skips them all).
+  # cancelled, and lets skipped ones through (workflow_dispatch runs only dist and smoke).
   check:
     if: always()
-    needs: [ci-image, lint, test, plugins, core, contract, web, image, actionlint, caddyfiles]
+    needs: [ci-image, lint, test, plugins, core, contract, web, image, dist, smoke, actionlint, caddyfiles]
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -271,12 +326,33 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git checkout -B main "$GITHUB_SHA"
-          uvx --from "python-semantic-release>=10.5,<11" semantic-release version
+          uvx --from "$PSR" semantic-release version
           echo "tag=$(git tag --points-at HEAD 'v*')" >> "$GITHUB_OUTPUT"
 
+  # Attaches the tarballs `smoke` passed to the release.
+  publish-tarballs:
+    needs: [release, smoke]
+    if: ${{ !cancelled() && needs.smoke.result == 'success' && (needs.release.outputs.tag || inputs.tag) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      # Naming the version fails the upload if dist built another one.
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release.outputs.tag || inputs.tag }}
+        run: gh release upload "$TAG" dist/pyball-"${TAG#v}"-* --clobber --repo "$GITHUB_REPOSITORY"
+
+  # The two deploys do not wait on the tarballs of a re-run tag: workflow_dispatch also
+  # rolls back to tags that cannot build them.
   publish-deploy:
     needs: release
-    if: ${{ !cancelled() && !failure() && (needs.release.outputs.tag || inputs.tag) }}
+    if: ${{ !cancelled() && (needs.release.outputs.tag || inputs.tag) }}
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.release.outputs.tag || inputs.tag }}
@@ -315,7 +391,7 @@ jobs:
   # changed since the previous tag.
   publish-deploy-caddy:
     needs: release
-    if: ${{ !cancelled() && !failure() && (needs.release.outputs.tag || inputs.tag) }}
+    if: ${{ !cancelled() && (needs.release.outputs.tag || inputs.tag) }}
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.release.outputs.tag || inputs.tag }}
