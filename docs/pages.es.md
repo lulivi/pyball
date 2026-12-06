@@ -69,7 +69,8 @@ de `data/`, un archivo inesperado o un JSON que PyBall no sabe leer lo rechazan 
 `data/` intacto.
 
 Si el zip trae un `config.toml`, una pantalla de revisión muestra antes lo que cambiaría
-importar sus ajustes y lo que se **ignora**: el `command` y los `scopes` de cada plugin,
+importar sus ajustes, como un diff con cada valor actual en rojo (`-`) y el nuevo en verde
+(`+`), y lo que se **ignora**: el `command` y los `scopes` de cada plugin,
 los tokens, las claves de infraestructura, las alertas, los plugins que este servidor no
 declara y las claves que fija una variable `PYBALL_*`. **Importar los datos y los ajustes**
 aplica solo los ajustes editables, con las mismas comprobaciones que un guardado;

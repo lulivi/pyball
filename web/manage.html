@@ -144,6 +144,12 @@
   .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0 10px; }
   .field-row.three { grid-template-columns: repeat(3, 1fr); }
   .field textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 0.8rem; resize: vertical; background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; }
+  .diff-box { background: #0f172a; border-radius: 8px; margin: 0 0 10px; overflow-x: auto; }
+  .diff { display: inline-block; min-width: 100%; box-sizing: border-box; margin: 0; padding: 8px 0; font-family: ui-monospace, monospace; font-size: 0.78rem; }
+  .diff span { display: block; padding: 0 10px; white-space: pre; }
+  .diff-add { color: #4ade80; background: rgba(34, 197, 94, 0.14); }
+  .diff-del { color: #f87171; background: rgba(239, 68, 68, 0.14); }
+  .diff-ctx { color: #94a3b8; }
   .fold-sub { font-size: 0.72rem; font-weight: bold; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin: 18px 0 8px; border-top: 1px solid #334155; padding-top: 14px; }
   .data-help { font-size: 0.85rem; color: #94a3b8; margin: 0 0 10px; }
   a.btn-sm { display: inline-block; text-decoration: none; margin-bottom: 18px; }

@@ -204,6 +204,11 @@ bot_token = "x"
         plan["apply"]["plugins"],
         json!({ "probe": "chat_id = 9\n" })
     );
+    assert_eq!(plan["before"]["core"], json!({ "location": "Campo" }));
+    assert_eq!(
+        plan["before"]["plugins"],
+        json!({ "probe": "chat_id = 5\n" })
+    );
     assert_eq!(plan["ignored"]["tokens"], 2);
     assert_eq!(plan["ignored"]["core"], json!(["base_url"]));
     assert_eq!(

@@ -1517,6 +1517,21 @@
                           }
                         }
                       }
+                    },
+                    "before": {
+                      "type": "object",
+                      "description": "What `apply` replaces: each key's current value (`null` when unset) and each plugin's current own keys as TOML",
+                      "properties": {
+                        "core": {
+                          "type": "object"
+                        },
+                        "plugins": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      }
                     }
                   }
                 }

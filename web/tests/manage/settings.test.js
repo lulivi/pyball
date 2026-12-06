@@ -62,7 +62,8 @@ describe('settings', () => {
 
 describe('import', () => {
     const PLAN = {
-        apply: { core: { name: 'Other' }, plugins: {} },
+        apply: { core: { name: 'Other' }, plugins: { tg: 'chat_id = 9\nnew = 1\n' } },
+        before: { core: { name: 'Club' }, plugins: { tg: 'chat_id = 5\n' } },
         ignored: {
             core: [], tokens: 2, locked: { tg: ['command', 'scopes'] },
             unknown_plugins: [], alerts: false, pinned: [],
@@ -83,7 +84,12 @@ describe('import', () => {
         await flush();
         await flush();
         const review = $('#import-review').textContent;
-        expect(review).toContain('name = "Other"');
+        expect($('#import-review .diff-del').textContent).toBe('- name = "Club"');
+        expect($('#import-review .diff-add').textContent).toBe('+ name = "Other"');
+        const plugin = [...document.querySelectorAll('#import-review .diff span')].map(s => s.textContent);
+        expect(plugin).toContain('- chat_id = 5');
+        expect(plugin).toContain('+ chat_id = 9');
+        expect(plugin).toContain('+ new = 1');
         expect(review).toContain('command, scopes de tg');
         expect(review).toContain('2 tokens');
         click('#import-review button', 'Importar los datos y los ajustes');

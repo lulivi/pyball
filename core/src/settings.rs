@@ -340,7 +340,7 @@ fn plan_of(
     };
     let (have_core, core) = (tables(&current, "core"), tables(&imported, "core"));
     let (have_plugins, plugins) = (tables(&current, "plugins"), tables(&imported, "plugins"));
-    let (mut apply_core, mut pinned) = (Map::new(), vec![]);
+    let (mut apply_core, mut before_core, mut pinned) = (Map::new(), Map::new(), vec![]);
     let (mut other, mut tokens) = (vec![], 0);
     for (key, value) in &core {
         if key.contains("token") {
@@ -352,10 +352,12 @@ fn plan_of(
                 pinned.push(key.clone());
             } else {
                 apply_core.insert(key.clone(), json!(value));
+                before_core.insert(key.clone(), json!(have_core.get(key)));
             }
         }
     }
-    let (mut apply_plugins, mut locked, mut unknown) = (Map::new(), Map::new(), vec![]);
+    let (mut apply_plugins, mut before_plugins) = (Map::new(), Map::new());
+    let (mut locked, mut unknown) = (Map::new(), vec![]);
     for (name, plugin) in &plugins {
         let Some(plugin) = plugin.as_table() else {
             continue;
@@ -383,11 +385,16 @@ fn plan_of(
                 name.clone(),
                 json!(toml::to_string(&own).map_err(|e| format!("{e}"))?),
             );
+            before_plugins.insert(
+                name.clone(),
+                json!(toml::to_string(&had).map_err(|e| format!("{e}"))?),
+            );
         }
     }
     let alerts = !tables(&imported, "alerts").is_empty();
     Ok(json!({
         "apply": { "core": apply_core, "plugins": apply_plugins },
+        "before": { "core": before_core, "plugins": before_plugins },
         "ignored": {
             "core": other, "tokens": tokens, "locked": locked,
             "unknown_plugins": unknown, "alerts": alerts, "pinned": pinned,
@@ -591,6 +598,10 @@ bot_token = "t"
         assert_eq!(
             plan["apply"],
             json!({ "core": { "name": "Other" }, "plugins": { "tg": "chat_id = 9\n" } })
+        );
+        assert_eq!(
+            plan["before"],
+            json!({ "core": { "name": "Club" }, "plugins": { "tg": "chat_id = 5\n" } })
         );
         assert_eq!(
             plan["ignored"],
