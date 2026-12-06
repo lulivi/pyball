@@ -1,4 +1,4 @@
-# Despliegue: acceder a PyBall desde fuera de tu red local
+# Despliegue: acceder a PyBall desde fuera y ejecutarlo sin Docker
 
 🇬🇧 [English](deployment.md) | 🇪🇸 Español
 

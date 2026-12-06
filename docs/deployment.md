@@ -1,4 +1,4 @@
-# Deployment: reaching PyBall from outside your local network
+# Deployment: reaching PyBall from outside, and running it without Docker
 
 🇬🇧 English | 🇪🇸 [Español](deployment.es.md)
 
