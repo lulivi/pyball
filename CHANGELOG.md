@@ -2,6 +2,25 @@
 
 <!-- version list -->
 
+## v17.4.0 (2026-12-06)
+
+### Bug Fixes
+
+- **manage**: Import a meetup saved before capacities existed
+  ([#96](https://github.com/lulivi/pyball/pull/96),
+  [`682993c`](https://github.com/lulivi/pyball/commit/682993cc73127a699f1ac74309609974ebca8522))
+
+- **manage**: Import older meetups and show a diff of the imported settings
+  ([#96](https://github.com/lulivi/pyball/pull/96),
+  [`682993c`](https://github.com/lulivi/pyball/commit/682993cc73127a699f1ac74309609974ebca8522))
+
+### Features
+
+- **manage**: Show the current value beside each imported setting
+  ([#96](https://github.com/lulivi/pyball/pull/96),
+  [`682993c`](https://github.com/lulivi/pyball/commit/682993cc73127a699f1ac74309609974ebca8522))
+
+
 ## v17.3.0 (2026-12-06)
 
 ### Bug Fixes
