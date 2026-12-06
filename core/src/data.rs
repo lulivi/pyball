@@ -346,15 +346,18 @@ impl DataDir {
 
     /// The meetup in `path`; `None` for an empty object, which holds no meetup.
     fn read_meetup(&self, path: &Path) -> Result<Option<Meetup>, DataError> {
-        let mut value: Value = read(path)?;
-        let Some(fields) = value.as_object_mut().filter(|f| !f.is_empty()) else {
-            return Ok(None);
-        };
-        fields
-            .entry("capacity")
-            .or_insert(self.default_capacity.into());
-        serde_json::from_value(value).map_err(|e| DataError::new(path, e))
+        parse_meetup(read(path)?, self.default_capacity).map_err(|e| DataError::new(path, e))
     }
+}
+
+/// The meetup in `value`, read as the core does: `None` for an empty object, which holds no
+/// meetup, and `default_capacity` for a meetup that has no capacity yet.
+pub fn parse_meetup(mut value: Value, default_capacity: u32) -> serde_json::Result<Option<Meetup>> {
+    let Some(fields) = value.as_object_mut().filter(|f| !f.is_empty()) else {
+        return Ok(None);
+    };
+    fields.entry("capacity").or_insert(default_capacity.into());
+    serde_json::from_value(value).map(Some)
 }
 
 impl LegacyStats {

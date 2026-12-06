@@ -132,3 +132,21 @@ fn a_malicious_or_malformed_zip_is_refused_and_leaves_the_data_untouched() {
     assert_eq!(core.data("players.json"), players);
     assert!(!core.data_path("backups").exists());
 }
+
+#[test]
+fn an_import_accepts_a_meetup_saved_before_capacities_existed() {
+    let core = Core::start();
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, text) in [
+        ("data/players.json", r#"{"players": []}"#),
+        (
+            "data/meetups/2020-01-01T20:00.json",
+            r#"{"id": "11111111-1111-4111-8111-111111111111", "date": "2020-01-01T20:00"}"#,
+        ),
+    ] {
+        zip.start_file(name, SimpleFileOptions::default()).unwrap();
+        zip.write_all(text.as_bytes()).unwrap();
+    }
+    let (status, reply) = upload(&core, zip.finish().unwrap().into_inner());
+    assert_eq!(status, 200, "{reply}");
+}
