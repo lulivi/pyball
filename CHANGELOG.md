@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v17.5.0 (2026-12-06)
+
+### Features
+
+- **core**: Choose the address the server listens on
+  ([#100](https://github.com/lulivi/pyball/pull/100),
+  [`7c494be`](https://github.com/lulivi/pyball/commit/7c494be05a82f87b3d913f6d5a735aea036ee3d1))
+
+
 ## v17.4.0 (2026-12-06)
 
 ### Bug Fixes
