@@ -19,11 +19,18 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# Seed /pyball/config.toml from PYBALL_CONFIG, fix volume ownership, run pyball unprivileged.
+# Seed /pyball/config.toml from PYBALL_CONFIG, fix volume ownership, run pyball, or
+# bootstrap-pyball for --bootstrap, unprivileged.
 set -eu
 
 if [ -n "${PYBALL_CONFIG:-}" ] && [ ! -e /pyball/config.toml ]; then
     (umask 077 && printf '%s\n' "$PYBALL_CONFIG" > /pyball/config.toml)
+fi
+
+command=pyball
+if [ "${1:-}" = --bootstrap ]; then
+    command=bootstrap-pyball
+    shift
 fi
 
 if [ "$(id -u)" = 0 ]; then
@@ -31,6 +38,6 @@ if [ "$(id -u)" = 0 ]; then
     # the top-level owner differs.
     # A read-only bind mount cannot be chowned, and need not be.
     chown -R pyballuser:pyballgroup /pyball || true
-    exec setpriv --reuid=pyballuser --regid=pyballgroup --init-groups pyball "$@"
+    exec setpriv --reuid=pyballuser --regid=pyballgroup --init-groups "$command" "$@"
 fi
-exec pyball "$@"
+exec "$command" "$@"

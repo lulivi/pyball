@@ -19,7 +19,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# Smoke-test the PyBall image: run it, and fail unless /manage answers 200.
+# Smoke-test the PyBall image: bootstrap a workspace, run it, and fail unless /manage
+# answers 200.
 # Usage: smoke_docker.sh IMAGE
 set -eu
 
@@ -40,6 +41,38 @@ wait_manage() {
     docker logs smoke
     return 1
 }
+
+# --bootstrap, as documented: the templates' files, owned by the caller.
+bootstrap() {
+    docker run --rm --user "$(id -u):$(id -g)" -v "$WORK/club:/pyball" "$IMAGE" --bootstrap
+}
+mkdir "$WORK/club"
+bootstrap
+cmp "$WORK/club/config.toml" "$ROOT_DIR/templates/config.toml"
+cmp "$WORK/club/compose.yaml" "$ROOT_DIR/templates/compose.yaml"
+cmp "$WORK/club/README.md" "$ROOT_DIR/templates/docker_README.md"
+printf 'UID=%s\nGID=%s\nPORT=8000\nTAG=latest\n' "$(id -u)" "$(id -g)" | cmp - "$WORK/club/.env"
+for path in config.toml compose.yaml .env README.md data data/meetups plugins; do
+    test "$(stat -c %u "$WORK/club/$path")" = "$(id -u)"
+done
+
+# A second run refuses; a README.md that was already there is kept.
+if bootstrap; then
+    echo "--bootstrap overwrote a workspace" >&2
+    exit 1
+fi
+rm "$WORK/club/config.toml" "$WORK/club/compose.yaml" "$WORK/club/.env"
+echo mine > "$WORK/club/README.md"
+bootstrap
+test "$(cat "$WORK/club/README.md")" = mine
+
+# Started as root, --bootstrap writes as pyballuser.
+docker volume rm -f smoke-vol > /dev/null
+docker run --rm -v smoke-vol:/pyball "$IMAGE" --bootstrap
+docker run --rm -v smoke-vol:/pyball --entrypoint sh "$IMAGE" -ec '
+    test "$(stat -c %U .env)" = pyballuser
+    grep -qx "UID=$(id -u pyballuser)" .env'
+docker volume rm smoke-vol > /dev/null
 
 # The template's [pyball.core] table: the only one a club must have.
 sed '/^\[pyball\.[a-z]*\./,$d' "$ROOT_DIR/templates/config.toml" > "$WORK/config.toml"
