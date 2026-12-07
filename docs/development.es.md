@@ -27,7 +27,7 @@ comprobaciones y las convenciones de commits y pull requests, consulta
   y el README del workspace de Docker, y el README del tarball de la release.
 - `deploy/` y `docker/` — el despliegue, las imágenes, el Caddy y el `funnelbot` compartidos, este
   un crate de Rust en `deploy/funnelbot/`
-  compartidos (ver [deployment.es.md](deployment.es.md)).
+  (ver [deployment.es.md](deployment.es.md)).
 - `docs/` — documentación para el usuario, en inglés y español.
 
 ## Arranque
