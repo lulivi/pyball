@@ -130,8 +130,9 @@ pub fn plugin_key_editable(key: &str) -> bool {
     !PLUGIN_LOCKED.contains(&key) && !key.contains("token")
 }
 
-/// How to get a sample `config.toml`, appended to the errors of a missing or incomplete one.
-const BOOTSTRAP_HINT: &str = "Run 'pyball --bootstrap' to generate a sample config.toml.";
+/// Where `config.toml` is explained, appended to the errors of a missing or incomplete one.
+const SETUP_HINT: &str =
+    "See the setup guide: https://github.com/lulivi/pyball/blob/main/docs/setup.md";
 
 /// Everything `config.toml` configures, relative paths resolved against its folder.
 #[derive(Debug, Clone, PartialEq)]
@@ -228,7 +229,7 @@ impl Config {
     ) -> Result<Self, ConfigError> {
         let text = std::fs::read_to_string(path).map_err(|_| {
             error(format!(
-                "Configuration file not found: '{}'. {BOOTSTRAP_HINT}",
+                "Configuration file not found: '{}'. {SETUP_HINT}",
                 path.display()
             ))
         })?;
@@ -278,7 +279,7 @@ impl Config {
         }
         if !missing.is_empty() {
             return Err(error(format!(
-                "Missing required parameters: {}. {BOOTSTRAP_HINT}",
+                "Missing required parameters: {}. {SETUP_HINT}",
                 missing.join(", ")
             )));
         }
@@ -676,17 +677,17 @@ manage_token = "secret"
     }
 
     #[test]
-    fn the_bootstrap_template_loads() {
+    fn the_sample_template_loads() {
         let config = load(include_str!("../../templates/config.toml"), &[]).unwrap();
         assert_eq!(config.location, "Parque Central");
         assert_eq!(config.alerts, None);
     }
 
     #[test]
-    fn a_missing_file_points_to_bootstrap() {
+    fn a_missing_file_points_to_the_setup_guide() {
         let error = Config::load(Path::new("/nonexistent/config.toml")).unwrap_err();
         assert!(error.0.starts_with("Configuration file not found"));
-        assert!(error.0.contains("pyball --bootstrap"));
+        assert!(error.0.ends_with(SETUP_HINT));
     }
 
     #[test]
@@ -705,7 +706,7 @@ manage_token = "secret"
         assert_eq!(
             message(&text, &[]),
             "Missing required parameters: core.locale, core.location (is empty). \
-             Run 'pyball --bootstrap' to generate a sample config.toml."
+             See the setup guide: https://github.com/lulivi/pyball/blob/main/docs/setup.md"
         );
     }
 

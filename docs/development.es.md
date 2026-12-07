@@ -24,7 +24,8 @@ comprobaciones y las convenciones de commits y pull requests, consulta
   [Suite de contrato](#suite-de-contrato)).
 - `scripts/` — los scripts de build, comprobación y smoke que ejecutan el `Makefile` y la CI.
 - `templates/` — lo que reciben los usuarios: el `config.toml` de ejemplo, el `compose.yaml`
-  y el README del workspace de Docker, y el README del tarball de la release.
+  y el README del workspace de Docker, y el README del tarball de la release. El `--bootstrap`
+  de la imagen, `docker/bootstrap-pyball.sh`, escribe con ellos el workspace de Docker.
 - `deploy/` y `docker/` — el despliegue, las imágenes, el Caddy y el `funnelbot` compartidos, este
   un crate de Rust en `deploy/funnelbot/`
   (ver [deployment.es.md](deployment.es.md)).
@@ -40,9 +41,6 @@ eventos y salir del servidor.
 Una recarga (`server::Reload::trigger`, que llama guardar los ajustes desde `/manage`) vuelve a leer `config.toml`, para el
 listener y los plugins y los arranca de nuevo con ella. Un archivo que no carga, o un puerto
 que no se puede abrir, mantiene la configuración anterior en marcha y devuelve el error.
-
-`pyball --bootstrap` solo genera un espacio de trabajo de despliegue (`config.toml`,
-`compose.yaml`, `.env`, ...) y termina. Nunca toca una aplicación en marcha.
 
 ## Un servidor
 
@@ -163,8 +161,7 @@ la API de páginas o en los formatos de `data/` actualiza estos tests en el mism
 `core/` es el crate `pyball`, el núcleo que ejecuta la imagen (ver
 [ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)):
 
-- `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno;
-  `bootstrap.rs` es `--bootstrap`, que escribe `templates/`.
+- `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno.
 - `data.rs` lee y escribe `players.json`, `meetups/*.json` y `legacy_stats.json`, cada
   actualización de `players.json` bajo un cerrojo y cada cambio de `meetups/` bajo otro,
   que dura hasta registrar su evento; `events.rs` es `events.jsonl` y sus suscriptores en

@@ -22,8 +22,8 @@ You need:
 ## Run from source
 
 ```bash
-# first run only, generates config.toml
-cargo run --manifest-path core/Cargo.toml -- --bootstrap
+# first run only, then edit it
+cp templates/config.toml config.toml
 # /manage + /match and the declared plugins
 cargo run --manifest-path core/Cargo.toml
 
