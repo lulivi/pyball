@@ -32,7 +32,8 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 `main.rs` reads the arguments, loads `config.toml`, starts the alert chat's sender and
 logging, and runs `server::run`. Plugins start once the HTTP server accepts connections,
-and stop first on SIGINT or SIGTERM, before the event streams close and the server exits.
+and stop first on Ctrl+C, SIGTERM or, on Windows, the console closing, before the event
+streams close and the server exits.
 
 A reload (`server::Reload::trigger`, which saving the settings from `/manage` calls) rereads `config.toml`, then stops the
 listener and the plugins and starts them again with it. A file that fails to load, or a port
@@ -158,7 +159,7 @@ it, and so does the `contract` CI job. A change to `/api/v1`, the page API or th
   page tokens of `/manage` and `/match`; `web.rs` serves `web/`, built into the binary, the
   manifests and `/api/settings`, the club's settings the pages write dates with and the
   languages `web/lang/` and `data/lang/web/` have messages for;
-  `server.rs` wires them and serves until SIGINT or SIGTERM.
+  `server.rs` wires them and serves until it is asked to stop.
 - `VERSION`, in `lib.rs`, is `PYBALL_VERSION` at build time, which the image and tarball
   builds set to the release; `/sw.js` names its cache after it. Unset, it is `0.0.0`.
 - `plugins.rs` runs the declared plugins; `alerts.rs` is a `tracing` layer that sends the
