@@ -20,15 +20,34 @@
 
 default: check
 
-# Every check CI runs
+# Every check CI runs but the smoke tests, docker-smoke and tarball-smoke
 .PHONY: check
-check: license funnelbot core plugins-check contract web
+check: license actionlint shellcheck caddyfile funnelbot core plugins-check contract web
 
 # Every source file carries the license header
 
 .PHONY: license
 license:
 	./scripts/license.sh
+
+# The CI workflow, the shell scripts and the Caddyfile, each checked in its tool's image
+
+.PHONY: actionlint
+actionlint:
+	docker run --rm -v "$(CURDIR):/repo:ro" -w /repo rhysd/actionlint:latest -color
+
+.PHONY: shellcheck
+shellcheck:
+	docker run --rm -v "$(CURDIR):/mnt:ro" koalaman/shellcheck:stable $$(git ls-files '*.sh')
+
+# With no club enabled, then with one, on a copy: enabled/ holds funnelbot's state
+.PHONY: caddyfile
+caddyfile:
+	docker run --rm -e DUCKDNS_TOKEN=dummy -v "$(CURDIR)/deploy/caddy/Caddyfile:/check/Caddyfile:ro" \
+		-w /check lulivi/pyball-caddy:latest sh -euc '\
+		caddy validate --adapter caddyfile --config Caddyfile; \
+		mkdir enabled; echo "import club sample 8000" > enabled/sample; \
+		caddy validate --adapter caddyfile --config Caddyfile'
 
 # funnelbot, deploy/funnelbot/: format check, lint and tests
 
@@ -86,10 +105,19 @@ docker-smoke:
 
 # Build this machine's release tarball as CI does, then check that it serves /manage
 
+TARBALL ?= dist/pyball-$$(./scripts/get_app_version.sh)-linux-$$(uname -m).tar.gz
+
 .PHONY: tarball-smoke
-tarball-smoke:
-	./scripts/dist.sh
-	./scripts/smoke_tarball.sh "dist/pyball-$$(./scripts/get_app_version.sh)-linux-$$(uname -m).tar.gz"
+tarball-smoke: dist tarball-check
+
+# The release tarballs of TARGETS, this machine's by default
+.PHONY: dist
+dist:
+	./scripts/dist.sh $(TARGETS)
+
+.PHONY: tarball-check
+tarball-check:
+	./scripts/smoke_tarball.sh $(TARBALL)
 
 .PHONY: run
 run:

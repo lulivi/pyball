@@ -17,7 +17,9 @@ make plugins-check                               # format, lint and tests of plu
 make core                                        # format check, lint and tests of the Rust core
 make contract                                    # contract suite against the Rust core
 make web                                         # tests of web/, Vitest over jsdom (Node >= 22.12)
-make check                                       # everything CI runs
+make actionlint shellcheck caddyfile             # CI workflow, scripts and Caddyfile (Docker)
+make check                                       # everything CI runs but the smoke tests
+make docker-smoke tarball-smoke                  # build the image and a tarball, and run them
 cargo test <name>                                # one test, inside a crate's folder
 ```
 
@@ -27,8 +29,8 @@ Before creating a branch, committing or opening a pull request, read
 [CONTRIBUTING.md](CONTRIBUTING.md) and follow its branch, commit and pull request
 conventions: the release automation tags `main` from the commit types.
 
-Run `make check` and fix every failure before pushing a branch for a pull request: it runs
-what CI runs.
+Run `make check`, `make docker-smoke` and `make tarball-smoke` and fix every failure before
+pushing a branch for a pull request: together they run what CI runs.
 
 ## Architecture rules
 

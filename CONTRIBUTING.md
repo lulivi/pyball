@@ -31,8 +31,8 @@ make run                        # build the image from source and run it via Doc
 
 ## Checks
 
-CI runs the license check, `funnelbot`'s, the core and plugin checks, the contract suite and
-the `web/` tests on every pull request; `make check` runs them all, so run it before you push:
+CI runs the checks below and the smoke tests on every pull request. Before opening one, run
+`make check`, `make docker-smoke` and `make tarball-smoke`; all three need Docker:
 
 ```bash
 make license     # every source file has the license header
@@ -42,7 +42,10 @@ make plugins-build  # release build of every plugin, for local development
 make core        # format check, lint and tests of the core, core/
 make contract    # the contract suite, against the core
 make web         # the web/ tests (Vitest over jsdom)
+make actionlint shellcheck caddyfile  # the CI workflow, the shell scripts and the Caddyfile
 make check       # all of the above, as CI runs them
+make docker-smoke   # build the image, run it and ask it for /manage
+make tarball-smoke  # the same with this machine's release tarball
 
 # A single test, inside a crate's folder
 cargo test test_name

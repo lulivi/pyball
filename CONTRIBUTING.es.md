@@ -32,9 +32,9 @@ make run                        # construye la imagen y la ejecuta con Docker Co
 
 ## Comprobaciones
 
-La CI ejecuta la comprobación de licencias, las de `funnelbot`, las del núcleo y de los
-plugins, la suite de contrato y los tests de `web/` en cada pull request; `make check` las ejecuta todas, así que
-ejecútalo antes de hacer push:
+La CI ejecuta las comprobaciones de abajo y las pruebas de smoke en cada pull request. Antes de
+abrir una, ejecuta `make check`, `make docker-smoke` y `make tarball-smoke`; las tres necesitan
+Docker:
 
 ```bash
 make license     # cada archivo fuente lleva la cabecera de licencia
@@ -44,7 +44,10 @@ make plugins-build  # compilación release de cada plugin, para desarrollo local
 make core        # formato, lint y tests del núcleo, core/
 make contract    # la suite de contrato, contra el núcleo
 make web         # los tests de web/ (Vitest sobre jsdom)
+make actionlint shellcheck caddyfile  # el workflow de CI, los scripts de shell y el Caddyfile
 make check       # todo lo anterior, como lo ejecuta la CI
+make docker-smoke   # construye la imagen, la arranca y le pide /manage
+make tarball-smoke  # lo mismo con el tarball de la release de esta máquina
 
 # Un solo test, dentro de la carpeta de un crate
 cargo test nombre_del_test
