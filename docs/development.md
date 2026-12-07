@@ -189,7 +189,9 @@ against. To check a club's real files, run
 each file must save as the bytes it already holds, so a file in an older shape, such as a
 meetup without `capacity`, fails it.
 
-`make core` runs its format check, lint and tests, and so does the `core` CI job.
+`make core` runs its format check, lint and tests, and so does the `core` CI job. The
+`native` CI job runs the lint and tests of the core, the client and the plugins on Windows
+and macOS.
 
 ## Web tests
 

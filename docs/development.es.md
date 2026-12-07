@@ -203,7 +203,8 @@ cada fichero debe guardarse con los bytes que ya tiene, así que un fichero con 
 antigua, como un partido sin `capacity`, no la pasa.
 
 `make core` ejecuta su comprobación de formato, lint y tests, igual que el job `core` de
-CI.
+CI. El job `native` de CI ejecuta el lint y los tests del núcleo, el cliente y los plugins
+en Windows y macOS.
 
 ## Tests web
 
