@@ -36,8 +36,9 @@ and stop first on Ctrl+C, SIGTERM or, on Windows, the console closing, before th
 streams close and the server exits.
 
 A reload (`server::Reload::trigger`, which saving the settings from `/manage` calls) rereads `config.toml`, then stops the
-listener and the plugins and starts them again with it. A file that fails to load, or a port
-that cannot be bound, keeps the previous configuration running and returns the error.
+server and the plugins and starts them again with it, keeping the listening socket when the
+address stays. A file that fails to load, or a port that cannot be bound, keeps the previous
+configuration running and returns the error.
 
 ## One server
 

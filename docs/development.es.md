@@ -39,8 +39,9 @@ conexiones, y se paran primero con Ctrl+C, SIGTERM o, en Windows, al cerrar la c
 antes de cerrar los flujos de eventos y salir del servidor.
 
 Una recarga (`server::Reload::trigger`, que llama guardar los ajustes desde `/manage`) vuelve a leer `config.toml`, para el
-listener y los plugins y los arranca de nuevo con ella. Un archivo que no carga, o un puerto
-que no se puede abrir, mantiene la configuración anterior en marcha y devuelve el error.
+servidor y los plugins y los arranca de nuevo con ella, conservando el socket que escucha
+cuando la dirección no cambia. Un archivo que no carga, o un puerto que no se puede abrir,
+mantiene la configuración anterior en marcha y devuelve el error.
 
 ## Un servidor
 

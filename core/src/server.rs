@@ -73,41 +73,55 @@ pub struct Receiver(Reload, Arc<Mutex<mpsc::Receiver<Reply>>>);
 /// Where a reload's outcome goes.
 type Reply = oneshot::Sender<Result<(), String>>;
 
-/// Serve `config`'s workspace on its `listen_address` and `api_port`, and run its plugins once it listens,
-/// until Ctrl+C, SIGTERM or, on Windows, its console closing. A request on `reloads` rereads the file at `path` and restarts
-/// the listener and the plugins with it; a file that fails to load, or an address that
-/// cannot be bound, keeps the previous configuration running.
+/// Serve `config`'s workspace on its `listen_address` and `api_port`, and run its plugins once
+/// it listens, until Ctrl+C, SIGTERM or, on Windows, its console closing. A request on
+/// `reloads` rereads the file at `path` and restarts the server and the plugins with it,
+/// keeping the listening socket when the address stays: a port given up may not be free again
+/// at once. A file that fails to load, or an address that cannot be bound, keeps the previous
+/// configuration running.
 pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Result<()> {
     let mut config = config;
-    // The reply to a reload still waiting for its listener, and the config to go back to.
-    let mut pending: Option<(Reply, Config)> = None;
+    let mut socket = Some(bind(&config)?);
     loop {
-        let listener = match TcpListener::bind((config.listen_address, config.api_port)).await {
-            Ok(listener) => listener,
-            Err(error) => {
-                let Some((reply, previous)) = pending.take() else {
-                    return Err(error);
-                };
-                let message = format!(
-                    "cannot listen on {}:{}: {error}",
-                    config.listen_address, config.api_port
-                );
-                tracing::error!("Reload failed: {message}");
-                let _ = reply.send(Err(message));
-                config = previous;
-                continue;
-            }
-        };
-        if let Some((reply, _)) = pending.take() {
-            let _ = reply.send(Ok(()));
-        }
-        match serve(path, &config, listener, &reloads).await? {
+        let held = socket.as_ref().expect("a socket is bound between reloads");
+        // Each server gets a handle of its own, which it closes when it stops.
+        let listener = held.try_clone()?;
+        listener.set_nonblocking(true)?;
+        let listener = TcpListener::from_std(listener)?;
+        let (next, reply) = match serve(path, &config, listener, &reloads).await? {
             End::Stop => return Ok(()),
-            End::Reload(next, reply) => {
-                pending = Some((reply, std::mem::replace(&mut config, *next)));
+            End::Reload(next, reply) => (*next, reply),
+        };
+        if (next.listen_address, next.api_port) != (config.listen_address, config.api_port) {
+            // One port cannot be held on two addresses, such as 0.0.0.0 and 127.0.0.1.
+            let same_port = next.api_port == config.api_port;
+            if same_port {
+                socket = None;
+            }
+            match bind(&next) {
+                Ok(bound) => socket = Some(bound),
+                Err(error) => {
+                    let message = format!(
+                        "cannot listen on {}:{}: {error}",
+                        next.listen_address, next.api_port
+                    );
+                    tracing::error!("Reload failed: {message}");
+                    let _ = reply.send(Err(message));
+                    if same_port {
+                        socket = Some(bind(&config)?);
+                    }
+                    continue;
+                }
             }
         }
+        config = next;
+        let _ = reply.send(Ok(()));
     }
+}
+
+/// A socket listening on `config`'s address.
+fn bind(config: &Config) -> std::io::Result<std::net::TcpListener> {
+    std::net::TcpListener::bind((config.listen_address, config.api_port))
 }
 
 /// How a served configuration ended.
