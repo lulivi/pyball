@@ -65,7 +65,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: make license
 
-  lint:
+  funnelbot:
     needs: ci-image
     runs-on: ubuntu-latest
     permissions:
@@ -76,42 +76,15 @@ jobs:
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
-    env:
-      UV_LINK_MODE: copy
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
         with:
-          path: .nox
-          key: nox-lint-${{ hashFiles('pyproject.toml', 'uv.lock') }}
-      - run: nox -e lint
-
-  test:
-    needs: ci-image
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: read
-      checks: write
-    container:
-      image: ghcr.io/lulivi/pyball-ci:latest
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
-    env:
-      UV_LINK_MODE: copy
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/cache@v6
-        with:
-          path: .nox
-          key: nox-test-${{ hashFiles('pyproject.toml', 'uv.lock') }}
-      - run: nox -e test -- --junit-xml=TestReport.xml
-      - uses: mikepenz/action-junit-report@v6
-        if: ${{ !cancelled() }}
-        with:
-          report_paths: TestReport.xml
-          check_name: test report
+          path: |
+            deploy/funnelbot/target
+            /usr/local/cargo/registry
+          key: funnelbot-${{ hashFiles('deploy/funnelbot/Cargo.lock', 'deploy/funnelbot/rust-toolchain.toml') }}
+      - run: make funnelbot
 
   plugins:
     needs: ci-image
@@ -236,7 +209,7 @@ jobs:
             exit 0
           fi
           git checkout -B main "$GITHUB_SHA"
-          version=$(pipx run --spec "$PSR" semantic-release version --print)
+          version=$(pipx run --spec "$PSR" semantic-release -c releaserc.toml version --print)
           echo "Next version: $version"
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             echo "PYBALL_VERSION=$version" >> "$GITHUB_ENV"
@@ -295,7 +268,7 @@ jobs:
   # cancelled, and lets skipped ones through (workflow_dispatch runs only dist and smoke).
   check:
     if: always()
-    needs: [ci-image, license, lint, test, plugins, core, contract, web, image, dist, smoke, actionlint, caddyfiles]
+    needs: [ci-image, license, funnelbot, plugins, core, contract, web, image, dist, smoke, actionlint, caddyfiles]
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -320,8 +293,6 @@ jobs:
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
-    env:
-      UV_LINK_MODE: copy
     outputs:
       tag: ${{ steps.version.outputs.tag }}
     steps:
@@ -337,7 +308,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git checkout -B main "$GITHUB_SHA"
-          uvx --from "$PSR" semantic-release version
+          uvx --from "$PSR" semantic-release -c releaserc.toml version
           echo "tag=$(git tag --points-at HEAD 'v*')" >> "$GITHUB_OUTPUT"
 
   # Attaches the tarballs `smoke` passed to the release.
@@ -406,7 +377,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.release.outputs.tag || inputs.tag }}
-      CADDY_PATHS: docker/Dockerfile.caddy docker/Dockerfile.funnelbot deploy/caddy compose.caddy.yaml
+      CADDY_PATHS: docker/Dockerfile.caddy deploy/caddy deploy/funnelbot compose.caddy.yaml
     steps:
       - uses: actions/checkout@v7
         with:
@@ -431,8 +402,9 @@ jobs:
         if: steps.changes.outputs.changed == 'true'
         run: |
           VERSION="${TAG#v}"
-          for name in caddy funnelbot; do
-            docker build -f "docker/Dockerfile.$name" \
+          for image in caddy=docker/Dockerfile.caddy funnelbot=deploy/funnelbot/Dockerfile; do
+            name=${image%=*}
+            docker build -f "${image#*=}" \
               -t "lulivi/pyball-$name:$VERSION" -t "lulivi/pyball-$name:latest" .
             docker push "lulivi/pyball-$name:$VERSION"
             docker push "lulivi/pyball-$name:latest"

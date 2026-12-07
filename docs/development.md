@@ -22,7 +22,8 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - `scripts/` — the build, check and smoke scripts the `Makefile` and CI run.
 - `templates/` — what users receive: the sample `config.toml`, the Docker workspace's
   `compose.yaml` and README, and the release tarball's README.
-- `deploy/` and `docker/` — the deployment, the images, and the shared Caddy and `funnelbot`
+- `deploy/` and `docker/` — the deployment, the images, the shared Caddy and `funnelbot`, a Rust
+  crate in `deploy/funnelbot/`
   (see [deployment.md](deployment.md)).
 - `docs/` — user-facing documentation, in English and Spanish.
 

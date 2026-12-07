@@ -34,7 +34,7 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
     libc6-dev \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir --root-user-action=ignore uv nox
+RUN pip install --no-cache-dir --root-user-action=ignore uv
 
 # Rust for the Rust core, the bundled plugins and the contract suite; keep in step
 # with the rust-toolchain.toml of core, clients/*, plugins/* and contract.

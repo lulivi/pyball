@@ -10,18 +10,14 @@ se integre un cambio. Para ver cómo está organizado el código, consulta
 
 Necesitas:
 
-- [rustup](https://rustup.rs/) para el núcleo, la suite de contrato y los plugins de Rust
-- Python >= 3.11 y [uv](https://docs.astral.sh/uv/) para `funnelbot`
+- [rustup](https://rustup.rs/) para el núcleo, la suite de contrato, `funnelbot` y los plugins
+  en Rust
 - Node >= 22.12 para los tests de `web/`; sin él, ejecuta `make web` en la imagen de la CI:
 
   ```bash
   docker build -f docker/Dockerfile.ci -t pyball-ci-local .
   docker run --rm -u "$(id -u)" -e HOME=/tmp -v "$PWD:/repo" -w /repo pyball-ci-local make web
   ```
-
-```bash
-uv sync                         # instala las herramientas de desarrollo de Python
-```
 
 ## Ejecutar desde el código fuente
 
@@ -36,15 +32,13 @@ make run                        # construye la imagen y la ejecuta con Docker Co
 
 ## Comprobaciones
 
-La CI ejecuta las sesiones de lint y tests, las comprobaciones del núcleo y de los
+La CI ejecuta la comprobación de licencias, las de `funnelbot`, las del núcleo y de los
 plugins, la suite de contrato y los tests de `web/` en cada pull request; `make check` las ejecuta todas, así que
 ejecútalo antes de hacer push:
 
 ```bash
 make license     # cada archivo fuente lleva la cabecera de licencia
-make test        # suite completa de tests con cobertura
-make lint        # black, isort, pydocstyle, pycodestyle, mypy, pylint
-make fmt         # formatea el código (black + isort)
+make funnelbot   # formato, lint y tests de funnelbot, deploy/funnelbot/
 make plugins-check  # formato, lint y tests de cada plugin de plugins/
 make plugins-build  # compilación release de cada plugin, para desarrollo local
 make core        # formato, lint y tests del núcleo, core/
@@ -52,11 +46,9 @@ make contract    # la suite de contrato, contra el núcleo
 make web         # los tests de web/ (Vitest sobre jsdom)
 make check       # todo lo anterior, como lo ejecuta la CI
 
-# Un solo archivo de tests, o cualquier opción de pytest
-uvx nox -e test -- tests/unit/deploy/test_funnelbot.py -k test_name -v
+# Un solo test, dentro de la carpeta de un crate
+cargo test nombre_del_test
 ```
-
-El lint exige líneas de 99 caracteres como máximo y una puntuación de pylint de 10.00/10.
 
 ## Ramas
 

@@ -11,20 +11,15 @@ architecture; the rest of `docs/` and `README.md` are the user documentation.
 ## Commands
 
 ```bash
-uv sync                                          # install, dev tools included
 make license                                     # license headers
-make test                                        # tests, with coverage
-make lint                                        # lint (black, isort, pydocstyle, mypy, ...)
-make fmt                                         # format
+make funnelbot                                   # format check, lint and tests of funnelbot
 make plugins-check                               # format, lint and tests of plugins/*, clients/*
 make core                                        # format check, lint and tests of the Rust core
 make contract                                    # contract suite against the Rust core
 make web                                         # tests of web/, Vitest over jsdom (Node >= 22.12)
 make check                                       # everything CI runs
-uvx nox -e test -- tests/unit/<path>.py -k <name> -v # one test file or test
+cargo test <name>                                # one test, inside a crate's folder
 ```
-
-Lint must pass with lines of at most 99 characters and a pylint score of 10.00/10.
 
 ## Git
 
@@ -43,15 +38,6 @@ what CI runs.
 
 ## Code organization
 
-Order every Python module in two zones, callers above callees within each:
-
-1. **Public** (top): entry points, the main class, public functions, `setup_*` registrars
-   and factories above whatever they register.
-2. **Private** (bottom): every `_`-prefixed helper, after all public items.
-
-The main class goes at the top even when it calls private helpers below it; add
-`from __future__ import annotations` when that creates a forward reference.
-
 Every Rust item carries a one-line doc comment saying what it is or does. Each crate's
 `Cargo.toml` enforces it with `[lints.clippy] missing_docs_in_private_items = "warn"`, and
 a library crate adds `[lints.rust] missing_docs = "warn"`. Fields and variants of plain
@@ -59,14 +45,9 @@ data types whose names explain them (API replies, `config.toml` tables) take
 `#[allow(clippy::missing_docs_in_private_items)]` instead, `#[allow(missing_docs,
 clippy::missing_docs_in_private_items)]` in a library; the type keeps its doc comment.
 
-## Tests
-
-- `pytest-asyncio` runs in strict mode: decorate every async test with
-  `@pytest.mark.asyncio`.
-
 ## Language
 
-- Code, comments and docstrings: English.
+- Code, comments and doc comments: English.
 - User-facing text, in Telegram messages and the web UI alike: a `lang/<locale>.json` table
   per consumer, `en` and `es` both written, the club's `core.locale` choosing which one
   people read. Never hardcode it in code.

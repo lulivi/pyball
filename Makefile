@@ -18,11 +18,11 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-default: fmt test lint
+default: check
 
 # Every check CI runs
 .PHONY: check
-check: license lint test core plugins-check contract web
+check: license funnelbot core plugins-check contract web
 
 # Every source file carries the license header
 
@@ -30,19 +30,11 @@ check: license lint test core plugins-check contract web
 license:
 	./scripts/license.sh
 
-# Development
+# funnelbot, deploy/funnelbot/: format check, lint and tests
 
-.PHONY: fmt
-fmt:
-	uvx nox -e format
-
-.PHONY: test
-test:
-	uvx nox -e test
-
-.PHONY: lint
-lint:
-	uvx nox -e lint
+.PHONY: funnelbot
+funnelbot:
+	$(MAKE) -C deploy/funnelbot check
 
 # Bundled plugins and the clients they share: each folder's Makefile has check and build
 
@@ -83,12 +75,14 @@ build:
 publish:
 	./scripts/docker_build.sh --push
 
-# Build the release image as CI does, then check that it serves /manage; BUILD_ARGS go to docker build
+# Build the release image as CI does, then check that it serves /manage, and funnelbot's; BUILD_ARGS go to docker build
 
 .PHONY: docker-smoke
 docker-smoke:
 	./scripts/docker_build.sh --image pyball-smoke -- --load $(BUILD_ARGS)
 	./scripts/smoke_docker.sh "pyball-smoke:$$(./scripts/get_app_version.sh)"
+	docker build -f deploy/funnelbot/Dockerfile -t funnelbot-smoke $(BUILD_ARGS) --load .
+	docker run --rm funnelbot-smoke 2>&1 | grep -q FUNNEL_BOT_TOKEN
 
 # Build this machine's release tarball as CI does, then check that it serves /manage
 
