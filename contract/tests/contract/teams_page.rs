@@ -26,7 +26,7 @@ use pyball_contract::{Core, Reply, assert_error, open_meetup, player};
 use serde_json::{Value, json};
 
 const DATE: &str = "2026-12-02T20:00";
-const FILE: &str = "meetups/2026-12-02T2000.json";
+const FILE: &str = "meetups/20261202T2000.json";
 const CLOSED_DATE: &str = "2026-11-25T20:00";
 const UNKNOWN_DATE: &str = "2026-12-09T20:00";
 const GENERATE: &str = "POST";

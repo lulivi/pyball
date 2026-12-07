@@ -24,8 +24,8 @@ pyball/
 │   ├── legacy_stats.json   # optional — historical assists imported from before PyBall
 │   ├── events.jsonl   # every event plugins can read — see below
 │   ├── meetups/
-│   │   ├── 2026-04-15T2000.json
-│   │   ├── 2026-04-22T2000.json
+│   │   ├── 20260415T2000.json
+│   │   ├── 20260422T2000.json
 │   │   └── ...         # one file per meetup, named after its date/time
 │   ├── backups/       # zips of data/, saved before each import
 │   ├── lang/          # optional — your own message tables, see below
@@ -66,7 +66,7 @@ One shared file listing every player ever created, independent of any meetup:
 
 ## `data/meetups/<date>.json`
 
-One file per meetup, named after its date and time in `YYYY-MM-DDTHHMM` format (no colon,
+One file per meetup, named after its date and time in `YYYYMMDDTHHMM` format (no colon,
 which Windows does not allow in a file name). Its shape depends on whether
 teams have been assigned yet, and whether it's a classic or triangular meetup — but it's
 always the same schema, just with more populated fields as the meetup progresses.

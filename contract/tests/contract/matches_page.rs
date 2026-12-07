@@ -27,9 +27,9 @@ use pyball_contract::{Core, assert_error, open_meetup, player};
 use serde_json::{Value, json};
 
 const DATE: &str = "2026-12-02T20:00";
-const FILE: &str = "meetups/2026-12-02T2000.json";
+const FILE: &str = "meetups/20261202T2000.json";
 const CLOSED_DATE: &str = "2026-11-25T20:00";
-const CLOSED_FILE: &str = "meetups/2026-11-25T2000.json";
+const CLOSED_FILE: &str = "meetups/20261125T2000.json";
 const UNKNOWN_DATE: &str = "2026-12-16T20:00";
 
 #[test]
@@ -347,7 +347,7 @@ fn only_a_match_finished_with_a_result_has_a_summary_and_events() {
     unplayed["date"] = json!("2026-12-09T20:00:00");
     unplayed["id"] = json!("10000000-0000-4000-8000-000000000003");
     unplayed["closed"] = json!(true);
-    core.write_data("meetups/2026-12-09T2000.json", &unplayed);
+    core.write_data("meetups/20261209T2000.json", &unplayed);
     for path in ["summary", "events"] {
         let get = |date: &str| core.page("GET", &format!("/api/matches/{date}/{path}"), None);
         assert_error(&get("x"), 422, "date_invalid", json!({}));

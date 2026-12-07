@@ -48,7 +48,7 @@ pub fn player(n: u32) -> String {
     format!("00000000-0000-4000-8000-{n:012}")
 }
 
-/// An open meetup on 2 December 2026 at 20:00, for `data/meetups/2026-12-02T2000.json`,
+/// An open meetup on 2 December 2026 at 20:00, for `data/meetups/20261202T2000.json`,
 /// whose players 1 to 9 make `teams` teams of three, player 1 in goal; with `played`, its
 /// first match, A against B, is won 1-0 by A.
 pub fn open_meetup(teams: usize, played: bool) -> Value {
@@ -282,7 +282,10 @@ impl Core {
     /// The file of `meetup` in `data/meetups/`, named after its date down to the minute.
     pub fn meetup_file(&self, meetup: &Value) -> Value {
         let date = meetup["date"].as_str().expect("meetup without date");
-        self.data(&format!("meetups/{}.json", date[..16].replace(':', "")))
+        self.data(&format!(
+            "meetups/{}.json",
+            date[..16].replace(['-', ':'], "")
+        ))
     }
 
     /// Every event in `data/events.jsonl`, in order.
