@@ -852,8 +852,13 @@ manage_token = "secret"
         let text = FULL.replace("[pyball.core]", "[pyball.core]\nicons_dir = \"icons\"");
         let config = load(&text, &[]).unwrap();
         assert_eq!(config.icons_dir, Some(config.workspace.join("icons")));
-        let text = FULL.replace("data_dir = \"data\"", "data_dir = \"/srv/club\"");
-        assert_eq!(load(&text, &[]).unwrap().data_dir, Path::new("/srv/club"));
+        let absolute = if cfg!(windows) {
+            "C:/srv/club"
+        } else {
+            "/srv/club"
+        };
+        let text = FULL.replace("data_dir = \"data\"", &format!("data_dir = \"{absolute}\""));
+        assert_eq!(load(&text, &[]).unwrap().data_dir, Path::new(absolute));
     }
 
     #[test]
