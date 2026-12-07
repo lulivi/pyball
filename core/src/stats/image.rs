@@ -640,6 +640,22 @@ mod tests {
         assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
     }
 
+    /// Temporary: draws the contract club's image, for CI to upload.
+    #[test]
+    fn dump_the_contract_clubs_image() {
+        let club = concat!(env!("CARGO_MANIFEST_DIR"), "/../contract/fixtures/club");
+        let data = crate::data::DataDir::new(club, 14);
+        let report = report(
+            &data.meetups().unwrap(),
+            &data.players().unwrap(),
+            &data.legacy_stats().unwrap(),
+            None,
+        );
+        let messages = Messages::load("es_ES.UTF-8", std::path::Path::new("none"));
+        let png = render(&report, Scope::Season, &messages);
+        std::fs::write("stats.png", png).unwrap();
+    }
+
     #[test]
     fn labels_follow_the_clubs_language() {
         let spanish = Labels::of(&Messages::load("es_ES.UTF-8", std::path::Path::new("none")));

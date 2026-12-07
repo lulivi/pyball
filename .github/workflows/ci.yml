@@ -145,6 +145,12 @@ jobs:
           for dir in core clients/*/ plugins/*/; do
             (cd "$dir" && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked)
           done
+      # Temporary, to check the emoji by eye.
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: stats-${{ matrix.runner }}
+          path: core/stats.png
 
   # The contract suite against the Rust core.
   contract:
