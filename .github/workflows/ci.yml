@@ -152,7 +152,7 @@ jobs:
       - shell: bash
         run: |
           cd core
-          for i in $(seq 20); do cargo test --locked --test reload; done
+          for _ in $(seq 20); do cargo test --locked --test reload; done
 
   # The contract suite against the Rust core.
   contract:
