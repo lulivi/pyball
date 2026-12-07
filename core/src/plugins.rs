@@ -29,7 +29,6 @@
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader};
-use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
 use std::process::{ExitStatus, Stdio};
 use std::sync::Arc;
@@ -97,7 +96,8 @@ impl Supervisor {
         supervisor
     }
 
-    /// Stop restarting, send SIGTERM to every plugin, and SIGKILL what outlives the wait.
+    /// Stop restarting and stop every plugin: on Unix SIGTERM, then SIGKILL for what outlives
+    /// the wait; on Windows a kill.
     pub async fn stop(&mut self) {
         self.stopping.send_replace(true);
         for task in std::mem::take(&mut self.tasks) {
@@ -133,7 +133,7 @@ impl Supervisor {
 /// How a run of a plugin ended, as its restart warning says it, and the output to repeat
 /// after it: the last of `lines` after a failure, nothing after a clean exit.
 pub fn ending(status: ExitStatus, lines: &VecDeque<String>) -> (String, String) {
-    let ending = match (status.code(), status.signal()) {
+    let ending = match (status.code(), signal_of(status)) {
         (_, Some(signal)) => format!("was killed by signal {signal}"),
         (Some(code), _) => format!("exited with code {code}"),
         (None, None) => "stopped".to_owned(),
@@ -144,6 +144,18 @@ pub fn ending(status: ExitStatus, lines: &VecDeque<String>) -> (String, String) 
     let output = lines.iter().cloned().collect::<Vec<_>>().join("\n");
     let skip = output.chars().count().saturating_sub(LAST_OUTPUT_CHARS);
     (ending, output.chars().skip(skip).collect())
+}
+
+/// The signal that ended a plugin.
+#[cfg(unix)]
+fn signal_of(status: ExitStatus) -> Option<i32> {
+    std::os::unix::process::ExitStatusExt::signal(&status)
+}
+
+/// Windows ends processes with an exit code, never a signal.
+#[cfg(windows)]
+fn signal_of(_: ExitStatus) -> Option<i32> {
+    None
 }
 
 /// One plugin, and what it is started with.
@@ -218,7 +230,7 @@ impl Run {
                 }
             }
         }
-        signal_group(group, libc::SIGKILL); // what it left running, or itself if it closed its output
+        kill(&mut child, group); // what it left running, or itself if it closed its output
         let status = child.wait().await.ok()?;
         let _ = tokio::time::timeout(DRAIN_TIMEOUT, async {
             while let Some(line) = output.recv().await {
@@ -243,8 +255,14 @@ impl Run {
             .stdin(Stdio::null())
             .stdout(writer.try_clone()?)
             .stderr(writer)
-            .process_group(0)
             .kill_on_drop(true);
+        #[cfg(unix)]
+        command.process_group(0);
+        // CREATE_NEW_PROCESS_GROUP: Ctrl+C reaches the core alone, which stops the plugin.
+        // ponytail: no Job Object, so a hard kill of the core leaves plugins running and a
+        // plugin's own children outlive it; add one when that bites.
+        #[cfg(windows)]
+        command.creation_flags(0x0000_0200);
         let child = command.spawn()?;
         drop(command); // closes our copies of the pipe's write end
         let (sender, output) = mpsc::channel(LAST_LINES);
@@ -277,6 +295,7 @@ async fn stopped(stopping: &mut watch::Receiver<bool>) {
 }
 
 /// SIGTERM the plugin's group, and SIGKILL it if it outlives the wait.
+#[cfg(unix)]
 async fn terminate(child: &mut Child, group: i32) {
     signal_group(group, libc::SIGTERM);
     if tokio::time::timeout(STOP_TIMEOUT, child.wait())
@@ -288,7 +307,26 @@ async fn terminate(child: &mut Child, group: i32) {
     }
 }
 
+/// Kill the plugin and wait until it is gone.
+#[cfg(windows)]
+async fn terminate(child: &mut Child, _group: i32) {
+    let _ = child.kill().await;
+}
+
+/// SIGKILL the plugin's group.
+#[cfg(unix)]
+fn kill(_child: &mut Child, group: i32) {
+    signal_group(group, libc::SIGKILL);
+}
+
+/// Kill the plugin, if it still runs.
+#[cfg(windows)]
+fn kill(child: &mut Child, _group: i32) {
+    let _ = child.start_kill();
+}
+
 /// Signal the plugin's whole process group, so its own children stop with it.
+#[cfg(unix)]
 fn signal_group(group: i32, signal: i32) {
     if group > 0 {
         // SAFETY: killpg only sends a signal; a group already gone is ESRCH, ignored.
@@ -306,16 +344,28 @@ mod tests {
         (0..count).map(|i| format!("line {i}")).collect()
     }
 
+    #[cfg(unix)]
+    fn exited(code: i32) -> ExitStatus {
+        std::os::unix::process::ExitStatusExt::from_raw(code << 8)
+    }
+
+    #[cfg(windows)]
+    fn exited(code: u32) -> ExitStatus {
+        std::os::windows::process::ExitStatusExt::from_raw(code)
+    }
+
     #[test]
     fn a_failure_says_its_exit_code_and_repeats_the_output() {
-        let (ending, output) = ending(ExitStatus::from_raw(3 << 8), &lines(2));
+        let (ending, output) = ending(exited(3), &lines(2));
         assert_eq!(ending, "exited with code 3");
         assert_eq!(output, "line 0\nline 1");
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_kill_says_its_signal() {
-        let (ending, output) = ending(ExitStatus::from_raw(9), &VecDeque::new());
+        let killed = std::os::unix::process::ExitStatusExt::from_raw(9);
+        let (ending, output) = ending(killed, &VecDeque::new());
         assert_eq!(ending, "was killed by signal 9");
         assert_eq!(output, "");
     }
@@ -323,7 +373,7 @@ mod tests {
     #[test]
     fn a_clean_exit_repeats_no_output() {
         assert_eq!(
-            ending(ExitStatus::from_raw(0), &lines(3)),
+            ending(exited(0), &lines(3)),
             ("exited with code 0".to_owned(), String::new())
         );
     }
@@ -331,7 +381,7 @@ mod tests {
     #[test]
     fn the_output_keeps_its_last_characters() {
         let long = VecDeque::from(["é".repeat(LAST_OUTPUT_CHARS), "tail".to_owned()]);
-        let (_, output) = ending(ExitStatus::from_raw(1 << 8), &long);
+        let (_, output) = ending(exited(1), &long);
         assert_eq!(output.chars().count(), LAST_OUTPUT_CHARS);
         assert!(output.ends_with("é\ntail"));
     }

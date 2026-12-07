@@ -27,7 +27,6 @@ use std::sync::Arc;
 use axum::Router;
 use axum::middleware::from_fn_with_state;
 use tokio::net::TcpListener;
-use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::{Mutex, mpsc, oneshot};
 
 use crate::api::{self, ApiState, Credentials};
@@ -75,7 +74,7 @@ pub struct Receiver(Reload, Arc<Mutex<mpsc::Receiver<Reply>>>);
 type Reply = oneshot::Sender<Result<(), String>>;
 
 /// Serve `config`'s workspace on its `listen_address` and `api_port`, and run its plugins once it listens,
-/// until SIGINT or SIGTERM. A request on `reloads` rereads the file at `path` and restarts
+/// until Ctrl+C, SIGTERM or, on Windows, its console closing. A request on `reloads` rereads the file at `path` and restarts
 /// the listener and the plugins with it; a file that fails to load, or an address that
 /// cannot be bound, keeps the previous configuration running.
 pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Result<()> {
@@ -113,7 +112,7 @@ pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Res
 
 /// How a served configuration ended.
 enum End {
-    /// SIGINT or SIGTERM.
+    /// The process is asked to stop.
     Stop,
     /// A reload: the configuration that loaded, and who waits for the answer.
     Reload(Box<Config>, Reply),
@@ -233,10 +232,22 @@ fn log_startup(config: &Config) {
 }
 
 /// Wait for Ctrl-C or SIGTERM.
+#[cfg(unix)]
 async fn shutdown() {
+    use tokio::signal::unix::{SignalKind, signal};
     let mut term = signal(SignalKind::terminate()).expect("cannot listen for SIGTERM");
     tokio::select! {
         _ = tokio::signal::ctrl_c() => {}
         _ = term.recv() => {}
+    }
+}
+
+/// Wait for Ctrl-C or the console closing.
+#[cfg(windows)]
+async fn shutdown() {
+    let mut close = tokio::signal::windows::ctrl_close().expect("cannot listen for a close");
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => {}
+        _ = close.recv() => {}
     }
 }
