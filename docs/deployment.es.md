@@ -196,8 +196,8 @@ La carpeta contiene `pyball`, los plugins incluidos en `plugins/`, un `README.md
 `config.toml` de
 ejemplo:
 
-- `./pyball` lee el `config.toml` de la carpeta actual; desde cualquier otra, ejecuta
-  `pyball --config /ruta/a/config.toml`.
+- `pyball` lee el `config.toml` de la carpeta actual o, si no lo hay, el que está junto al
+  ejecutable; para cualquier otro, ejecuta `pyball --config /ruta/a/config.toml`.
 - Un `data_dir` relativo (`data` en el ejemplo) parte de la carpeta de `config.toml`, y
   PyBall la crea.
 - Pon en `base_url` la dirección con la que la gente abre PyBall, como
