@@ -1,3 +1,4 @@
+#!/usr/bin/env sh
 # Copyright (c) 2026 Luis Liñán
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -16,30 +17,20 @@
 # AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
 
-"""Every source file carries the license header."""
+# Fails when a source file, tracked or about to be, lacks the license header.
+set -eu
+cd "$(dirname "$0")/.."
 
-import re
-from pathlib import Path
+missing=$(git ls-files --cached --others --exclude-standard -- \
+    '*.py' '*.rs' '*.sh' '*.bash' '*.mk' Makefile '*/Makefile' |
+    while IFS= read -r file; do
+        [ ! -f "$file" ] ||
+            head -n 3 "$file" | grep -qE 'Copyright \(c\) [0-9]{4} Luis Liñán' ||
+            echo "$file"
+    done)
 
-ROOT = Path(__file__).parents[2]
-SOURCES = ("*.py", "*.rs", "*.sh", "*.bash", "Makefile")
-SKIPPED = {".git", ".venv", ".nox", "target", "node_modules", "__pycache__"}
-NOTICE = re.compile(r"Copyright \(c\) \d{4} Luis Liñán")
-
-
-def test_every_source_file_starts_with_the_license():
-    """Each .py, .rs, .sh and Makefile has the copyright notice in its first lines."""
-    sources = [
-        path
-        for pattern in SOURCES
-        for path in ROOT.rglob(pattern)
-        if not SKIPPED & set(path.relative_to(ROOT).parts)
-    ]
-    missing = [
-        str(path.relative_to(ROOT))
-        for path in sources
-        if not NOTICE.search(path.read_text("utf-8")[:300])
-    ]
-    assert not missing, f"add the license header to: {', '.join(sorted(missing))}"
+if [ -n "$missing" ]; then
+    printf 'add the license header to:\n%s\n' "$missing" >&2
+    exit 1
+fi

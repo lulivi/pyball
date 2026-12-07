@@ -12,6 +12,7 @@ architecture; the rest of `docs/` and `README.md` are the user documentation.
 
 ```bash
 uv sync                                          # install, dev tools included
+make license                                     # license headers
 make test                                        # tests, with coverage
 make lint                                        # lint (black, isort, pydocstyle, mypy, ...)
 make fmt                                         # format

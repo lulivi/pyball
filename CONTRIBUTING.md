@@ -39,6 +39,7 @@ CI runs the lint and test sessions, the core and plugin checks, the contract sui
 the `web/` tests on every pull request; `make check` runs them all, so run it before you push:
 
 ```bash
+make license     # every source file has the license header
 make test        # full test suite with coverage
 make lint        # black, isort, pydocstyle, pycodestyle, mypy, pylint
 make fmt         # format code (black + isort)

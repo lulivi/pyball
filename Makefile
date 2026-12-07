@@ -22,7 +22,13 @@ default: fmt test lint
 
 # Every check CI runs
 .PHONY: check
-check: lint test core plugins-check contract web
+check: license lint test core plugins-check contract web
+
+# Every source file carries the license header
+
+.PHONY: license
+license:
+	./scripts/license.sh
 
 # Development
 

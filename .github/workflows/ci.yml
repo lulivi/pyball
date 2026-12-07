@@ -58,6 +58,13 @@ jobs:
           docker build -f docker/Dockerfile.ci -t "$CI_IMAGE" .
           docker push "$CI_IMAGE"
 
+  license:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: make license
+
   lint:
     needs: ci-image
     runs-on: ubuntu-latest
@@ -288,7 +295,7 @@ jobs:
   # cancelled, and lets skipped ones through (workflow_dispatch runs only dist and smoke).
   check:
     if: always()
-    needs: [ci-image, lint, test, plugins, core, contract, web, image, dist, smoke, actionlint, caddyfiles]
+    needs: [ci-image, license, lint, test, plugins, core, contract, web, image, dist, smoke, actionlint, caddyfiles]
     runs-on: ubuntu-latest
     steps:
       - env:

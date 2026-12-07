@@ -41,6 +41,7 @@ plugins, la suite de contrato y los tests de `web/` en cada pull request; `make 
 ejecútalo antes de hacer push:
 
 ```bash
+make license     # cada archivo fuente lleva la cabecera de licencia
 make test        # suite completa de tests con cobertura
 make lint        # black, isort, pydocstyle, pycodestyle, mypy, pylint
 make fmt         # formatea el código (black + isort)
