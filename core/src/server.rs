@@ -98,7 +98,12 @@ pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Res
             if same_port {
                 socket = None;
             }
-            match bind(&next) {
+            let bound = if same_port {
+                bind_released(&next).await
+            } else {
+                bind(&next)
+            };
+            match bound {
                 Ok(bound) => socket = Some(bound),
                 Err(error) => {
                     let message = format!(
@@ -108,7 +113,7 @@ pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Res
                     tracing::error!("Reload failed: {message}");
                     let _ = reply.send(Err(message));
                     if same_port {
-                        socket = Some(bind(&config)?);
+                        socket = Some(bind_released(&config).await?);
                     }
                     continue;
                 }
@@ -122,6 +127,19 @@ pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Res
 /// A socket listening on `config`'s address.
 fn bind(config: &Config) -> std::io::Result<std::net::TcpListener> {
     std::net::TcpListener::bind((config.listen_address, config.api_port))
+}
+
+/// [`bind`] a port just released, which may still read as in use for a moment: wait up to 5 s.
+async fn bind_released(config: &Config) -> std::io::Result<std::net::TcpListener> {
+    for _ in 0..50 {
+        match bind(config) {
+            Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            }
+            bound => return bound,
+        }
+    }
+    bind(config)
 }
 
 /// How a served configuration ended.
