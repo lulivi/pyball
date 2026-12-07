@@ -677,7 +677,7 @@ manage_token = "secret"
 
     #[test]
     fn the_bootstrap_template_loads() {
-        let config = load(include_str!("../templates/config.toml"), &[]).unwrap();
+        let config = load(include_str!("../../templates/config.toml"), &[]).unwrap();
         assert_eq!(config.location, "Parque Central");
         assert_eq!(config.alerts, None);
     }

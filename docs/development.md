@@ -19,8 +19,12 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
   them is a plugin.
 - `contract/` — the contract suite the core passes (see [Contract suite](#contract-suite)).
-- `deploy/` and `docker/` — the image and the release tarballs, the deployment, and the shared Caddy and
-  `funnelbot` (see [deployment.md](deployment.md)).
+- `scripts/` — the build, check and smoke scripts the `Makefile` and CI run.
+- `templates/` — what users receive: the sample `config.toml`, the Docker workspace's
+  `compose.yaml` and README, and the release tarball's README.
+- `deploy/` and `docker/` — the deployment, the images, the shared Caddy and `funnelbot`, a Rust
+  crate in `deploy/funnelbot/`
+  (see [deployment.md](deployment.md)).
 - `docs/` — user-facing documentation, in English and Spanish.
 
 ## Startup
@@ -82,9 +86,10 @@ uses only the plugin API, like any other plugin. Each one:
   `make plugins-check` and `make plugins-build` run them for every plugin, and the
   `plugins` CI job runs `make plugins-check` in the CI image, which carries each
   plugin's toolchain;
-- has its own build stage in `docker/Dockerfile`, which installs it in both images
-  outside `/pyball/plugins`, the folder the workspace mounts over: a binary goes to
-  `/usr/local/bin/<name>`, so `command = ["<name>", ...]` finds it;
+- is listed in `scripts/dist.sh`, which builds it for the image and the release tarballs,
+  and in `scripts/smoke_tarball.sh` (see [Release tarballs](#release-tarballs)). The image
+  installs it outside `/pyball/plugins`, the folder the workspace mounts over: a binary goes
+  to `/usr/local/bin/<name>`, so `command = ["<name>", ...]` finds it;
 - checks, in its `check` target, every call it makes against `plugins/openapi.json`:
   each route it calls, the fields it reads with their types, and the bodies it sends;
 - writes its messages from its own `lang/<locale>.json` tables (`en` and `es`), looked up by
@@ -92,14 +97,12 @@ uses only the plugin API, like any other plugin. Each one:
   then English's, key by key, with the club's files of `data/plugins/<name>/lang/` laid over
   each, warning once at startup when the exact locale has none; a Rust plugin embeds its
   tables and loads them with `pyball_client::Messages`;
-- ships in the release tarballs: it is listed in `deploy/dist.sh` and
-  `deploy/smoke_tarball.sh` (see [Release tarballs](#release-tarballs));
 - is documented in `docs/plugins/<name>/README.md` (EN/ES) and listed in
   `docs/plugins/README.md`.
 
-`siesta`, `activity` and `telegram` are written in Rust: each `rust-toolchain.toml` pins
-the same Rust version, and `docker/Dockerfile.ci` and their stages in `docker/Dockerfile`
-use it too. The image holds no Python: its binaries are static, and it adds only
+`siesta`, `activity` and `telegram` are written in Rust. Every Rust folder builds with the
+version the root `rust-toolchain.toml` pins, and its `Makefile` includes `rust.mk`, which
+has the `check` target. The image holds no Python: its binaries are static, and it adds only
 fontconfig and the emoji font the stats image's section titles use, and `setpriv` for the
 entrypoint.
 
@@ -108,8 +111,7 @@ plugin API client and its event stream, the `endpoints!` table every call goes t
 the contract check of those calls against `plugins/openapi.json`, and the environment,
 `config.toml` table and `data/plugins/<name>/` folder of a plugin. Each plugin keeps its
 own types, with only the fields it reads. `clients/pyball-client-rs` has the same `check` and
-`build` targets and the same toolchain, and the Dockerfile stage of each plugin that uses
-it copies it too.
+`build` targets.
 
 ## Contract suite
 
@@ -150,7 +152,7 @@ it, and so does the `contract` CI job. A change to `/api/v1`, the page API or th
 [ADR 0001](adr/0001-rust-core-behind-contract-suite.md)):
 
 - `config.rs` loads `config.toml`, with its defaults and env overrides; `bootstrap.rs` is
-  `--bootstrap`, writing `core/templates/`.
+  `--bootstrap`, writing `templates/`.
 - `data.rs` reads and writes `players.json`, `meetups/*.json` and `legacy_stats.json`,
   each update of `players.json` under one lock and each change of `meetups/` under
   another, held until its event is recorded; `events.rs` is `events.jsonl` and its live
@@ -211,18 +213,19 @@ clocks.
 
 ## Image
 
-The `image` CI job always runs: it builds `docker/Dockerfile` through
-`deploy/docker_build.sh`, the script `publish-deploy` pushes with, then
-`deploy/smoke_image.sh` starts the container with the template's `[pyball.core]` table as
-its only config and fails unless `/manage` answers 200. `make image-smoke` runs both
+The image holds the binaries of this machine's release tarball: `scripts/docker_build.sh`,
+the script `publish-deploy` pushes with, runs `scripts/dist.sh` and copies them in. The
+`image` CI job always runs: it builds the image through that script, then
+`scripts/smoke_docker.sh` starts the container with the template's `[pyball.core]` table as
+its only config and fails unless `/manage` answers 200. `make docker-smoke` runs both
 locally, as the job does. A file the Dockerfile leaves out fails `check` before the merge,
-not after the release tag. The build cache lives in `type=gha`.
+not after the release tag. The job caches the crates' `target/` folders.
 
 ## Release tarballs
 
-`deploy/dist.sh <target>` cross-compiles the core and the bundled plugins as static
+`scripts/dist.sh <target>` cross-compiles the core and the bundled plugins as static
 binaries with `cargo-zigbuild` in Docker and packs
-`dist/pyball-<version>-linux-<arch>.tar.gz`. `deploy/smoke_tarball.sh` extracts one and
+`dist/pyball-<version>-linux-<arch>.tar.gz`. `scripts/smoke_tarball.sh` extracts one and
 fails unless `pyball` serves `/manage` and runs the `siesta` plugin, so it needs a machine
 of the tarball's architecture. `make tarball-smoke` runs both for this machine's.
 

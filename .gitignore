@@ -128,8 +128,8 @@ ENV/
 env.bak/
 venv.bak/
 config.toml
-# The --bootstrap template, shared by both cores
-!core/templates/config.toml
+# The sample configuration users receive
+!templates/config.toml
 
 # Spyder project settings
 .spyderproject
@@ -170,10 +170,6 @@ data/
 # The Rust core's round-trip inputs
 !core/tests/fixtures/data/
 logs/
-scripts/
-!scripts/migrate_*.py
-scripts/migrate_to_triangular.py
-tests/integration/test_migrate_to_triangular.py
 .worktrees/
 
 # Claude

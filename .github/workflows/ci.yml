@@ -41,6 +41,7 @@ jobs:
           filters: |
             dockerfile:
               - docker/Dockerfile.ci
+              - rust-toolchain.toml
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -58,53 +59,34 @@ jobs:
           docker build -f docker/Dockerfile.ci -t "$CI_IMAGE" .
           docker push "$CI_IMAGE"
 
-  lint:
-    needs: ci-image
+  # The license headers, this workflow, the shell scripts and the Caddyfile.
+  files:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: read
-    container:
-      image: ghcr.io/lulivi/pyball-ci:latest
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
-    env:
-      UV_LINK_MODE: copy
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v6
-        with:
-          path: .nox
-          key: nox-lint-${{ hashFiles('pyproject.toml', 'uv.lock') }}
-      - run: nox -e lint
+      - run: make license actionlint shellcheck caddyfile
 
-  test:
+  funnelbot:
     needs: ci-image
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: read
-      checks: write
-    container:
+    container: &ci-container
       image: ghcr.io/lulivi/pyball-ci:latest
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
-    env:
-      UV_LINK_MODE: copy
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
         with:
-          path: .nox
-          key: nox-test-${{ hashFiles('pyproject.toml', 'uv.lock') }}
-      - run: nox -e test -- --junit-xml=TestReport.xml
-      - uses: mikepenz/action-junit-report@v6
-        if: ${{ !cancelled() }}
-        with:
-          report_paths: TestReport.xml
-          check_name: test report
+          path: |
+            deploy/funnelbot/target
+            /usr/local/cargo/registry
+          key: funnelbot-${{ hashFiles('deploy/funnelbot/Cargo.lock', 'rust-toolchain.toml') }}
+      - run: make funnelbot
 
   plugins:
     needs: ci-image
@@ -112,11 +94,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    container:
-      image: ghcr.io/lulivi/pyball-ci:latest
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+    container: *ci-container
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -125,7 +103,7 @@ jobs:
             clients/*/target
             plugins/*/target
             /usr/local/cargo/registry
-          key: plugins-${{ hashFiles('clients/*/Cargo.lock', 'clients/*/rust-toolchain.toml', 'plugins/*/Cargo.lock', 'plugins/*/rust-toolchain.toml') }}
+          key: plugins-${{ hashFiles('clients/*/Cargo.lock', 'plugins/*/Cargo.lock', 'rust-toolchain.toml') }}
       - run: make plugins-check
 
   core:
@@ -134,11 +112,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    container:
-      image: ghcr.io/lulivi/pyball-ci:latest
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+    container: *ci-container
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -146,7 +120,7 @@ jobs:
           path: |
             core/target
             /usr/local/cargo/registry
-          key: core-${{ hashFiles('core/Cargo.lock', 'core/rust-toolchain.toml') }}
+          key: core-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml') }}
       - run: make core
 
   # The contract suite against the Rust core.
@@ -156,11 +130,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    container:
-      image: ghcr.io/lulivi/pyball-ci:latest
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+    container: *ci-container
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -169,7 +139,7 @@ jobs:
             core/target
             contract/target
             /usr/local/cargo/registry
-          key: contract-${{ hashFiles('core/Cargo.lock', 'contract/Cargo.lock', 'contract/rust-toolchain.toml') }}
+          key: contract-${{ hashFiles('core/Cargo.lock', 'contract/Cargo.lock', 'rust-toolchain.toml') }}
       - run: make contract
 
   # The web/ tests, Vitest over jsdom.
@@ -179,11 +149,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    container:
-      image: ghcr.io/lulivi/pyball-ci:latest
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+    container: *ci-container
     steps:
       - uses: actions/checkout@v7
       - run: make web
@@ -197,15 +163,22 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - uses: actions/cache@v6
+        with:
+          path: |
+            core/target
+            plugins/*/target
+            target/cargo-home
+          key: image-${{ hashFiles('core/Cargo.lock', 'plugins/*/Cargo.lock', 'rust-toolchain.toml', 'scripts/dist.sh') }}
       - uses: docker/setup-buildx-action@v4
       - uses: crazy-max/ghaction-github-runtime@v4
       - name: Build the image and smoke test /manage
         run: |
-          make image-smoke BUILD_ARGS="--cache-from type=gha,scope=image \
+          make docker-smoke BUILD_ARGS="--cache-from type=gha,scope=image \
             --cache-to type=gha,scope=image,mode=max"
 
   # The release tarballs, on PRs too so a broken one never reaches a release. This matrix
-  # is the release targets; deploy/dist.sh has none.
+  # is the release targets; scripts/dist.sh has none.
   dist:
     runs-on: ubuntu-latest
     strategy:
@@ -218,7 +191,7 @@ jobs:
           ref: ${{ inputs.tag || github.sha }}
           fetch-depth: 0
       # The binaries carry their version, so on main it is the one `release` will tag.
-      # Elsewhere deploy/dist.sh names a development one; pull requests still ask for the
+      # Elsewhere scripts/dist.sh names a development one; pull requests still ask for the
       # next version, so that a failure here shows before it can stop a release.
       - name: Choose the version
         env:
@@ -229,12 +202,12 @@ jobs:
             exit 0
           fi
           git checkout -B main "$GITHUB_SHA"
-          version=$(pipx run --spec "$PSR" semantic-release version --print)
+          version=$(pipx run --spec "$PSR" semantic-release -c releaserc.toml version --print)
           echo "Next version: $version"
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             echo "PYBALL_VERSION=$version" >> "$GITHUB_ENV"
           fi
-      - run: ./deploy/dist.sh ${{ matrix.target }}
+      - run: make dist TARGETS=${{ matrix.target }}
       - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.target }}
@@ -260,35 +233,13 @@ jobs:
         with:
           name: dist-${{ matrix.target }}
           path: dist
-      - run: ./deploy/smoke_tarball.sh dist/*.tar.gz
-
-  actionlint:
-    if: github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -color
-
-  caddyfiles:
-    if: github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    container: lulivi/pyball-caddy:latest
-    env:
-      DUCKDNS_TOKEN: dummy
-    steps:
-      - uses: actions/checkout@v7
-      - name: Validate the Caddyfile with no club enabled, then with one
-        run: |
-          mkdir -p deploy/caddy/enabled
-          caddy validate --adapter caddyfile --config deploy/caddy/Caddyfile
-          echo "import club sample 8000" > deploy/caddy/enabled/sample
-          caddy validate --adapter caddyfile --config deploy/caddy/Caddyfile
+      - run: make tarball-check TARBALL='dist/*.tar.gz'
 
   # The one check the main ruleset requires: it fails when any job above failed or was
   # cancelled, and lets skipped ones through (workflow_dispatch runs only dist and smoke).
   check:
     if: always()
-    needs: [ci-image, lint, test, plugins, core, contract, web, image, dist, smoke, actionlint, caddyfiles]
+    needs: [ci-image, files, funnelbot, plugins, core, contract, web, image, dist, smoke]
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -308,13 +259,7 @@ jobs:
     permissions:
       contents: write
       packages: read
-    container:
-      image: ghcr.io/lulivi/pyball-ci:latest
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
-    env:
-      UV_LINK_MODE: copy
+    container: *ci-container
     outputs:
       tag: ${{ steps.version.outputs.tag }}
     steps:
@@ -330,7 +275,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git checkout -B main "$GITHUB_SHA"
-          uvx --from "$PSR" semantic-release version
+          uvx --from "$PSR" semantic-release -c releaserc.toml version
           echo "tag=$(git tag --points-at HEAD 'v*')" >> "$GITHUB_OUTPUT"
 
   # Attaches the tarballs `smoke` passed to the release.
@@ -370,7 +315,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Publish the image
-        run: ./deploy/docker_build.sh --push --release
+        run: ./scripts/docker_build.sh --push --release
       - uses: ./.github/actions/ssh-agent
         with:
           private-key: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
@@ -388,7 +333,7 @@ jobs:
         shell: bash
         run: |
           # shellcheck disable=SC2029  # VERSION/APPS_DIR expand here on purpose
-          ./deploy/deploy_input.sh compose.app.yaml \
+          ./deploy/deploy_input.sh deploy/compose.app.yaml \
             | ssh "$SERVER" "VERSION=${TAG#v} sh -s -- ${APPS_DIR:?}/*/"
 
   # Caddy and funnelbot are published and deployed only when their files
@@ -399,7 +344,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.release.outputs.tag || inputs.tag }}
-      CADDY_PATHS: docker/Dockerfile.caddy docker/Dockerfile.funnelbot deploy/caddy compose.caddy.yaml
+      CADDY_PATHS: docker/Dockerfile.caddy deploy/caddy deploy/funnelbot rust-toolchain.toml deploy/compose.caddy.yaml
     steps:
       - uses: actions/checkout@v7
         with:
@@ -424,8 +369,9 @@ jobs:
         if: steps.changes.outputs.changed == 'true'
         run: |
           VERSION="${TAG#v}"
-          for name in caddy funnelbot; do
-            docker build -f "docker/Dockerfile.$name" \
+          for image in caddy=docker/Dockerfile.caddy funnelbot=deploy/funnelbot/Dockerfile; do
+            name=${image%=*}
+            docker build -f "${image#*=}" \
               -t "lulivi/pyball-$name:$VERSION" -t "lulivi/pyball-$name:latest" .
             docker push "lulivi/pyball-$name:$VERSION"
             docker push "lulivi/pyball-$name:latest"
@@ -449,5 +395,5 @@ jobs:
           # Only the Caddyfile: enabled/ holds funnelbot's on/off state.
           scp deploy/caddy/Caddyfile "$SERVER:$CADDY_DIR/"
           # shellcheck disable=SC2029  # VERSION/CADDY_DIR expand here on purpose
-          ./deploy/deploy_input.sh compose.caddy.yaml \
+          ./deploy/deploy_input.sh deploy/compose.caddy.yaml \
             | ssh "$SERVER" "VERSION=${TAG#v} HEALTH_MODE=caddy sh -s -- ${CADDY_DIR:?}"

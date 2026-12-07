@@ -1,3 +1,4 @@
+#!/usr/bin/env sh
 # Copyright (c) 2026 Luis Liñán
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -18,4 +19,19 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""Tests."""
+# Fails when a source file, tracked or about to be, lacks the license header.
+set -eu
+cd "$(dirname "$0")/.."
+
+missing=$(git ls-files --cached --others --exclude-standard -- \
+    '*.py' '*.rs' '*.sh' '*.bash' '*.mk' Makefile '*/Makefile' |
+    while IFS= read -r file; do
+        [ ! -f "$file" ] ||
+            head -n 3 "$file" | grep -qE 'Copyright \(c\) [0-9]{4} Luis Liñán' ||
+            echo "$file"
+    done)
+
+if [ -n "$missing" ]; then
+    printf 'add the license header to:\n%s\n' "$missing" >&2
+    exit 1
+fi

@@ -1,0 +1,22 @@
+# Releases of the whole repository: semantic-release -c releaserc.toml
+
+[semantic_release]
+tag_format = "v{version}"
+commit_parser = "conventional"
+commit_message = "chore(release): v{version}\n\n[skip ci]"
+allow_zero_version = false
+
+[semantic_release.branches.main]
+match = "main"
+
+[semantic_release.changelog]
+mode = "update"
+insertion_flag = "<!-- version list -->"
+
+[semantic_release.changelog.default_templates]
+changelog_file = "CHANGELOG.md"
+
+[semantic_release.remote]
+type = "github"
+# Push over the checkout's SSH remote (release deploy key, which bypasses the main ruleset).
+ignore_token_for_push = true

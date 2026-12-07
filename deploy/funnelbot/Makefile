@@ -18,4 +18,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""Tests."""
+include ../../rust.mk
+
+.PHONY: build
+build:
+	cargo build --release --locked

@@ -20,10 +20,10 @@
 # SOFTWARE.
 
 # Smoke-test the PyBall image: run it, and fail unless /manage answers 200.
-# Usage: smoke_image.sh IMAGE
+# Usage: smoke_docker.sh IMAGE
 set -eu
 
-IMAGE="${1:?usage: smoke_image.sh IMAGE}"
+IMAGE="${1:?usage: smoke_docker.sh IMAGE}"
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 # The OS clears its temporary directory; the container may own what it wrote there.
 WORK="$(mktemp -d)"
@@ -42,7 +42,7 @@ wait_manage() {
 }
 
 # The template's [pyball.core] table: the only one a club must have.
-sed '/^\[pyball\.[a-z]*\./,$d' "$ROOT_DIR/core/templates/config.toml" > "$WORK/config.toml"
+sed '/^\[pyball\.[a-z]*\./,$d' "$ROOT_DIR/templates/config.toml" > "$WORK/config.toml"
 
 # A bind-mounted config and data directory, as a non-root user, as compose runs it.
 mkdir -m 777 "$WORK/data"

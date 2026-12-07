@@ -22,8 +22,12 @@ comprobaciones y las convenciones de commits y pull requests, consulta
   lenguaje; ninguno es un plugin.
 - `contract/` — la suite de contrato que pasa el núcleo (ver
   [Suite de contrato](#suite-de-contrato)).
-- `deploy/` y `docker/` — la imagen y los tarballs de la release, el despliegue, y el Caddy y el `funnelbot`
-  compartidos (ver [deployment.es.md](deployment.es.md)).
+- `scripts/` — los scripts de build, comprobación y smoke que ejecutan el `Makefile` y la CI.
+- `templates/` — lo que reciben los usuarios: el `config.toml` de ejemplo, el `compose.yaml`
+  y el README del workspace de Docker, y el README del tarball de la release.
+- `deploy/` y `docker/` — el despliegue, las imágenes, el Caddy y el `funnelbot` compartidos, este
+  un crate de Rust en `deploy/funnelbot/`
+  (ver [deployment.es.md](deployment.es.md)).
 - `docs/` — documentación para el usuario, en inglés y español.
 
 ## Arranque
@@ -88,9 +92,11 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
   desarrollo local). Los `make plugins-check` y `make plugins-build` de la raíz los
   ejecutan para cada plugin, y el job `plugins` de la CI ejecuta `make plugins-check` en
   la imagen de CI, que lleva la herramienta de cada plugin;
-- tiene su propia etapa en `docker/Dockerfile`, que lo instala en las dos imágenes fuera
-  de `/pyball/plugins`, la carpeta que monta encima el espacio de trabajo: un binario va
-  a `/usr/local/bin/<nombre>`, así `command = ["<nombre>", ...]` lo encuentra;
+- aparece en `scripts/dist.sh`, que lo compila para la imagen y los tarballs de la release,
+  y en `scripts/smoke_tarball.sh` (ver [Tarballs de la release](#tarballs-de-la-release)). La
+  imagen lo instala fuera de `/pyball/plugins`, la carpeta que monta encima el espacio de
+  trabajo: un binario va a `/usr/local/bin/<nombre>`, así `command = ["<nombre>", ...]` lo
+  encuentra;
 - comprueba, en su objetivo `check`, cada llamada que hace contra
   `plugins/openapi.json`: cada ruta que llama, los campos que lee con sus tipos y los
   cuerpos que envía;
@@ -100,14 +106,12 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
   exacto no tiene, y superpone los archivos del club de `data/plugins/<nombre>/lang/` a cada
   uno; un plugin en Rust incluye sus tablas en el binario y las carga con
   `pyball_client::Messages`;
-- va en los tarballs de la release: aparece en `deploy/dist.sh` y
-  `deploy/smoke_tarball.sh` (ver [Tarballs de la release](#tarballs-de-la-release));
 - se documenta en `docs/plugins/<nombre>/README.es.md` (EN/ES) y aparece en
   `docs/plugins/README.es.md`.
 
-`siesta`, `activity` y `telegram` están escritos en Rust: cada `rust-toolchain.toml` fija
-la misma versión de Rust, y `docker/Dockerfile.ci` y sus etapas de `docker/Dockerfile` la
-usan también. La imagen no lleva Python: sus binarios son estáticos y solo añade
+`siesta`, `activity` y `telegram` están escritos en Rust. Cada carpeta de Rust compila con la
+versión que fija el `rust-toolchain.toml` de la raíz, y su `Makefile` incluye `rust.mk`, que
+tiene el objetivo `check`. La imagen no lleva Python: sus binarios son estáticos y solo añade
 fontconfig, la fuente de emojis que usan los títulos de sección de la imagen de
 estadísticas y `setpriv` para el entrypoint.
 
@@ -116,8 +120,7 @@ ruta: el cliente de la API de plugins y su flujo de eventos, la tabla `endpoints
 que pasa cada llamada, la comprobación de esas llamadas contra `plugins/openapi.json`, y
 el entorno, la tabla de `config.toml` y la carpeta `data/plugins/<nombre>/` de un plugin.
 Cada plugin define sus propios tipos, solo con los campos que lee. `clients/pyball-client-rs`
-tiene los mismos objetivos `check` y `build` y la misma versión de Rust, y la etapa de
-`docker/Dockerfile` de cada plugin que lo usa también lo copia.
+tiene los mismos objetivos `check` y `build`.
 
 ## Suite de contrato
 
@@ -161,7 +164,7 @@ la API de páginas o en los formatos de `data/` actualiza estos tests en el mism
 [ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)):
 
 - `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno;
-  `bootstrap.rs` es `--bootstrap`, que escribe `core/templates/`.
+  `bootstrap.rs` es `--bootstrap`, que escribe `templates/`.
 - `data.rs` lee y escribe `players.json`, `meetups/*.json` y `legacy_stats.json`, cada
   actualización de `players.json` bajo un cerrojo y cada cambio de `meetups/` bajo otro,
   que dura hasta registrar su evento; `events.rs` es `events.jsonl` y sus suscriptores en
@@ -225,19 +228,20 @@ relojes.
 
 ## Imagen
 
-El job `image` de la CI se ejecuta siempre: construye `docker/Dockerfile` con
-`deploy/docker_build.sh`, el script con el que `publish-deploy` publica, y
-`deploy/smoke_image.sh` arranca el contenedor con la tabla `[pyball.core]` de la
+La imagen lleva los binarios del tarball de la release de esta máquina: `scripts/docker_build.sh`,
+el script con el que `publish-deploy` publica, ejecuta `scripts/dist.sh` y los copia. El job
+`image` de la CI se ejecuta siempre: construye la imagen con ese script, y
+`scripts/smoke_docker.sh` arranca el contenedor con la tabla `[pyball.core]` de la
 plantilla como única configuración y falla si `/manage` no responde 200.
-`make image-smoke` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
-antes de fusionar, no después de la etiqueta de la versión. La caché de la construcción
-vive en `type=gha`.
+`make docker-smoke` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
+antes de fusionar, no después de la etiqueta de la versión. El job guarda en caché las carpetas
+`target/` de los crates.
 
 ## Tarballs de la release
 
-`deploy/dist.sh <target>` compila de forma cruzada el núcleo y los plugins incluidos como
+`scripts/dist.sh <target>` compila de forma cruzada el núcleo y los plugins incluidos como
 binarios estáticos con `cargo-zigbuild` en Docker y empaqueta
-`dist/pyball-<versión>-linux-<arch>.tar.gz`. `deploy/smoke_tarball.sh` extrae uno y falla
+`dist/pyball-<versión>-linux-<arch>.tar.gz`. `scripts/smoke_tarball.sh` extrae uno y falla
 si `pyball` no sirve `/manage` y ejecuta el plugin `siesta`, así que necesita una máquina
 de la arquitectura del tarball. `make tarball-smoke` hace ambas cosas para la de esta
 máquina.

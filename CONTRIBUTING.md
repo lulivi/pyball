@@ -9,18 +9,15 @@ code is organised, see [docs/development.md](docs/development.md).
 
 You need:
 
-- [rustup](https://rustup.rs/) for the core, the contract suite and the Rust plugins
-- Python >= 3.11 and [uv](https://docs.astral.sh/uv/) for `funnelbot`
+- [rustup](https://rustup.rs/) for the core, the contract suite, `funnelbot` and the Rust
+  plugins
+- [Docker](https://docs.docker.com/get-docker/) for `make check` and the smoke tests
 - Node >= 22.12 for the tests of `web/`; without it, run `make web` in the CI image:
 
   ```bash
   docker build -f docker/Dockerfile.ci -t pyball-ci-local .
   docker run --rm -u "$(id -u)" -e HOME=/tmp -v "$PWD:/repo" -w /repo pyball-ci-local make web
   ```
-
-```bash
-uv sync                         # install the Python dev tools
-```
 
 ## Run from source
 
@@ -35,25 +32,25 @@ make run                        # build the image from source and run it via Doc
 
 ## Checks
 
-CI runs the lint and test sessions, the core and plugin checks, the contract suite and
-the `web/` tests on every pull request; `make check` runs them all, so run it before you push:
+CI runs the checks below and the smoke tests on every pull request. Before opening one, run
+`make check`, `make docker-smoke` and `make tarball-smoke`; all three need Docker:
 
 ```bash
-make test        # full test suite with coverage
-make lint        # black, isort, pydocstyle, pycodestyle, mypy, pylint
-make fmt         # format code (black + isort)
+make license     # every source file has the license header
+make funnelbot   # format check, lint and tests of funnelbot, deploy/funnelbot/
 make plugins-check  # format, lint and tests of every plugin in plugins/
 make plugins-build  # release build of every plugin, for local development
 make core        # format check, lint and tests of the core, core/
 make contract    # the contract suite, against the core
 make web         # the web/ tests (Vitest over jsdom)
+make actionlint shellcheck caddyfile  # the CI workflow, the shell scripts and the Caddyfile
 make check       # all of the above, as CI runs them
+make docker-smoke   # build the image, run it and ask it for /manage
+make tarball-smoke  # the same with this machine's release tarball
 
-# A single test file, or any pytest flags
-uvx nox -e test -- tests/unit/deploy/test_funnelbot.py -k test_name -v
+# A single test, inside a crate's folder
+cargo test test_name
 ```
-
-Lint requires a line length of at most 99 characters and a pylint score of 10.00/10.
 
 ## Branches
 

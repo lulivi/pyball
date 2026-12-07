@@ -31,9 +31,9 @@ IMAGE=ghcr.io/rust-cross/cargo-zigbuild:0.24.1
 PLUGINS=(siesta activity telegram)
 
 [[ $# -gt 0 ]] || set -- "$(uname -m)-unknown-linux-musl"
-export PYBALL_VERSION="${PYBALL_VERSION:-$(./deploy/get_app_version.sh)}"
+export PYBALL_VERSION="${PYBALL_VERSION:-$(./scripts/get_app_version.sh)}"
 
-# Each crate pins its toolchain, which starts without the target.
+# The toolchain rust-toolchain.toml pins starts without the target.
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e CARGO_HOME=/io/target/cargo-home \
   -e PYBALL_VERSION -e PLUGINS="${PLUGINS[*]}" -v "$PWD":/io -w /io "$IMAGE" bash -euc '
     for crate in core $(printf "plugins/%s " $PLUGINS); do
@@ -44,10 +44,10 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e CARGO_HOME=/io/target/car
 for target in "$@"; do
   name=pyball-$PYBALL_VERSION-linux-${target%%-*}
   mkdir -p "dist/$name/plugins"
-  cp "core/target/$target/release/pyball" core/templates/config.toml LICENSE \
+  cp "core/target/$target/release/pyball" templates/config.toml LICENSE \
     core/assets/fonts/OFL.txt "dist/$name/"
   chmod 600 "dist/$name/config.toml" # it will hold the tokens
-  cp deploy/tarball_README.md "dist/$name/README.md"
+  cp templates/tarball_README.md "dist/$name/README.md"
   for plugin in "${PLUGINS[@]}"; do
     cp "plugins/$plugin/target/$target/release/$plugin" "dist/$name/plugins/"
   done
