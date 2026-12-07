@@ -29,7 +29,7 @@
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -245,7 +245,7 @@ impl Run {
     /// thread reads from that pipe.
     fn spawn(&self) -> std::io::Result<(Child, mpsc::Receiver<Vec<u8>>)> {
         let (reader, writer) = std::io::pipe()?;
-        let mut command = Command::new(&self.plugin.command[0]);
+        let mut command = Command::new(program(&self.plugin.command[0], &self.cwd));
         command
             .args(&self.plugin.command[1..])
             .current_dir(&self.cwd)
@@ -276,6 +276,16 @@ impl Run {
             }
         });
         Ok((child, output))
+    }
+}
+
+/// What to spawn for `command`. Windows resolves a relative path from the core's folder, not
+/// the plugin's, so one with a separator is joined to `cwd`; a bare name goes through `PATH`.
+fn program(command: &str, cwd: &Path) -> PathBuf {
+    if cfg!(windows) && Path::new(command).components().count() > 1 {
+        cwd.join(command)
+    } else {
+        command.into()
     }
 }
 
@@ -376,6 +386,35 @@ mod tests {
             ending(exited(0), &lines(3)),
             ("exited with code 0".to_owned(), String::new())
         );
+    }
+
+    /// A running executable cannot be deleted on Windows, which tells whether it runs.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn a_relative_command_starts_from_the_workspace_and_stops() {
+        for command in ["./plugins/probe", "./plugins/probe.exe"] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::create_dir(dir.path().join("plugins")).unwrap();
+            let exe = dir.path().join("plugins/probe.exe");
+            std::fs::copy(r"C:\Windows\System32\PING.EXE", &exe).unwrap();
+            let plugins = [Plugin {
+                name: "probe".to_owned(),
+                command: [command, "-n", "600", "127.0.0.1"]
+                    .map(String::from)
+                    .to_vec(),
+                scopes: Default::default(),
+            }];
+            let credentials = Arc::new(Credentials::new("secret", &plugins));
+            let mut supervisor =
+                Supervisor::start(&plugins, credentials, "", dir.path().to_owned());
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            assert!(
+                std::fs::remove_file(&exe).is_err(),
+                "{command} did not start"
+            );
+            supervisor.stop().await;
+            std::fs::remove_file(&exe).unwrap();
+        }
     }
 
     #[test]
