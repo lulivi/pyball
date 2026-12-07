@@ -33,7 +33,8 @@ make run                        # build the image from source and run it via Doc
 ## Checks
 
 CI runs the checks below and the smoke tests on every pull request. Before opening one, run
-`make check`, `make docker-smoke` and `make tarball-smoke`; all three need Docker:
+`make check`, `make docker-smoke` and `make tarball-smoke`; all three need Docker. The
+`native` job, the lint and tests on Windows and macOS, runs only in CI.
 
 ```bash
 make license     # every source file has the license header

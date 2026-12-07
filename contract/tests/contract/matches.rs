@@ -52,7 +52,7 @@ fn only_a_meetup_closed_with_a_result_has_a_summary() {
     );
     let mut unplayed = open_meetup(2, false);
     unplayed["closed"] = json!(true);
-    core.write_data("meetups/2026-12-02T20:00.json", &unplayed);
+    core.write_data("meetups/20261202T2000.json", &unplayed);
     let unplayed = summary(unplayed["id"].as_str().unwrap());
     assert_eq!(
         (unplayed.status, unplayed.json),

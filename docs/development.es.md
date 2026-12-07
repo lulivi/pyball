@@ -35,12 +35,13 @@ comprobaciones y las convenciones de commits y pull requests, consulta
 
 `main.rs` lee los argumentos, carga `config.toml`, arranca el envío al chat de alertas y
 los logs, y ejecuta `server::run`. Los plugins arrancan cuando el servidor HTTP ya acepta
-conexiones, y se paran primero con SIGINT o SIGTERM, antes de cerrar los flujos de
-eventos y salir del servidor.
+conexiones, y se paran primero con Ctrl+C, SIGTERM o, en Windows, al cerrar la consola,
+antes de cerrar los flujos de eventos y salir del servidor.
 
 Una recarga (`server::Reload::trigger`, que llama guardar los ajustes desde `/manage`) vuelve a leer `config.toml`, para el
-listener y los plugins y los arranca de nuevo con ella. Un archivo que no carga, o un puerto
-que no se puede abrir, mantiene la configuración anterior en marcha y devuelve el error.
+servidor y los plugins y los arranca de nuevo con ella, conservando el socket que escucha
+cuando la dirección no cambia. Un archivo que no carga, o un puerto que no se puede abrir,
+mantiene la configuración anterior en marcha y devuelve el error.
 
 ## Un servidor
 
@@ -169,8 +170,8 @@ la API de páginas o en los formatos de `data/` actualiza estos tests en el mism
 - `api.rs` es `/api/v1`, sus scopes de bearer y el token aleatorio de cada plugin;
   `pages.rs` los tokens de las páginas `/manage` y `/match`; `web.rs` sirve `web/`,
   incluido en el binario, los manifiestos y `/api/settings`, los ajustes del club con los
-  que las páginas escriben las fechas y los idiomas de los que `web/lang/` y `data/lang/web/` tienen mensajes; `server.rs` los conecta y sirve hasta SIGINT o
-  SIGTERM.
+  que las páginas escriben las fechas y los idiomas de los que `web/lang/` y `data/lang/web/` tienen mensajes; `server.rs` los conecta y sirve hasta que se le
+  pide parar.
 - `VERSION`, en `lib.rs`, es `PYBALL_VERSION` al compilar, que las construcciones de la
   imagen y de los tarballs fijan a la release; `/sw.js` nombra su caché con ella. Sin fijar, es `0.0.0`.
 - `plugins.rs` ejecuta los plugins declarados; `alerts.rs` es una capa de `tracing` que
@@ -203,7 +204,8 @@ cada fichero debe guardarse con los bytes que ya tiene, así que un fichero con 
 antigua, como un partido sin `capacity`, no la pasa.
 
 `make core` ejecuta su comprobación de formato, lint y tests, igual que el job `core` de
-CI.
+CI. El job `native` de CI ejecuta el lint y los tests del núcleo, el cliente y los plugins
+en Windows y macOS.
 
 ## Tests web
 

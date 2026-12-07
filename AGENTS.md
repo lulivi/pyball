@@ -30,7 +30,8 @@ Before creating a branch, committing or opening a pull request, read
 conventions: the release automation tags `main` from the commit types.
 
 Run `make check`, `make docker-smoke` and `make tarball-smoke` and fix every failure before
-pushing a branch for a pull request: together they run what CI runs.
+pushing a branch for a pull request: together they run what CI runs on Linux. The Windows
+and macOS job, `native`, runs only in CI.
 
 ## Architecture rules
 

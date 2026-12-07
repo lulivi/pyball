@@ -27,7 +27,6 @@ use std::sync::Arc;
 use axum::Router;
 use axum::middleware::from_fn_with_state;
 use tokio::net::TcpListener;
-use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::{Mutex, mpsc, oneshot};
 
 use crate::api::{self, ApiState, Credentials};
@@ -74,46 +73,77 @@ pub struct Receiver(Reload, Arc<Mutex<mpsc::Receiver<Reply>>>);
 /// Where a reload's outcome goes.
 type Reply = oneshot::Sender<Result<(), String>>;
 
-/// Serve `config`'s workspace on its `listen_address` and `api_port`, and run its plugins once it listens,
-/// until SIGINT or SIGTERM. A request on `reloads` rereads the file at `path` and restarts
-/// the listener and the plugins with it; a file that fails to load, or an address that
-/// cannot be bound, keeps the previous configuration running.
+/// Serve `config`'s workspace on its `listen_address` and `api_port`, and run its plugins once
+/// it listens, until Ctrl+C, SIGTERM or, on Windows, its console closing. A request on
+/// `reloads` rereads the file at `path` and restarts the server and the plugins with it,
+/// keeping the listening socket when the address stays: a port given up may not be free again
+/// at once. A file that fails to load, or an address that cannot be bound, keeps the previous
+/// configuration running.
 pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Result<()> {
     let mut config = config;
-    // The reply to a reload still waiting for its listener, and the config to go back to.
-    let mut pending: Option<(Reply, Config)> = None;
+    let mut socket = Some(bind(&config)?);
     loop {
-        let listener = match TcpListener::bind((config.listen_address, config.api_port)).await {
-            Ok(listener) => listener,
-            Err(error) => {
-                let Some((reply, previous)) = pending.take() else {
-                    return Err(error);
-                };
-                let message = format!(
-                    "cannot listen on {}:{}: {error}",
-                    config.listen_address, config.api_port
-                );
-                tracing::error!("Reload failed: {message}");
-                let _ = reply.send(Err(message));
-                config = previous;
-                continue;
-            }
-        };
-        if let Some((reply, _)) = pending.take() {
-            let _ = reply.send(Ok(()));
-        }
-        match serve(path, &config, listener, &reloads).await? {
+        let held = socket.as_ref().expect("a socket is bound between reloads");
+        // Each server gets a handle of its own, which it closes when it stops.
+        let listener = held.try_clone()?;
+        listener.set_nonblocking(true)?;
+        let listener = TcpListener::from_std(listener)?;
+        let (next, reply) = match serve(path, &config, listener, &reloads).await? {
             End::Stop => return Ok(()),
-            End::Reload(next, reply) => {
-                pending = Some((reply, std::mem::replace(&mut config, *next)));
+            End::Reload(next, reply) => (*next, reply),
+        };
+        if (next.listen_address, next.api_port) != (config.listen_address, config.api_port) {
+            let mut bound = bind(&next);
+            // One port cannot be held on two addresses, such as 0.0.0.0 and 127.0.0.1: give
+            // the socket up only when it is what stands in the way.
+            let released = next.api_port == config.api_port
+                && matches!(&bound, Err(e) if e.kind() == std::io::ErrorKind::AddrInUse);
+            if released {
+                socket = None;
+                bound = bind_released(&next).await;
             }
+            match bound {
+                Ok(bound) => socket = Some(bound),
+                Err(error) => {
+                    let message = format!(
+                        "cannot listen on {}:{}: {error}",
+                        next.listen_address, next.api_port
+                    );
+                    tracing::error!("Reload failed: {message}");
+                    if released {
+                        socket = Some(bind_released(&config).await?);
+                    }
+                    let _ = reply.send(Err(message));
+                    continue;
+                }
+            }
+        }
+        config = next;
+        let _ = reply.send(Ok(()));
+    }
+}
+
+/// A socket listening on `config`'s address.
+fn bind(config: &Config) -> std::io::Result<std::net::TcpListener> {
+    std::net::TcpListener::bind((config.listen_address, config.api_port))
+}
+
+/// [`bind`] a port just released, which may still read as in use for a moment: wait up to 5 s.
+async fn bind_released(config: &Config) -> std::io::Result<std::net::TcpListener> {
+    for _ in 0..50 {
+        match bind(config) {
+            Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            }
+            bound => return bound,
         }
     }
+    bind(config)
 }
 
 /// How a served configuration ended.
 enum End {
-    /// SIGINT or SIGTERM.
+    /// The process is asked to stop.
     Stop,
     /// A reload: the configuration that loaded, and who waits for the answer.
     Reload(Box<Config>, Reply),
@@ -233,10 +263,22 @@ fn log_startup(config: &Config) {
 }
 
 /// Wait for Ctrl-C or SIGTERM.
+#[cfg(unix)]
 async fn shutdown() {
+    use tokio::signal::unix::{SignalKind, signal};
     let mut term = signal(SignalKind::terminate()).expect("cannot listen for SIGTERM");
     tokio::select! {
         _ = tokio::signal::ctrl_c() => {}
         _ = term.recv() => {}
+    }
+}
+
+/// Wait for Ctrl-C or the console closing.
+#[cfg(windows)]
+async fn shutdown() {
+    let mut close = tokio::signal::windows::ctrl_close().expect("cannot listen for a close");
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => {}
+        _ = close.recv() => {}
     }
 }

@@ -42,7 +42,7 @@ PyBall ejecuta cada plugin declarado como proceso hijo, desde el espacio de trab
   hasta 60 s; uno que llevaba un minuto en marcha vuelve tras 1 s. PyBall sigue
   funcionando.
 - **Apagado:** PyBall envía `SIGTERM` a cada plugin y, 10 s después, `SIGKILL` a los que
-  sigan en marcha.
+  sigan en marcha. En Windows mata cada plugin al momento.
 
 ## La API de plugins
 

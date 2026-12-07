@@ -20,7 +20,7 @@
 
 //! The `pyball` command: serve the workspace of `--config`.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use pyball::config::Config;
@@ -34,15 +34,16 @@ const USAGE: &str = "usage: pyball [--config PATH]
 
 PyBall server (manage, match)
 
-  --config PATH  Path to config.toml (default: config.toml)";
+  --config PATH  Path to config.toml (default: config.toml in the current folder,
+                 else the one next to pyball)";
 
 fn main() -> ExitCode {
-    let mut config = PathBuf::from("config.toml");
+    let mut config = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--config" => match args.next() {
-                Some(path) => config = path.into(),
+                Some(path) => config = Some(path.into()),
                 None => return usage_error("--config needs a path"),
             },
             "-h" | "--help" => {
@@ -50,12 +51,17 @@ fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             other => match other.strip_prefix("--config=") {
-                Some(path) => config = path.into(),
+                Some(path) => config = Some(path.into()),
                 None => return usage_error(&format!("unrecognized argument: {other}")),
             },
         }
     }
-    let path = config;
+    let path: PathBuf = config.unwrap_or_else(|| {
+        default_config(
+            "config.toml".into(),
+            std::env::current_exe().ok().as_deref(),
+        )
+    });
     let config = match Config::load(&path) {
         Ok(config) => config,
         Err(error) => {
@@ -96,8 +102,37 @@ fn main() -> ExitCode {
     code
 }
 
+/// `here` or, when there is none, the `config.toml` next to `exe`: Finder starts a program
+/// in `$HOME`.
+fn default_config(here: PathBuf, exe: Option<&Path>) -> PathBuf {
+    if here.exists() {
+        return here;
+    }
+    exe.map(|exe| exe.with_file_name("config.toml"))
+        .filter(|beside| beside.exists())
+        .unwrap_or(here)
+}
+
 /// Print `message` after the usage, and exit with status 2.
 fn usage_error(message: &str) -> ExitCode {
     eprintln!("{USAGE}\npyball: error: {message}");
     ExitCode::from(2)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_config_here_wins_over_the_one_next_to_the_executable() {
+        let dir = tempfile::tempdir().unwrap();
+        let here = dir.path().join("here.toml");
+        let exe = dir.path().join("pyball");
+        let beside = dir.path().join("config.toml");
+        assert_eq!(default_config(here.clone(), Some(&exe)), here);
+        std::fs::write(&beside, "").unwrap();
+        assert_eq!(default_config(here.clone(), Some(&exe)), beside);
+        std::fs::write(&here, "").unwrap();
+        assert_eq!(default_config(here.clone(), Some(&exe)), here);
+    }
 }

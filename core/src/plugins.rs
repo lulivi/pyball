@@ -28,17 +28,14 @@
 //! that lasted 60 s resets the wait.
 
 use std::collections::VecDeque;
-use std::os::fd::OwnedFd;
-use std::os::unix::process::ExitStatusExt;
-use std::path::PathBuf;
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::net::unix::pipe;
 use tokio::process::{Child, Command};
-use tokio::sync::watch;
+use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 
 use crate::api::Credentials;
@@ -57,7 +54,11 @@ const MAX_BACKOFF: Duration = Duration::from_secs(60);
 /// How long a plugin must run for its next restart to wait [`MIN_BACKOFF`] again.
 const STABLE_AFTER: Duration = Duration::from_secs(60);
 /// How long a plugin has to exit after SIGTERM before it is killed.
+#[cfg(unix)]
 const STOP_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long the output of a plugin that ended is still read: a process it left behind may
+/// hold the pipe open.
+const DRAIN_TIMEOUT: Duration = Duration::from_secs(1);
 
 /// The running plugins, kept running until [`Supervisor::stop`].
 pub struct Supervisor {
@@ -96,7 +97,8 @@ impl Supervisor {
         supervisor
     }
 
-    /// Stop restarting, send SIGTERM to every plugin, and SIGKILL what outlives the wait.
+    /// Stop restarting and stop every plugin: on Unix SIGTERM, then SIGKILL for what outlives
+    /// the wait; on Windows a kill.
     pub async fn stop(&mut self) {
         self.stopping.send_replace(true);
         for task in std::mem::take(&mut self.tasks) {
@@ -132,7 +134,7 @@ impl Supervisor {
 /// How a run of a plugin ended, as its restart warning says it, and the output to repeat
 /// after it: the last of `lines` after a failure, nothing after a clean exit.
 pub fn ending(status: ExitStatus, lines: &VecDeque<String>) -> (String, String) {
-    let ending = match (status.code(), status.signal()) {
+    let ending = match (status.code(), signal_of(status)) {
         (_, Some(signal)) => format!("was killed by signal {signal}"),
         (Some(code), _) => format!("exited with code {code}"),
         (None, None) => "stopped".to_owned(),
@@ -143,6 +145,18 @@ pub fn ending(status: ExitStatus, lines: &VecDeque<String>) -> (String, String) 
     let output = lines.iter().cloned().collect::<Vec<_>>().join("\n");
     let skip = output.chars().count().saturating_sub(LAST_OUTPUT_CHARS);
     (ending, output.chars().skip(skip).collect())
+}
+
+/// The signal that ended a plugin.
+#[cfg(unix)]
+fn signal_of(status: ExitStatus) -> Option<i32> {
+    std::os::unix::process::ExitStatusExt::signal(&status)
+}
+
+/// Windows ends processes with an exit code, never a signal.
+#[cfg(windows)]
+fn signal_of(_: ExitStatus) -> Option<i32> {
+    None
 }
 
 /// One plugin, and what it is started with.
@@ -197,44 +211,42 @@ impl Run {
     /// `None` when the core is stopping and stopped it.
     async fn run_once(&mut self) -> Option<(String, String)> {
         let name = &self.plugin.name;
-        let (mut child, output) = match self.spawn() {
+        let (mut child, mut output) = match self.spawn() {
             Ok(spawned) => spawned,
             Err(error) => return Some((format!("could not start: {error}"), String::new())),
         };
         let group = child.id().map_or(0, |pid| pid as i32);
         tracing::info!("Plugin {name} started (pid {group})");
-        let mut output = BufReader::new(output);
         let mut last = VecDeque::with_capacity(LAST_LINES);
-        let mut line = Vec::new();
         loop {
-            line.clear();
             tokio::select! {
-                read = output.read_until(b'\n', &mut line) => {
-                    if !matches!(read, Ok(n) if n > 0) {
-                        break;
-                    }
-                    let text = String::from_utf8_lossy(&line).trim_end().to_owned();
-                    tracing::info!(plugin = %name, "{text}");
-                    if last.len() == LAST_LINES {
-                        last.pop_front();
-                    }
-                    last.push_back(text);
+                line = output.recv() => {
+                    let Some(line) = line else { break };
+                    record(name, &line, &mut last);
                 }
+                _ = child.wait() => break,
                 _ = stopped(&mut self.stopping) => {
                     terminate(&mut child, group).await;
                     return None;
                 }
             }
         }
-        signal_group(group, libc::SIGKILL); // its output stopped being readable
+        kill(&mut child, group); // what it left running, or itself if it closed its output
         let status = child.wait().await.ok()?;
+        let _ = tokio::time::timeout(DRAIN_TIMEOUT, async {
+            while let Some(line) = output.recv().await {
+                record(name, &line, &mut last);
+            }
+        })
+        .await;
         Some(ending(status, &last))
     }
 
-    /// Start the plugin, its stdout and stderr on one pipe, and return it with that pipe.
-    fn spawn(&self) -> std::io::Result<(Child, pipe::Receiver)> {
+    /// Start the plugin, its stdout and stderr on one pipe, and return it with the lines a
+    /// thread reads from that pipe.
+    fn spawn(&self) -> std::io::Result<(Child, mpsc::Receiver<Vec<u8>>)> {
         let (reader, writer) = std::io::pipe()?;
-        let mut command = Command::new(&self.plugin.command[0]);
+        let mut command = Command::new(program(&self.plugin.command[0], &self.cwd));
         command
             .args(&self.plugin.command[1..])
             .current_dir(&self.cwd)
@@ -244,13 +256,48 @@ impl Run {
             .stdin(Stdio::null())
             .stdout(writer.try_clone()?)
             .stderr(writer)
-            .process_group(0)
             .kill_on_drop(true);
+        #[cfg(unix)]
+        command.process_group(0);
+        // CREATE_NEW_PROCESS_GROUP: Ctrl+C reaches the core alone, which stops the plugin.
+        // ponytail: no Job Object, so a hard kill of the core leaves plugins running and a
+        // plugin's own children outlive it; add one when that bites.
+        #[cfg(windows)]
+        command.creation_flags(0x0000_0200);
         let child = command.spawn()?;
         drop(command); // closes our copies of the pipe's write end
-        let output = pipe::Receiver::from_owned_fd(OwnedFd::from(reader))?;
+        let (sender, output) = mpsc::channel(LAST_LINES);
+        // A thread of its own: reading may outlive the plugin, and must not delay a stop.
+        std::thread::spawn(move || {
+            for line in BufReader::new(reader).split(b'\n') {
+                let Ok(line) = line else { break };
+                if sender.blocking_send(line).is_err() {
+                    break;
+                }
+            }
+        });
         Ok((child, output))
     }
+}
+
+/// What to spawn for `command`. Windows resolves a relative path from the core's folder, not
+/// the plugin's, so one with a separator is joined to `cwd`; a bare name goes through `PATH`.
+fn program(command: &str, cwd: &Path) -> PathBuf {
+    if cfg!(windows) && Path::new(command).components().count() > 1 {
+        cwd.join(command)
+    } else {
+        command.into()
+    }
+}
+
+/// Log a line of a plugin's output, and keep it among the `last` ones.
+fn record(name: &str, line: &[u8], last: &mut VecDeque<String>) {
+    let text = String::from_utf8_lossy(line).trim_end().to_owned();
+    tracing::info!(plugin = %name, "{text}");
+    if last.len() == LAST_LINES {
+        last.pop_front();
+    }
+    last.push_back(text);
 }
 
 /// Wait until the core is stopping.
@@ -259,6 +306,7 @@ async fn stopped(stopping: &mut watch::Receiver<bool>) {
 }
 
 /// SIGTERM the plugin's group, and SIGKILL it if it outlives the wait.
+#[cfg(unix)]
 async fn terminate(child: &mut Child, group: i32) {
     signal_group(group, libc::SIGTERM);
     if tokio::time::timeout(STOP_TIMEOUT, child.wait())
@@ -270,7 +318,26 @@ async fn terminate(child: &mut Child, group: i32) {
     }
 }
 
+/// Kill the plugin and wait until it is gone.
+#[cfg(windows)]
+async fn terminate(child: &mut Child, _group: i32) {
+    let _ = child.kill().await;
+}
+
+/// SIGKILL the plugin's group.
+#[cfg(unix)]
+fn kill(_child: &mut Child, group: i32) {
+    signal_group(group, libc::SIGKILL);
+}
+
+/// Kill the plugin, if it still runs.
+#[cfg(windows)]
+fn kill(child: &mut Child, _group: i32) {
+    let _ = child.start_kill();
+}
+
 /// Signal the plugin's whole process group, so its own children stop with it.
+#[cfg(unix)]
 fn signal_group(group: i32, signal: i32) {
     if group > 0 {
         // SAFETY: killpg only sends a signal; a group already gone is ESRCH, ignored.
@@ -288,16 +355,28 @@ mod tests {
         (0..count).map(|i| format!("line {i}")).collect()
     }
 
+    #[cfg(unix)]
+    fn exited(code: i32) -> ExitStatus {
+        std::os::unix::process::ExitStatusExt::from_raw(code << 8)
+    }
+
+    #[cfg(windows)]
+    fn exited(code: u32) -> ExitStatus {
+        std::os::windows::process::ExitStatusExt::from_raw(code)
+    }
+
     #[test]
     fn a_failure_says_its_exit_code_and_repeats_the_output() {
-        let (ending, output) = ending(ExitStatus::from_raw(3 << 8), &lines(2));
+        let (ending, output) = ending(exited(3), &lines(2));
         assert_eq!(ending, "exited with code 3");
         assert_eq!(output, "line 0\nline 1");
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_kill_says_its_signal() {
-        let (ending, output) = ending(ExitStatus::from_raw(9), &VecDeque::new());
+        let killed = std::os::unix::process::ExitStatusExt::from_raw(9);
+        let (ending, output) = ending(killed, &VecDeque::new());
         assert_eq!(ending, "was killed by signal 9");
         assert_eq!(output, "");
     }
@@ -305,15 +384,44 @@ mod tests {
     #[test]
     fn a_clean_exit_repeats_no_output() {
         assert_eq!(
-            ending(ExitStatus::from_raw(0), &lines(3)),
+            ending(exited(0), &lines(3)),
             ("exited with code 0".to_owned(), String::new())
         );
+    }
+
+    /// A running executable cannot be deleted on Windows, which tells whether it runs.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn a_relative_command_starts_from_the_workspace_and_stops() {
+        for command in ["./plugins/probe", "./plugins/probe.exe"] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::create_dir(dir.path().join("plugins")).unwrap();
+            let exe = dir.path().join("plugins/probe.exe");
+            std::fs::copy(r"C:\Windows\System32\PING.EXE", &exe).unwrap();
+            let plugins = [Plugin {
+                name: "probe".to_owned(),
+                command: [command, "-n", "600", "127.0.0.1"]
+                    .map(String::from)
+                    .to_vec(),
+                scopes: Default::default(),
+            }];
+            let credentials = Arc::new(Credentials::new("secret", &plugins));
+            let mut supervisor =
+                Supervisor::start(&plugins, credentials, "", dir.path().to_owned());
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            assert!(
+                std::fs::remove_file(&exe).is_err(),
+                "{command} did not start"
+            );
+            supervisor.stop().await;
+            std::fs::remove_file(&exe).unwrap();
+        }
     }
 
     #[test]
     fn the_output_keeps_its_last_characters() {
         let long = VecDeque::from(["é".repeat(LAST_OUTPUT_CHARS), "tail".to_owned()]);
-        let (_, output) = ending(ExitStatus::from_raw(1 << 8), &long);
+        let (_, output) = ending(exited(1), &long);
         assert_eq!(output.chars().count(), LAST_OUTPUT_CHARS);
         assert!(output.ends_with("é\ntail"));
     }

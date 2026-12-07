@@ -189,8 +189,8 @@ cd pyball-<version>-linux-<arch>
 The folder holds `pyball`, the bundled plugins in `plugins/`, a sample `config.toml` and a
 `README.md`:
 
-- `./pyball` reads the `config.toml` of the current folder; from anywhere else, run
-  `pyball --config /path/to/config.toml`.
+- `pyball` reads the `config.toml` of the current folder or, when it has none, the one next
+  to the executable; for any other, run `pyball --config /path/to/config.toml`.
 - A relative `data_dir` (`data` in the sample) starts from the folder of `config.toml`,
   and PyBall creates it.
 - Set `base_url` to the address people open PyBall with, such as `http://192.168.1.10:8000`:

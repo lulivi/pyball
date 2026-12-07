@@ -39,7 +39,7 @@ PyBall runs every declared plugin as a child process, from the workspace directo
 - **Crashes:** a plugin that exits is started again after 1 s, then 2 s, 4 s, ... up to
   60 s; one that ran for a minute starts again after 1 s. PyBall itself keeps running.
 - **Shutdown:** PyBall sends `SIGTERM` to each plugin and, 10 s later, `SIGKILL` to any
-  still running.
+  still running. On Windows it kills each plugin at once.
 
 ## The plugin API
 

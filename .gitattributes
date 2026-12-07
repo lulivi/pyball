@@ -1,0 +1,2 @@
+# LF on every OS: tests compare bytes, and a CRLF checkout on Windows would change them.
+* text=auto eol=lf

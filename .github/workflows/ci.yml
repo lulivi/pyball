@@ -123,6 +123,32 @@ jobs:
           key: core-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml') }}
       - run: make core
 
+  # Lint and tests of the core, the client and the plugins on Windows and macOS.
+  native:
+    if: github.event_name != 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            core/target
+            clients/*/target
+            plugins/*/target
+          key: native-${{ matrix.runner }}-${{ hashFiles('core/Cargo.lock', 'clients/*/Cargo.lock', 'plugins/*/Cargo.lock', 'rust-toolchain.toml') }}
+      - shell: bash
+        run: |
+          failed=0
+          for dir in core clients/*/ plugins/*/; do
+            (cd "$dir" && cargo clippy --all-targets --locked -- -D warnings &&
+              cargo test --locked --no-fail-fast) || failed=1
+          done
+          exit "$failed"
+
   # The contract suite against the Rust core.
   contract:
     needs: ci-image
@@ -239,7 +265,7 @@ jobs:
   # cancelled, and lets skipped ones through (workflow_dispatch runs only dist and smoke).
   check:
     if: always()
-    needs: [ci-image, files, funnelbot, plugins, core, contract, web, image, dist, smoke]
+    needs: [ci-image, files, funnelbot, plugins, core, native, contract, web, image, dist, smoke]
     runs-on: ubuntu-latest
     steps:
       - env:

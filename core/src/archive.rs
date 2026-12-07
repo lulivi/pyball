@@ -400,7 +400,7 @@ bot_token = "t"
         let root = dir.path();
         for (path, text) in [
             ("players.json", r#"{"players": []}"#),
-            ("meetups/2026-01-01T20:00.json", MEETUP),
+            ("meetups/20260101T2000.json", MEETUP),
             ("plugins/tg/state.json", "{}"),
             ("backups/old.zip", "x"),
         ] {
@@ -436,7 +436,7 @@ bot_token = "t"
             names,
             [
                 "config.toml",
-                "data/meetups/2026-01-01T20:00.json",
+                "data/meetups/20260101T2000.json",
                 "data/players.json",
                 "data/plugins/tg/state.json",
             ]
@@ -516,14 +516,15 @@ bot_token = "t"
     fn an_export_reads_back_as_the_same_files() {
         let dir = data();
         let unpacked = read(&export(dir.path(), CONFIG, false).unwrap()).unwrap();
-        let paths: Vec<_> = unpacked.files.keys().map(|p| p.to_string_lossy()).collect();
+        let paths: Vec<_> = unpacked.files.keys().map(PathBuf::as_path).collect();
         assert_eq!(
             paths,
             [
-                "meetups/2026-01-01T20:00.json",
+                "meetups/20260101T2000.json",
                 "players.json",
                 "plugins/tg/state.json"
             ]
+            .map(Path::new)
         );
     }
 
@@ -531,7 +532,7 @@ bot_token = "t"
     fn a_meetup_without_capacity_is_read_as_the_core_reads_it() {
         let old = r#"{"id": "11111111-1111-4111-8111-111111111111",
             "date": "2026-01-01T20:00", "players": []}"#;
-        let zip = zip_of(&[("data/meetups/2026-01-01T20:00.json", old)]);
+        let zip = zip_of(&[("data/meetups/20260101T2000.json", old)]);
         assert!(read(&zip).is_ok());
     }
 
@@ -564,7 +565,7 @@ bot_token = "t"
         assert!(!dir.path().join(STAGING).exists());
         assert!(dir.path().join("backups/old.zip").exists());
         let old = names(&std::fs::read(backup).unwrap());
-        assert!(old.contains(&"data/meetups/2026-01-01T20:00.json".to_owned()));
+        assert!(old.contains(&"data/meetups/20260101T2000.json".to_owned()));
         assert!(!old.iter().any(|n| n.contains("backups")));
     }
 }

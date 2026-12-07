@@ -35,7 +35,7 @@ make run                        # construye la imagen y la ejecuta con Docker Co
 
 La CI ejecuta las comprobaciones de abajo y las pruebas de smoke en cada pull request. Antes de
 abrir una, ejecuta `make check`, `make docker-smoke` y `make tarball-smoke`; las tres necesitan
-Docker:
+Docker. El job `native`, el lint y los tests en Windows y macOS, solo corre en la CI.
 
 ```bash
 make license     # cada archivo fuente lleva la cabecera de licencia

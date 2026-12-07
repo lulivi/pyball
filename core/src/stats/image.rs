@@ -369,7 +369,8 @@ impl Card {
     }
 
     /// A section's title, uppercase in its color, after a dot in `dot` or its leading
-    /// emoji, drawn with the system's Noto Color Emoji when it has it.
+    /// emoji, drawn with the system's emoji font when it has one: Noto, Segoe UI or Apple
+    /// Color Emoji.
     fn section_title(&mut self, x: f32, title: &str, color: &str, dot: bool) {
         let mut x = x;
         let mut title = title;
@@ -383,7 +384,8 @@ impl Card {
             let _ = write!(
                 self.out,
                 "<text x=\"{x}\" y=\"{}\" font-size=\"11\" \
-                 font-family=\"Noto Color Emoji, sans-serif\">{emoji}</text>",
+                 font-family=\"Noto Color Emoji, Segoe UI Emoji, Apple Color Emoji, \
+                 sans-serif\">{emoji}</text>",
                 self.y + 10.5
             );
             (x, title) = (x + 17.0, rest);

@@ -25,8 +25,8 @@ pyball/
 │   ├── legacy_stats.json   # opcional — asistencias históricas de antes de usar PyBall
 │   ├── events.jsonl   # todos los eventos que leen los plugins — ver más abajo
 │   ├── meetups/
-│   │   ├── 2026-04-15T20:00.json
-│   │   ├── 2026-04-22T20:00.json
+│   │   ├── 20260415T2000.json
+│   │   ├── 20260422T2000.json
 │   │   └── ...         # un archivo por partido, nombrado según su fecha/hora
 │   ├── backups/       # zips de data/, guardados antes de cada importación
 │   ├── lang/          # opcional — tus propias tablas de mensajes, ver más abajo
@@ -71,8 +71,8 @@ independientemente de cualquier partido:
 
 ## `data/meetups/<fecha>.json`
 
-Un archivo por partido, nombrado según su fecha y hora en formato `YYYY-MM-DDTHH:MM`
-(los dos puntos de la hora se mantienen tal cual, es un nombre de archivo, no una URL).
+Un archivo por partido, nombrado según su fecha y hora en formato `YYYYMMDDTHHMM` (sin
+dos puntos, que Windows no admite en un nombre de archivo).
 Su forma depende de si ya se han asignado equipos, y de si es un partido clásico o
 triangular — pero siempre es el mismo esquema, solo con más campos rellenos a medida
 que avanza el partido.

@@ -140,7 +140,7 @@ fn an_import_accepts_a_meetup_saved_before_capacities_existed() {
     for (name, text) in [
         ("data/players.json", r#"{"players": []}"#),
         (
-            "data/meetups/2020-01-01T20:00.json",
+            "data/meetups/20200101T2000.json",
             r#"{"id": "11111111-1111-4111-8111-111111111111", "date": "2020-01-01T20:00"}"#,
         ),
     ] {

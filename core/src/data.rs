@@ -341,7 +341,7 @@ impl DataDir {
     /// The file of the meetup on `date`.
     fn meetup_path(&self, date: NaiveDateTime) -> PathBuf {
         self.meetups_dir()
-            .join(format!("{}.json", date.format("%Y-%m-%dT%H:%M")))
+            .join(format!("{}.json", date.format("%Y%m%dT%H%M")))
     }
 
     /// The meetup in `path`; `None` for an empty object, which holds no meetup.

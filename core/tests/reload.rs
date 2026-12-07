@@ -23,13 +23,22 @@
 
 use std::net::TcpListener;
 use std::path::Path;
+use std::sync::atomic::{AtomicU16, Ordering};
 use std::time::Duration;
 
 use pyball::config::Config;
 use pyball::server::{self, Reload};
 
-/// A config named `name` on `port`, running one plugin that logs each start to `starts`.
-fn config_text(name: &str, port: u16, starts: &Path) -> String {
+/// A plugin's command that logs its start to `starts` in the workspace, and stays up.
+#[cfg(unix)]
+const PROBE: &str = r#"["sh", "-c", "echo started >> starts; exec sleep 600"]"#;
+/// A plugin's command that logs its start to `starts` in the workspace, and stays up. `ping`
+/// outlives a kill of `cmd`, so it ends by itself.
+#[cfg(windows)]
+const PROBE: &str = r#"["cmd", "/c", "echo started>> starts & ping -n 30 127.0.0.1"]"#;
+
+/// A config named `name` on `port`, running one plugin, [`PROBE`].
+fn config_text(name: &str, port: u16) -> String {
     format!(
         r#"[pyball.core]
 location = "Campo"
@@ -45,19 +54,20 @@ api_port = {port}
 manage_token = "secret"
 
 [pyball.plugins.probe]
-command = ["sh", "-c", "echo started >> {}; exec sleep 600"]
-"#,
-        starts.display()
+command = {PROBE}
+"#
     )
 }
 
-/// A free port.
+/// A free port, below the ephemeral range so that no other test or client is handed it.
 fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
+    static NEXT: AtomicU16 = AtomicU16::new(20_000);
+    loop {
+        let port = NEXT.fetch_add(1, Ordering::Relaxed);
+        if TcpListener::bind(("0.0.0.0", port)).is_ok() {
+            return port;
+        }
+    }
 }
 
 /// The name the manage manifest of the server on `port` carries, `None` while it is down.
@@ -111,13 +121,13 @@ async fn a_reload_serves_the_new_value_and_restarts_the_plugins() {
     let dir = tempfile::tempdir().unwrap();
     let (file, log) = (dir.path().join("config.toml"), dir.path().join("starts"));
     let port = free_port();
-    std::fs::write(&file, config_text("Before", port, &log)).unwrap();
+    std::fs::write(&file, config_text("Before", port)).unwrap();
     let (reload, task) = start(&file, port).await;
     assert_eq!(served_name(port).await, "PyBall – Management Before");
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(starts(&log), 1);
 
-    std::fs::write(&file, config_text("After", port, &log)).unwrap();
+    std::fs::write(&file, config_text("After", port)).unwrap();
     reload.trigger().await.unwrap();
 
     assert_eq!(served_name(port).await, "PyBall – Management After");
@@ -131,7 +141,7 @@ async fn an_invalid_file_keeps_the_previous_configuration() {
     let dir = tempfile::tempdir().unwrap();
     let (file, log) = (dir.path().join("config.toml"), dir.path().join("starts"));
     let port = free_port();
-    std::fs::write(&file, config_text("Before", port, &log)).unwrap();
+    std::fs::write(&file, config_text("Before", port)).unwrap();
     let (reload, task) = start(&file, port).await;
 
     std::fs::write(&file, "not toml [").unwrap();
@@ -145,13 +155,13 @@ async fn an_invalid_file_keeps_the_previous_configuration() {
 #[tokio::test]
 async fn a_port_that_cannot_be_bound_keeps_the_previous_configuration() {
     let dir = tempfile::tempdir().unwrap();
-    let (file, log) = (dir.path().join("config.toml"), dir.path().join("starts"));
+    let file = dir.path().join("config.toml");
     let (port, taken) = (free_port(), TcpListener::bind("0.0.0.0:0").unwrap());
-    std::fs::write(&file, config_text("Before", port, &log)).unwrap();
+    std::fs::write(&file, config_text("Before", port)).unwrap();
     let (reload, task) = start(&file, port).await;
 
     let busy = taken.local_addr().unwrap().port();
-    std::fs::write(&file, config_text("After", busy, &log)).unwrap();
+    std::fs::write(&file, config_text("After", busy)).unwrap();
     assert!(reload.trigger().await.is_err());
 
     assert_eq!(served_name(port).await, "PyBall – Management Before");
@@ -161,13 +171,13 @@ async fn a_port_that_cannot_be_bound_keeps_the_previous_configuration() {
 #[tokio::test]
 async fn an_address_that_cannot_be_bound_keeps_the_previous_configuration() {
     let dir = tempfile::tempdir().unwrap();
-    let (file, log) = (dir.path().join("config.toml"), dir.path().join("starts"));
+    let file = dir.path().join("config.toml");
     let port = free_port();
-    std::fs::write(&file, config_text("Before", port, &log)).unwrap();
+    std::fs::write(&file, config_text("Before", port)).unwrap();
     let (reload, task) = start(&file, port).await;
 
     // 192.0.2.1 (TEST-NET-1) is never an address of this machine.
-    let after = config_text("After", port, &log)
+    let after = config_text("After", port)
         .replace("api_port =", "listen_address = \"192.0.2.1\"\napi_port =");
     std::fs::write(&file, after).unwrap();
     assert!(reload.trigger().await.is_err());
@@ -179,9 +189,9 @@ async fn an_address_that_cannot_be_bound_keeps_the_previous_configuration() {
 #[tokio::test]
 async fn a_save_over_http_answers_then_the_new_configuration_serves() {
     let dir = tempfile::tempdir().unwrap();
-    let (file, log) = (dir.path().join("config.toml"), dir.path().join("starts"));
+    let file = dir.path().join("config.toml");
     let port = free_port();
-    std::fs::write(&file, config_text("Before", port, &log)).unwrap();
+    std::fs::write(&file, config_text("Before", port)).unwrap();
     let (_reload, task) = start(&file, port).await;
 
     let status = tokio::task::spawn_blocking(move || {
