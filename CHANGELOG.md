@@ -2,6 +2,65 @@
 
 <!-- version list -->
 
+## v17.7.0 (2026-12-07)
+
+### Build System
+
+- Share the Rust Makefile and toolchain ([#108](https://github.com/lulivi/pyball/pull/108),
+  [`6f328e0`](https://github.com/lulivi/pyball/commit/6f328e09b6192e77b876ac8516d57dd9a3b0fd59))
+
+- **docker**: Build the image from dist.sh ([#108](https://github.com/lulivi/pyball/pull/108),
+  [`6f328e0`](https://github.com/lulivi/pyball/commit/6f328e09b6192e77b876ac8516d57dd9a3b0fd59))
+
+### Continuous Integration
+
+- Check license headers in shell ([#108](https://github.com/lulivi/pyball/pull/108),
+  [`6f328e0`](https://github.com/lulivi/pyball/commit/6f328e09b6192e77b876ac8516d57dd9a3b0fd59))
+
+- Run every check through make ([#108](https://github.com/lulivi/pyball/pull/108),
+  [`6f328e0`](https://github.com/lulivi/pyball/commit/6f328e09b6192e77b876ac8516d57dd9a3b0fd59))
+
+### Documentation
+
+- Fix the Spanish layout bullet ([#108](https://github.com/lulivi/pyball/pull/108),
+  [`6f328e0`](https://github.com/lulivi/pyball/commit/6f328e09b6192e77b876ac8516d57dd9a3b0fd59))
+
+- List Docker as a requirement ([#108](https://github.com/lulivi/pyball/pull/108),
+  [`6f328e0`](https://github.com/lulivi/pyball/commit/6f328e09b6192e77b876ac8516d57dd9a3b0fd59))
+
+### Features
+
+- **bootstrap**: Move --bootstrap out of the core into the image
+  ([#109](https://github.com/lulivi/pyball/pull/109),
+  [`86fb875`](https://github.com/lulivi/pyball/commit/86fb87560766ae95ce23b829b375ba73b88277e4))
+
+- **bootstrap**: Remove --bootstrap from the core
+  ([#109](https://github.com/lulivi/pyball/pull/109),
+  [`86fb875`](https://github.com/lulivi/pyball/commit/86fb87560766ae95ce23b829b375ba73b88277e4))
+
+- **bootstrap**: Write the Docker workspace from a script in the image
+  ([#109](https://github.com/lulivi/pyball/pull/109),
+  [`86fb875`](https://github.com/lulivi/pyball/commit/86fb87560766ae95ce23b829b375ba73b88277e4))
+
+### Refactoring
+
+- Move scripts and templates ([#108](https://github.com/lulivi/pyball/pull/108),
+  [`6f328e0`](https://github.com/lulivi/pyball/commit/6f328e09b6192e77b876ac8516d57dd9a3b0fd59))
+
+- Move the compose files to deploy/ ([#108](https://github.com/lulivi/pyball/pull/108),
+  [`6f328e0`](https://github.com/lulivi/pyball/commit/6f328e09b6192e77b876ac8516d57dd9a3b0fd59))
+
+- Remove the Python tooling ([#108](https://github.com/lulivi/pyball/pull/108),
+  [`6f328e0`](https://github.com/lulivi/pyball/commit/6f328e09b6192e77b876ac8516d57dd9a3b0fd59))
+
+- **ci**: Simplify the CI, its scripts and the tooling
+  ([#108](https://github.com/lulivi/pyball/pull/108),
+  [`6f328e0`](https://github.com/lulivi/pyball/commit/6f328e09b6192e77b876ac8516d57dd9a3b0fd59))
+
+- **funnelbot**: Rewrite in Rust ([#108](https://github.com/lulivi/pyball/pull/108),
+  [`6f328e0`](https://github.com/lulivi/pyball/commit/6f328e09b6192e77b876ac8516d57dd9a3b0fd59))
+
+
 ## v17.6.0 (2026-12-06)
 
 ### Build System
