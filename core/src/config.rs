@@ -384,10 +384,8 @@ impl Config {
 fn workspace_of(path: &Path) -> PathBuf {
     let parent = path.parent().filter(|p| !p.as_os_str().is_empty());
     let parent = parent.unwrap_or(Path::new("."));
-    parent
-        .canonicalize()
-        .or_else(|_| std::path::absolute(parent))
-        .unwrap_or_else(|_| parent.to_owned())
+    // Not `canonicalize`: its `\\?\` paths on Windows take no `./` or `/` after them.
+    std::path::absolute(parent).unwrap_or_else(|_| parent.to_owned())
 }
 
 /// The [`COLOR_PALETTE`] entry of `color`.

@@ -142,9 +142,12 @@ jobs:
           key: native-${{ matrix.runner }}-${{ hashFiles('core/Cargo.lock', 'clients/*/Cargo.lock', 'plugins/*/Cargo.lock', 'rust-toolchain.toml') }}
       - shell: bash
         run: |
+          failed=0
           for dir in core clients/*/ plugins/*/; do
-            (cd "$dir" && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked)
+            (cd "$dir" && cargo clippy --all-targets --locked -- -D warnings &&
+              cargo test --locked --no-fail-fast) || failed=1
           done
+          exit "$failed"
       # Temporary, to check the emoji by eye.
       - if: always()
         uses: actions/upload-artifact@v7

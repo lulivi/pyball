@@ -516,7 +516,7 @@ bot_token = "t"
     fn an_export_reads_back_as_the_same_files() {
         let dir = data();
         let unpacked = read(&export(dir.path(), CONFIG, false).unwrap()).unwrap();
-        let paths: Vec<_> = unpacked.files.keys().map(|p| p.to_string_lossy()).collect();
+        let paths: Vec<_> = unpacked.files.keys().map(PathBuf::as_path).collect();
         assert_eq!(
             paths,
             [
@@ -524,6 +524,7 @@ bot_token = "t"
                 "players.json",
                 "plugins/tg/state.json"
             ]
+            .map(Path::new)
         );
     }
 
