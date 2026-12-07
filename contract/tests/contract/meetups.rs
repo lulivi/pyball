@@ -153,7 +153,7 @@ fn cancelling_the_active_meetup_deletes_it() {
     let reply = core.call("DELETE", "/meetups/{meetup_id}", &[id], None);
     assert_eq!((reply.status, reply.json), (200, meetup));
     assert!(
-        core.data_path("meetups/2026-12-02T20:00.json")
+        core.data_path("meetups/2026-12-02T2000.json")
             .metadata()
             .is_err()
     );

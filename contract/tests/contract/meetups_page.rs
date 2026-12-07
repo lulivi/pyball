@@ -60,7 +60,7 @@ fn the_active_meetup_lists_its_players_ignoring_case_and_accents() {
 #[test]
 fn the_active_meetup_shows_its_teams_in_the_club_colors() {
     let core = Core::start();
-    core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(3, false));
+    core.write_data("meetups/2026-12-02T2000.json", &open_meetup(3, false));
     let reply = core.page("GET", "/api/meetups/active", None);
     assert_eq!(reply.status, 200, "{reply:?}");
     let names = |ns: [u32; 3]| -> Vec<Value> { ns.iter().map(|&n| name(&core, n)).collect() };
@@ -88,7 +88,7 @@ fn the_history_lists_closed_meetups_newest_first() {
     later["date"] = json!("2026-12-09T20:00:00");
     later["id"] = json!("10000000-0000-4000-8000-000000000003");
     later["closed"] = json!(true);
-    core.write_data("meetups/2026-12-09T20:00.json", &later);
+    core.write_data("meetups/2026-12-09T2000.json", &later);
     let reply = core.page("GET", "/api/meetups/closed", None);
     assert_eq!(
         reply.json,
@@ -112,7 +112,7 @@ fn creating_a_meetup_saves_it_with_the_club_defaults_and_records_it() {
             "players": [entry(&core, 1), entry(&core, 2)],
         })
     );
-    let saved = core.data("meetups/2026-12-02T20:00.json");
+    let saved = core.data("meetups/2026-12-02T2000.json");
     assert_eq!(saved["players"], json!([player(2), player(1)]));
     let log = core.event_log();
     assert_eq!(log.len(), 1);
@@ -123,10 +123,10 @@ fn creating_a_meetup_saves_it_with_the_club_defaults_and_records_it() {
 #[test]
 fn creating_over_a_meetup_resets_its_roster_and_teams() {
     let core = Core::start();
-    core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(2, false));
+    core.write_data("meetups/2026-12-02T2000.json", &open_meetup(2, false));
     let reply = create(&core, DATE, &[player(3)]);
     assert_eq!(reply["players"], json!([entry(&core, 3)]));
-    let saved = core.data("meetups/2026-12-02T20:00.json");
+    let saved = core.data("meetups/2026-12-02T2000.json");
     assert_eq!(
         (&saved["id"], &saved["players"], &saved["teams"]),
         (
@@ -148,7 +148,7 @@ fn creating_is_refused_when_it_cannot_apply() {
     assert_error(&bad_date, 422, "date_invalid", json!({}));
     let bad_id = core.page("POST", "/api/meetups", Some(body(DATE, json!(["x"]))));
     assert_error(&bad_id, 422, "player_id_invalid", json!({ "id": "x" }));
-    core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(3, true));
+    core.write_data("meetups/2026-12-02T2000.json", &open_meetup(3, true));
     let played = core.page("POST", "/api/meetups", Some(body(DATE, json!([]))));
     assert_error(&played, 409, "meetup_has_result", json!({}));
     assert!(core.event_log().is_empty());
@@ -184,8 +184,8 @@ fn moving_a_meetup_renames_its_file_and_records_the_previous_date() {
     assert_eq!(reply.status, 200, "{reply:?}");
     assert_eq!(reply.json["date"], "2026-12-03T19:30");
     assert_eq!(reply.json["location"], "Campo");
-    assert!(!core.data_path("meetups/2026-12-02T20:00.json").exists());
-    let saved = core.data("meetups/2026-12-03T19:30.json");
+    assert!(!core.data_path("meetups/2026-12-02T2000.json").exists());
+    let saved = core.data("meetups/2026-12-03T1930.json");
     assert_eq!(saved["date"], "2026-12-03T19:30:00");
     let event = &core.event_log()[1];
     assert_eq!(event["type"], "meetup.date_changed");
@@ -219,7 +219,7 @@ fn the_location_changes_trimmed_and_is_recorded() {
     let reply = core.page("PATCH", &meetup(DATE), Some(body));
     assert_eq!(reply.json["location"], "Pista 2", "{reply:?}");
     assert_eq!(
-        core.data("meetups/2026-12-02T20:00.json")["location"],
+        core.data("meetups/2026-12-02T2000.json")["location"],
         "Pista 2"
     );
     assert_eq!(core.event_log()[1]["type"], "meetup.location_changed");
@@ -253,16 +253,16 @@ fn one_patch_moves_relocates_and_resizes_or_changes_nothing() {
     let refused = json!({ "date": "2026-12-03T19:30", "location": "Pista 2", "capacity": 1 });
     let reply = core.page("PATCH", &meetup(DATE), Some(refused));
     assert_error(&reply, 422, "meetup_capacity_too_low", json!({}));
-    let saved = core.data("meetups/2026-12-02T20:00.json");
+    let saved = core.data("meetups/2026-12-02T2000.json");
     assert_eq!(
         (&saved["location"], &saved["capacity"]),
         (&json!("Campo"), &json!(10))
     );
-    assert!(!core.data_path("meetups/2026-12-03T19:30.json").exists());
+    assert!(!core.data_path("meetups/2026-12-03T1930.json").exists());
     let all = json!({ "date": "2026-12-03T19:30", "location": "Pista 2", "capacity": 12 });
     let reply = core.page("PATCH", &meetup(DATE), Some(all));
     assert_eq!(reply.status, 200, "{reply:?}");
-    let saved = core.data("meetups/2026-12-03T19:30.json");
+    let saved = core.data("meetups/2026-12-03T1930.json");
     assert_eq!(
         (&saved["location"], &saved["capacity"]),
         (&json!("Pista 2"), &json!(12))
@@ -285,7 +285,7 @@ fn cancelling_deletes_the_active_meetup_and_records_it() {
     create(&core, DATE, &[]);
     let reply = core.page("DELETE", "/api/meetups/active", None);
     assert_eq!(reply.json, json!({ "status": "cancelled", "date": DATE }));
-    assert!(!core.data_path("meetups/2026-12-02T20:00.json").exists());
+    assert!(!core.data_path("meetups/2026-12-02T2000.json").exists());
     assert_eq!(core.event_log()[1]["type"], "meetup.cancelled");
     let again = core.page("DELETE", "/api/meetups/active", None);
     assert_error(&again, 404, "no_active_meetup", json!({}));
@@ -294,10 +294,10 @@ fn cancelling_deletes_the_active_meetup_and_records_it() {
 #[test]
 fn a_meetup_with_a_recorded_result_is_not_cancelled() {
     let core = Core::start();
-    core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(3, true));
+    core.write_data("meetups/2026-12-02T2000.json", &open_meetup(3, true));
     let reply = core.page("DELETE", "/api/meetups/active", None);
     assert_error(&reply, 409, "meetup_has_result", json!({}));
-    assert!(core.data_path("meetups/2026-12-02T20:00.json").exists());
+    assert!(core.data_path("meetups/2026-12-02T2000.json").exists());
 }
 
 #[test]
@@ -308,10 +308,10 @@ fn closing_drops_the_pending_match_and_records_it() {
         .as_array_mut()
         .unwrap()
         .push(json!({ "teams_playing": ["A", "C"], "result": null }));
-    core.write_data("meetups/2026-12-02T20:00.json", &meetup);
+    core.write_data("meetups/2026-12-02T2000.json", &meetup);
     let reply = core.page("POST", "/api/meetups/active/close", None);
     assert_eq!(reply.json, json!({ "status": "closed", "date": DATE }));
-    let saved = core.data("meetups/2026-12-02T20:00.json");
+    let saved = core.data("meetups/2026-12-02T2000.json");
     assert_eq!(saved["closed"], true);
     assert_eq!(saved["matches"], open_meetup(3, true)["matches"]);
     let log = core.event_log();
@@ -329,7 +329,7 @@ fn the_capacity_changes_and_answers_the_meetup() {
     let reply = core.page("PATCH", &meetup(DATE), body(12));
     assert_eq!(reply.status, 200, "{reply:?}");
     assert_eq!(reply.json["capacity"], 12);
-    assert_eq!(core.data("meetups/2026-12-02T20:00.json")["capacity"], 12);
+    assert_eq!(core.data("meetups/2026-12-02T2000.json")["capacity"], 12);
     assert_eq!(core.event_log()[1]["type"], "meetup.capacity_changed");
     core.page("PATCH", &meetup(DATE), body(12));
     assert_eq!(
@@ -341,7 +341,7 @@ fn the_capacity_changes_and_answers_the_meetup() {
     assert_error(&small, 422, "meetup_capacity_too_low", json!({}));
     let missing = core.page("PATCH", &meetup("2026-12-04T20:00"), body(12));
     assert_error(&missing, 404, "meetup_not_found", json!({}));
-    core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(2, false));
+    core.write_data("meetups/2026-12-02T2000.json", &open_meetup(2, false));
     let teams = core.page("PATCH", &meetup(DATE), body(12));
     assert_error(&teams, 409, "signup_closed", json!({}));
 }
@@ -386,7 +386,7 @@ fn the_substitute_search_is_refused_when_it_cannot_open() {
     assert_error(&missing, 404, "meetup_not_found", json!({}));
     let missing = core.page("DELETE", &search("2026-12-04T20:00"), None);
     assert_error(&missing, 404, "meetup_not_found", json!({}));
-    core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(2, false));
+    core.write_data("meetups/2026-12-02T2000.json", &open_meetup(2, false));
     let teams = core.page("PUT", &search(DATE), None);
     assert_error(&teams, 409, "signup_closed", json!({}));
 }

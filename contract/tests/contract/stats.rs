@@ -167,7 +167,7 @@ fn the_stats_image_is_a_png_for_each_scope() {
 #[test]
 fn the_stats_image_grows_with_the_stats() {
     let empty = Core::start();
-    std::fs::remove_file(empty.data_path(&format!("meetups/{CLOSED_DATE}.json"))).unwrap();
+    std::fs::remove_file(empty.data_path("meetups/2026-11-25T2000.json")).unwrap();
     let full = club();
     let height = |core: &Core| {
         let response = core
@@ -228,7 +228,7 @@ fn the_match_stats_image_needs_a_token() {
 fn club() -> Core {
     let core = Core::start();
     core.write_data(
-        "meetups/2026-05-20T20:00.json",
+        "meetups/2026-05-20T2000.json",
         &finished(
             LAST_SEASON,
             "2026-05-20T20:00:00",
@@ -237,7 +237,7 @@ fn club() -> Core {
         ),
     );
     core.write_data(
-        "meetups/2026-12-09T20:00.json",
+        "meetups/2026-12-09T2000.json",
         &finished(
             LATER,
             "2026-12-09T20:00:00",
@@ -261,12 +261,12 @@ fn club() -> Core {
 
 /// Add an open meetup on 2 December 2026 and one closed with no result on 16 December.
 fn add_unfinished(core: &Core) {
-    core.write_data("meetups/2026-12-02T20:00.json", &open_meetup(2, false));
+    core.write_data("meetups/2026-12-02T2000.json", &open_meetup(2, false));
     let mut no_result = open_meetup(2, false);
     no_result["closed"] = json!(true);
     no_result["id"] = json!(NO_RESULT);
     no_result["date"] = json!("2026-12-16T20:00:00");
-    core.write_data("meetups/2026-12-16T20:00.json", &no_result);
+    core.write_data("meetups/2026-12-16T2000.json", &no_result);
 }
 
 /// A closed meetup of players 1 to 5 as A against 6 to 10 as B, with one match.
