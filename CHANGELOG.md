@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v18.0.0 (2026-12-07)
+
+### Features
+
+- **core**: Run natively on Windows and macOS ([#110](https://github.com/lulivi/pyball/pull/110),
+  [`6d82af9`](https://github.com/lulivi/pyball/commit/6d82af9cf2b09fdc86c9880388f88b844967aa7b))
+
+### Breaking Changes
+
+- **core**: Meetup files are meetups/YYYYMMDDTHHMM.json. Rename existing YYYY-MM-DDTHH:MM.json files
+  by hand, also after importing an older export.
+
+
 ## v17.7.0 (2026-12-07)
 
 ### Build System
