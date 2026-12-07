@@ -75,11 +75,11 @@ build:
 publish:
 	./scripts/docker_build.sh --push
 
-# Build the release image as CI does, then check that it serves /manage, and funnelbot's; BUILD_ARGS go to docker build
+# Build the release image as CI does, then check that it serves /manage, and funnelbot's; BUILD_ARGS go to funnelbot's docker build
 
 .PHONY: docker-smoke
 docker-smoke:
-	./scripts/docker_build.sh --image pyball-smoke -- --load $(BUILD_ARGS)
+	./scripts/docker_build.sh --image pyball-smoke -- --load
 	./scripts/smoke_docker.sh "pyball-smoke:$$(./scripts/get_app_version.sh)"
 	docker build -f deploy/funnelbot/Dockerfile -t funnelbot-smoke $(BUILD_ARGS) --load .
 	docker run --rm funnelbot-smoke 2>&1 | grep -q FUNNEL_BOT_TOKEN

@@ -1,5 +1,4 @@
 .git
-dist
 config.toml
 test_data
 docs

@@ -92,9 +92,11 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
   desarrollo local). Los `make plugins-check` y `make plugins-build` de la raíz los
   ejecutan para cada plugin, y el job `plugins` de la CI ejecuta `make plugins-check` en
   la imagen de CI, que lleva la herramienta de cada plugin;
-- tiene su propia etapa en `docker/Dockerfile`, que lo instala en las dos imágenes fuera
-  de `/pyball/plugins`, la carpeta que monta encima el espacio de trabajo: un binario va
-  a `/usr/local/bin/<nombre>`, así `command = ["<nombre>", ...]` lo encuentra;
+- aparece en `scripts/dist.sh`, que lo compila para la imagen y los tarballs de la release,
+  y en `scripts/smoke_tarball.sh` (ver [Tarballs de la release](#tarballs-de-la-release)). La
+  imagen lo instala fuera de `/pyball/plugins`, la carpeta que monta encima el espacio de
+  trabajo: un binario va a `/usr/local/bin/<nombre>`, así `command = ["<nombre>", ...]` lo
+  encuentra;
 - comprueba, en su objetivo `check`, cada llamada que hace contra
   `plugins/openapi.json`: cada ruta que llama, los campos que lee con sus tipos y los
   cuerpos que envía;
@@ -104,8 +106,6 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
   exacto no tiene, y superpone los archivos del club de `data/plugins/<nombre>/lang/` a cada
   uno; un plugin en Rust incluye sus tablas en el binario y las carga con
   `pyball_client::Messages`;
-- va en los tarballs de la release: aparece en `scripts/dist.sh` y
-  `scripts/smoke_tarball.sh` (ver [Tarballs de la release](#tarballs-de-la-release));
 - se documenta en `docs/plugins/<nombre>/README.es.md` (EN/ES) y aparece en
   `docs/plugins/README.es.md`.
 
@@ -120,8 +120,7 @@ ruta: el cliente de la API de plugins y su flujo de eventos, la tabla `endpoints
 que pasa cada llamada, la comprobación de esas llamadas contra `plugins/openapi.json`, y
 el entorno, la tabla de `config.toml` y la carpeta `data/plugins/<nombre>/` de un plugin.
 Cada plugin define sus propios tipos, solo con los campos que lee. `clients/pyball-client-rs`
-tiene los mismos objetivos `check` y `build` y la misma versión de Rust, y la etapa de
-`docker/Dockerfile` de cada plugin que lo usa también lo copia.
+tiene los mismos objetivos `check` y `build`.
 
 ## Suite de contrato
 
@@ -229,13 +228,14 @@ relojes.
 
 ## Imagen
 
-El job `image` de la CI se ejecuta siempre: construye `docker/Dockerfile` con
-`scripts/docker_build.sh`, el script con el que `publish-deploy` publica, y
+La imagen lleva los binarios del tarball de la release de esta máquina: `scripts/docker_build.sh`,
+el script con el que `publish-deploy` publica, ejecuta `scripts/dist.sh` y los copia. El job
+`image` de la CI se ejecuta siempre: construye la imagen con ese script, y
 `scripts/smoke_docker.sh` arranca el contenedor con la tabla `[pyball.core]` de la
 plantilla como única configuración y falla si `/manage` no responde 200.
 `make docker-smoke` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
-antes de fusionar, no después de la etiqueta de la versión. La caché de la construcción
-vive en `type=gha`.
+antes de fusionar, no después de la etiqueta de la versión. El job guarda en caché las carpetas
+`target/` de los crates.
 
 ## Tarballs de la release
 

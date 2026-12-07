@@ -58,10 +58,12 @@ VERSION="$($GET_VERSION_SCRIPT)"
 IMAGE_TAG="${IMAGE}:${VERSION}"
 IMAGE_LATEST="${IMAGE}:latest"
 
+# The binaries of this machine's release tarball.
+PYBALL_VERSION="${VERSION}" "${SCRIPT_DIR}/dist.sh"
+
 echo "Building ${IMAGE_TAG}..."
 docker build \
-    --build-arg VERSION="${VERSION}" \
-    --target pyball \
+    --build-arg DIST="dist/pyball-${VERSION}-linux-$(uname -m)" \
     -t "${IMAGE_TAG}" \
     -f "${ROOT_DIR}/docker/Dockerfile" \
     "$@" \

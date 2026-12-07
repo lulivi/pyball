@@ -86,9 +86,10 @@ uses only the plugin API, like any other plugin. Each one:
   `make plugins-check` and `make plugins-build` run them for every plugin, and the
   `plugins` CI job runs `make plugins-check` in the CI image, which carries each
   plugin's toolchain;
-- has its own build stage in `docker/Dockerfile`, which installs it in both images
-  outside `/pyball/plugins`, the folder the workspace mounts over: a binary goes to
-  `/usr/local/bin/<name>`, so `command = ["<name>", ...]` finds it;
+- is listed in `scripts/dist.sh`, which builds it for the image and the release tarballs,
+  and in `scripts/smoke_tarball.sh` (see [Release tarballs](#release-tarballs)). The image
+  installs it outside `/pyball/plugins`, the folder the workspace mounts over: a binary goes
+  to `/usr/local/bin/<name>`, so `command = ["<name>", ...]` finds it;
 - checks, in its `check` target, every call it makes against `plugins/openapi.json`:
   each route it calls, the fields it reads with their types, and the bodies it sends;
 - writes its messages from its own `lang/<locale>.json` tables (`en` and `es`), looked up by
@@ -96,8 +97,6 @@ uses only the plugin API, like any other plugin. Each one:
   then English's, key by key, with the club's files of `data/plugins/<name>/lang/` laid over
   each, warning once at startup when the exact locale has none; a Rust plugin embeds its
   tables and loads them with `pyball_client::Messages`;
-- ships in the release tarballs: it is listed in `scripts/dist.sh` and
-  `scripts/smoke_tarball.sh` (see [Release tarballs](#release-tarballs));
 - is documented in `docs/plugins/<name>/README.md` (EN/ES) and listed in
   `docs/plugins/README.md`.
 
@@ -112,8 +111,7 @@ plugin API client and its event stream, the `endpoints!` table every call goes t
 the contract check of those calls against `plugins/openapi.json`, and the environment,
 `config.toml` table and `data/plugins/<name>/` folder of a plugin. Each plugin keeps its
 own types, with only the fields it reads. `clients/pyball-client-rs` has the same `check` and
-`build` targets, and the Dockerfile stage of each plugin that uses
-it copies it too.
+`build` targets.
 
 ## Contract suite
 
@@ -215,12 +213,13 @@ clocks.
 
 ## Image
 
-The `image` CI job always runs: it builds `docker/Dockerfile` through
-`scripts/docker_build.sh`, the script `publish-deploy` pushes with, then
+The image holds the binaries of this machine's release tarball: `scripts/docker_build.sh`,
+the script `publish-deploy` pushes with, runs `scripts/dist.sh` and copies them in. The
+`image` CI job always runs: it builds the image through that script, then
 `scripts/smoke_docker.sh` starts the container with the template's `[pyball.core]` table as
 its only config and fails unless `/manage` answers 200. `make docker-smoke` runs both
 locally, as the job does. A file the Dockerfile leaves out fails `check` before the merge,
-not after the release tag. The build cache lives in `type=gha`.
+not after the release tag. The job caches the crates' `target/` folders.
 
 ## Release tarballs
 
