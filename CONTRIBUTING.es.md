@@ -12,6 +12,7 @@ Necesitas:
 
 - [rustup](https://rustup.rs/) para el núcleo, la suite de contrato, `funnelbot` y los plugins
   en Rust
+- [Docker](https://docs.docker.com/get-docker/) para `make check` y las pruebas de smoke
 - Node >= 22.12 para los tests de `web/`; sin él, ejecuta `make web` en la imagen de la CI:
 
   ```bash
