@@ -333,7 +333,7 @@ jobs:
         shell: bash
         run: |
           # shellcheck disable=SC2029  # VERSION/APPS_DIR expand here on purpose
-          ./deploy/deploy_input.sh compose.app.yaml \
+          ./deploy/deploy_input.sh deploy/compose.app.yaml \
             | ssh "$SERVER" "VERSION=${TAG#v} sh -s -- ${APPS_DIR:?}/*/"
 
   # Caddy and funnelbot are published and deployed only when their files
@@ -344,7 +344,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.release.outputs.tag || inputs.tag }}
-      CADDY_PATHS: docker/Dockerfile.caddy deploy/caddy deploy/funnelbot rust-toolchain.toml compose.caddy.yaml
+      CADDY_PATHS: docker/Dockerfile.caddy deploy/caddy deploy/funnelbot rust-toolchain.toml deploy/compose.caddy.yaml
     steps:
       - uses: actions/checkout@v7
         with:
@@ -395,5 +395,5 @@ jobs:
           # Only the Caddyfile: enabled/ holds funnelbot's on/off state.
           scp deploy/caddy/Caddyfile "$SERVER:$CADDY_DIR/"
           # shellcheck disable=SC2029  # VERSION/CADDY_DIR expand here on purpose
-          ./deploy/deploy_input.sh compose.caddy.yaml \
+          ./deploy/deploy_input.sh deploy/compose.caddy.yaml \
             | ssh "$SERVER" "VERSION=${TAG#v} HEALTH_MODE=caddy sh -s -- ${CADDY_DIR:?}"
