@@ -54,6 +54,7 @@ const MAX_BACKOFF: Duration = Duration::from_secs(60);
 /// How long a plugin must run for its next restart to wait [`MIN_BACKOFF`] again.
 const STABLE_AFTER: Duration = Duration::from_secs(60);
 /// How long a plugin has to exit after SIGTERM before it is killed.
+#[cfg(unix)]
 const STOP_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long the output of a plugin that ended is still read: a process it left behind may
 /// hold the pipe open.
