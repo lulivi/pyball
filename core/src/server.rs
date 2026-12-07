@@ -93,16 +93,15 @@ pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Res
             End::Reload(next, reply) => (*next, reply),
         };
         if (next.listen_address, next.api_port) != (config.listen_address, config.api_port) {
-            // One port cannot be held on two addresses, such as 0.0.0.0 and 127.0.0.1.
-            let same_port = next.api_port == config.api_port;
-            if same_port {
+            let mut bound = bind(&next);
+            // One port cannot be held on two addresses, such as 0.0.0.0 and 127.0.0.1: give
+            // the socket up only when it is what stands in the way.
+            let released = next.api_port == config.api_port
+                && matches!(&bound, Err(e) if e.kind() == std::io::ErrorKind::AddrInUse);
+            if released {
                 socket = None;
+                bound = bind_released(&next).await;
             }
-            let bound = if same_port {
-                bind_released(&next).await
-            } else {
-                bind(&next)
-            };
             match bound {
                 Ok(bound) => socket = Some(bound),
                 Err(error) => {
@@ -111,7 +110,7 @@ pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Res
                         next.listen_address, next.api_port
                     );
                     tracing::error!("Reload failed: {message}");
-                    if same_port {
+                    if released {
                         socket = Some(bind_released(&config).await?);
                     }
                     let _ = reply.send(Err(message));
