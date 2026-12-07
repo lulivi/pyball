@@ -25,8 +25,7 @@ open PyBall with), then:
 ./pyball
 ```
 
-and open `http://localhost:8000/manage?token=<your manage_token>`. `--bootstrap` is for
-Docker; this folder needs none.
+and open `http://localhost:8000/manage?token=<your manage_token>`.
 
 ## Documentation
 

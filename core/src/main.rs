@@ -18,33 +18,29 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! The `pyball` command: serve the workspace of `--config`, or `--bootstrap` one.
+//! The `pyball` command: serve the workspace of `--config`.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use pyball::config::Config;
-use pyball::{alerts, bootstrap, server};
+use pyball::{alerts, server};
 use tracing_subscriber::filter::LevelFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
 /// The `--help` text.
-const USAGE: &str = "usage: pyball [--config PATH] [--bootstrap]
+const USAGE: &str = "usage: pyball [--config PATH]
 
 PyBall server (manage, match)
 
-  --config PATH  Path to config.toml (default: config.toml)
-  --bootstrap    Generate a deployment workspace (config.toml, compose.yaml, .env,
-                 README.md) and exit";
+  --config PATH  Path to config.toml (default: config.toml)";
 
 fn main() -> ExitCode {
     let mut config = PathBuf::from("config.toml");
-    let mut bootstrap = false;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "--bootstrap" => bootstrap = true,
             "--config" => match args.next() {
                 Some(path) => config = path.into(),
                 None => return usage_error("--config needs a path"),
@@ -58,18 +54,6 @@ fn main() -> ExitCode {
                 None => return usage_error(&format!("unrecognized argument: {other}")),
             },
         }
-    }
-    if bootstrap {
-        return match bootstrap::init_workspace(&config) {
-            Ok(report) => {
-                print!("{report}");
-                ExitCode::SUCCESS
-            }
-            Err(errors) => {
-                eprintln!("{errors}");
-                ExitCode::FAILURE
-            }
-        };
     }
     let path = config;
     let config = match Config::load(&path) {

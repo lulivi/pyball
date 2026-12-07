@@ -21,7 +21,8 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - `contract/` — the contract suite the core passes (see [Contract suite](#contract-suite)).
 - `scripts/` — the build, check and smoke scripts the `Makefile` and CI run.
 - `templates/` — what users receive: the sample `config.toml`, the Docker workspace's
-  `compose.yaml` and README, and the release tarball's README.
+  `compose.yaml` and README, and the release tarball's README. The image's `--bootstrap`,
+  `docker/bootstrap-pyball.sh`, writes the Docker workspace from them.
 - `deploy/` and `docker/` — the deployment, the images, the shared Caddy and `funnelbot`, a Rust
   crate in `deploy/funnelbot/`
   (see [deployment.md](deployment.md)).
@@ -36,9 +37,6 @@ and stop first on SIGINT or SIGTERM, before the event streams close and the serv
 A reload (`server::Reload::trigger`, which saving the settings from `/manage` calls) rereads `config.toml`, then stops the
 listener and the plugins and starts them again with it. A file that fails to load, or a port
 that cannot be bound, keeps the previous configuration running and returns the error.
-
-`pyball --bootstrap` only generates a deployment workspace (`config.toml`,
-`compose.yaml`, `.env`, ...) and exits. It never touches a running app.
 
 ## One server
 
@@ -151,8 +149,7 @@ it, and so does the `contract` CI job. A change to `/api/v1`, the page API or th
 `core/` is the `pyball` crate, the core the image runs (see
 [ADR 0001](adr/0001-rust-core-behind-contract-suite.md)):
 
-- `config.rs` loads `config.toml`, with its defaults and env overrides; `bootstrap.rs` is
-  `--bootstrap`, writing `templates/`.
+- `config.rs` loads `config.toml`, with its defaults and env overrides.
 - `data.rs` reads and writes `players.json`, `meetups/*.json` and `legacy_stats.json`,
   each update of `players.json` under one lock and each change of `meetups/` under
   another, held until its event is recorded; `events.rs` is `events.jsonl` and its live

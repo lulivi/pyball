@@ -37,6 +37,10 @@ COPY ${DIST}/plugins/ /usr/local/bin/
 
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 
+# What --bootstrap runs, and the files it writes.
+COPY docker/bootstrap-pyball.sh /usr/local/bin/bootstrap-pyball
+COPY templates/config.toml templates/compose.yaml templates/docker_README.md /usr/local/share/pyball/
+
 WORKDIR /pyball
 RUN chown -R pyballuser:pyballgroup /pyball
 

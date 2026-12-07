@@ -23,8 +23,8 @@ Necesitas:
 ## Ejecutar desde el código fuente
 
 ```bash
-# solo la primera vez, genera config.toml
-cargo run --manifest-path core/Cargo.toml -- --bootstrap
+# solo la primera vez, y edítalo después
+cp templates/config.toml config.toml
 # /manage + /match y los plugins declarados
 cargo run --manifest-path core/Cargo.toml
 
