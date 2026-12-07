@@ -82,6 +82,19 @@ command = ["sh", "-c", "echo run >> runs.txt; exit 1"]
 }
 
 #[test]
+fn a_plugin_that_leaves_a_child_behind_is_started_again() {
+    let core = Core::start_with_config(
+        r#"[pyball.plugins.leaver]
+command = ["sh", "-c", "sleep 300 & echo run >> runs.txt; exit 1"]
+"#,
+    );
+    let runs = core.workspace_path("runs.txt");
+    wait_until("a restart", 20, || {
+        fs::read_to_string(&runs).is_ok_and(|text| text.lines().count() >= 2)
+    });
+}
+
+#[test]
 fn stopping_the_core_stops_each_plugin_with_its_children() {
     let core = Core::start_with_config(
         r#"[pyball.plugins.parent]

@@ -28,17 +28,15 @@
 //! that lasted 60 s resets the wait.
 
 use std::collections::VecDeque;
-use std::os::fd::OwnedFd;
+use std::io::{BufRead, BufReader};
 use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
 use std::process::{ExitStatus, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::net::unix::pipe;
 use tokio::process::{Child, Command};
-use tokio::sync::watch;
+use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 
 use crate::api::Credentials;
@@ -58,6 +56,9 @@ const MAX_BACKOFF: Duration = Duration::from_secs(60);
 const STABLE_AFTER: Duration = Duration::from_secs(60);
 /// How long a plugin has to exit after SIGTERM before it is killed.
 const STOP_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long the output of a plugin that ended is still read: a process it left behind may
+/// hold the pipe open.
+const DRAIN_TIMEOUT: Duration = Duration::from_secs(1);
 
 /// The running plugins, kept running until [`Supervisor::stop`].
 pub struct Supervisor {
@@ -197,42 +198,40 @@ impl Run {
     /// `None` when the core is stopping and stopped it.
     async fn run_once(&mut self) -> Option<(String, String)> {
         let name = &self.plugin.name;
-        let (mut child, output) = match self.spawn() {
+        let (mut child, mut output) = match self.spawn() {
             Ok(spawned) => spawned,
             Err(error) => return Some((format!("could not start: {error}"), String::new())),
         };
         let group = child.id().map_or(0, |pid| pid as i32);
         tracing::info!("Plugin {name} started (pid {group})");
-        let mut output = BufReader::new(output);
         let mut last = VecDeque::with_capacity(LAST_LINES);
-        let mut line = Vec::new();
         loop {
-            line.clear();
             tokio::select! {
-                read = output.read_until(b'\n', &mut line) => {
-                    if !matches!(read, Ok(n) if n > 0) {
-                        break;
-                    }
-                    let text = String::from_utf8_lossy(&line).trim_end().to_owned();
-                    tracing::info!(plugin = %name, "{text}");
-                    if last.len() == LAST_LINES {
-                        last.pop_front();
-                    }
-                    last.push_back(text);
+                line = output.recv() => {
+                    let Some(line) = line else { break };
+                    record(name, &line, &mut last);
                 }
+                _ = child.wait() => break,
                 _ = stopped(&mut self.stopping) => {
                     terminate(&mut child, group).await;
                     return None;
                 }
             }
         }
-        signal_group(group, libc::SIGKILL); // its output stopped being readable
+        signal_group(group, libc::SIGKILL); // what it left running, or itself if it closed its output
         let status = child.wait().await.ok()?;
+        let _ = tokio::time::timeout(DRAIN_TIMEOUT, async {
+            while let Some(line) = output.recv().await {
+                record(name, &line, &mut last);
+            }
+        })
+        .await;
         Some(ending(status, &last))
     }
 
-    /// Start the plugin, its stdout and stderr on one pipe, and return it with that pipe.
-    fn spawn(&self) -> std::io::Result<(Child, pipe::Receiver)> {
+    /// Start the plugin, its stdout and stderr on one pipe, and return it with the lines a
+    /// thread reads from that pipe.
+    fn spawn(&self) -> std::io::Result<(Child, mpsc::Receiver<Vec<u8>>)> {
         let (reader, writer) = std::io::pipe()?;
         let mut command = Command::new(&self.plugin.command[0]);
         command
@@ -248,9 +247,28 @@ impl Run {
             .kill_on_drop(true);
         let child = command.spawn()?;
         drop(command); // closes our copies of the pipe's write end
-        let output = pipe::Receiver::from_owned_fd(OwnedFd::from(reader))?;
+        let (sender, output) = mpsc::channel(LAST_LINES);
+        // A thread of its own: reading may outlive the plugin, and must not delay a stop.
+        std::thread::spawn(move || {
+            for line in BufReader::new(reader).split(b'\n') {
+                let Ok(line) = line else { break };
+                if sender.blocking_send(line).is_err() {
+                    break;
+                }
+            }
+        });
         Ok((child, output))
     }
+}
+
+/// Log a line of a plugin's output, and keep it among the `last` ones.
+fn record(name: &str, line: &[u8], last: &mut VecDeque<String>) {
+    let text = String::from_utf8_lossy(line).trim_end().to_owned();
+    tracing::info!(plugin = %name, "{text}");
+    if last.len() == LAST_LINES {
+        last.pop_front();
+    }
+    last.push_back(text);
 }
 
 /// Wait until the core is stopping.
