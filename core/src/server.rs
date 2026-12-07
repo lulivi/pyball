@@ -111,10 +111,10 @@ pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Res
                         next.listen_address, next.api_port
                     );
                     tracing::error!("Reload failed: {message}");
-                    let _ = reply.send(Err(message));
                     if same_port {
                         socket = Some(bind_released(&config).await?);
                     }
+                    let _ = reply.send(Err(message));
                     continue;
                 }
             }
