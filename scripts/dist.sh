@@ -33,7 +33,7 @@ PLUGINS=(siesta activity telegram)
 [[ $# -gt 0 ]] || set -- "$(uname -m)-unknown-linux-musl"
 export PYBALL_VERSION="${PYBALL_VERSION:-$(./scripts/get_app_version.sh)}"
 
-# Each crate pins its toolchain, which starts without the target.
+# The toolchain rust-toolchain.toml pins starts without the target.
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e CARGO_HOME=/io/target/cargo-home \
   -e PYBALL_VERSION -e PLUGINS="${PLUGINS[*]}" -v "$PWD":/io -w /io "$IMAGE" bash -euc '
     for crate in core $(printf "plugins/%s " $PLUGINS); do

@@ -101,9 +101,9 @@ uses only the plugin API, like any other plugin. Each one:
 - is documented in `docs/plugins/<name>/README.md` (EN/ES) and listed in
   `docs/plugins/README.md`.
 
-`siesta`, `activity` and `telegram` are written in Rust: each `rust-toolchain.toml` pins
-the same Rust version, and `docker/Dockerfile.ci` and their stages in `docker/Dockerfile`
-use it too. The image holds no Python: its binaries are static, and it adds only
+`siesta`, `activity` and `telegram` are written in Rust. Every Rust folder builds with the
+version the root `rust-toolchain.toml` pins, and its `Makefile` includes `rust.mk`, which
+has the `check` target. The image holds no Python: its binaries are static, and it adds only
 fontconfig and the emoji font the stats image's section titles use, and `setpriv` for the
 entrypoint.
 
@@ -112,7 +112,7 @@ plugin API client and its event stream, the `endpoints!` table every call goes t
 the contract check of those calls against `plugins/openapi.json`, and the environment,
 `config.toml` table and `data/plugins/<name>/` folder of a plugin. Each plugin keeps its
 own types, with only the fields it reads. `clients/pyball-client-rs` has the same `check` and
-`build` targets and the same toolchain, and the Dockerfile stage of each plugin that uses
+`build` targets, and the Dockerfile stage of each plugin that uses
 it copies it too.
 
 ## Contract suite

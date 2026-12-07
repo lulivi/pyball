@@ -1,7 +1,8 @@
-# Same Rust version as deploy/funnelbot/rust-toolchain.toml.
-FROM rust:1.97-alpine AS build
+# rustup installs the version rust-toolchain.toml pins.
+FROM rust:alpine AS build
 RUN apk add --no-cache musl-dev
 WORKDIR /src
+COPY rust-toolchain.toml .
 COPY deploy/funnelbot/Cargo.toml deploy/funnelbot/Cargo.lock ./
 COPY deploy/funnelbot/src src
 RUN cargo build --release --locked

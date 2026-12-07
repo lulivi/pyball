@@ -36,14 +36,14 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
 
 RUN pip install --no-cache-dir --root-user-action=ignore uv
 
-# Rust for the Rust core, the bundled plugins and the contract suite; keep in step
-# with the rust-toolchain.toml of core, clients/*, plugins/* and contract.
+# Rust for the Rust crates, in the version rust-toolchain.toml pins.
 ENV RUSTUP_HOME=/usr/local/rustup \
     CARGO_HOME=/usr/local/cargo \
     PATH=/usr/local/cargo/bin:${PATH}
+COPY rust-toolchain.toml /tmp/toolchain/
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-    | sh -s -- -y --no-modify-path --profile minimal --default-toolchain 1.97 \
-        --component rustfmt,clippy \
+    | sh -s -- -y --no-modify-path --default-toolchain none \
+    && cd /tmp/toolchain && rustup toolchain install \
     && chmod -R a+w "$RUSTUP_HOME" "$CARGO_HOME"
 
 # Node and npm for the web/ tests.

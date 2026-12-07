@@ -41,6 +41,7 @@ jobs:
           filters: |
             dockerfile:
               - docker/Dockerfile.ci
+              - rust-toolchain.toml
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -83,7 +84,7 @@ jobs:
           path: |
             deploy/funnelbot/target
             /usr/local/cargo/registry
-          key: funnelbot-${{ hashFiles('deploy/funnelbot/Cargo.lock', 'deploy/funnelbot/rust-toolchain.toml') }}
+          key: funnelbot-${{ hashFiles('deploy/funnelbot/Cargo.lock', 'rust-toolchain.toml') }}
       - run: make funnelbot
 
   plugins:
@@ -105,7 +106,7 @@ jobs:
             clients/*/target
             plugins/*/target
             /usr/local/cargo/registry
-          key: plugins-${{ hashFiles('clients/*/Cargo.lock', 'clients/*/rust-toolchain.toml', 'plugins/*/Cargo.lock', 'plugins/*/rust-toolchain.toml') }}
+          key: plugins-${{ hashFiles('clients/*/Cargo.lock', 'plugins/*/Cargo.lock', 'rust-toolchain.toml') }}
       - run: make plugins-check
 
   core:
@@ -126,7 +127,7 @@ jobs:
           path: |
             core/target
             /usr/local/cargo/registry
-          key: core-${{ hashFiles('core/Cargo.lock', 'core/rust-toolchain.toml') }}
+          key: core-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml') }}
       - run: make core
 
   # The contract suite against the Rust core.
@@ -149,7 +150,7 @@ jobs:
             core/target
             contract/target
             /usr/local/cargo/registry
-          key: contract-${{ hashFiles('core/Cargo.lock', 'contract/Cargo.lock', 'contract/rust-toolchain.toml') }}
+          key: contract-${{ hashFiles('core/Cargo.lock', 'contract/Cargo.lock', 'rust-toolchain.toml') }}
       - run: make contract
 
   # The web/ tests, Vitest over jsdom.
@@ -377,7 +378,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.release.outputs.tag || inputs.tag }}
-      CADDY_PATHS: docker/Dockerfile.caddy deploy/caddy deploy/funnelbot compose.caddy.yaml
+      CADDY_PATHS: docker/Dockerfile.caddy deploy/caddy deploy/funnelbot rust-toolchain.toml compose.caddy.yaml
     steps:
       - uses: actions/checkout@v7
         with:

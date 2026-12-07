@@ -19,12 +19,12 @@
 # SOFTWARE.
 
 # --- core: the PyBall core, a static (musl) binary with web/ built in ---
-# Same Rust version as core/rust-toolchain.toml.
-FROM rust:1.97-alpine AS core
+FROM rust:alpine AS core
 
 RUN apk add --no-cache musl-dev
 
 WORKDIR /src
+COPY rust-toolchain.toml .
 
 # Dependencies first: this layer only changes with the manifest and lockfile.
 COPY core/Cargo.toml core/Cargo.lock core/
@@ -46,12 +46,12 @@ RUN touch core/src/lib.rs core/src/main.rs && cd core && cargo build --release -
 
 
 # --- siesta: the bundled siesta plugin, a static (musl) binary ---
-# Same Rust version as plugins/siesta/rust-toolchain.toml.
-FROM rust:1.97-alpine AS siesta
+FROM rust:alpine AS siesta
 
 RUN apk add --no-cache musl-dev
 
 WORKDIR /src
+COPY rust-toolchain.toml .
 COPY clients/pyball-client-rs/Cargo.toml clients/pyball-client-rs/
 COPY clients/pyball-client-rs/src clients/pyball-client-rs/src
 COPY plugins/siesta/Cargo.toml plugins/siesta/Cargo.lock plugins/siesta/
@@ -60,12 +60,12 @@ RUN cd plugins/siesta && cargo build --release --locked
 
 
 # --- activity: the bundled activity feed plugin, a static (musl) binary ---
-# Same Rust version as plugins/activity/rust-toolchain.toml.
-FROM rust:1.97-alpine AS activity
+FROM rust:alpine AS activity
 
 RUN apk add --no-cache musl-dev
 
 WORKDIR /src
+COPY rust-toolchain.toml .
 COPY clients/pyball-client-rs/Cargo.toml clients/pyball-client-rs/
 COPY clients/pyball-client-rs/src clients/pyball-client-rs/src
 COPY plugins/activity/Cargo.toml plugins/activity/Cargo.lock plugins/activity/
@@ -73,12 +73,12 @@ COPY plugins/activity/src plugins/activity/src
 RUN cd plugins/activity && cargo build --release --locked
 
 # --- telegram: the bundled telegram plugin, a static (musl) binary ---
-# Same Rust version as plugins/telegram/rust-toolchain.toml.
-FROM rust:1.97-alpine AS telegram
+FROM rust:alpine AS telegram
 
 RUN apk add --no-cache musl-dev
 
 WORKDIR /src
+COPY rust-toolchain.toml .
 COPY clients/pyball-client-rs/Cargo.toml clients/pyball-client-rs/
 COPY clients/pyball-client-rs/src clients/pyball-client-rs/src
 COPY plugins/telegram/Cargo.toml plugins/telegram/Cargo.lock plugins/telegram/

@@ -109,9 +109,9 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
 - se documenta en `docs/plugins/<nombre>/README.es.md` (EN/ES) y aparece en
   `docs/plugins/README.es.md`.
 
-`siesta`, `activity` y `telegram` están escritos en Rust: cada `rust-toolchain.toml` fija
-la misma versión de Rust, y `docker/Dockerfile.ci` y sus etapas de `docker/Dockerfile` la
-usan también. La imagen no lleva Python: sus binarios son estáticos y solo añade
+`siesta`, `activity` y `telegram` están escritos en Rust. Cada carpeta de Rust compila con la
+versión que fija el `rust-toolchain.toml` de la raíz, y su `Makefile` incluye `rust.mk`, que
+tiene el objetivo `check`. La imagen no lleva Python: sus binarios son estáticos y solo añade
 fontconfig, la fuente de emojis que usan los títulos de sección de la imagen de
 estadísticas y `setpriv` para el entrypoint.
 
