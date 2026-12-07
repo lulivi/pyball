@@ -23,6 +23,7 @@
 
 use std::net::TcpListener;
 use std::path::Path;
+use std::sync::atomic::{AtomicU16, Ordering};
 use std::time::Duration;
 
 use pyball::config::Config;
@@ -58,13 +59,15 @@ command = {PROBE}
     )
 }
 
-/// A free port.
+/// A free port, below the ephemeral range so that no other test or client is handed it.
 fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
+    static NEXT: AtomicU16 = AtomicU16::new(20_000);
+    loop {
+        let port = NEXT.fetch_add(1, Ordering::Relaxed);
+        if TcpListener::bind(("0.0.0.0", port)).is_ok() {
+            return port;
+        }
+    }
 }
 
 /// The name the manage manifest of the server on `port` carries, `None` while it is down.
