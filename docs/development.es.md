@@ -22,7 +22,10 @@ comprobaciones y las convenciones de commits y pull requests, consulta
   lenguaje; ninguno es un plugin.
 - `contract/` — la suite de contrato que pasa el núcleo (ver
   [Suite de contrato](#suite-de-contrato)).
-- `deploy/` y `docker/` — la imagen y los tarballs de la release, el despliegue, y el Caddy y el `funnelbot`
+- `scripts/` — los scripts de build, comprobación y smoke que ejecutan el `Makefile` y la CI.
+- `templates/` — lo que reciben los usuarios: el `config.toml` de ejemplo, el `compose.yaml`
+  y el README del workspace de Docker, y el README del tarball de la release.
+- `deploy/` y `docker/` — el despliegue, las imágenes, y el Caddy y el `funnelbot`
   compartidos (ver [deployment.es.md](deployment.es.md)).
 - `docs/` — documentación para el usuario, en inglés y español.
 
@@ -100,8 +103,8 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
   exacto no tiene, y superpone los archivos del club de `data/plugins/<nombre>/lang/` a cada
   uno; un plugin en Rust incluye sus tablas en el binario y las carga con
   `pyball_client::Messages`;
-- va en los tarballs de la release: aparece en `deploy/dist.sh` y
-  `deploy/smoke_tarball.sh` (ver [Tarballs de la release](#tarballs-de-la-release));
+- va en los tarballs de la release: aparece en `scripts/dist.sh` y
+  `scripts/smoke_tarball.sh` (ver [Tarballs de la release](#tarballs-de-la-release));
 - se documenta en `docs/plugins/<nombre>/README.es.md` (EN/ES) y aparece en
   `docs/plugins/README.es.md`.
 
@@ -161,7 +164,7 @@ la API de páginas o en los formatos de `data/` actualiza estos tests en el mism
 [ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)):
 
 - `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno;
-  `bootstrap.rs` es `--bootstrap`, que escribe `core/templates/`.
+  `bootstrap.rs` es `--bootstrap`, que escribe `templates/`.
 - `data.rs` lee y escribe `players.json`, `meetups/*.json` y `legacy_stats.json`, cada
   actualización de `players.json` bajo un cerrojo y cada cambio de `meetups/` bajo otro,
   que dura hasta registrar su evento; `events.rs` es `events.jsonl` y sus suscriptores en
@@ -226,18 +229,18 @@ relojes.
 ## Imagen
 
 El job `image` de la CI se ejecuta siempre: construye `docker/Dockerfile` con
-`deploy/docker_build.sh`, el script con el que `publish-deploy` publica, y
-`deploy/smoke_image.sh` arranca el contenedor con la tabla `[pyball.core]` de la
+`scripts/docker_build.sh`, el script con el que `publish-deploy` publica, y
+`scripts/smoke_docker.sh` arranca el contenedor con la tabla `[pyball.core]` de la
 plantilla como única configuración y falla si `/manage` no responde 200.
-`make image-smoke` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
+`make docker-smoke` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
 antes de fusionar, no después de la etiqueta de la versión. La caché de la construcción
 vive en `type=gha`.
 
 ## Tarballs de la release
 
-`deploy/dist.sh <target>` compila de forma cruzada el núcleo y los plugins incluidos como
+`scripts/dist.sh <target>` compila de forma cruzada el núcleo y los plugins incluidos como
 binarios estáticos con `cargo-zigbuild` en Docker y empaqueta
-`dist/pyball-<versión>-linux-<arch>.tar.gz`. `deploy/smoke_tarball.sh` extrae uno y falla
+`dist/pyball-<versión>-linux-<arch>.tar.gz`. `scripts/smoke_tarball.sh` extrae uno y falla
 si `pyball` no sirve `/manage` y ejecuta el plugin `siesta`, así que necesita una máquina
 de la arquitectura del tarball. `make tarball-smoke` hace ambas cosas para la de esta
 máquina.

@@ -78,7 +78,7 @@ clippy::missing_docs_in_private_items)]` in a library; the type keeps its doc co
 Skills live in `.agents/skills/`. Read the skill before the change it covers:
 
 - **Config keys** — adding, renaming or removing a `config.toml` key changes the core's
-  loader, the `core/templates/config.toml` template and the `docs/setup.md` tables together:
+  loader, the `templates/config.toml` template and the `docs/setup.md` tables together:
   [add-config-key](.agents/skills/add-config-key/SKILL.md).
 - **Plugins** — a new bundled plugin, or a new integration (WhatsApp, Slack, ...), follows
   [Bundled plugins](docs/development.md#bundled-plugins).

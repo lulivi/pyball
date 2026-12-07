@@ -71,26 +71,26 @@ web:
 
 .PHONY: build
 build:
-	./deploy/docker_build.sh
+	./scripts/docker_build.sh
 
 .PHONY: publish
 publish:
-	./deploy/docker_build.sh --push
+	./scripts/docker_build.sh --push
 
 # Build the release image as CI does, then check that it serves /manage; BUILD_ARGS go to docker build
 
-.PHONY: image-smoke
-image-smoke:
-	./deploy/docker_build.sh --image pyball-smoke -- --load $(BUILD_ARGS)
-	./deploy/smoke_image.sh "pyball-smoke:$$(./deploy/get_app_version.sh)"
+.PHONY: docker-smoke
+docker-smoke:
+	./scripts/docker_build.sh --image pyball-smoke -- --load $(BUILD_ARGS)
+	./scripts/smoke_docker.sh "pyball-smoke:$$(./scripts/get_app_version.sh)"
 
 # Build this machine's release tarball as CI does, then check that it serves /manage
 
 .PHONY: tarball-smoke
 tarball-smoke:
-	./deploy/dist.sh
-	./deploy/smoke_tarball.sh "dist/pyball-$$(./deploy/get_app_version.sh)-linux-$$(uname -m).tar.gz"
+	./scripts/dist.sh
+	./scripts/smoke_tarball.sh "dist/pyball-$$(./scripts/get_app_version.sh)-linux-$$(uname -m).tar.gz"
 
 .PHONY: run
 run:
-	PYBALL_LOCAL_WORKSPACE=~/g/apps/pyball/configs/test/ ./deploy/run_locally.sh
+	PYBALL_LOCAL_WORKSPACE=~/g/apps/pyball/configs/test/ ./scripts/run_locally.sh

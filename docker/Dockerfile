@@ -35,7 +35,7 @@ COPY core/src core/src
 COPY core/assets core/assets
 COPY core/lang core/lang
 COPY web web
-COPY core/templates core/templates
+COPY templates templates
 COPY plugins/openapi.json plugins/openapi.json
 
 # The version changes on every commit, so it comes last. The touch makes cargo rebuild the

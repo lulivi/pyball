@@ -201,11 +201,11 @@ jobs:
       - uses: crazy-max/ghaction-github-runtime@v4
       - name: Build the image and smoke test /manage
         run: |
-          make image-smoke BUILD_ARGS="--cache-from type=gha,scope=image \
+          make docker-smoke BUILD_ARGS="--cache-from type=gha,scope=image \
             --cache-to type=gha,scope=image,mode=max"
 
   # The release tarballs, on PRs too so a broken one never reaches a release. This matrix
-  # is the release targets; deploy/dist.sh has none.
+  # is the release targets; scripts/dist.sh has none.
   dist:
     runs-on: ubuntu-latest
     strategy:
@@ -218,7 +218,7 @@ jobs:
           ref: ${{ inputs.tag || github.sha }}
           fetch-depth: 0
       # The binaries carry their version, so on main it is the one `release` will tag.
-      # Elsewhere deploy/dist.sh names a development one; pull requests still ask for the
+      # Elsewhere scripts/dist.sh names a development one; pull requests still ask for the
       # next version, so that a failure here shows before it can stop a release.
       - name: Choose the version
         env:
@@ -234,7 +234,7 @@ jobs:
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             echo "PYBALL_VERSION=$version" >> "$GITHUB_ENV"
           fi
-      - run: ./deploy/dist.sh ${{ matrix.target }}
+      - run: ./scripts/dist.sh ${{ matrix.target }}
       - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.target }}
@@ -260,7 +260,7 @@ jobs:
         with:
           name: dist-${{ matrix.target }}
           path: dist
-      - run: ./deploy/smoke_tarball.sh dist/*.tar.gz
+      - run: ./scripts/smoke_tarball.sh dist/*.tar.gz
 
   actionlint:
     if: github.event_name != 'workflow_dispatch'
@@ -370,7 +370,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Publish the image
-        run: ./deploy/docker_build.sh --push --release
+        run: ./scripts/docker_build.sh --push --release
       - uses: ./.github/actions/ssh-agent
         with:
           private-key: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
