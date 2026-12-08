@@ -37,6 +37,7 @@
   .btn-purple { background: #7c3aed; }
   .btn-gray { background: #334155; }
   .btn-amber { background: #b45309; }
+  a.btn { display: block; box-sizing: border-box; text-align: center; text-decoration: none; }
   .btn-sm { width: auto; padding: 8px 14px; font-size: 0.82rem; font-weight: bold; color: white; border: none; border-radius: 6px; cursor: pointer; }
   .btn-sm.gray  { background: #334155; }
   .btn-sm.green { background: #16a34a; }
@@ -203,6 +204,14 @@
 </details>
 </div>
 
+<!-- The kept messages (js/i18n.js) before the first paint: the modules run after it, and
+     until then the markup's English would flash. -->
+<script>
+  try {
+    const kept = JSON.parse(localStorage.getItem('pyball-messages')) || {};
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = kept[el.dataset.i18n] ?? el.textContent; });
+  } catch { /* unreadable: the modules load them anew */ }
+</script>
 <script type="module" src="/js/manage/main.js"></script>
 <script type="module" src="/js/manage/backup.js"></script>
 <script type="module" src="/js/manage/settings.js"></script>

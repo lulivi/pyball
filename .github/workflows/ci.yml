@@ -216,11 +216,17 @@ jobs:
           - x86_64-pc-windows-gnu
           - x86_64-apple-darwin
           - aarch64-apple-darwin
+          - android
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.sha }}
           fetch-depth: 0
+      - uses: actions/cache@v6
+        if: matrix.target == 'android'
+        with:
+          path: target/android
+          key: apk-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml', 'apps/android/**/*.kts') }}
       # The binaries carry their version, so on main it is the one `release` will tag.
       # Elsewhere scripts/dist.sh names a development one; pull requests still ask for the
       # next version, so that a failure here shows before it can stop a release.
@@ -238,15 +244,32 @@ jobs:
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             echo "PYBALL_VERSION=$version" >> "$GITHUB_ENV"
           fi
+      # The APK of a release is signed with the release key, else with a debug one.
+      - name: Put the release key in place
+        if: matrix.target == 'android' && (github.ref == 'refs/heads/main' || inputs.tag != '')
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "The ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets are missing."
+            exit 1
+          fi
+          echo "$KEYSTORE" | base64 -d > release.keystore
+          echo "ANDROID_KEYSTORE=release.keystore" >> "$GITHUB_ENV"
       - run: make dist TARGETS=${{ matrix.target }}
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ env.ANDROID_KEYSTORE != '' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: pyball
       - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.target }}
           path: |
             dist/*.tar.gz*
             dist/*.zip*
+            dist/*.apk*
 
-  # Each archive on a machine of its OS and architecture.
+  # Each archive on a machine of its OS and architecture, the APK on an x86_64 emulator.
   smoke:
     needs: dist
     strategy:
@@ -268,6 +291,9 @@ jobs:
           - target: aarch64-apple-darwin
             runner: macos-latest
             archive: tar.gz
+          - target: android
+            runner: ubuntu-latest
+            archive: apk
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -278,8 +304,23 @@ jobs:
           name: dist-${{ matrix.target }}
           path: dist
       # Not through make, which Windows runners lack.
-      - shell: bash
+      - if: matrix.target != 'android'
+        shell: bash
         run: ./scripts/smoke_archive.sh dist/*.${{ matrix.archive }}
+      - name: Let the runner use KVM
+        if: matrix.target == 'android'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: matrix.target == 'android'
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          script: ./scripts/smoke_apk.sh dist/*.apk
 
   # The one check the main ruleset requires: it fails when any job above failed or was
   # cancelled, and lets skipped ones through (workflow_dispatch runs only dist and smoke).

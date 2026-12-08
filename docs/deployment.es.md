@@ -6,7 +6,7 @@ Por defecto, PyBall solo es accesible en la red local de la máquina que lo aloj
 `/manage` y `/match` son HTTP plano en el puerto que hayas configurado.
 Esta guía cubre dos formas de acceder desde fuera de esa red, según lo que tengas
 disponible. Para ejecutar PyBall en una máquina sin Docker, ver
-[Sin Docker](#sin-docker).
+[Sin Docker](#sin-docker); para ejecutarlo solo en un móvil, ver [App de Android](#app-de-android).
 
 | Tienes... | Usa | Resultado |
 |---|---|---|
@@ -257,3 +257,25 @@ tar -xf <archivo> -C <carpeta> --strip-components=1 --exclude='*/config.toml'
 ```
 
 En macOS, vuelve a ejecutar `xattr -dr com.apple.quarantine <carpeta>`.
+
+## App de Android
+
+PyBall también funciona entero en un móvil Android (8.0 o posterior), sin servidor y sin
+configurar nada. Descarga `pyball-<versión>-android.apk` de una
+[release](https://github.com/lulivi/pyball/releases), ábrelo en el móvil y permite instalar
+desde ese origen. La app abre `/manage`.
+
+- Solo ese móvil accede: el servidor escucha en `127.0.0.1`. El enlace del partido copiado
+  solo funciona en el propio móvil; usa **Abrir link partido** para llevar el marcador ahí.
+- Funciona mientras la app esté en recientes, con una notificación, y se detiene al quitarla
+  de recientes.
+- El idioma del club empieza siendo el del móvil (español o inglés). Cámbialo, como el resto
+  de ajustes, en `/manage`.
+- Los datos quedan en el almacenamiento privado de la app: **al desinstalarla se borran**, y
+  Android no hace copia de ellos. Expórtalos desde `/manage` de vez en cuando; para cambiar de
+  móvil, importa ese archivo en el nuevo.
+- Desliza hacia abajo en `/manage` para recargarlo, por ejemplo tras una importación.
+- Las exportaciones y las imágenes de estadísticas se guardan donde elijas, y **Compartir**
+  abre el menú de compartir del móvil.
+- La app no ejecuta ningún plugin, así que no hay bot de Telegram.
+- Para actualizar, instala el APK nuevo encima del anterior.

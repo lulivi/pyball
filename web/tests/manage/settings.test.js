@@ -60,6 +60,25 @@ describe('settings', () => {
     });
 });
 
+describe('saving', () => {
+    it('reloads the page once the server is back', async () => {
+        const reload = vi.fn();
+        vi.stubGlobal('location', { ...window.location, reload });
+        serveApi({
+            'GET /api/config': CONFIG,
+            'PUT /api/config': CONFIG,
+            'GET /api/players': [],
+            'GET /api/meetups/active': null,
+        });
+        await startPage('../js/manage/main.js', '../js/manage/settings.js');
+        click('.tab-btn', 'Configuración');
+        await vi.waitFor(() => expect($('[data-key=name]')).not.toBeNull());
+        $('[data-key=name]').value = 'Peña';
+        click('#settings-form button', 'Guardar');
+        await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 });
+    });
+});
+
 describe('import', () => {
     const PLAN = {
         apply: { core: { name: 'Other' }, plugins: { tg: 'chat_id = 9\nnew = 1\n' } },

@@ -6,7 +6,7 @@ import {
     _buildFreshFlowHTML, buildAddPlayerPanel, buildAddResults, buildCancelTrigger, buildChip,
     buildConvocatoriaDetail, buildConvocatoriaHeader, buildConvocatoriaRow,
     buildDateLocationEditor, buildManualCreatePanel, buildPanel, buildRosterText,
-    buildTeamButtonsRow, chipClass, chipLabel, copyLinkButton, escAttr, escHtml,
+    buildTeamButtonsRow, chipClass, chipLabel, copyLinkButton, escAttr, escHtml, openLinkButton,
 } from '../../js/manage/views.js';
 import { useMessages } from '../messages.js';
 
@@ -157,6 +157,9 @@ describe('meetup rows and editors', () => {
             .toEqual(['createOrRegenerateTeams(2, this)', 'createOrRegenerateTeams(3, this)']);
         const link = render(copyLinkButton('🔗 Link', '/match?a=1&b=2')).querySelector('button');
         expect([link.dataset.url, link.textContent]).toEqual(['/match?a=1&b=2', '🔗 Link']);
+        const open = render(openLinkButton('↗️ Open', '/match?a=1&b=2')).querySelector('a');
+        expect([open.getAttribute('href'), open.target, open.textContent])
+            .toEqual(['/match?a=1&b=2', '', '↗️ Open']);
     });
 
     it('builds the fresh flow: creation buttons, then a hidden review step', () => {

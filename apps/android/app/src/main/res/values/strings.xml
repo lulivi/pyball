@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">PyBall</string>
+    <string name="running">PyBall is running on this phone.</string>
+    <string name="start_failed">PyBall could not start. Close the app, restart the phone and open it again.</string>
+    <string name="saved">File saved</string>
+    <string name="file_failed">The file could not be saved or shared.</string>
+</resources>

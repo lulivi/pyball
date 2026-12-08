@@ -14,6 +14,7 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
   Vitest tests (see [Web tests](#web-tests)), run over jsdom by `make web` and the `web`
   CI job; they, `package.json`, `node_modules` and `openapi.json`, the page API's schema,
   stay out of the core's binary.
+- `apps/android/` — the Android app (see [Android app](#android-app)).
 - `plugins/` — the bundled plugins, one folder each (see
   [Bundled plugins](#bundled-plugins)), and `openapi.json`, the plugin contract.
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
@@ -235,6 +236,41 @@ The `dist` CI job builds every target of its matrix and `smoke` tests each on a 
 runner, on pull requests too; both are part of `check`, so a broken archive stops the
 release before its tag. On `main`, `dist` asks `semantic-release` for the version the
 `release` job will tag, and `publish-archives` attaches the tested files to that release.
+
+## Android app
+
+`apps/android/` is a Kotlin app around the core: it runs the core as a program, shows
+`/manage` in a WebView and gives the pages what a WebView lacks (dialogs, the file picker,
+downloads, pull to reload and, through `window.PyBallApp`, sharing). On first launch it writes
+`config.toml` from the template with `listen_address = "127.0.0.1"`, port 8765 and a random
+`manage_token`.
+
+`make dist TARGETS=android` (`scripts/dist.sh android`) runs `scripts/apk.sh`, which in the image of `docker/Dockerfile.android` (Android
+SDK, NDK, Gradle and Rust) builds the core for `arm64-v8a` and `x86_64` as `libpyball.so`
+(Android only runs programs from the app's native library folder) and writes
+`dist/pyball-<version>-android.apk`.
+
+`scripts/smoke_apk.sh` installs one on the device or emulator `adb` reaches and fails unless
+the app shows `/manage` and the core listens on `127.0.0.1` only. The APK is the `android`
+entry of the `dist` and `smoke` matrices (see [Release archives](#release-archives)), whose
+`smoke` runs the script on an x86_64 emulator.
+
+### Release key
+
+Android only installs an upgrade signed with the same key as the installed app, so losing
+it means every user has to uninstall, losing their data. Releases are signed with the key
+in the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets, and `dist (android)`
+fails on `main` without them; pull requests are signed with a debug key. To create it:
+
+```bash
+docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD:/key" eclipse-temurin:21-jdk-noble \
+  keytool -genkeypair -keystore /key/pyball.keystore -alias pyball -keyalg RSA \
+  -keysize 4096 -validity 10000 -dname CN=PyBall
+base64 -w0 pyball.keystore | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD   # asks for it
+```
+
+Keep `pyball.keystore` and its password somewhere safe, outside the repository.
 
 ## Match formats
 

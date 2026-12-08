@@ -24,7 +24,7 @@ El partido activo, si existe: pegar y reconocer una convocatoria
 ([paso 2](workflow.es.md#2-gestionar-la-convocatoria)), incluidas su capacidad y la
 búsqueda de suplentes, generar o editar equipos
 ([paso 3](workflow.es.md#3-generar-equipos)), destruir equipos,
-cancelar el partido, copiar el enlace del partido y — en un triangular —
+cancelar el partido, copiar o abrir el enlace del partido y — en un triangular —
 cerrar la sesión ([paso 5](workflow.es.md#5-cerrar-una-sesión-triangular)). Vacía si no
 hay ningún partido activo.
 
@@ -43,7 +43,7 @@ de `[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `tea
 `locale`, `display_date_format`, `meetup_capacity`) y, por cada plugin
 declarado, un cuadro de texto TOML con sus claves propias. Al guardar se comprueba el
 resultado con el mismo lector que carga el archivo al arrancar, se reescribe `config.toml`
-conservando sus comentarios y se reinician el listener y los plugins con él. Un TOML
+conservando sus comentarios y se reinician el listener y los plugins con él; después la página se recarga. Un TOML
 inválido, o una clave que no es editable, se rechaza y no cambia nada. Una clave fijada por
 una variable `PYBALL_*` aparece de solo lectura: cámbiala allí. No se editan desde `/manage`,
 así que van en `config.toml`: `base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, todos los

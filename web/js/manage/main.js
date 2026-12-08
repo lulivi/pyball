@@ -2,7 +2,7 @@ import { get, post, put, patch, del, ApiError } from '../api.js';
 import {
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
-    buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton,
+    buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildConvocatoriaRow, buildConvocatoriaDetail,
     buildConvocatoriaHeader, buildRosterText,
     escHtml, escAttr, _buildFreshFlowHTML,
@@ -310,6 +310,7 @@ function renderState2(data) {
     <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
     <button class="btn btn-teal" onclick="copyTeams()">${tr('manage.teams.copy')}</button>
     ${teams.matchUrl ? copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl) : ''}
+    ${teams.matchUrl ? openLinkButton(tr('manage.teams.open_link'), teams.matchUrl) : ''}
     ${teams.teamC ? `<button class="btn btn-amber" onclick="closeMeetup()">${tr('manage.teams.close_triangular')}</button>` : ''}
     ${teams.hasRecordedResults ? '' : `<button class="btn btn-amber" onclick="destroyTeams()">${tr('manage.teams.destroy')}</button>`}
     ${teams.hasRecordedResults ? '' : buildCancelTrigger()}
@@ -588,9 +589,14 @@ async function downloadStats(date) {
 }
 
 async function shareStats(btn, date, summaryText) {
+    const url = `/api/matches/${encodeURIComponent(date)}/stats.png`;
+    // A WebView has no navigator.share: the Android app fetches the image and shares it.
+    if (window.PyBallApp) {
+        window.PyBallApp.share(url, summaryText);
+        return;
+    }
     if (btn) { btn.disabled = true; btn.textContent = tr('manage.share.preparing'); }
     try {
-        const url = `/api/matches/${encodeURIComponent(date)}/stats.png`;
         // binary response: raw fetch
         const res = await fetch(url);
         if (!res.ok) throw new Error(tr('manage.share.download_error'));
@@ -1013,7 +1019,9 @@ Object.assign(window, {
     toggleSubstituteSearch,
 });
 
-if ('serviceWorker' in navigator) {
+// Not in the Android app, whose server is on the phone: the offline copy would only serve
+// the previous version's files on the first open after an upgrade.
+if ('serviceWorker' in navigator && !window.PyBallApp) {
     navigator.serviceWorker.register('/sw.js', { scope: '/manage' })
         .catch(err => console.warn('SW registration failed:', err));
 }

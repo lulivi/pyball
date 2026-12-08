@@ -23,7 +23,7 @@ The active meetup, if one exists: pasting and recognizing a callup
 ([step 2](workflow.md#2-manage-the-roster)), including its capacity and the substitute
 search, generating or editing teams
 ([step 3](workflow.md#3-generate-teams)), destroying teams,
-canceling the match, copying the match link, and — for a triangular —
+canceling the match, copying or opening the match link, and — for a triangular —
 closing the session ([step 5](workflow.md#5-close-a-triangular-session)). Empty if no
 meetup is active.
 
@@ -41,7 +41,7 @@ The club's settings, then backup and moving a club, with no shell access.
 `locale`, `display_date_format`, `meetup_capacity`) and, for each declared
 plugin, a TOML textbox with its own keys. Saving checks the result with the same loader
 that reads the file at startup, rewrites `config.toml` with its comments kept and restarts the
-listener and the plugins with it. Invalid TOML, or a key that is not editable, is refused
+listener and the plugins with it; the page then reloads. Invalid TOML, or a key that is not editable, is refused
 and changes nothing. A key set by a `PYBALL_*` variable shows as read-only: change it there.
 Not editable from `/manage`, so set in `config.toml`: `base_url`, `api_port`, `listen_address`, `data_dir`,
 `icons_dir`, every token, the alert settings, and each plugin's `command`, `scopes` and

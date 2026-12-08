@@ -56,6 +56,9 @@ static FONTS: LazyLock<Arc<fontdb::Database>> = LazyLock::new(|| {
     db.load_font_data(include_bytes!("../../assets/fonts/NotoSans-Regular.ttf").to_vec());
     db.load_font_data(include_bytes!("../../assets/fonts/NotoSans-Bold.ttf").to_vec());
     db.load_system_fonts();
+    // fontdb knows no system font folder on Android.
+    #[cfg(target_os = "android")]
+    db.load_fonts_dir("/system/fonts");
     db.set_sans_serif_family("Noto Sans");
     Arc::new(db)
 });

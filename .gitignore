@@ -130,6 +130,8 @@ venv.bak/
 config.toml
 # The sample configuration users receive
 !templates/config.toml
+# The same file, linked into the Android app
+!apps/android/app/src/main/assets/config.toml
 
 # Spyder project settings
 .spyderproject
@@ -181,3 +183,12 @@ configs/
 
 # web/ test tooling
 web/node_modules/
+
+# The Android build
+apps/android/.gradle/
+apps/android/.kotlin/
+apps/android/app/build/
+apps/android/app/src/main/jniLibs/
+
+# Signing keys
+*.keystore

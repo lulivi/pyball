@@ -16,6 +16,7 @@ comprobaciones y las convenciones de commits y pull requests, consulta
   ejecutan sobre jsdom; ellos, `package.json`, `node_modules` y `openapi.json`, el esquema
   de la API de páginas, quedan fuera del binario
   del núcleo.
+- `apps/android/` — la app de Android (ver [App de Android](#app-de-android)).
 - `plugins/` — los plugins incluidos, una carpeta cada uno (ver
   [Plugins incluidos](#plugins-incluidos)), y `openapi.json`, el contrato de plugins.
 - `clients/` — los clientes de la API de plugins que comparten los plugins incluidos, uno por
@@ -251,6 +252,43 @@ runner nativo, también en las pull requests; los dos forman parte de `check`, a
 archivo comprimido roto para la release antes de su etiqueta. En `main`, `dist` pide a
 `semantic-release` la versión que etiquetará el job `release`, y `publish-archives`
 adjunta a esa release los ficheros probados.
+
+## App de Android
+
+`apps/android/` es una app en Kotlin alrededor del núcleo: lo ejecuta como un programa,
+muestra `/manage` en un WebView y da a las páginas lo que un WebView no tiene (diálogos, el
+selector de archivos, las descargas, deslizar para recargar y, a través de `window.PyBallApp`, compartir). En el
+primer arranque escribe `config.toml` a partir de la plantilla con
+`listen_address = "127.0.0.1"`, el puerto 8765 y un `manage_token` aleatorio.
+
+`make dist TARGETS=android` (`scripts/dist.sh android`) ejecuta `scripts/apk.sh`, que en la imagen de `docker/Dockerfile.android` (SDK y
+NDK de Android, Gradle y Rust) compila el núcleo para `arm64-v8a` y `x86_64` como
+`libpyball.so` (Android solo ejecuta programas desde la carpeta de bibliotecas nativas de la
+app) y escribe `dist/pyball-<versión>-android.apk`.
+
+`scripts/smoke_apk.sh` instala uno en el dispositivo o emulador al que llegue `adb` y falla
+si la app no muestra `/manage` o el núcleo no escucha solo en `127.0.0.1`. El APK es la
+entrada `android` de las matrices `dist` y `smoke` (ver
+[Archivos comprimidos de la release](#archivos-comprimidos-de-la-release)), cuyo `smoke`
+ejecuta el script en un emulador x86_64.
+
+### Clave de la release
+
+Android solo instala una actualización firmada con la misma clave que la app instalada, así
+que perderla obliga a cada usuario a desinstalar, perdiendo sus datos. Las releases se
+firman con la clave de los secretos `ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD`,
+y sin ellos `dist (android)` falla en `main`; las pull requests se firman con una clave de
+depuración. Para crearla:
+
+```bash
+docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD:/key" eclipse-temurin:21-jdk-noble \
+  keytool -genkeypair -keystore /key/pyball.keystore -alias pyball -keyalg RSA \
+  -keysize 4096 -validity 10000 -dname CN=PyBall
+base64 -w0 pyball.keystore | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD   # la pide
+```
+
+Guarda `pyball.keystore` y su contraseña en un lugar seguro, fuera del repositorio.
 
 ## Formatos de partido
 

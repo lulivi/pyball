@@ -1,5 +1,7 @@
 // /manage end to end over jsdom: the real page, a stubbed API, user clicks.
 
+import { readFileSync } from 'node:fs';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useMessages } from '../messages.js';
@@ -59,6 +61,26 @@ async function open(routes) {
 }
 
 describe('bootstrap', () => {
+    it('keeps no offline copy inside the Android app', async () => {
+        const register = vi.fn(async () => {});
+        Object.defineProperty(navigator, 'serviceWorker', { value: { register }, configurable: true });
+        await open({});
+        expect(register).toHaveBeenCalledOnce();
+        stopPage();
+        vi.stubGlobal('PyBallApp', {});
+        await open({});
+        expect(register).toHaveBeenCalledOnce();
+        delete navigator.serviceWorker;
+    });
+
+    it('writes the kept messages into the markup before the modules load', () => {
+        const page = new DOMParser().parseFromString(readFileSync('manage.html', 'utf8'), 'text/html');
+        localStorage.setItem('pyball-messages', JSON.stringify({ 'manage.tab.players': 'Jugadores' }));
+        new Function(page.querySelector('script:not([src])').textContent)();
+        expect($('[data-i18n="manage.tab.players"]').textContent).toBe('Jugadores');
+        expect($('[data-i18n="manage.tab.settings"]').textContent).toBe('Settings');
+    });
+
     it('offers the three ways to create a meetup when none is active', async () => {
         await open({});
         expect($('#step-paste').style.display).toBe('block');
@@ -380,6 +402,22 @@ describe('convocatorias tab', () => {
         await vi.waitFor(() => expect($('.empty-state').textContent)
             .toBe('Error al cargar el resumen.'));
         expect($('.summary-box')).toBeNull();
+    });
+
+    it('shares the stats through the Android app when the page runs in it', async () => {
+        const share = vi.fn();
+        vi.stubGlobal('PyBallApp', { share });
+        const url = `/api/matches/${encodeURIComponent(DATE)}`;
+        await open({
+            'GET /api/meetups/closed': [{ date: DATE, location: 'Campo' }],
+            [`GET ${url}/summary`]: { message: 'Red 3 - 2 Blue' },
+        });
+        click('.tab-btn', 'Convocatorias');
+        await vi.waitFor(() => expect($('.edit-chip')).not.toBeNull());
+        click('.edit-chip', '2026-12-02');
+        await vi.waitFor(() => expect($('.summary-box')).not.toBeNull());
+        click('.btn-purple[onclick^="shareStats"]');
+        expect(share).toHaveBeenCalledWith(`${url}/stats.png`, 'Red 3 - 2 Blue');
     });
 
     it('says when there is no history', async () => {

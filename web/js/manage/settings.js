@@ -1,4 +1,5 @@
 import { get, put } from '../api.js';
+import { loadSettings } from '../dates.js';
 import { t } from '../i18n.js';
 import { escHtml } from './views.js';
 
@@ -8,7 +9,6 @@ const FIELDS = {
     location: 'text', name: 'text', default_hour: 'time', locale: 'text',
     display_date_format: 'text', meetup_capacity: 'number',
 };
-let loaded = null;
 
 // Fetch the editable settings and draw the form.
 async function loadConfig() {
@@ -20,11 +20,10 @@ async function loadConfig() {
 }
 
 async function draw() {
-    loaded = await get('/api/config');
-    document.getElementById('settings-form').innerHTML = buildForm(loaded);
+    document.getElementById('settings-form').innerHTML = buildForm(await get('/api/config'));
 }
 
-// Save what the form holds; the server then reloads, so the form is drawn again once it answers.
+// Save what the form holds; the server then reloads, and so does the page once it answers.
 async function saveConfig() {
     const result = document.getElementById('settings-result');
     result.textContent = t('common.saving');
@@ -90,12 +89,15 @@ function colors(value) {
     return names.map(name => String(name).trim().toLowerCase());
 }
 
-// Draw the form again once the server answers after its reload.
+// Once the server answers after its reload, keep the new settings and messages and reload
+// the page, which draws every tab with them.
 async function settle() {
     for (let i = 0; i < 20; i++) {
         await new Promise(resolve => setTimeout(resolve, 500));
         try {
-            await draw();
+            await get('/api/config');
+            await loadSettings();
+            location.reload();
             return;
         } catch { /* the server is restarting */ }
     }

@@ -217,6 +217,7 @@
   "manage.teams.destroy_confirm": "¿Seguro que quieres destruir los equipos? Se perderá la composición actual y el meetup volverá a estar abierto para apuntarse.",
   "manage.teams.need_two": "Necesitas al menos 2 jugadores reconocidos para generar equipos.",
   "manage.teams.none_returned": "El servidor no devolvió equipos.",
+  "manage.teams.open_link": "↗️ Abrir link partido",
   "manage.teams.regenerate_confirm": "¿Regenerar los equipos? Se perderá la composición actual.",
   "manage.teams.unresolved": "Hay {count} jugador(es) sin resolver: {names}.\n¿Continuar igualmente?",
   "manage.title": "PyBall Gestión",

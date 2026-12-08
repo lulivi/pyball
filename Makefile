@@ -20,7 +20,7 @@
 
 default: check
 
-# Every check CI runs but the smoke tests, smoke-docker and smoke-archive
+# Every check CI runs but the smoke tests: smoke-docker, smoke-archive and smoke-apk
 .PHONY: check
 check: license actionlint shellcheck caddyfile funnelbot core plugins-check contract web
 
@@ -115,6 +115,13 @@ smoke-archive: dist
 .PHONY: dist
 dist:
 	./scripts/dist.sh $(TARGETS)
+
+# Build the Android APK as CI does, then check it on the device or emulator adb reaches
+
+.PHONY: smoke-apk
+smoke-apk:
+	./scripts/dist.sh android
+	./scripts/smoke_apk.sh dist/pyball-$$(./scripts/get_app_version.sh)-android.apk
 
 .PHONY: run
 run:
