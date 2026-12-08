@@ -12,11 +12,11 @@ instead.
 
 The admin page. Four tabs:
 
-### Jugadores
+### Players
 
 The player database: search, add, edit, or remove a player.
 
-### Convocatoria actual
+### Current
 
 The active meetup, if one exists: pasting and recognizing a callup
 ([step 1](workflow.md#1-create-a-meetup)), managing the roster
@@ -27,12 +27,12 @@ canceling the match, copying or opening the match link, and — for a triangular
 closing the session ([step 5](workflow.md#5-close-a-triangular-session)). Empty if no
 meetup is active.
 
-### Convocatorias
+### History
 
 History of every closed meetup, newest first, each expandable into its summary — see
 [step 6](workflow.md#6-view-stats).
 
-### Configuración
+### Settings
 
 The club's settings, then backup and moving a club, with no shell access.
 
@@ -83,7 +83,7 @@ anywhere to go back. It never shows while editing a past result.
 
 Below the match date, three tabs:
 
-### Tiempo
+### Time
 
 A rotation countdown for peñas that swap goalkeepers on a timer. Pick a shift length
 (1–15 minutes, default 6) and tap "Iniciar cronómetro"; it counts down, plays a sound
@@ -97,12 +97,12 @@ While it runs, a small countdown pill sits next to the match date on the other t
 tap it to jump back here. A page reload re-locks audio (a browser rule); the pill then
 shows 🔇 until any tap re-enables the sound.
 
-### Jugadores
+### Players
 
 The scoreboard plus the tap-to-score grid: tap a player to register a goal, optionally
 picking an assist — see [step 4](workflow.md#4-track-the-match).
 
-### Resultados
+### Results
 
 The chronological event log for the current match (edit or delete a previously recorded goal here),
 and the "Finalizar partido" action to close out the match with a final score.

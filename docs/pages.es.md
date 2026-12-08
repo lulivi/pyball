@@ -17,7 +17,7 @@ La página de administración. Cuatro pestañas:
 
 La base de datos de jugadores: buscar, añadir, editar o quitar un jugador.
 
-### Convocatoria actual
+### Actual
 
 El partido activo, si existe: pegar y reconocer una convocatoria
 ([paso 1](workflow.es.md#1-crear-un-partido)), gestionar la convocatoria
@@ -28,12 +28,12 @@ cancelar el partido, copiar o abrir el enlace del partido y — en un triangular
 cerrar la sesión ([paso 5](workflow.es.md#5-cerrar-una-sesión-triangular)). Vacía si no
 hay ningún partido activo.
 
-### Convocatorias
+### Historial
 
 Historial de todos los partidos cerrados, del más reciente al más antiguo, cada uno
 desplegable en su resumen — ver [paso 6](workflow.es.md#6-ver-estadísticas).
 
-### Configuración
+### Ajustes
 
 Los ajustes del club, y después la copia de seguridad y el traslado del club, sin acceso al
 servidor.

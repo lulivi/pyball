@@ -121,18 +121,18 @@ shows the currently pending match — no manual setup, no QR code to scan.
 
 - Tap a player to register a goal, optionally picking an assist.
 - Tap "Finalizar partido" when the match is over and enter the final score.
-- If you rotate goalkeepers on a timer, the **Tiempo** tab runs a repeating countdown
+- If you rotate goalkeepers on a timer, the **Time** tab runs a repeating countdown
   (default 6 minutes) that sounds one long, flat beep and flashes at each interval — set
   it once when the match kicks off and swap keepers on the next dead ball whenever you
   hear it.
 - To get a heads-up before the pitch's booked hour runs out, turn on the alarm in the
-  same **Tiempo** tab — it fires N minutes before every clock hour (5 by default,
+  same **Time** tab — it fires N minutes before every clock hour (5 by default,
   adjustable 1–15) with a referee-style whistle ("pi · pi · piiiii"), clearly different
   from the rotation beep; both can run at the same time.
 
 **For a classic meetup**, finishing the one match closes the meetup automatically — a
 summary is posted (to Telegram, if configured) and the meetup moves into the
-"Convocatorias" tab in `/manage`.
+"History" tab in `/manage`.
 
 **For a triangular**, finishing a match doesn't close the meetup — PyBall computes the
 next pairing per [the ruleset](#the-triangular-ruleset) and `/match` immediately shows
@@ -144,7 +144,7 @@ runs.
 Because a triangular has no fixed number of rounds, an admin closes it explicitly when
 the session's time is up:
 
-- **`/manage`:** the "🏁 Close triangular" button appears on the Convocatoria actual tab
+- **`/manage`:** the "🏁 Close triangular" button appears on the Current tab
   whenever the active meetup is a triangular (it's hidden for classic matches, which
   don't need it).
 
@@ -153,7 +153,7 @@ never needs this — it closes itself the moment its one match finishes.
 
 ## 6. View stats
 
-- **`/manage` → "Convocatorias" tab:** a list of every closed meetup, newest first. Tap
+- **`/manage` → "History" tab:** a list of every closed meetup, newest first. Tap
   one to expand its summary, ready to copy or share with the season stats image as of
   that meetup, plus a link to correct a result if it was entered wrong. For a classic match, each team's roster shows every
   player's goals/assists/own-goals, followed by a chronological events list under `*GOALS:*`.

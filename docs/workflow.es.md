@@ -141,7 +141,7 @@ que escanear.
 
 **En un partido clásico**, finalizar el único partido cierra el meetup
 automáticamente — se publica un resumen (en Telegram, si está configurado) y el partido
-pasa a la pestaña "Convocatorias" de `/manage`.
+pasa a la pestaña "Historial" de `/manage`.
 
 **En un triangular**, finalizar un partido no cierra el meetup — PyBall calcula el
 siguiente emparejamiento según [las reglas](#las-reglas-del-triangular) y `/match`
@@ -153,8 +153,8 @@ tantas rondas como dure la sesión.
 Como un triangular no tiene un número fijo de rondas, un admin lo cierra explícitamente
 cuando se acaba el tiempo de la sesión:
 
-- **`/manage`:** el botón "🏁 Cerrar triangular" aparece en la pestaña Convocatoria
-  actual siempre que el partido activo sea un triangular (está oculto en los partidos
+- **`/manage`:** el botón "🏁 Cerrar triangular" aparece en la pestaña
+  Actual siempre que el partido activo sea un triangular (está oculto en los partidos
   clásicos, que no lo necesitan).
 
 Cerrar publica un resumen que cubre todas las rondas jugadas en la sesión. Un partido
@@ -162,7 +162,7 @@ clásico nunca necesita esto — se cierra solo en cuanto termina su único part
 
 ## 6. Ver estadísticas
 
-- **`/manage` → pestaña "Convocatorias":** una lista de todos los partidos cerrados, del
+- **`/manage` → pestaña "Historial":** una lista de todos los partidos cerrados, del
   más reciente al más antiguo. Toca uno para desplegar su resumen, listo para copiar o
   compartir con la imagen de estadísticas de la temporada a fecha de ese partido, más un
   enlace para corregir un resultado si se introdujo mal.

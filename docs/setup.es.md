@@ -86,9 +86,9 @@ bot, el chat y el tema del foro de los secretos de GitHub `DEPLOY_NOTIFY_TOKEN`,
 que [`alerts.telegram`](#pyballalertstelegram--alertas). Sin `DEPLOY_NOTIFY_TOKEN`, los despliegues no
 envían notificaciones.
 
-`/manage` edita por ti las claves editables, en su pestaña Configuración (Settings): todas las de arriba
+`/manage` edita por ti las claves editables, en su pestaña Ajustes: todas las de arriba
 salvo `base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, `match_token` y `manage_token`; ver
-[páginas](pages.es.md#configuración). Al guardar se reescribe `config.toml`, conservando sus
+[páginas](pages.es.md#ajustes). Al guardar se reescribe `config.toml`, conservando sus
 comentarios, y el servidor se reinicia con él.
 
 ### `[pyball.alerts.telegram]` — alertas
