@@ -1,4 +1,5 @@
 import { get, put } from '../api.js';
+import { loadSettings } from '../dates.js';
 import { t } from '../i18n.js';
 import { escHtml } from './views.js';
 
@@ -24,14 +25,18 @@ async function draw() {
     document.getElementById('settings-form').innerHTML = buildForm(loaded);
 }
 
-// Save what the form holds; the server then reloads, so the form is drawn again once it answers.
+// Save what the form holds; the server then reloads, so the form is drawn again once it
+// answers. A new language reloads the whole page.
 async function saveConfig() {
     const result = document.getElementById('settings-result');
     result.textContent = t('common.saving');
     try {
-        await put('/api/config', collect());
+        const body = collect();
+        // A pinned locale is not in the body.
+        const relanguage = 'locale' in body.core && body.core.locale !== loaded.core.locale.value;
+        await put('/api/config', body);
         result.textContent = t('manage.settings.saved');
-        await settle();
+        await settle(relanguage);
     } catch (err) {
         result.textContent = err.message;
     }
@@ -90,12 +95,17 @@ function colors(value) {
     return names.map(name => String(name).trim().toLowerCase());
 }
 
-// Draw the form again once the server answers after its reload.
-async function settle() {
+// Draw the form again once the server answers after its reload; with `relanguage`, keep
+// the new messages and reload the page, which draws every tab in them.
+async function settle(relanguage) {
     for (let i = 0; i < 20; i++) {
         await new Promise(resolve => setTimeout(resolve, 500));
         try {
             await draw();
+            if (relanguage) {
+                await loadSettings();
+                location.reload();
+            }
             return;
         } catch { /* the server is restarting */ }
     }
