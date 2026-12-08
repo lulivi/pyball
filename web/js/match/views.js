@@ -323,9 +323,9 @@ function renderApp() {
             <div style="height:100vh;height:100svh;display:flex;flex-direction:column;padding:8px 12px 12px;">
                 <div class="match-date">${formatDate(ctx.meetupDate)}${renderTimerPill()}</div>
                 <div class="tab-bar">
-                    ${ctx.isEditMode ? '' : `<button class="tab-btn ${state.activeTab === 'timer' ? 'active' : ''}" onclick="setTab('timer')">${tr('match.tab.timer')}</button>`}
-                    <button class="tab-btn ${state.activeTab === 'players' ? 'active' : ''}" onclick="setTab('players')">${tr('match.tab.players')}</button>
-                    <button class="tab-btn ${state.activeTab === 'events' ? 'active' : ''}" onclick="setTab('events')">${tr('match.tab.events')}</button>
+                    ${ctx.isEditMode ? '' : `<button class="tab-btn ${state.activeTab === 'timer' ? 'active' : ''}" onclick="setTab('timer')"><span class="tab-icon" aria-hidden="true">⏱️</span>${tr('match.tab.timer')}</button>`}
+                    <button class="tab-btn ${state.activeTab === 'players' ? 'active' : ''}" onclick="setTab('players')"><span class="tab-icon" aria-hidden="true">👥</span>${tr('match.tab.players')}</button>
+                    <button class="tab-btn ${state.activeTab === 'events' ? 'active' : ''}" onclick="setTab('events')"><span class="tab-icon" aria-hidden="true">📋</span>${tr('match.tab.events')}</button>
                 </div>
                 ${state.activeTab === 'timer' && !ctx.isEditMode ? renderTimerTab() : ''}
                 ${state.activeTab === 'players' ? renderPlayersTab() : ''}
