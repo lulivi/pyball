@@ -391,7 +391,7 @@ describe('convocatorias tab', () => {
             ],
             [`GET /api/matches/${encodeURIComponent(DATE)}/summary`]: { message: 'Red 3 - 2 Blue' },
         });
-        click('.tab-btn', 'Convocatorias');
+        click('.tab-btn', 'Historial');
         await vi.waitFor(() => expect(document.querySelectorAll('.edit-chip')).toHaveLength(2));
         click('.edit-chip', '2026-12-02');
         await vi.waitFor(() => expect($('.summary-box')).not.toBeNull());
@@ -412,7 +412,7 @@ describe('convocatorias tab', () => {
             'GET /api/meetups/closed': [{ date: DATE, location: 'Campo' }],
             [`GET ${url}/summary`]: { message: 'Red 3 - 2 Blue' },
         });
-        click('.tab-btn', 'Convocatorias');
+        click('.tab-btn', 'Historial');
         await vi.waitFor(() => expect($('.edit-chip')).not.toBeNull());
         click('.edit-chip', '2026-12-02');
         await vi.waitFor(() => expect($('.summary-box')).not.toBeNull());
@@ -422,7 +422,7 @@ describe('convocatorias tab', () => {
 
     it('says when there is no history', async () => {
         await open({ 'GET /api/meetups/closed': [] });
-        click('.tab-btn', 'Convocatorias');
+        click('.tab-btn', 'Historial');
         await vi.waitFor(() => expect($('#convocatorias-content').textContent)
             .toBe('Aún no hay convocatorias cerradas.'));
     });

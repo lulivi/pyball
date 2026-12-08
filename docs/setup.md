@@ -82,9 +82,9 @@ forum topic in the `DEPLOY_NOTIFY_TOKEN`, `DEPLOY_NOTIFY_CHAT_ID` and
 [`alerts.telegram`](#pyballalertstelegram--alerts). Without `DEPLOY_NOTIFY_TOKEN`, deploys send no
 notifications.
 
-`/manage` edits the editable keys for you, in its Settings tab (Configuración): every key above except
+`/manage` edits the editable keys for you, in its Settings tab: every key above except
 `base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, `match_token` and `manage_token`; see
-[pages](pages.md#configuración). Saving rewrites `config.toml`, keeps its comments and
+[pages](pages.md#settings). Saving rewrites `config.toml`, keeps its comments and
 restarts the server with it.
 
 ### `[pyball.alerts.telegram]` — alerts

@@ -277,7 +277,7 @@ describe('edit mode', () => {
             [`GET ${EVENTS}/events`]: { ...ACTIVE, events: [GOAL] },
             [`PUT ${EVENTS}/result`]: {},
         });
-        expect(texts('.tab-btn')).toEqual(['Jugadores', 'Resultados']);
+        expect(texts('.tab-btn')).toEqual(['👥Jugadores', '📋Resultados']);
         click('.tab-btn', 'Resultados');
         expect($('.edit-mode-banner')).not.toBeNull();
         click('#save-btn');

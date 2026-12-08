@@ -39,7 +39,7 @@ describe('settings', () => {
             'GET /api/meetups/active': null,
         });
         await startPage('../js/manage/main.js', '../js/manage/settings.js');
-        click('.tab-btn', 'Configuración');
+        click('.tab-btn', 'Ajustes');
         await flush();
         await flush();
         expect($('[data-key=locale]').disabled).toBe(true);
@@ -71,7 +71,7 @@ describe('saving', () => {
             'GET /api/meetups/active': null,
         });
         await startPage('../js/manage/main.js', '../js/manage/settings.js');
-        click('.tab-btn', 'Configuración');
+        click('.tab-btn', 'Ajustes');
         await vi.waitFor(() => expect($('[data-key=name]')).not.toBeNull());
         $('[data-key=name]').value = 'Peña';
         click('#settings-form button', 'Guardar');

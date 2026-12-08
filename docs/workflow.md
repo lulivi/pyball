@@ -46,13 +46,13 @@ A meetup is one scheduled session: a date, a time, a location, and a roster of p
 Before generating teams you can still adjust who's playing. On Telegram, regulars
 usually do this themselves via the "✔ Join" / "✖ Leave" buttons from step 1.
 
-- **`/manage`:** "✏️ Editar convocatoria" opens the same edit mode used for teams —
-  remove, replace or search-and-add players, then "💾 Guardar convocatoria".
+- **`/manage`:** "✏️ Edit meetup" opens the same edit mode used for teams —
+  remove, replace or search-and-add players, then "💾 Save callup".
 - **Capacity:** every meetup plays with a number of players, its capacity, which starts
-  at `meetup_capacity` from `config.toml`. Change it for one meetup from "👥 Capacidad"
+  at `meetup_capacity` from `config.toml`. Change it for one meetup from "👥 Capacity"
   in `/manage` (e.g. 12 for a 6 vs 6, or 15 for a 7 vs 8 with a rotating substitute);
   the next meetup starts again at the default.
-- **Substitute search:** "🔎 Buscar suplentes" in `/manage` (or a plugin, through the
+- **Substitute search:** "🔎 Find substitutes" in `/manage` (or a plugin, through the
   plugin API) opens a search while the roster is below capacity. If a substitutes chat
   is configured, Telegram posts a separate message there with its own "✔ Join" /
   "✖ Leave" buttons. Opening it is a deliberate, manual step, so regulars get priority
@@ -60,8 +60,8 @@ usually do this themselves via the "✔ Join" / "✖ Leave" buttons from step 1.
 
   The search closes by itself as soon as the roster reaches the capacity, whoever fills
   the last spot, regular or substitute, and the substitutes message is edited to
-  "✅ Completo" without buttons, so no substitute can sneak in before you generate
-  teams. You can also close it by hand with "✖ Cerrar búsqueda", or by lowering the
+  "✅ Full" without buttons, so no substitute can sneak in before you generate
+  teams. You can also close it by hand with "✖ Close search", or by lowering the
   capacity to the roster you have. A full roster can't open a search: raise the
   capacity first (10 → 12), then search. If you raised it and players leave until the
   roster is back at the default, the capacity returns to the default: with 11 players
@@ -72,10 +72,10 @@ usually do this themselves via the "✔ Join" / "✖ Leave" buttons from step 1.
 
 This is where you choose the match format:
 
-- **`/manage`:** click "⚽ Generar 2 equipos" for a classic match, or "⚽ Generar 3
-  equipos" for a triangular. Teams are built with a balanced algorithm (weighted by
+- **`/manage`:** click "⚽ Create 2 teams" for a classic match, or "⚽ Create 3
+  teams" for a triangular. Teams are built with a balanced algorithm (weighted by
   recent results and legacy stats, if configured) or randomly. You can also open
-  "✏️ Editar convocatoria" afterward to manually move, replace, add, or remove players
+  "✏️ Edit meetup" afterward to manually move, replace, add, or remove players
   from any team (the same panel works for 2 or 3 teams), swap two teams' squads with the
   "🔄" buttons, or change the meetup's date and location.
 
@@ -93,22 +93,22 @@ one team with every player of the same position. The algorithm rates each player
 their goals, assists and wins, blending this season with all time, and keeps the
 strongest players on different teams. A player's skill level (1 to 5, set in `/manage`)
 counts as much as those stats, so give one to players whose game they do not show. You can always see or override which
-player is a team's goalkeeper from "✏️ Editar convocatoria".
+player is a team's goalkeeper from "✏️ Edit meetup".
 
 The moment teams exist, signup closes automatically: Telegram's "✔ Join" /
 "✖ Leave" buttons disappear from the callup and substitutes messages, and any open
 substitute search closes — nobody can join or leave the roster anymore once teams
 exist.
 
-Once teams exist, "🔗 Copiar link partido" (a one-click copy of the `/match` URL, with
+Once teams exist, "🔗 Copy match link" (a one-click copy of the `/match` URL, with
 `match_token` embedded if configured) and, for a triangular, "🏁 Close triangular" are
-always available. Regenerating teams asks for confirmation, and so do "🗑 Cancelar
-partido" and "🗑️ Destruir equipos". As soon as the first match result is recorded,
-regenerating, cancelling and destroying disappear altogether. "✏️ Editar convocatoria"
+always available. Regenerating teams asks for confirmation, and so do "🗑 Cancel
+match" and "♻️ Destroy teams". As soon as the first match result is recorded,
+regenerating, cancelling and destroying disappear altogether. "✏️ Edit meetup"
 (reassigning players between the already-generated teams, or changing the date and
 location) keeps working throughout.
 
-Changed your mind? "🗑️ Destruir equipos" discards the current teams
+Changed your mind? "♻️ Destroy teams" discards the current teams
 and returns to the roster view, so you can edit the convocatoria and search for
 substitutes again. It's available until the first match result is
 recorded — after that, the only way to undo the session is correcting the result
@@ -120,19 +120,20 @@ Open `/match` on whatever device is scoring the game (phone, tablet). It automat
 shows the currently pending match — no manual setup, no QR code to scan.
 
 - Tap a player to register a goal, optionally picking an assist.
-- Tap "Finalizar partido" when the match is over and enter the final score.
-- If you rotate goalkeepers on a timer, the **Tiempo** tab runs a repeating countdown
+- When the match is over, tap "💾 CONFIRM AND SAVE MATCH" in the **Results** tab, then
+  tap again to confirm.
+- If you rotate goalkeepers on a timer, the **Time** tab runs a repeating countdown
   (default 6 minutes) that sounds one long, flat beep and flashes at each interval — set
   it once when the match kicks off and swap keepers on the next dead ball whenever you
   hear it.
 - To get a heads-up before the pitch's booked hour runs out, turn on the alarm in the
-  same **Tiempo** tab — it fires N minutes before every clock hour (5 by default,
+  same **Time** tab — it fires N minutes before every clock hour (5 by default,
   adjustable 1–15) with a referee-style whistle ("pi · pi · piiiii"), clearly different
   from the rotation beep; both can run at the same time.
 
 **For a classic meetup**, finishing the one match closes the meetup automatically — a
 summary is posted (to Telegram, if configured) and the meetup moves into the
-"Convocatorias" tab in `/manage`.
+"History" tab in `/manage`.
 
 **For a triangular**, finishing a match doesn't close the meetup — PyBall computes the
 next pairing per [the ruleset](#the-triangular-ruleset) and `/match` immediately shows
@@ -144,7 +145,7 @@ runs.
 Because a triangular has no fixed number of rounds, an admin closes it explicitly when
 the session's time is up:
 
-- **`/manage`:** the "🏁 Close triangular" button appears on the Convocatoria actual tab
+- **`/manage`:** the "🏁 Close triangular" button appears on the Current tab
   whenever the active meetup is a triangular (it's hidden for classic matches, which
   don't need it).
 
@@ -153,7 +154,7 @@ never needs this — it closes itself the moment its one match finishes.
 
 ## 6. View stats
 
-- **`/manage` → "Convocatorias" tab:** a list of every closed meetup, newest first. Tap
+- **`/manage` → "History" tab:** a list of every closed meetup, newest first. Tap
   one to expand its summary, ready to copy or share with the season stats image as of
   that meetup, plus a link to correct a result if it was entered wrong. For a classic match, each team's roster shows every
   player's goals/assists/own-goals, followed by a chronological events list under `*GOALS:*`.

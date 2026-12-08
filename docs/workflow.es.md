@@ -78,7 +78,7 @@ paso 1.
 
 Aquí es donde eliges el formato del partido:
 
-- **`/manage`:** pulsa "⚽ Generar 2 equipos" para un partido clásico, o "⚽ Generar 3
+- **`/manage`:** pulsa "⚽ Crear 2 equipos" para un partido clásico, o "⚽ Crear 3
   equipos" para un triangular. Los equipos se generan con un algoritmo equilibrado
   (ponderado por resultados recientes y estadísticas heredadas, si están configuradas) o
   de forma aleatoria. También puedes abrir "✏️ Editar convocatoria" después para mover,
@@ -111,12 +111,12 @@ apuntarse ni bajarse una vez que hay equipos.
 En cuanto hay equipos, "🔗 Copiar link partido" (copia de un toque la URL de `/match`,
 con `match_token` incluido si está configurado) y, en un triangular, "🏁 Cerrar
 triangular" están siempre disponibles. Regenerar equipos pide confirmación, igual que
-"🗑 Cancelar partido" y "🗑️ Destruir equipos". En cuanto se registra el primer
+"🗑 Cancelar partido" y "♻️ Destruir equipos". En cuanto se registra el primer
 resultado, regenerar, cancelar y destruir desaparecen del todo. "✏️ Editar convocatoria"
 (reasignar jugadores entre los equipos ya generados, o cambiar la fecha y la ubicación)
 sigue funcionando en todo momento.
 
-¿Te lo has pensado mejor? "🗑️ Destruir equipos" descarta los equipos actuales
+¿Te lo has pensado mejor? "♻️ Destruir equipos" descarta los equipos actuales
 y vuelve a la vista de convocatoria, para que puedas
 editarla y volver a buscar suplentes. Está disponible hasta que se
 registre el primer resultado — a partir de ahí, la única forma de deshacer la sesión
@@ -129,7 +129,8 @@ automáticamente el partido pendiente actual — sin configuración manual, sin 
 que escanear.
 
 - Toca a un jugador para registrar un gol, opcionalmente eligiendo una asistencia.
-- Toca "Finalizar partido" cuando termine y escribe el marcador final.
+- Cuando termine, toca "💾 CONFIRMAR Y GUARDAR PARTIDO" en la pestaña **Resultados** y
+  vuelve a tocar para confirmar.
 - Si rotáis porteros por tiempo, la pestaña **Tiempo** lleva una cuenta atrás que se
   repite (6 minutos por defecto) y en cada intervalo suena un pitido largo y plano y
   parpadea — ponla en marcha al empezar el partido y cambia de portero en la siguiente
@@ -141,7 +142,7 @@ que escanear.
 
 **En un partido clásico**, finalizar el único partido cierra el meetup
 automáticamente — se publica un resumen (en Telegram, si está configurado) y el partido
-pasa a la pestaña "Convocatorias" de `/manage`.
+pasa a la pestaña "Historial" de `/manage`.
 
 **En un triangular**, finalizar un partido no cierra el meetup — PyBall calcula el
 siguiente emparejamiento según [las reglas](#las-reglas-del-triangular) y `/match`
@@ -153,8 +154,8 @@ tantas rondas como dure la sesión.
 Como un triangular no tiene un número fijo de rondas, un admin lo cierra explícitamente
 cuando se acaba el tiempo de la sesión:
 
-- **`/manage`:** el botón "🏁 Cerrar triangular" aparece en la pestaña Convocatoria
-  actual siempre que el partido activo sea un triangular (está oculto en los partidos
+- **`/manage`:** el botón "🏁 Cerrar triangular" aparece en la pestaña
+  Actual siempre que el partido activo sea un triangular (está oculto en los partidos
   clásicos, que no lo necesitan).
 
 Cerrar publica un resumen que cubre todas las rondas jugadas en la sesión. Un partido
@@ -162,7 +163,7 @@ clásico nunca necesita esto — se cierra solo en cuanto termina su único part
 
 ## 6. Ver estadísticas
 
-- **`/manage` → pestaña "Convocatorias":** una lista de todos los partidos cerrados, del
+- **`/manage` → pestaña "Historial":** una lista de todos los partidos cerrados, del
   más reciente al más antiguo. Toca uno para desplegar su resumen, listo para copiar o
   compartir con la imagen de estadísticas de la temporada a fecha de ese partido, más un
   enlace para corregir un resultado si se introdujo mal.

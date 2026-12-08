@@ -132,7 +132,7 @@ describe('events tab', () => {
     it('in edit mode, drops the timer tab and saves a correction', () => {
         ctx.isEditMode = true;
         show({ activeTab: 'events', saveArmed: true, timerRunning: true, timerStartedAt: NOW });
-        expect(texts('.tab-btn')).toEqual(['Jugadores', 'Resultados']);
+        expect(texts('.tab-btn')).toEqual(['👥Jugadores', '📋Resultados']);
         expect($('.edit-mode-banner')).not.toBeNull();
         expect($('#save-btn').textContent).toBe('⚠️ Pulsa otra vez para guardar la corrección');
         show({ saveArmed: false });
