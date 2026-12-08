@@ -27,6 +27,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
@@ -105,7 +106,8 @@ class MainActivity : ComponentActivity() {
             )
         }
         refresh = SwipeRefreshLayout(this)
-        refresh.addView(web)
+        // With the default wrap_content, a WebView tells the page its height is 0 (`vh`).
+        refresh.addView(web, MATCH_PARENT, MATCH_PARENT)
         refresh.setOnRefreshListener { web.reload() }
         // Only /manage turns it on.
         refresh.isEnabled = false
