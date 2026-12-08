@@ -16,7 +16,7 @@ macOS: ver
 
 ## 1. Qué ejecuta PyBall
 
-PyBall se distribuye como una imagen Docker, `lulivi/pyball`: el servidor web con
+Esta guía ejecuta PyBall desde su imagen Docker, `lulivi/pyball`: el servidor web con
 `/manage` y `/match`, más los plugins incluidos, que solo se ejecutan cuando `config.toml` los declara.
 
 Todas las funciones — crear partidos, generar equipos (clásico o triangular), seguir un
@@ -199,7 +199,8 @@ incluidos, cómo ejecuta PyBall un plugin, la API de plugins y el flujo de event
 
 Las imágenes Docker de PyBall son contenedores Linux; en Windows, la forma más
 simple de ejecutarlas es dentro de WSL2 (Subsistema de Windows para Linux), donde
-el resto de esta guía se aplica sin cambios.
+el resto de esta guía se aplica sin cambios. Para ejecutarlo sin Docker, usa en
+su lugar el [archivo comprimido nativo para Windows](deployment.es.md#sin-docker).
 
 1. **Activa WSL2.** Abre PowerShell como Administrador y ejecuta:
 
