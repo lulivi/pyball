@@ -2,6 +2,28 @@
 
 <!-- version list -->
 
+## v18.1.0 (2026-12-08)
+
+### Documentation
+
+- Run PyBall on Windows and macOS without Docker ([#111](https://github.com/lulivi/pyball/pull/111),
+  [`3d73192`](https://github.com/lulivi/pyball/commit/3d73192b5c0f341f67a03d211601b4c7233f8dee))
+
+### Features
+
+- **release**: Publish Windows and macOS builds ([#111](https://github.com/lulivi/pyball/pull/111),
+  [`3d73192`](https://github.com/lulivi/pyball/commit/3d73192b5c0f341f67a03d211601b4c7233f8dee))
+
+### Refactoring
+
+- **make**: Name the smoke targets smoke-docker and smoke-archive
+  ([#111](https://github.com/lulivi/pyball/pull/111),
+  [`3d73192`](https://github.com/lulivi/pyball/commit/3d73192b5c0f341f67a03d211601b4c7233f8dee))
+
+- **release**: Rename tarball to release archive ([#111](https://github.com/lulivi/pyball/pull/111),
+  [`3d73192`](https://github.com/lulivi/pyball/commit/3d73192b5c0f341f67a03d211601b4c7233f8dee))
+
+
 ## v18.0.0 (2026-12-07)
 
 ### Features
