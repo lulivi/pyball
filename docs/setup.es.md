@@ -10,7 +10,8 @@ Esta guía asume Linux con Docker instalado — la forma más simple y probada d
 ejecutar PyBall. ¿Vas a instalarlo en un PC con Windows? Sigue esta misma guía tal
 cual, pero lee antes [Ejecutar en Windows (WSL2)](#ejecutar-en-windows-wsl2).
 
-¿Una máquina Linux sin Docker? PyBall también se distribuye en un tarball: ver
+¿Sin Docker? PyBall también se distribuye en archivos comprimidos para Linux, Windows y
+macOS: ver
 [Sin Docker](deployment.es.md#sin-docker).
 
 ## 1. Qué ejecuta PyBall

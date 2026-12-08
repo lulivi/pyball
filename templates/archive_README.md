@@ -2,13 +2,13 @@
 
 PyBall is a self-hosted football meetup manager with a web UI for tracking matches,
 managing players, and recording results, and an optional Telegram bot. This folder runs
-it on Linux without Docker.
+it without Docker.
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| `pyball` | The server, with the `/manage` and `/match` pages built in |
+| `pyball` (`pyball.exe` on Windows) | The server, with the `/manage` and `/match` pages built in |
 | `plugins/` | The bundled plugins: `siesta`, `activity` and `telegram`; each runs only once `config.toml` declares it |
 | `config.toml` | A sample configuration, ready to edit |
 | `LICENSE` | PyBall's licence |
@@ -19,13 +19,12 @@ PyBall creates `data/`, with your players and meetups, on its first start.
 ## Quick start
 
 In `config.toml`, set `manage_token`, `match_token` and `base_url` (the address people
-open PyBall with), then:
+open PyBall with), then run `./pyball`, or `.\pyball.exe` in Windows PowerShell.
 
-```bash
-./pyball
-```
+The binaries are not signed. On macOS, run `xattr -dr com.apple.quarantine <this folder>`
+first. On Windows, if SmartScreen stops it, choose **More info**, then **Run anyway**.
 
-and open `http://localhost:8000/manage?token=<your manage_token>`.
+Then open `http://localhost:8000/manage?token=<your manage_token>`.
 
 ## Documentation
 

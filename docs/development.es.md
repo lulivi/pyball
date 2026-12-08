@@ -24,7 +24,7 @@ comprobaciones y las convenciones de commits y pull requests, consulta
   [Suite de contrato](#suite-de-contrato)).
 - `scripts/` — los scripts de build, comprobación y smoke que ejecutan el `Makefile` y la CI.
 - `templates/` — lo que reciben los usuarios: el `config.toml` de ejemplo, el `compose.yaml`
-  y el README del workspace de Docker, y el README del tarball de la release. El `--bootstrap`
+  y el README del workspace de Docker, y el README del archivo comprimido de la release. El `--bootstrap`
   de la imagen, `docker/bootstrap-pyball.sh`, escribe con ellos el workspace de Docker.
 - `deploy/` y `docker/` — el despliegue, las imágenes, el Caddy y el `funnelbot` compartidos, este
   un crate de Rust en `deploy/funnelbot/`
@@ -91,8 +91,8 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
   desarrollo local). Los `make plugins-check` y `make plugins-build` de la raíz los
   ejecutan para cada plugin, y el job `plugins` de la CI ejecuta `make plugins-check` en
   la imagen de CI, que lleva la herramienta de cada plugin;
-- aparece en `scripts/dist.sh`, que lo compila para la imagen y los tarballs de la release,
-  y en `scripts/smoke_tarball.sh` (ver [Tarballs de la release](#tarballs-de-la-release)). La
+- aparece en `scripts/dist.sh`, que lo compila para la imagen y los archivos comprimidos de la release,
+  y en `scripts/smoke_archive.sh` (ver [Archivos comprimidos de la release](#archivos-comprimidos-de-la-release)). La
   imagen lo instala fuera de `/pyball/plugins`, la carpeta que monta encima el espacio de
   trabajo: un binario va a `/usr/local/bin/<nombre>`, así `command = ["<nombre>", ...]` lo
   encuentra;
@@ -173,7 +173,7 @@ la API de páginas o en los formatos de `data/` actualiza estos tests en el mism
   que las páginas escriben las fechas y los idiomas de los que `web/lang/` y `data/lang/web/` tienen mensajes; `server.rs` los conecta y sirve hasta que se le
   pide parar.
 - `VERSION`, en `lib.rs`, es `PYBALL_VERSION` al compilar, que las construcciones de la
-  imagen y de los tarballs fijan a la release; `/sw.js` nombra su caché con ella. Sin fijar, es `0.0.0`.
+  imagen y de los archivos comprimidos fijan a la release; `/sw.js` nombra su caché con ella. Sin fijar, es `0.0.0`.
 - `plugins.rs` ejecuta los plugins declarados; `alerts.rs` es una capa de `tracing` que
   envía los avisos y errores del núcleo al chat de alertas desde un hilo propio.
 
@@ -227,28 +227,29 @@ relojes.
 
 ## Imagen
 
-La imagen lleva los binarios del tarball de la release de esta máquina: `scripts/docker_build.sh`,
+La imagen lleva los binarios del archivo comprimido de la release de esta máquina: `scripts/docker_build.sh`,
 el script con el que `publish-deploy` publica, ejecuta `scripts/dist.sh` y los copia. El job
 `image` de la CI se ejecuta siempre: construye la imagen con ese script, y
 `scripts/smoke_docker.sh` arranca el contenedor con la tabla `[pyball.core]` de la
 plantilla como única configuración y falla si `/manage` no responde 200.
-`make docker-smoke` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
+`make smoke-docker` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
 antes de fusionar, no después de la etiqueta de la versión. El job guarda en caché las carpetas
 `target/` de los crates.
 
-## Tarballs de la release
+## Archivos comprimidos de la release
 
-`scripts/dist.sh <target>` compila de forma cruzada el núcleo y los plugins incluidos como
-binarios estáticos con `cargo-zigbuild` en Docker y empaqueta
-`dist/pyball-<versión>-linux-<arch>.tar.gz`. `scripts/smoke_tarball.sh` extrae uno y falla
-si `pyball` no sirve `/manage` y ejecuta el plugin `siesta`, así que necesita una máquina
-de la arquitectura del tarball. `make tarball-smoke` hace ambas cosas para la de esta
-máquina.
+`scripts/dist.sh <target>` compila de forma cruzada el núcleo y los plugins incluidos con
+`cargo-zigbuild` en Docker, para Linux (binarios estáticos), Windows o macOS, y empaqueta
+`dist/pyball-<versión>-<os>-<arch>`, un `.zip` para Windows y un `.tar.gz` para el resto;
+empaquetar el `.zip` necesita `zip` en el anfitrión. `scripts/smoke_archive.sh` extrae uno y
+falla si `pyball` no sirve `/manage` y ejecuta el plugin `siesta`, así que necesita una
+máquina del sistema y la arquitectura del archivo comprimido. `make smoke-archive` hace
+ambas cosas para la de esta máquina Linux.
 
 El job `dist` de la CI construye cada target de su matriz y `smoke` prueba cada uno en un
 runner nativo, también en las pull requests; los dos forman parte de `check`, así que un
-tarball roto para la release antes de su etiqueta. En `main`, `dist` pide a
-`semantic-release` la versión que etiquetará el job `release`, y `publish-tarballs`
+archivo comprimido roto para la release antes de su etiqueta. En `main`, `dist` pide a
+`semantic-release` la versión que etiquetará el job `release`, y `publish-archives`
 adjunta a esa release los ficheros probados.
 
 ## Formatos de partido

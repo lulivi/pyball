@@ -200,17 +200,22 @@ jobs:
       - uses: crazy-max/ghaction-github-runtime@v4
       - name: Build the image and smoke test /manage
         run: |
-          make docker-smoke BUILD_ARGS="--cache-from type=gha,scope=image \
+          make smoke-docker BUILD_ARGS="--cache-from type=gha,scope=image \
             --cache-to type=gha,scope=image,mode=max"
 
-  # The release tarballs, on PRs too so a broken one never reaches a release. This matrix
+  # The release archives, on PRs too so a broken one never reaches a release. This matrix
   # is the release targets; scripts/dist.sh has none.
   dist:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        target: [x86_64-unknown-linux-musl, aarch64-unknown-linux-musl]
+        target:
+          - x86_64-unknown-linux-musl
+          - aarch64-unknown-linux-musl
+          - x86_64-pc-windows-gnu
+          - x86_64-apple-darwin
+          - aarch64-apple-darwin
     steps:
       - uses: actions/checkout@v7
         with:
@@ -237,9 +242,11 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.target }}
-          path: dist/*.tar.gz*
+          path: |
+            dist/*.tar.gz*
+            dist/*.zip*
 
-  # Each tarball on a machine of its architecture.
+  # Each archive on a machine of its OS and architecture.
   smoke:
     needs: dist
     strategy:
@@ -248,8 +255,19 @@ jobs:
         include:
           - target: x86_64-unknown-linux-musl
             runner: ubuntu-latest
+            archive: tar.gz
           - target: aarch64-unknown-linux-musl
             runner: ubuntu-24.04-arm
+            archive: tar.gz
+          - target: x86_64-pc-windows-gnu
+            runner: windows-latest
+            archive: zip
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+            archive: tar.gz
+          - target: aarch64-apple-darwin
+            runner: macos-latest
+            archive: tar.gz
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -259,7 +277,9 @@ jobs:
         with:
           name: dist-${{ matrix.target }}
           path: dist
-      - run: make tarball-check TARBALL='dist/*.tar.gz'
+      # Not through make, which Windows runners lack.
+      - shell: bash
+        run: ./scripts/smoke_archive.sh dist/*.${{ matrix.archive }}
 
   # The one check the main ruleset requires: it fails when any job above failed or was
   # cancelled, and lets skipped ones through (workflow_dispatch runs only dist and smoke).
@@ -304,8 +324,8 @@ jobs:
           uvx --from "$PSR" semantic-release -c releaserc.toml version
           echo "tag=$(git tag --points-at HEAD 'v*')" >> "$GITHUB_OUTPUT"
 
-  # Attaches the tarballs `smoke` passed to the release.
-  publish-tarballs:
+  # Attaches the archives `smoke` passed to the release.
+  publish-archives:
     needs: [release, smoke]
     if: ${{ !cancelled() && needs.smoke.result == 'success' && (needs.release.outputs.tag || inputs.tag) }}
     runs-on: ubuntu-latest
@@ -323,7 +343,7 @@ jobs:
           TAG: ${{ needs.release.outputs.tag || inputs.tag }}
         run: gh release upload "$TAG" dist/pyball-"${TAG#v}"-* --clobber --repo "$GITHUB_REPOSITORY"
 
-  # The two deploys do not wait on the tarballs of a re-run tag: workflow_dispatch also
+  # The two deploys do not wait on the archives of a re-run tag: workflow_dispatch also
   # rolls back to tags that cannot build them.
   publish-deploy:
     needs: release

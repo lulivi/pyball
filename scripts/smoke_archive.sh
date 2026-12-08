@@ -19,28 +19,40 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# Smoke tests a release tarball on this machine: extracts it, starts pyball from another
+# Smoke tests a release archive on this machine: extracts it, starts pyball from another
 # folder with the shipped config.toml plus a manage_token and the siesta plugin, and fails
-# unless /manage answers, the version is the tarball's and the plugin stays up.
+# unless /manage answers, the version is the archive's and the plugin stays up.
 set -eu
 
-TARBALL="${1:?usage: smoke_tarball.sh TARBALL}"
+ARCHIVE="${1:?usage: smoke_archive.sh ARCHIVE}"
 PORT="${PORT:-8000}"
 URL="http://127.0.0.1:$PORT"
 WORK="$(mktemp -d)"
 pid=""
 trap '[ -z "$pid" ] || kill "$pid" 2> /dev/null || true' EXIT
 
-tar -xzf "$TARBALL" -C "$WORK"
-name="$(basename "$TARBALL" .tar.gz)"
+case "$ARCHIVE" in
+    *.zip)
+        unzip -q "$ARCHIVE" -d "$WORK"
+        name="$(basename "$ARCHIVE" .zip)"
+        exe=.exe
+        ;;
+    *)
+        tar -xzf "$ARCHIVE" -C "$WORK"
+        name="$(basename "$ARCHIVE" .tar.gz)"
+        exe=""
+        ;;
+esac
 dir="$WORK/$name"
 version="${name#pyball-}"
-version="${version%-linux-*}"
+version="${version%-*-*}" # drops -<os>-<arch>
 for plugin in siesta activity telegram; do
-    test -x "$dir/plugins/$plugin"
+    test -x "$dir/plugins/$plugin$exe"
 done
 
-sed -i 's/^# manage_token = ""/manage_token = "smoke"/' "$dir/config.toml"
+# No sed -i: macOS's takes other arguments.
+sed 's/^# manage_token = ""/manage_token = "smoke"/' "$dir/config.toml" > "$WORK/config.toml"
+cp "$WORK/config.toml" "$dir/config.toml"
 cat >> "$dir/config.toml" <<'TOML'
 
 [pyball.plugins.siesta]

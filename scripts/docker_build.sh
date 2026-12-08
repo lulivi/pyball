@@ -58,7 +58,7 @@ VERSION="$($GET_VERSION_SCRIPT)"
 IMAGE_TAG="${IMAGE}:${VERSION}"
 IMAGE_LATEST="${IMAGE}:latest"
 
-# The binaries of this machine's release tarball.
+# The binaries of this machine's release archive.
 PYBALL_VERSION="${VERSION}" "${SCRIPT_DIR}/dist.sh"
 
 echo "Building ${IMAGE_TAG}..."

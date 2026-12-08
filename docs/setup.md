@@ -10,7 +10,7 @@ This guide assumes Linux with Docker installed — the simplest, most-tested way
 run PyBall. Installing on a Windows PC instead? Follow this guide as written, but
 read [Running on Windows (WSL2)](#running-on-windows-wsl2) before step 1.
 
-No Docker on a Linux machine? PyBall also ships as a tarball: see
+No Docker? PyBall also ships as release archives for Linux, Windows and macOS: see
 [Without Docker](deployment.md#without-docker).
 
 ## 1. What PyBall runs
