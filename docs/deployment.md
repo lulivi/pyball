@@ -171,20 +171,52 @@ docker run -d -p 8000:8000 -v pyball:/pyball \
 
 ## Without Docker
 
-Each [release](https://github.com/lulivi/pyball/releases) carries PyBall for 64-bit Linux,
-`pyball-<version>-linux-x86_64.tar.gz` (a PC or most servers) and
-`pyball-<version>-linux-aarch64.tar.gz` (ARM, such as a Raspberry Pi with a 64-bit
-system), each with its `.sha256`. The binaries are static, so they need no libraries from
-the distribution. On Windows or macOS, run PyBall in [WSL2](setup.md#running-on-windows-wsl2)
-or with Docker.
+Each [release](https://github.com/lulivi/pyball/releases) carries PyBall in these release
+archives, each with its `.sha256`:
+
+| System | Archive |
+|---|---|
+| Linux, 64-bit PC or most servers | `pyball-<version>-linux-x86_64.tar.gz` |
+| Linux, 64-bit ARM, such as a Raspberry Pi with a 64-bit system | `pyball-<version>-linux-aarch64.tar.gz` |
+| Windows, 64-bit | `pyball-<version>-windows-x86_64.zip` |
+| macOS, Intel | `pyball-<version>-macos-x86_64.tar.gz` |
+| macOS, Apple silicon | `pyball-<version>-macos-aarch64.tar.gz` |
+
+Download yours, set `manage_token` in its `config.toml` and start it.
+
+On Linux (its binaries are static, so they need no libraries from the distribution):
 
 ```bash
 sha256sum -c pyball-<version>-linux-<arch>.tar.gz.sha256
 tar -xzf pyball-<version>-linux-<arch>.tar.gz
 cd pyball-<version>-linux-<arch>
-# set manage_token in config.toml, then:
 ./pyball
 ```
+
+On macOS:
+
+```bash
+shasum -a 256 -c pyball-<version>-macos-<arch>.tar.gz.sha256
+tar -xzf pyball-<version>-macos-<arch>.tar.gz
+xattr -dr com.apple.quarantine pyball-<version>-macos-<arch>
+cd pyball-<version>-macos-<arch>
+./pyball
+```
+
+The binaries are not signed, and macOS quarantines what you download, which stops PyBall
+and its plugins from starting; `xattr` lifts the quarantine from the whole folder.
+
+On Windows, in PowerShell:
+
+```powershell
+Get-FileHash pyball-<version>-windows-x86_64.zip  # compare with the .sha256 file
+tar -xf pyball-<version>-windows-x86_64.zip
+cd pyball-<version>-windows-x86_64
+.\pyball.exe
+```
+
+`pyball.exe` is not signed: if Windows SmartScreen stops it, choose **More info**, then
+**Run anyway**.
 
 The folder holds `pyball`, the bundled plugins in `plugins/`, a sample `config.toml` and a
 `README.md`:
@@ -193,56 +225,26 @@ The folder holds `pyball`, the bundled plugins in `plugins/`, a sample `config.t
   to the executable; for any other, run `pyball --config /path/to/config.toml`.
 - A relative `data_dir` (`data` in the sample) starts from the folder of `config.toml`,
   and PyBall creates it.
+- A Windows path in `config.toml` goes in single quotes, `'C:\pyball\data'`, or with `/`,
+  `"C:/pyball/data"`: in double quotes, TOML reads `\` as an escape.
 - Set `base_url` to the address people open PyBall with, such as `http://192.168.1.10:8000`:
   the sample's `http://pyball:8000` is for Docker, and match links are built from it. Set
   `match_token` too (see [Access tokens](setup.md#6-access-tokens)).
-- A plugin's `command` is a path from the folder of `config.toml`:
+- A plugin's `command` is a path from the folder of `config.toml`, the same on every system:
   `["./plugins/siesta", "run"]`, `["./plugins/activity"]` or `["./plugins/telegram"]`. The
   rest of its table is as in [its guide](plugins/README.md).
-- The emoji of the stats image come from the system: without an emoji font, install one
-  (`sudo apt install fonts-noto-color-emoji` on Debian, Ubuntu and Raspberry Pi OS).
-
-### Start it with the system
-
-With the folder's content in `/opt/pyball`, create a user that owns it (PyBall writes
-`data/`, and `config.toml` when you save the settings in `/manage`):
-
-```bash
-sudo useradd --system pyball
-sudo mkdir /opt/pyball
-sudo tar -xzf pyball-<version>-linux-<arch>.tar.gz -C /opt/pyball --strip-components=1
-sudo chown -R pyball: /opt/pyball
-```
-
-Save this as `/etc/systemd/system/pyball.service`:
-
-```ini
-[Unit]
-Description=PyBall
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=pyball
-WorkingDirectory=/opt/pyball
-ExecStart=/opt/pyball/pyball
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Then `sudo systemctl enable --now pyball`; its log is in `journalctl -u pyball`.
+- The emoji of the stats image come from the system: on a Linux without an emoji font,
+  install one (`sudo apt install fonts-noto-color-emoji` on Debian, Ubuntu and Raspberry
+  Pi OS).
 
 ### Upgrade
 
 Stop PyBall and extract the new release over its folder, leaving out the sample
-`config.toml` so yours stays; `data/` is not in the archive.
+`config.toml` so yours stays; `data/` is not in the archive. With the new archive's name
+and your folder:
 
 ```bash
-sudo systemctl stop pyball
-sudo tar -xzf pyball-<version>-linux-<arch>.tar.gz -C /opt/pyball --strip-components=1 \
-  --exclude='*/config.toml'
-sudo chown -R pyball: /opt/pyball
-sudo systemctl start pyball
+tar -xf <archive> -C <folder> --strip-components=1 --exclude='*/config.toml'
 ```
+
+On macOS, run `xattr -dr com.apple.quarantine <folder>` again.

@@ -238,12 +238,13 @@ antes de fusionar, no después de la etiqueta de la versión. El job guarda en c
 
 ## Archivos comprimidos de la release
 
-`scripts/dist.sh <target>` compila de forma cruzada el núcleo y los plugins incluidos como
-binarios estáticos con `cargo-zigbuild` en Docker y empaqueta
-`dist/pyball-<versión>-linux-<arch>.tar.gz`. `scripts/smoke_archive.sh` extrae uno y falla
-si `pyball` no sirve `/manage` y ejecuta el plugin `siesta`, así que necesita una máquina
-de la arquitectura del archivo comprimido. `make archive-smoke` hace ambas cosas para la de esta
-máquina.
+`scripts/dist.sh <target>` compila de forma cruzada el núcleo y los plugins incluidos con
+`cargo-zigbuild` en Docker, para Linux (binarios estáticos), Windows o macOS, y empaqueta
+`dist/pyball-<versión>-<os>-<arch>`, un `.zip` para Windows y un `.tar.gz` para el resto;
+empaquetar el `.zip` necesita `zip` en el anfitrión. `scripts/smoke_archive.sh` extrae uno y
+falla si `pyball` no sirve `/manage` y ejecuta el plugin `siesta`, así que necesita una
+máquina del sistema y la arquitectura del archivo comprimido. `make archive-smoke` hace
+ambas cosas para la de esta máquina Linux.
 
 El job `dist` de la CI construye cada target de su matriz y `smoke` prueba cada uno en un
 runner nativo, también en las pull requests; los dos forman parte de `check`, así que un

@@ -8,8 +8,8 @@ with a Telegram bot.
 
 ## Running PyBall
 
-Most people just want to run the app. All you need is Docker; on Linux without it, use
-the [release archives](docs/deployment.md#without-docker).
+Most people just want to run the app. All you need is Docker; without it, use the
+[release archives](docs/deployment.md#without-docker) for Linux, Windows or macOS.
 
 ```bash
 mkdir pyball && cd pyball

@@ -8,8 +8,9 @@ navegador del móvil, opcionalmente junto a un bot de Telegram.
 
 ## Ejecutar PyBall
 
-La mayoría de gente solo quiere ejecutar la app. Lo único que necesitas es Docker; en un Linux sin
-él, usa los [archivos comprimidos de cada release](docs/deployment.es.md#sin-docker).
+La mayoría de gente solo quiere ejecutar la app. Lo único que necesitas es Docker; sin él,
+usa los [archivos comprimidos de cada release](docs/deployment.es.md#sin-docker) para Linux,
+Windows o macOS.
 
 ```bash
 mkdir pyball && cd pyball

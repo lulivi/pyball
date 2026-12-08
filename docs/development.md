@@ -224,11 +224,12 @@ not after the release tag. The job caches the crates' `target/` folders.
 
 ## Release archives
 
-`scripts/dist.sh <target>` cross-compiles the core and the bundled plugins as static
-binaries with `cargo-zigbuild` in Docker and packs
-`dist/pyball-<version>-linux-<arch>.tar.gz`. `scripts/smoke_archive.sh` extracts one and
-fails unless `pyball` serves `/manage` and runs the `siesta` plugin, so it needs a machine
-of the archive's architecture. `make archive-smoke` runs both for this machine's.
+`scripts/dist.sh <target>` cross-compiles the core and the bundled plugins with
+`cargo-zigbuild` in Docker, for Linux (static binaries), Windows or macOS, and packs
+`dist/pyball-<version>-<os>-<arch>`, a `.zip` for Windows and a `.tar.gz` otherwise; packing
+the `.zip` needs `zip` on the host. `scripts/smoke_archive.sh` extracts one and fails
+unless `pyball` serves `/manage` and runs the `siesta` plugin, so it needs a machine of the
+archive's OS and architecture. `make archive-smoke` runs both for this Linux machine's.
 
 The `dist` CI job builds every target of its matrix and `smoke` tests each on a native
 runner, on pull requests too; both are part of `check`, so a broken archive stops the
