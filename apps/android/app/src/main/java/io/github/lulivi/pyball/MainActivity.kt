@@ -43,6 +43,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
@@ -50,6 +51,9 @@ import kotlin.concurrent.thread
 /** `/manage` in a WebView, with what a browser does and a WebView leaves to its app. */
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
+
+    /** Pulling down reloads the page, as in a browser. */
+    private lateinit var refresh: SwipeRefreshLayout
 
     /** The path being saved while the "Save as" dialog is open. */
     private var saving: String? = null
@@ -100,7 +104,12 @@ class MainActivity : ComponentActivity() {
                     .putExtra(Intent.EXTRA_TITLE, URLUtil.guessFileName(url, disposition, type)),
             )
         }
-        setContentView(web)
+        refresh = SwipeRefreshLayout(this)
+        refresh.addView(web)
+        refresh.setOnRefreshListener { web.reload() }
+        // Only /manage turns it on.
+        refresh.isEnabled = false
+        setContentView(refresh)
         // Keep the page clear of the system bars and the keyboard.
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { view, insets ->
             val bars = insets.getInsets(
@@ -169,6 +178,12 @@ class MainActivity : ComponentActivity() {
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
             back.isEnabled = view.canGoBack()
+            // Not on /match, where a stray pull would reload in the middle of a match.
+            refresh.isEnabled = url?.let { Uri.parse(it).path } == "/manage"
+        }
+
+        override fun onPageFinished(view: WebView, url: String?) {
+            refresh.isRefreshing = false
         }
     }
 

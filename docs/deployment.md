@@ -265,6 +265,7 @@ installing from that source. The app opens `/manage`.
 - The data stays in the app's private storage: **uninstalling the app deletes it**, and
   Android does not back it up. Export it from `/manage` from time to time; to move to
   another phone, import that file there.
+- Pull down on `/manage` to reload it, for example after an import.
 - Exports and stats images are saved where you choose, and **Share** opens the phone's
   share sheet.
 - No plugin runs in the app, so there is no Telegram bot.

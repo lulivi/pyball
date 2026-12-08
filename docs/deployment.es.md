@@ -274,6 +274,7 @@ desde ese origen. La app abre `/manage`.
 - Los datos quedan en el almacenamiento privado de la app: **al desinstalarla se borran**, y
   Android no hace copia de ellos. Expórtalos desde `/manage` de vez en cuando; para cambiar de
   móvil, importa ese archivo en el nuevo.
+- Desliza hacia abajo en `/manage` para recargarlo, por ejemplo tras una importación.
 - Las exportaciones y las imágenes de estadísticas se guardan donde elijas, y **Compartir**
   abre el menú de compartir del móvil.
 - La app no ejecuta ningún plugin, así que no hay bot de Telegram.

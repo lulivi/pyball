@@ -241,7 +241,7 @@ release before its tag. On `main`, `dist` asks `semantic-release` for the versio
 
 `apps/android/` is a Kotlin app around the core: it runs the core as a program, shows
 `/manage` in a WebView and gives the pages what a WebView lacks (dialogs, the file picker,
-downloads and, through `window.PyBallApp`, sharing). On first launch it writes
+downloads, pull to reload and, through `window.PyBallApp`, sharing). On first launch it writes
 `config.toml` from the template with `listen_address = "127.0.0.1"`, port 8765 and a random
 `manage_token`.
 

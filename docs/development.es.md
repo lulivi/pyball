@@ -257,7 +257,7 @@ adjunta a esa release los ficheros probados.
 
 `apps/android/` es una app en Kotlin alrededor del núcleo: lo ejecuta como un programa,
 muestra `/manage` en un WebView y da a las páginas lo que un WebView no tiene (diálogos, el
-selector de archivos, las descargas y, a través de `window.PyBallApp`, compartir). En el
+selector de archivos, las descargas, deslizar para recargar y, a través de `window.PyBallApp`, compartir). En el
 primer arranque escribe `config.toml` a partir de la plantilla con
 `listen_address = "127.0.0.1"`, el puerto 8765 y un `manage_token` aleatorio.
 
