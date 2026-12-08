@@ -61,6 +61,18 @@ async function open(routes) {
 }
 
 describe('bootstrap', () => {
+    it('keeps no offline copy inside the Android app', async () => {
+        const register = vi.fn(async () => {});
+        Object.defineProperty(navigator, 'serviceWorker', { value: { register }, configurable: true });
+        await open({});
+        expect(register).toHaveBeenCalledOnce();
+        stopPage();
+        vi.stubGlobal('PyBallApp', {});
+        await open({});
+        expect(register).toHaveBeenCalledOnce();
+        delete navigator.serviceWorker;
+    });
+
     it('writes the kept messages into the markup before the modules load', () => {
         const page = new DOMParser().parseFromString(readFileSync('manage.html', 'utf8'), 'text/html');
         localStorage.setItem('pyball-messages', JSON.stringify({ 'manage.tab.players': 'Jugadores' }));

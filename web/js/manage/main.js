@@ -1019,7 +1019,9 @@ Object.assign(window, {
     toggleSubstituteSearch,
 });
 
-if ('serviceWorker' in navigator) {
+// Not in the Android app, whose server is on the phone: the offline copy would only serve
+// the previous version's files on the first open after an upgrade.
+if ('serviceWorker' in navigator && !window.PyBallApp) {
     navigator.serviceWorker.register('/sw.js', { scope: '/manage' })
         .catch(err => console.warn('SW registration failed:', err));
 }
