@@ -111,8 +111,8 @@ opcionalmente eligiendo una asistencia — ver [paso 4](workflow.es.md#4-seguir-
 ### Resultados
 
 El registro cronológico de eventos del partido actual (edita o borra aquí un gol ya
-registrado), y la acción "Finalizar partido" para cerrar el partido con un marcador
-final.
+registrado), y la acción "💾 CONFIRMAR Y GUARDAR PARTIDO" para cerrar el partido con su
+marcador.
 
 ## Documentación relacionada
 

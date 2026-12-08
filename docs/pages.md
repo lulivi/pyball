@@ -85,11 +85,11 @@ Below the match date, three tabs:
 
 ### Time
 
-A rotation countdown for peñas that swap goalkeepers on a timer. Pick a shift length
-(1–15 minutes, default 6) and tap "Iniciar cronómetro"; it counts down, plays a sound
+A rotation countdown for clubs that swap goalkeepers on a timer. Pick a shift length
+(1–15 minutes, default 6) and tap "▶️ Start timer"; it counts down, plays a sound
 and flashes the screen at zero, then restarts on its own for the next shift — no need to
-touch it between rotations. A small 🔊 button next to "Iniciar cronómetro" and
-"Activar aviso" plays that alarm's sound so you can check the volume before starting;
+touch it between rotations. A small 🔊 button next to "▶️ Start timer" and
+"🔔 Turn alert on" plays that alarm's sound so you can check the volume before starting;
 it disappears once they are active. The first tap is also what unlocks sound on mobile,
 and the timer keeps the screen awake while it runs. It is device-local (not shared with
 other `/match` devices) and survives a page reload. Hidden while editing a past result.
@@ -105,7 +105,7 @@ picking an assist — see [step 4](workflow.md#4-track-the-match).
 ### Results
 
 The chronological event log for the current match (edit or delete a previously recorded goal here),
-and the "Finalizar partido" action to close out the match with a final score.
+and the "💾 CONFIRM AND SAVE MATCH" action to close out the match with its score.
 
 ## Related documentation
 
