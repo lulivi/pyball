@@ -218,6 +218,10 @@ function copyLinkButton(label, url) {
     return `<button class="btn btn-teal" data-url="${escHtml(url)}" onclick="copyManageLink(this.dataset.url)">${escHtml(label)}</button>`;
 }
 
+function openLinkButton(label, url) {
+    return `<a class="btn btn-teal" href="${escHtml(url)}">${escHtml(label)}</a>`;
+}
+
 function buildTeamButtonsRow() {
     return `
     <div class="action-row">
@@ -229,7 +233,7 @@ function buildTeamButtonsRow() {
 export {
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
-    buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton,
+    buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildConvocatoriaRow, buildConvocatoriaDetail,
     buildConvocatoriaHeader, buildRosterText,
     escHtml, escAttr, _buildFreshFlowHTML,

@@ -24,7 +24,7 @@ El partido activo, si existe: pegar y reconocer una convocatoria
 ([paso 2](workflow.es.md#2-gestionar-la-convocatoria)), incluidas su capacidad y la
 búsqueda de suplentes, generar o editar equipos
 ([paso 3](workflow.es.md#3-generar-equipos)), destruir equipos,
-cancelar el partido, copiar el enlace del partido y — en un triangular —
+cancelar el partido, copiar o abrir el enlace del partido y — en un triangular —
 cerrar la sesión ([paso 5](workflow.es.md#5-cerrar-una-sesión-triangular)). Vacía si no
 hay ningún partido activo.
 

@@ -217,6 +217,7 @@
   "manage.teams.destroy_confirm": "Are you sure you want to destroy the teams? The current lineup will be lost and the meetup will be open for signup again.",
   "manage.teams.need_two": "You need at least 2 recognized players to generate teams.",
   "manage.teams.none_returned": "The server returned no teams.",
+  "manage.teams.open_link": "↗️ Open match link",
   "manage.teams.regenerate_confirm": "Regenerate the teams? The current lineup will be lost.",
   "manage.teams.unresolved": "{count} unresolved player(s): {names}.\nContinue anyway?",
   "manage.title": "PyBall Management",

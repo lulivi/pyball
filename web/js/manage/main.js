@@ -2,7 +2,7 @@ import { get, post, put, patch, del, ApiError } from '../api.js';
 import {
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
-    buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton,
+    buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildConvocatoriaRow, buildConvocatoriaDetail,
     buildConvocatoriaHeader, buildRosterText,
     escHtml, escAttr, _buildFreshFlowHTML,
@@ -310,6 +310,7 @@ function renderState2(data) {
     <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
     <button class="btn btn-teal" onclick="copyTeams()">${tr('manage.teams.copy')}</button>
     ${teams.matchUrl ? copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl) : ''}
+    ${teams.matchUrl ? openLinkButton(tr('manage.teams.open_link'), teams.matchUrl) : ''}
     ${teams.teamC ? `<button class="btn btn-amber" onclick="closeMeetup()">${tr('manage.teams.close_triangular')}</button>` : ''}
     ${teams.hasRecordedResults ? '' : `<button class="btn btn-amber" onclick="destroyTeams()">${tr('manage.teams.destroy')}</button>`}
     ${teams.hasRecordedResults ? '' : buildCancelTrigger()}

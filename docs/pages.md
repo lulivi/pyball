@@ -23,7 +23,7 @@ The active meetup, if one exists: pasting and recognizing a callup
 ([step 2](workflow.md#2-manage-the-roster)), including its capacity and the substitute
 search, generating or editing teams
 ([step 3](workflow.md#3-generate-teams)), destroying teams,
-canceling the match, copying the match link, and — for a triangular —
+canceling the match, copying or opening the match link, and — for a triangular —
 closing the session ([step 5](workflow.md#5-close-a-triangular-session)). Empty if no
 meetup is active.
 
