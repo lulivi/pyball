@@ -41,7 +41,7 @@ The club's settings, then backup and moving a club, with no shell access.
 `locale`, `display_date_format`, `meetup_capacity`) and, for each declared
 plugin, a TOML textbox with its own keys. Saving checks the result with the same loader
 that reads the file at startup, rewrites `config.toml` with its comments kept and restarts the
-listener and the plugins with it. Invalid TOML, or a key that is not editable, is refused
+listener and the plugins with it; the page then reloads. Invalid TOML, or a key that is not editable, is refused
 and changes nothing. A key set by a `PYBALL_*` variable shows as read-only: change it there.
 Not editable from `/manage`, so set in `config.toml`: `base_url`, `api_port`, `listen_address`, `data_dir`,
 `icons_dir`, every token, the alert settings, and each plugin's `command`, `scopes` and

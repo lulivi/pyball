@@ -9,7 +9,6 @@ const FIELDS = {
     location: 'text', name: 'text', default_hour: 'time', locale: 'text',
     display_date_format: 'text', meetup_capacity: 'number',
 };
-let loaded = null;
 
 // Fetch the editable settings and draw the form.
 async function loadConfig() {
@@ -21,22 +20,17 @@ async function loadConfig() {
 }
 
 async function draw() {
-    loaded = await get('/api/config');
-    document.getElementById('settings-form').innerHTML = buildForm(loaded);
+    document.getElementById('settings-form').innerHTML = buildForm(await get('/api/config'));
 }
 
-// Save what the form holds; the server then reloads, so the form is drawn again once it
-// answers. A new language reloads the whole page.
+// Save what the form holds; the server then reloads, and so does the page once it answers.
 async function saveConfig() {
     const result = document.getElementById('settings-result');
     result.textContent = t('common.saving');
     try {
-        const body = collect();
-        // A pinned locale is not in the body.
-        const relanguage = 'locale' in body.core && body.core.locale !== loaded.core.locale.value;
-        await put('/api/config', body);
+        await put('/api/config', collect());
         result.textContent = t('manage.settings.saved');
-        await settle(relanguage);
+        await settle();
     } catch (err) {
         result.textContent = err.message;
     }
@@ -95,17 +89,15 @@ function colors(value) {
     return names.map(name => String(name).trim().toLowerCase());
 }
 
-// Draw the form again once the server answers after its reload; with `relanguage`, keep
-// the new messages and reload the page, which draws every tab in them.
-async function settle(relanguage) {
+// Once the server answers after its reload, keep the new settings and messages and reload
+// the page, which draws every tab with them.
+async function settle() {
     for (let i = 0; i < 20; i++) {
         await new Promise(resolve => setTimeout(resolve, 500));
         try {
-            await draw();
-            if (relanguage) {
-                await loadSettings();
-                location.reload();
-            }
+            await get('/api/config');
+            await loadSettings();
+            location.reload();
             return;
         } catch { /* the server is restarting */ }
     }

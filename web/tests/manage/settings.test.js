@@ -60,21 +60,20 @@ describe('settings', () => {
     });
 });
 
-describe('language', () => {
-    it('reloads the page once the server is back with a new one', async () => {
+describe('saving', () => {
+    it('reloads the page once the server is back', async () => {
         const reload = vi.fn();
         vi.stubGlobal('location', { ...window.location, reload });
-        const unpinned = { ...CONFIG, core: { ...CONFIG.core, locale: { value: 'es_ES', pinned: false } } };
         serveApi({
-            'GET /api/config': unpinned,
-            'PUT /api/config': unpinned,
+            'GET /api/config': CONFIG,
+            'PUT /api/config': CONFIG,
             'GET /api/players': [],
             'GET /api/meetups/active': null,
         });
         await startPage('../js/manage/main.js', '../js/manage/settings.js');
         click('.tab-btn', 'Configuración');
-        await vi.waitFor(() => expect($('[data-key=locale]')).not.toBeNull());
-        $('[data-key=locale]').value = 'en_US';
+        await vi.waitFor(() => expect($('[data-key=name]')).not.toBeNull());
+        $('[data-key=name]').value = 'Peña';
         click('#settings-form button', 'Guardar');
         await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 });
     });
