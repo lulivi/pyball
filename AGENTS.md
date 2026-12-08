@@ -20,8 +20,7 @@ make web                                         # tests of web/, Vitest over js
 make actionlint shellcheck caddyfile             # CI workflow, scripts and Caddyfile (Docker)
 make check                                       # everything CI runs but the smoke tests
 make smoke-docker smoke-archive                  # build the image and a release archive, and run them
-make apk                                         # build the Android APK (Docker)
-make smoke-apk                                   # build it and run it on the adb device
+make smoke-apk                                   # build the Android APK and run it on the adb device
 cargo test <name>                                # one test, inside a crate's folder
 ```
 
@@ -32,8 +31,8 @@ Before creating a branch, committing or opening a pull request, read
 conventions: the release automation tags `main` from the commit types.
 
 Run `make check`, `make smoke-docker` and `make smoke-archive` and fix every failure before
-pushing a branch for a pull request: together they run what CI runs on Linux but the APK
-jobs, which `make smoke-apk` runs when adb reaches a device or an emulator. The Windows
+pushing a branch for a pull request: together they run what CI runs on Linux but the APK's
+matrix entries, which `make smoke-apk` runs when adb reaches a device or an emulator. The Windows
 and macOS job, `native`, runs only in CI.
 
 ## Architecture rules

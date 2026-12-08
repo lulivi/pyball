@@ -19,9 +19,9 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# Builds dist/pyball-<version>-android.apk, with its .sha256, in Docker: the core for
-# arm64-v8a and x86_64 as libpyball.so, then the app of apps/android around it. The version
-# is PYBALL_VERSION, or get_app_version.sh's. It is signed with the keystore of
+# dist.sh's `android` target. Builds dist/pyball-<version>-android.apk, with its .sha256,
+# in Docker: the core for arm64-v8a and x86_64 as libpyball.so, then the app of
+# apps/android around it. The version is PYBALL_VERSION, or get_app_version.sh's. It is signed with the keystore of
 # ANDROID_KEYSTORE (a path inside the repository), ANDROID_KEYSTORE_PASSWORD and
 # ANDROID_KEY_ALIAS, or else with a debug key kept in target/android.
 set -euo pipefail

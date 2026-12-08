@@ -261,22 +261,23 @@ selector de archivos, las descargas, deslizar para recargar y, a través de `win
 primer arranque escribe `config.toml` a partir de la plantilla con
 `listen_address = "127.0.0.1"`, el puerto 8765 y un `manage_token` aleatorio.
 
-`make apk` ejecuta `scripts/apk.sh`, que en la imagen de `docker/Dockerfile.android` (SDK y
+`make dist TARGETS=android` (`scripts/dist.sh android`) ejecuta `scripts/apk.sh`, que en la imagen de `docker/Dockerfile.android` (SDK y
 NDK de Android, Gradle y Rust) compila el núcleo para `arm64-v8a` y `x86_64` como
 `libpyball.so` (Android solo ejecuta programas desde la carpeta de bibliotecas nativas de la
 app) y escribe `dist/pyball-<versión>-android.apk`.
 
 `scripts/smoke_apk.sh` instala uno en el dispositivo o emulador al que llegue `adb` y falla
-si la app no muestra `/manage` o el núcleo no escucha solo en `127.0.0.1`. El job `apk` de la
-CI compila el APK, `apk-smoke` ejecuta el script en un emulador x86_64, ambos forman parte de
-`check`, y `publish-archives` adjunta el APK probado a la release.
+si la app no muestra `/manage` o el núcleo no escucha solo en `127.0.0.1`. El APK es la
+entrada `android` de las matrices `dist` y `smoke` (ver
+[Archivos comprimidos de la release](#archivos-comprimidos-de-la-release)), cuyo `smoke`
+ejecuta el script en un emulador x86_64.
 
 ### Clave de la release
 
 Android solo instala una actualización firmada con la misma clave que la app instalada, así
 que perderla obliga a cada usuario a desinstalar, perdiendo sus datos. Las releases se
 firman con la clave de los secretos `ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD`,
-y sin ellos el job `apk` falla en `main`; las pull requests se firman con una clave de
+y sin ellos `dist (android)` falla en `main`; las pull requests se firman con una clave de
 depuración. Para crearla:
 
 ```bash

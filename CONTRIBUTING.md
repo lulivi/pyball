@@ -48,8 +48,7 @@ make actionlint shellcheck caddyfile  # the CI workflow, the shell scripts and t
 make check       # all of the above, as CI runs them
 make smoke-docker   # build the image, run it and ask it for /manage
 make smoke-archive  # the same with this machine's release archive
-make apk         # the Android APK, built in Docker
-make smoke-apk   # build it, and check it on the device or emulator adb reaches
+make smoke-apk   # build the Android APK, and check it on the device or emulator adb reaches
 
 # A single test, inside a crate's folder
 cargo test test_name

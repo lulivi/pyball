@@ -245,21 +245,21 @@ downloads, pull to reload and, through `window.PyBallApp`, sharing). On first la
 `config.toml` from the template with `listen_address = "127.0.0.1"`, port 8765 and a random
 `manage_token`.
 
-`make apk` runs `scripts/apk.sh`, which in the image of `docker/Dockerfile.android` (Android
+`make dist TARGETS=android` (`scripts/dist.sh android`) runs `scripts/apk.sh`, which in the image of `docker/Dockerfile.android` (Android
 SDK, NDK, Gradle and Rust) builds the core for `arm64-v8a` and `x86_64` as `libpyball.so`
 (Android only runs programs from the app's native library folder) and writes
 `dist/pyball-<version>-android.apk`.
 
 `scripts/smoke_apk.sh` installs one on the device or emulator `adb` reaches and fails unless
-the app shows `/manage` and the core listens on `127.0.0.1` only. The `apk` CI job builds the
-APK, `apk-smoke` runs the script on an x86_64 emulator, both are part of `check`, and
-`publish-archives` attaches the tested APK to the release.
+the app shows `/manage` and the core listens on `127.0.0.1` only. The APK is the `android`
+entry of the `dist` and `smoke` matrices (see [Release archives](#release-archives)), whose
+`smoke` runs the script on an x86_64 emulator.
 
 ### Release key
 
 Android only installs an upgrade signed with the same key as the installed app, so losing
 it means every user has to uninstall, losing their data. Releases are signed with the key
-in the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets, and the `apk` job
+in the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets, and `dist (android)`
 fails on `main` without them; pull requests are signed with a debug key. To create it:
 
 ```bash

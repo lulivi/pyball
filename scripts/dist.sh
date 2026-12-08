@@ -22,9 +22,9 @@
 # Builds the release archives: cross-compiles the core and the bundled plugins with
 # cargo-zigbuild in Docker for the given Linux, Windows and macOS targets (this machine's
 # Linux one by default), then writes dist/pyball-<version>-<os>-<arch> as a .zip for
-# Windows and a .tar.gz otherwise, with its .sha256. The version is PYBALL_VERSION, or
-# get_app_version.sh's. The release targets are the `dist` matrix in
-# .github/workflows/ci.yml.
+# Windows and a .tar.gz otherwise, with its .sha256. The target `android` is the APK of
+# scripts/apk.sh instead. The version is PYBALL_VERSION, or get_app_version.sh's. The
+# release targets are the `dist` matrix in .github/workflows/ci.yml.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -33,6 +33,14 @@ PLUGINS=(siesta activity telegram)
 
 [[ $# -gt 0 ]] || set -- "$(uname -m)-unknown-linux-musl"
 export PYBALL_VERSION="${PYBALL_VERSION:-$(./scripts/get_app_version.sh)}"
+
+# Android needs its NDK and Gradle, not cargo-zigbuild.
+cross=()
+for target in "$@"; do
+  if [[ $target = android ]]; then ./scripts/apk.sh; else cross+=("$target"); fi
+done
+[[ ${#cross[@]} -gt 0 ]] || exit 0
+set -- "${cross[@]}"
 
 # The toolchain rust-toolchain.toml pins starts without the target.
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e CARGO_HOME=/io/target/cargo-home \

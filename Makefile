@@ -116,16 +116,11 @@ smoke-archive: dist
 dist:
 	./scripts/dist.sh $(TARGETS)
 
-# The Android APK, in Docker
-
-.PHONY: apk
-apk:
-	./scripts/apk.sh
-
-# Build the APK as CI does, then check it on the device or emulator adb reaches
+# Build the Android APK as CI does, then check it on the device or emulator adb reaches
 
 .PHONY: smoke-apk
-smoke-apk: apk
+smoke-apk:
+	./scripts/dist.sh android
 	./scripts/smoke_apk.sh dist/pyball-$$(./scripts/get_app_version.sh)-android.apk
 
 .PHONY: run
