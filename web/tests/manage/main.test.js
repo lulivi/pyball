@@ -1,5 +1,7 @@
 // /manage end to end over jsdom: the real page, a stubbed API, user clicks.
 
+import { readFileSync } from 'node:fs';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useMessages } from '../messages.js';
@@ -59,6 +61,14 @@ async function open(routes) {
 }
 
 describe('bootstrap', () => {
+    it('writes the kept messages into the markup before the modules load', () => {
+        const page = new DOMParser().parseFromString(readFileSync('manage.html', 'utf8'), 'text/html');
+        localStorage.setItem('pyball-messages', JSON.stringify({ 'manage.tab.players': 'Jugadores' }));
+        new Function(page.querySelector('script:not([src])').textContent)();
+        expect($('[data-i18n="manage.tab.players"]').textContent).toBe('Jugadores');
+        expect($('[data-i18n="manage.tab.settings"]').textContent).toBe('Settings');
+    });
+
     it('offers the three ways to create a meetup when none is active', async () => {
         await open({});
         expect($('#step-paste').style.display).toBe('block');
