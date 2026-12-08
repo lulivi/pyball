@@ -2,6 +2,64 @@
 
 <!-- version list -->
 
+## v18.2.0 (2026-12-08)
+
+### Bug Fixes
+
+- **android**: Give the WebView the whole screen ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+- **android**: Keep no offline copy of the pages in the app
+  ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+- **core**: Draw the stats image's emoji on Android
+  ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+- **manage**: Reload the page after saving the settings
+  ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+- **manage**: Reload the page when the club's language changes
+  ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+- **manage**: Show the page in the club's language from the first paint
+  ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+### Continuous Integration
+
+- **android**: Build the APK as one more dist target
+  ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+- **android**: Build, smoke test and publish the APK
+  ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+### Features
+
+- **android**: Add the Android app ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+- **android**: Build the core for Android and ship an APK
+  ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+- **android**: Pull down to reload /manage ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+- **manage**: Open the match link from the teams tab
+  ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+- **manage**: Share the stats through the Android app's share sheet
+  ([#112](https://github.com/lulivi/pyball/pull/112),
+  [`5ce5b96`](https://github.com/lulivi/pyball/commit/5ce5b968716817143138b0eb0979a76b0651f1d3))
+
+
 ## v18.1.0 (2026-12-08)
 
 ### Documentation
