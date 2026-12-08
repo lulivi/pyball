@@ -34,7 +34,7 @@ make run                        # construye la imagen y la ejecuta con Docker Co
 ## Comprobaciones
 
 La CI ejecuta las comprobaciones de abajo y las pruebas de smoke en cada pull request. Antes de
-abrir una, ejecuta `make check`, `make docker-smoke` y `make tarball-smoke`; las tres necesitan
+abrir una, ejecuta `make check`, `make docker-smoke` y `make archive-smoke`; las tres necesitan
 Docker. El job `native`, el lint y los tests en Windows y macOS, solo corre en la CI.
 
 ```bash
@@ -48,7 +48,7 @@ make web         # los tests de web/ (Vitest sobre jsdom)
 make actionlint shellcheck caddyfile  # el workflow de CI, los scripts de shell y el Caddyfile
 make check       # todo lo anterior, como lo ejecuta la CI
 make docker-smoke   # construye la imagen, la arranca y le pide /manage
-make tarball-smoke  # lo mismo con el tarball de la release de esta máquina
+make archive-smoke  # lo mismo con el archivo comprimido de la release de esta máquina
 
 # Un solo test, dentro de la carpeta de un crate
 cargo test nombre_del_test

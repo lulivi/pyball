@@ -21,7 +21,7 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - `contract/` — the contract suite the core passes (see [Contract suite](#contract-suite)).
 - `scripts/` — the build, check and smoke scripts the `Makefile` and CI run.
 - `templates/` — what users receive: the sample `config.toml`, the Docker workspace's
-  `compose.yaml` and README, and the release tarball's README. The image's `--bootstrap`,
+  `compose.yaml` and README, and the release archive's README. The image's `--bootstrap`,
   `docker/bootstrap-pyball.sh`, writes the Docker workspace from them.
 - `deploy/` and `docker/` — the deployment, the images, the shared Caddy and `funnelbot`, a Rust
   crate in `deploy/funnelbot/`
@@ -86,8 +86,8 @@ uses only the plugin API, like any other plugin. Each one:
   `make plugins-check` and `make plugins-build` run them for every plugin, and the
   `plugins` CI job runs `make plugins-check` in the CI image, which carries each
   plugin's toolchain;
-- is listed in `scripts/dist.sh`, which builds it for the image and the release tarballs,
-  and in `scripts/smoke_tarball.sh` (see [Release tarballs](#release-tarballs)). The image
+- is listed in `scripts/dist.sh`, which builds it for the image and the release archives,
+  and in `scripts/smoke_archive.sh` (see [Release archives](#release-archives)). The image
   installs it outside `/pyball/plugins`, the folder the workspace mounts over: a binary goes
   to `/usr/local/bin/<name>`, so `command = ["<name>", ...]` finds it;
 - checks, in its `check` target, every call it makes against `plugins/openapi.json`:
@@ -161,7 +161,7 @@ it, and so does the `contract` CI job. A change to `/api/v1`, the page API or th
   manifests and `/api/settings`, the club's settings the pages write dates with and the
   languages `web/lang/` and `data/lang/web/` have messages for;
   `server.rs` wires them and serves until it is asked to stop.
-- `VERSION`, in `lib.rs`, is `PYBALL_VERSION` at build time, which the image and tarball
+- `VERSION`, in `lib.rs`, is `PYBALL_VERSION` at build time, which the image and archive
   builds set to the release; `/sw.js` names its cache after it. Unset, it is `0.0.0`.
 - `plugins.rs` runs the declared plugins; `alerts.rs` is a `tracing` layer that sends the
   core's warnings and errors to the alert chat from a thread of its own.
@@ -214,7 +214,7 @@ clocks.
 
 ## Image
 
-The image holds the binaries of this machine's release tarball: `scripts/docker_build.sh`,
+The image holds the binaries of this machine's release archive: `scripts/docker_build.sh`,
 the script `publish-deploy` pushes with, runs `scripts/dist.sh` and copies them in. The
 `image` CI job always runs: it builds the image through that script, then
 `scripts/smoke_docker.sh` starts the container with the template's `[pyball.core]` table as
@@ -222,18 +222,18 @@ its only config and fails unless `/manage` answers 200. `make docker-smoke` runs
 locally, as the job does. A file the Dockerfile leaves out fails `check` before the merge,
 not after the release tag. The job caches the crates' `target/` folders.
 
-## Release tarballs
+## Release archives
 
 `scripts/dist.sh <target>` cross-compiles the core and the bundled plugins as static
 binaries with `cargo-zigbuild` in Docker and packs
-`dist/pyball-<version>-linux-<arch>.tar.gz`. `scripts/smoke_tarball.sh` extracts one and
+`dist/pyball-<version>-linux-<arch>.tar.gz`. `scripts/smoke_archive.sh` extracts one and
 fails unless `pyball` serves `/manage` and runs the `siesta` plugin, so it needs a machine
-of the tarball's architecture. `make tarball-smoke` runs both for this machine's.
+of the archive's architecture. `make archive-smoke` runs both for this machine's.
 
 The `dist` CI job builds every target of its matrix and `smoke` tests each on a native
-runner, on pull requests too; both are part of `check`, so a broken tarball stops the
+runner, on pull requests too; both are part of `check`, so a broken archive stops the
 release before its tag. On `main`, `dist` asks `semantic-release` for the version the
-`release` job will tag, and `publish-tarballs` attaches the tested files to that release.
+`release` job will tag, and `publish-archives` attaches the tested files to that release.
 
 ## Match formats
 

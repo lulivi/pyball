@@ -246,7 +246,7 @@ Después, `sudo systemctl enable --now pyball`; su registro está en `journalctl
 ### Actualizar
 
 Para PyBall y extrae la release nueva sobre su carpeta, dejando fuera el `config.toml` de
-ejemplo para conservar el tuyo; `data/` no está en el tarball.
+ejemplo para conservar el tuyo; `data/` no está en el archivo comprimido.
 
 ```bash
 sudo systemctl stop pyball

@@ -237,7 +237,7 @@ Then `sudo systemctl enable --now pyball`; its log is in `journalctl -u pyball`.
 ### Upgrade
 
 Stop PyBall and extract the new release over its folder, leaving out the sample
-`config.toml` so yours stays; `data/` is not in the tarball.
+`config.toml` so yours stays; `data/` is not in the archive.
 
 ```bash
 sudo systemctl stop pyball

@@ -20,7 +20,7 @@
 
 default: check
 
-# Every check CI runs but the smoke tests, docker-smoke and tarball-smoke
+# Every check CI runs but the smoke tests, docker-smoke and archive-smoke
 .PHONY: check
 check: license actionlint shellcheck caddyfile funnelbot core plugins-check contract web
 
@@ -103,21 +103,21 @@ docker-smoke:
 	docker build -f deploy/funnelbot/Dockerfile -t funnelbot-smoke $(BUILD_ARGS) --load .
 	docker run --rm funnelbot-smoke 2>&1 | grep -q FUNNEL_BOT_TOKEN
 
-# Build this machine's release tarball as CI does, then check that it serves /manage
+# Build this machine's release archive as CI does, then check that it serves /manage
 
-TARBALL ?= dist/pyball-$$(./scripts/get_app_version.sh)-linux-$$(uname -m).tar.gz
+ARCHIVE ?= dist/pyball-$$(./scripts/get_app_version.sh)-linux-$$(uname -m).tar.gz
 
-.PHONY: tarball-smoke
-tarball-smoke: dist tarball-check
+.PHONY: archive-smoke
+archive-smoke: dist archive-check
 
-# The release tarballs of TARGETS, this machine's by default
+# The release archives of TARGETS, this machine's by default
 .PHONY: dist
 dist:
 	./scripts/dist.sh $(TARGETS)
 
-.PHONY: tarball-check
-tarball-check:
-	./scripts/smoke_tarball.sh $(TARBALL)
+.PHONY: archive-check
+archive-check:
+	./scripts/smoke_archive.sh $(ARCHIVE)
 
 .PHONY: run
 run:

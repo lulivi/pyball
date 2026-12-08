@@ -19,7 +19,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# Builds the release tarballs: cross-compiles the core and the bundled plugins with
+# Builds the release archives: cross-compiles the core and the bundled plugins with
 # cargo-zigbuild in Docker for the given Linux targets (this machine's by default), then
 # writes dist/pyball-<version>-linux-<arch>.tar.gz and its .sha256. The version is
 # PYBALL_VERSION, or get_app_version.sh's. The release targets are the `dist` matrix in
@@ -47,7 +47,7 @@ for target in "$@"; do
   cp "core/target/$target/release/pyball" templates/config.toml LICENSE \
     core/assets/fonts/OFL.txt "dist/$name/"
   chmod 600 "dist/$name/config.toml" # it will hold the tokens
-  cp templates/tarball_README.md "dist/$name/README.md"
+  cp templates/archive_README.md "dist/$name/README.md"
   for plugin in "${PLUGINS[@]}"; do
     cp "plugins/$plugin/target/$target/release/$plugin" "dist/$name/plugins/"
   done

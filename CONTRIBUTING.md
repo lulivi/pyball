@@ -33,7 +33,7 @@ make run                        # build the image from source and run it via Doc
 ## Checks
 
 CI runs the checks below and the smoke tests on every pull request. Before opening one, run
-`make check`, `make docker-smoke` and `make tarball-smoke`; all three need Docker. The
+`make check`, `make docker-smoke` and `make archive-smoke`; all three need Docker. The
 `native` job, the lint and tests on Windows and macOS, runs only in CI.
 
 ```bash
@@ -47,7 +47,7 @@ make web         # the web/ tests (Vitest over jsdom)
 make actionlint shellcheck caddyfile  # the CI workflow, the shell scripts and the Caddyfile
 make check       # all of the above, as CI runs them
 make docker-smoke   # build the image, run it and ask it for /manage
-make tarball-smoke  # the same with this machine's release tarball
+make archive-smoke  # the same with this machine's release archive
 
 # A single test, inside a crate's folder
 cargo test test_name

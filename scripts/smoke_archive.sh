@@ -19,20 +19,20 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# Smoke tests a release tarball on this machine: extracts it, starts pyball from another
+# Smoke tests a release archive on this machine: extracts it, starts pyball from another
 # folder with the shipped config.toml plus a manage_token and the siesta plugin, and fails
-# unless /manage answers, the version is the tarball's and the plugin stays up.
+# unless /manage answers, the version is the archive's and the plugin stays up.
 set -eu
 
-TARBALL="${1:?usage: smoke_tarball.sh TARBALL}"
+ARCHIVE="${1:?usage: smoke_archive.sh ARCHIVE}"
 PORT="${PORT:-8000}"
 URL="http://127.0.0.1:$PORT"
 WORK="$(mktemp -d)"
 pid=""
 trap '[ -z "$pid" ] || kill "$pid" 2> /dev/null || true' EXIT
 
-tar -xzf "$TARBALL" -C "$WORK"
-name="$(basename "$TARBALL" .tar.gz)"
+tar -xzf "$ARCHIVE" -C "$WORK"
+name="$(basename "$ARCHIVE" .tar.gz)"
 dir="$WORK/$name"
 version="${name#pyball-}"
 version="${version%-linux-*}"
