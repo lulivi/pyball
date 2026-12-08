@@ -9,3 +9,4 @@ deploy/funnelbot/target
 target
 contract/target
 web/node_modules
+apps

@@ -1,0 +1,213 @@
+// Copyright (c) 2026 Luis Liñán
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+package io.github.lulivi.pyball
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import java.io.File
+import java.io.IOException
+import kotlin.concurrent.thread
+
+/** `/manage` in a WebView, with what a browser does and a WebView leaves to its app. */
+class MainActivity : ComponentActivity() {
+    private lateinit var web: WebView
+
+    /** The path being saved while the "Save as" dialog is open. */
+    private var saving: String? = null
+
+    /** Waiting for the file of an `<input type="file">`. */
+    private var picking: ValueCallback<Array<Uri>>? = null
+
+    private val back = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = web.goBack()
+    }
+
+    private val notifications =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    private val pick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        picking?.onReceiveValue(uri?.let { arrayOf(it) })
+        picking = null
+    }
+
+    private val save = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val path = saving
+        val target = it.data?.data
+        saving = null
+        if (path != null && target != null) {
+            fetch(path, { contentResolver.openOutputStream(target)!! }) {
+                Toast.makeText(this, R.string.saved, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        web = WebView(this)
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.addJavascriptInterface(Bridge(), "PyBallApp")
+        web.webViewClient = Client()
+        // Without a WebChromeClient, alert, confirm and prompt never show.
+        web.webChromeClient = Chooser()
+        web.setDownloadListener { url, _, disposition, type, _ ->
+            val uri = Uri.parse(url)
+            saving = uri.encodedPath
+            save.launch(
+                Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType(type)
+                    .putExtra(Intent.EXTRA_TITLE, URLUtil.guessFileName(url, disposition, type)),
+            )
+        }
+        setContentView(web)
+        // Keep the page clear of the system bars and the keyboard.
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime(),
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        onBackPressedDispatcher.addCallback(this, back)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        openManage()
+    }
+
+    /** Start the core and, once it answers, load `/manage`. */
+    private fun openManage() {
+        if (!Core.start(this)) return showFailure()
+        ContextCompat.startForegroundService(this, Intent(this, CoreService::class.java))
+        val token = Core.token(this)
+        thread {
+            val deadline = System.currentTimeMillis() + 15_000
+            while (Core.alive && System.currentTimeMillis() < deadline) {
+                try {
+                    if (Core.open("/").responseCode == 200) {
+                        runOnUiThread { web.loadUrl("${Core.ORIGIN}/manage?token=$token") }
+                        return@thread
+                    }
+                } catch (_: IOException) {
+                    Thread.sleep(100)
+                }
+            }
+            runOnUiThread { showFailure() }
+        }
+    }
+
+    private fun showFailure() =
+        web.loadData(Uri.encode(getString(R.string.start_failed)), "text/plain; charset=utf-8", null)
+
+    /** Copy `path` of the core into what `output` opens, then run `done` on the UI thread. */
+    private fun fetch(path: String, output: () -> java.io.OutputStream, done: () -> Unit) {
+        val cookie = CookieManager.getInstance().getCookie(Core.ORIGIN)
+        thread {
+            try {
+                Core.open(path, cookie).inputStream.use { input -> output().use { input.copyTo(it) } }
+                runOnUiThread(done)
+            } catch (_: IOException) {
+                runOnUiThread { Toast.makeText(this, R.string.file_failed, Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+
+    /** Keeps the core's pages in the app and hands any other origin to the browser. */
+    private inner class Client : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val url = request.url
+            if ("${url.scheme}://${url.encodedAuthority}" == Core.ORIGIN) return false
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, url))
+            } catch (_: ActivityNotFoundException) {
+                // Nothing on the phone opens it.
+            }
+            return true
+        }
+
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+            back.isEnabled = view.canGoBack()
+        }
+    }
+
+    /** The file picker behind the import of `/manage`. */
+    private inner class Chooser : WebChromeClient() {
+        override fun onShowFileChooser(
+            view: WebView,
+            callback: ValueCallback<Array<Uri>>,
+            params: FileChooserParams,
+        ): Boolean {
+            picking?.onReceiveValue(null)
+            picking = callback
+            // File providers disagree on what a zip is.
+            pick.launch(
+                arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"),
+            )
+            return true
+        }
+    }
+
+    /** `window.PyBallApp`, what the pages ask of the app. */
+    private inner class Bridge {
+        /** Offer the image at `path` of the core, with `text`, to the phone's share sheet. */
+        @JavascriptInterface
+        fun share(path: String, text: String) {
+            if (!path.startsWith("/")) return
+            val image = File(File(cacheDir, "share").apply { mkdirs() }, "stats.png")
+            runOnUiThread {
+                fetch(path, { image.outputStream() }) {
+                    val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", image)
+                    val send = Intent(Intent.ACTION_SEND)
+                        .setType("image/png")
+                        .putExtra(Intent.EXTRA_STREAM, uri)
+                        .putExtra(Intent.EXTRA_TEXT, text)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    send.clipData = android.content.ClipData.newRawUri(null, uri)
+                    startActivity(Intent.createChooser(send, null))
+                }
+            }
+        }
+    }
+}

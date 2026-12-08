@@ -6,7 +6,7 @@ By default PyBall is only reachable on its host machine's local network —
 `/manage` and `/match` are plain HTTP on whatever port you configured.
 This guide covers two ways to reach them from outside that network, depending on
 what you have available. To run PyBall on a machine with no Docker, see
-[Without Docker](#without-docker).
+[Without Docker](#without-docker); to run it on a phone alone, see [Android app](#android-app).
 
 | You have... | Use | Result |
 |---|---|---|
@@ -248,3 +248,24 @@ tar -xf <archive> -C <folder> --strip-components=1 --exclude='*/config.toml'
 ```
 
 On macOS, run `xattr -dr com.apple.quarantine <folder>` again.
+
+## Android app
+
+PyBall also runs entirely on an Android phone (8.0 or later), with no server and no setup.
+Download `pyball-<version>-android.apk` from a
+[release](https://github.com/lulivi/pyball/releases), open it on the phone and allow
+installing from that source. The app opens `/manage`.
+
+- Only that phone reaches it: the server listens on `127.0.0.1`. The copied match link
+  works on the phone alone; use **Open match link** to score the match there.
+- It runs while the app is in recents, with a notification, and stops when you swipe the
+  app away.
+- The language of the club starts as the phone's (Spanish or English). Change it and the
+  rest of the settings in `/manage`.
+- The data stays in the app's private storage: **uninstalling the app deletes it**, and
+  Android does not back it up. Export it from `/manage` from time to time; to move to
+  another phone, import that file there.
+- Exports and stats images are saved where you choose, and **Share** opens the phone's
+  share sheet.
+- No plugin runs in the app, so there is no Telegram bot.
+- To upgrade, install the new APK over the old one.

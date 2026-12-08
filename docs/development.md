@@ -14,6 +14,7 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
   Vitest tests (see [Web tests](#web-tests)), run over jsdom by `make web` and the `web`
   CI job; they, `package.json`, `node_modules` and `openapi.json`, the page API's schema,
   stay out of the core's binary.
+- `apps/android/` — the Android app (see [Android app](#android-app)).
 - `plugins/` — the bundled plugins, one folder each (see
   [Bundled plugins](#bundled-plugins)), and `openapi.json`, the plugin contract.
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
@@ -235,6 +236,19 @@ The `dist` CI job builds every target of its matrix and `smoke` tests each on a 
 runner, on pull requests too; both are part of `check`, so a broken archive stops the
 release before its tag. On `main`, `dist` asks `semantic-release` for the version the
 `release` job will tag, and `publish-archives` attaches the tested files to that release.
+
+## Android app
+
+`apps/android/` is a Kotlin app around the core: it runs the core as a program, shows
+`/manage` in a WebView and gives the pages what a WebView lacks (dialogs, the file picker,
+downloads and, through `window.PyBallApp`, sharing). On first launch it writes
+`config.toml` from the template with `listen_address = "127.0.0.1"`, port 8765 and a random
+`manage_token`.
+
+`make apk` runs `scripts/apk.sh`, which in the image of `docker/Dockerfile.android` (Android
+SDK, NDK, Gradle and Rust) builds the core for `arm64-v8a` and `x86_64` as `libpyball.so`
+(Android only runs programs from the app's native library folder) and writes
+`dist/pyball-<version>-android.apk`.
 
 ## Match formats
 

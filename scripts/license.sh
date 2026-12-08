@@ -24,7 +24,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 missing=$(git ls-files --cached --others --exclude-standard -- \
-    '*.py' '*.rs' '*.sh' '*.bash' '*.mk' Makefile '*/Makefile' |
+    '*.py' '*.rs' '*.sh' '*.bash' '*.mk' '*.kt' '*.kts' Makefile '*/Makefile' |
     while IFS= read -r file; do
         [ ! -f "$file" ] ||
             head -n 3 "$file" | grep -qE 'Copyright \(c\) [0-9]{4} Luis Liñán' ||

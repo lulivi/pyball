@@ -116,6 +116,12 @@ smoke-archive: dist
 dist:
 	./scripts/dist.sh $(TARGETS)
 
+# The Android APK, in Docker
+
+.PHONY: apk
+apk:
+	./scripts/apk.sh
+
 .PHONY: run
 run:
 	PYBALL_LOCAL_WORKSPACE=~/g/apps/pyball/configs/test/ ./scripts/run_locally.sh

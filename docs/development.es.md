@@ -16,6 +16,7 @@ comprobaciones y las convenciones de commits y pull requests, consulta
   ejecutan sobre jsdom; ellos, `package.json`, `node_modules` y `openapi.json`, el esquema
   de la API de páginas, quedan fuera del binario
   del núcleo.
+- `apps/android/` — la app de Android (ver [App de Android](#app-de-android)).
 - `plugins/` — los plugins incluidos, una carpeta cada uno (ver
   [Plugins incluidos](#plugins-incluidos)), y `openapi.json`, el contrato de plugins.
 - `clients/` — los clientes de la API de plugins que comparten los plugins incluidos, uno por
@@ -251,6 +252,19 @@ runner nativo, también en las pull requests; los dos forman parte de `check`, a
 archivo comprimido roto para la release antes de su etiqueta. En `main`, `dist` pide a
 `semantic-release` la versión que etiquetará el job `release`, y `publish-archives`
 adjunta a esa release los ficheros probados.
+
+## App de Android
+
+`apps/android/` es una app en Kotlin alrededor del núcleo: lo ejecuta como un programa,
+muestra `/manage` en un WebView y da a las páginas lo que un WebView no tiene (diálogos, el
+selector de archivos, las descargas y, a través de `window.PyBallApp`, compartir). En el
+primer arranque escribe `config.toml` a partir de la plantilla con
+`listen_address = "127.0.0.1"`, el puerto 8765 y un `manage_token` aleatorio.
+
+`make apk` ejecuta `scripts/apk.sh`, que en la imagen de `docker/Dockerfile.android` (SDK y
+NDK de Android, Gradle y Rust) compila el núcleo para `arm64-v8a` y `x86_64` como
+`libpyball.so` (Android solo ejecuta programas desde la carpeta de bibliotecas nativas de la
+app) y escribe `dist/pyball-<versión>-android.apk`.
 
 ## Formatos de partido
 

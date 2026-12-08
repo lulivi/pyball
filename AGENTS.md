@@ -20,6 +20,7 @@ make web                                         # tests of web/, Vitest over js
 make actionlint shellcheck caddyfile             # CI workflow, scripts and Caddyfile (Docker)
 make check                                       # everything CI runs but the smoke tests
 make smoke-docker smoke-archive                  # build the image and a release archive, and run them
+make apk                                         # build the Android APK (Docker)
 cargo test <name>                                # one test, inside a crate's folder
 ```
 
