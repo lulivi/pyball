@@ -218,7 +218,7 @@ The image holds the binaries of this machine's release archive: `scripts/docker_
 the script `publish-deploy` pushes with, runs `scripts/dist.sh` and copies them in. The
 `image` CI job always runs: it builds the image through that script, then
 `scripts/smoke_docker.sh` starts the container with the template's `[pyball.core]` table as
-its only config and fails unless `/manage` answers 200. `make docker-smoke` runs both
+its only config and fails unless `/manage` answers 200. `make smoke-docker` runs both
 locally, as the job does. A file the Dockerfile leaves out fails `check` before the merge,
 not after the release tag. The job caches the crates' `target/` folders.
 
@@ -229,7 +229,7 @@ not after the release tag. The job caches the crates' `target/` folders.
 `dist/pyball-<version>-<os>-<arch>`, a `.zip` for Windows and a `.tar.gz` otherwise; packing
 the `.zip` needs `zip` on the host. `scripts/smoke_archive.sh` extracts one and fails
 unless `pyball` serves `/manage` and runs the `siesta` plugin, so it needs a machine of the
-archive's OS and architecture. `make archive-smoke` runs both for this Linux machine's.
+archive's OS and architecture. `make smoke-archive` runs both for this Linux machine's.
 
 The `dist` CI job builds every target of its matrix and `smoke` tests each on a native
 runner, on pull requests too; both are part of `check`, so a broken archive stops the

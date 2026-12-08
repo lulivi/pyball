@@ -19,7 +19,7 @@ make contract                                    # contract suite against the Ru
 make web                                         # tests of web/, Vitest over jsdom (Node >= 22.12)
 make actionlint shellcheck caddyfile             # CI workflow, scripts and Caddyfile (Docker)
 make check                                       # everything CI runs but the smoke tests
-make docker-smoke archive-smoke                  # build the image and a release archive, and run them
+make smoke-docker smoke-archive                  # build the image and a release archive, and run them
 cargo test <name>                                # one test, inside a crate's folder
 ```
 
@@ -29,7 +29,7 @@ Before creating a branch, committing or opening a pull request, read
 [CONTRIBUTING.md](CONTRIBUTING.md) and follow its branch, commit and pull request
 conventions: the release automation tags `main` from the commit types.
 
-Run `make check`, `make docker-smoke` and `make archive-smoke` and fix every failure before
+Run `make check`, `make smoke-docker` and `make smoke-archive` and fix every failure before
 pushing a branch for a pull request: together they run what CI runs on Linux. The Windows
 and macOS job, `native`, runs only in CI.
 

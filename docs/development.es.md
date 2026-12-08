@@ -232,7 +232,7 @@ el script con el que `publish-deploy` publica, ejecuta `scripts/dist.sh` y los c
 `image` de la CI se ejecuta siempre: construye la imagen con ese script, y
 `scripts/smoke_docker.sh` arranca el contenedor con la tabla `[pyball.core]` de la
 plantilla como única configuración y falla si `/manage` no responde 200.
-`make docker-smoke` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
+`make smoke-docker` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
 antes de fusionar, no después de la etiqueta de la versión. El job guarda en caché las carpetas
 `target/` de los crates.
 
@@ -243,7 +243,7 @@ antes de fusionar, no después de la etiqueta de la versión. El job guarda en c
 `dist/pyball-<versión>-<os>-<arch>`, un `.zip` para Windows y un `.tar.gz` para el resto;
 empaquetar el `.zip` necesita `zip` en el anfitrión. `scripts/smoke_archive.sh` extrae uno y
 falla si `pyball` no sirve `/manage` y ejecuta el plugin `siesta`, así que necesita una
-máquina del sistema y la arquitectura del archivo comprimido. `make archive-smoke` hace
+máquina del sistema y la arquitectura del archivo comprimido. `make smoke-archive` hace
 ambas cosas para la de esta máquina Linux.
 
 El job `dist` de la CI construye cada target de su matriz y `smoke` prueba cada uno en un

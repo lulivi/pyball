@@ -200,7 +200,7 @@ jobs:
       - uses: crazy-max/ghaction-github-runtime@v4
       - name: Build the image and smoke test /manage
         run: |
-          make docker-smoke BUILD_ARGS="--cache-from type=gha,scope=image \
+          make smoke-docker BUILD_ARGS="--cache-from type=gha,scope=image \
             --cache-to type=gha,scope=image,mode=max"
 
   # The release archives, on PRs too so a broken one never reaches a release. This matrix
