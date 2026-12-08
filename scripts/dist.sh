@@ -20,9 +20,10 @@
 # SOFTWARE.
 
 # Builds the release archives: cross-compiles the core and the bundled plugins with
-# cargo-zigbuild in Docker for the given Linux targets (this machine's by default), then
-# writes dist/pyball-<version>-linux-<arch>.tar.gz and its .sha256. The version is
-# PYBALL_VERSION, or get_app_version.sh's. The release targets are the `dist` matrix in
+# cargo-zigbuild in Docker for the given Linux, Windows and macOS targets (this machine's
+# Linux one by default), then writes dist/pyball-<version>-<os>-<arch> as a .zip for
+# Windows and a .tar.gz otherwise, with its .sha256. The version is PYBALL_VERSION, or
+# get_app_version.sh's. The release targets are the `dist` matrix in
 # .github/workflows/ci.yml.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -42,16 +43,28 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e CARGO_HOME=/io/target/car
     done' _ "$@"
 
 for target in "$@"; do
-  name=pyball-$PYBALL_VERSION-linux-${target%%-*}
+  os=linux exe=''
+  case $target in
+    *-windows-*) os=windows exe=.exe ;;
+    *-apple-darwin) os=macos ;;
+  esac
+  name=pyball-$PYBALL_VERSION-$os-${target%%-*}
   mkdir -p "dist/$name/plugins"
-  cp "core/target/$target/release/pyball" templates/config.toml LICENSE \
+  cp "core/target/$target/release/pyball$exe" templates/config.toml LICENSE \
     core/assets/fonts/OFL.txt "dist/$name/"
   chmod 600 "dist/$name/config.toml" # it will hold the tokens
   cp templates/archive_README.md "dist/$name/README.md"
   for plugin in "${PLUGINS[@]}"; do
-    cp "plugins/$plugin/target/$target/release/$plugin" "dist/$name/plugins/"
+    cp "plugins/$plugin/target/$target/release/$plugin$exe" "dist/$name/plugins/"
   done
-  tar -czf "dist/$name.tar.gz" --owner=0 --group=0 -C dist "$name"
-  (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
+  if [[ $os = windows ]]; then
+    archive=$name.zip
+    rm -f "dist/$archive" # zip would add to an existing one
+    (cd dist && zip -qr "$archive" "$name")
+  else
+    archive=$name.tar.gz
+    tar -czf "dist/$archive" --owner=0 --group=0 -C dist "$name"
+  fi
+  (cd dist && sha256sum "$archive" > "$archive.sha256")
 done
 ls -l dist

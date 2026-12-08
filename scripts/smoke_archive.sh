@@ -31,16 +31,28 @@ WORK="$(mktemp -d)"
 pid=""
 trap '[ -z "$pid" ] || kill "$pid" 2> /dev/null || true' EXIT
 
-tar -xzf "$ARCHIVE" -C "$WORK"
-name="$(basename "$ARCHIVE" .tar.gz)"
+case "$ARCHIVE" in
+    *.zip)
+        unzip -q "$ARCHIVE" -d "$WORK"
+        name="$(basename "$ARCHIVE" .zip)"
+        exe=.exe
+        ;;
+    *)
+        tar -xzf "$ARCHIVE" -C "$WORK"
+        name="$(basename "$ARCHIVE" .tar.gz)"
+        exe=""
+        ;;
+esac
 dir="$WORK/$name"
 version="${name#pyball-}"
-version="${version%-linux-*}"
+version="${version%-*-*}" # drops -<os>-<arch>
 for plugin in siesta activity telegram; do
-    test -x "$dir/plugins/$plugin"
+    test -x "$dir/plugins/$plugin$exe"
 done
 
-sed -i 's/^# manage_token = ""/manage_token = "smoke"/' "$dir/config.toml"
+# No sed -i: macOS's takes other arguments.
+sed 's/^# manage_token = ""/manage_token = "smoke"/' "$dir/config.toml" > "$WORK/config.toml"
+cp "$WORK/config.toml" "$dir/config.toml"
 cat >> "$dir/config.toml" <<'TOML'
 
 [pyball.plugins.siesta]
