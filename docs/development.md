@@ -250,6 +250,28 @@ SDK, NDK, Gradle and Rust) builds the core for `arm64-v8a` and `x86_64` as `libp
 (Android only runs programs from the app's native library folder) and writes
 `dist/pyball-<version>-android.apk`.
 
+`scripts/smoke_apk.sh` installs one on the device or emulator `adb` reaches and fails unless
+the app shows `/manage` and the core listens on `127.0.0.1` only. The `apk` CI job builds the
+APK, `apk-smoke` runs the script on an x86_64 emulator, both are part of `check`, and
+`publish-archives` attaches the tested APK to the release.
+
+### Release key
+
+Android only installs an upgrade signed with the same key as the installed app, so losing
+it means every user has to uninstall, losing their data. Releases are signed with the key
+in the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets, and the `apk` job
+fails on `main` without them; pull requests are signed with a debug key. To create it:
+
+```bash
+docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD:/key" eclipse-temurin:21-jdk-noble \
+  keytool -genkeypair -keystore /key/pyball.keystore -alias pyball -keyalg RSA \
+  -keysize 4096 -validity 10000 -dname CN=PyBall
+base64 -w0 pyball.keystore | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD   # asks for it
+```
+
+Keep `pyball.keystore` and its password somewhere safe, outside the repository.
+
 ## Match formats
 
 A meetup holds 2 or 3 teams. With 2 teams it is a single classic match, which closes the

@@ -224,7 +224,8 @@ jobs:
       # The binaries carry their version, so on main it is the one `release` will tag.
       # Elsewhere scripts/dist.sh names a development one; pull requests still ask for the
       # next version, so that a failure here shows before it can stop a release.
-      - name: Choose the version
+      - &choose-version
+        name: Choose the version
         env:
           TAG: ${{ inputs.tag }}
         run: |
@@ -281,11 +282,74 @@ jobs:
       - shell: bash
         run: ./scripts/smoke_archive.sh dist/*.${{ matrix.archive }}
 
+  # The release APK, on pull requests too, as `dist-android` so that publish-archives
+  # attaches it. Releases are signed with the release key, pull requests with a debug one.
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE: ${{ github.ref == 'refs/heads/main' || inputs.tag != '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+          fetch-depth: 0
+      - uses: actions/cache@v6
+        with:
+          path: target/android
+          key: apk-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml', 'apps/android/**/*.kts') }}
+      - *choose-version
+      - name: Put the release key in place
+        if: env.RELEASE == 'true'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "The ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets are missing."
+            exit 1
+          fi
+          echo "$KEYSTORE" | base64 -d > release.keystore
+          echo "ANDROID_KEYSTORE=release.keystore" >> "$GITHUB_ENV"
+      - run: make apk
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ env.RELEASE == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: pyball
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-android
+          path: dist/*.apk*
+
+  # The APK on an x86_64 emulator.
+  apk-smoke:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-android
+          path: dist
+      - name: Let the runner use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          script: ./scripts/smoke_apk.sh dist/*.apk
+
   # The one check the main ruleset requires: it fails when any job above failed or was
-  # cancelled, and lets skipped ones through (workflow_dispatch runs only dist and smoke).
+  # cancelled, and lets skipped ones through (workflow_dispatch runs only dist, smoke, apk
+  # and apk-smoke).
   check:
     if: always()
-    needs: [ci-image, files, funnelbot, plugins, core, native, contract, web, image, dist, smoke]
+    needs: [ci-image, files, funnelbot, plugins, core, native, contract, web, image, dist, smoke, apk, apk-smoke]
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -324,10 +388,12 @@ jobs:
           uvx --from "$PSR" semantic-release -c releaserc.toml version
           echo "tag=$(git tag --points-at HEAD 'v*')" >> "$GITHUB_OUTPUT"
 
-  # Attaches the archives `smoke` passed to the release.
+  # Attaches the archives `smoke` passed, and the APK `apk-smoke` passed, to the release.
   publish-archives:
-    needs: [release, smoke]
-    if: ${{ !cancelled() && needs.smoke.result == 'success' && (needs.release.outputs.tag || inputs.tag) }}
+    needs: [release, smoke, apk-smoke]
+    if: >-
+      ${{ !cancelled() && needs.smoke.result == 'success' && needs.apk-smoke.result == 'success'
+      && (needs.release.outputs.tag || inputs.tag) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

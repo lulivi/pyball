@@ -30,11 +30,13 @@ cd "$(dirname "$0")/.."
 export PYBALL_VERSION="${PYBALL_VERSION:-$(./scripts/get_app_version.sh)}"
 
 docker build -f docker/Dockerfile.android -t pyball-android .
+# ANDROID_USER_HOME keeps the debug key: Gradle takes no account of HOME.
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/io/target/android/home \
+  -e ANDROID_USER_HOME=/io/target/android/home/.android \
   -e CARGO_HOME=/io/target/android/cargo -e GRADLE_USER_HOME=/io/target/android/gradle \
   -e PYBALL_VERSION -e ANDROID_KEYSTORE -e ANDROID_KEYSTORE_PASSWORD -e ANDROID_KEY_ALIAS \
   -v "$PWD":/io -w /io pyball-android bash -euc '
-    mkdir -p "$HOME"
+    mkdir -p "$ANDROID_USER_HOME"
     for abi in aarch64:arm64-v8a x86_64:x86_64; do
       target=${abi%:*}-linux-android lib=apps/android/app/src/main/jniLibs/${abi#*:}
       (cd core && cargo build --release --locked --target "$target" \

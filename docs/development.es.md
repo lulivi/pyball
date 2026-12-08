@@ -266,6 +266,29 @@ NDK de Android, Gradle y Rust) compila el núcleo para `arm64-v8a` y `x86_64` co
 `libpyball.so` (Android solo ejecuta programas desde la carpeta de bibliotecas nativas de la
 app) y escribe `dist/pyball-<versión>-android.apk`.
 
+`scripts/smoke_apk.sh` instala uno en el dispositivo o emulador al que llegue `adb` y falla
+si la app no muestra `/manage` o el núcleo no escucha solo en `127.0.0.1`. El job `apk` de la
+CI compila el APK, `apk-smoke` ejecuta el script en un emulador x86_64, ambos forman parte de
+`check`, y `publish-archives` adjunta el APK probado a la release.
+
+### Clave de la release
+
+Android solo instala una actualización firmada con la misma clave que la app instalada, así
+que perderla obliga a cada usuario a desinstalar, perdiendo sus datos. Las releases se
+firman con la clave de los secretos `ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD`,
+y sin ellos el job `apk` falla en `main`; las pull requests se firman con una clave de
+depuración. Para crearla:
+
+```bash
+docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD:/key" eclipse-temurin:21-jdk-noble \
+  keytool -genkeypair -keystore /key/pyball.keystore -alias pyball -keyalg RSA \
+  -keysize 4096 -validity 10000 -dname CN=PyBall
+base64 -w0 pyball.keystore | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD   # la pide
+```
+
+Guarda `pyball.keystore` y su contraseña en un lugar seguro, fuera del repositorio.
+
 ## Formatos de partido
 
 Un partido tiene 2 o 3 equipos. Con 2 equipos es un único partido clásico, que se cierra

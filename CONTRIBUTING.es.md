@@ -50,6 +50,7 @@ make check       # todo lo anterior, como lo ejecuta la CI
 make smoke-docker   # construye la imagen, la arranca y le pide /manage
 make smoke-archive  # lo mismo con el archivo comprimido de la release de esta máquina
 make apk         # el APK de Android, compilado en Docker
+make smoke-apk   # lo compila y lo prueba en el dispositivo o emulador al que llegue adb
 
 # Un solo test, dentro de la carpeta de un crate
 cargo test nombre_del_test

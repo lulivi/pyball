@@ -10,3 +10,4 @@ target
 contract/target
 web/node_modules
 apps
+*.keystore
