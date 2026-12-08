@@ -8,10 +8,17 @@ navegador del móvil, opcionalmente junto a un bot de Telegram.
 
 ## Ejecutar PyBall
 
-La mayoría de gente solo quiere ejecutar la app. Lo único que necesitas es Docker; sin él,
-usa los [archivos comprimidos de cada release](docs/deployment.es.md#sin-docker) para Linux,
-Windows o macOS. Para ejecutarlo solo en un móvil, instala la
-[app de Android](docs/deployment.es.md#app-de-android).
+Elige tu plataforma:
+
+| Quieres ejecutar PyBall en... | Sigue |
+|---|---|
+| Un servidor o PC Linux con Docker (recomendado) | los comandos de abajo |
+| Windows, sin Docker | [Sin Docker](docs/deployment.es.md#sin-docker) |
+| Windows, con Docker | [Ejecutar en Windows (WSL2)](docs/setup.es.md#ejecutar-en-windows-wsl2) |
+| macOS o Linux, sin Docker | [Sin Docker](docs/deployment.es.md#sin-docker) |
+| Un móvil Android solo, sin servidor | [App de Android](docs/deployment.es.md#app-de-android) |
+
+Con Docker:
 
 ```bash
 mkdir pyball && cd pyball

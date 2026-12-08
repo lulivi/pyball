@@ -8,9 +8,17 @@ with a Telegram bot.
 
 ## Running PyBall
 
-Most people just want to run the app. All you need is Docker; without it, use the
-[release archives](docs/deployment.md#without-docker) for Linux, Windows or macOS. To run it on a
-phone alone, install the [Android app](docs/deployment.md#android-app).
+Choose your platform:
+
+| You want to run PyBall on... | Follow |
+|---|---|
+| A Linux server or PC with Docker (recommended) | the commands below |
+| Windows, without Docker | [Without Docker](docs/deployment.md#without-docker) |
+| Windows, with Docker | [Running on Windows (WSL2)](docs/setup.md#running-on-windows-wsl2) |
+| macOS or Linux, without Docker | [Without Docker](docs/deployment.md#without-docker) |
+| An Android phone alone, with no server | [Android app](docs/deployment.md#android-app) |
+
+With Docker:
 
 ```bash
 mkdir pyball && cd pyball

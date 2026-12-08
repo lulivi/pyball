@@ -15,7 +15,7 @@ No Docker? PyBall also ships as release archives for Linux, Windows and macOS: s
 
 ## 1. What PyBall runs
 
-PyBall ships as one Docker image, `lulivi/pyball`: the web server with `/manage` and
+This guide runs PyBall from its Docker image, `lulivi/pyball`: the web server with `/manage` and
 `/match`, plus the bundled plugins, which run
 only once `config.toml` declares them.
 
@@ -192,7 +192,8 @@ runs a plugin, the plugin API and the event stream.
 
 PyBall's Docker images are Linux containers; on Windows the simplest way to run
 them is inside WSL2 (Windows Subsystem for Linux), where the rest of this guide
-applies unchanged.
+applies unchanged. To run it without Docker, use the native Windows
+[release archive](deployment.md#without-docker) instead.
 
 1. **Enable WSL2.** Open PowerShell as Administrator and run:
 
