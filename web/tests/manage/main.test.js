@@ -382,6 +382,22 @@ describe('convocatorias tab', () => {
         expect($('.summary-box')).toBeNull();
     });
 
+    it('shares the stats through the Android app when the page runs in it', async () => {
+        const share = vi.fn();
+        vi.stubGlobal('PyBallApp', { share });
+        const url = `/api/matches/${encodeURIComponent(DATE)}`;
+        await open({
+            'GET /api/meetups/closed': [{ date: DATE, location: 'Campo' }],
+            [`GET ${url}/summary`]: { message: 'Red 3 - 2 Blue' },
+        });
+        click('.tab-btn', 'Convocatorias');
+        await vi.waitFor(() => expect($('.edit-chip')).not.toBeNull());
+        click('.edit-chip', '2026-12-02');
+        await vi.waitFor(() => expect($('.summary-box')).not.toBeNull());
+        click('.btn-purple[onclick^="shareStats"]');
+        expect(share).toHaveBeenCalledWith(`${url}/stats.png`, 'Red 3 - 2 Blue');
+    });
+
     it('says when there is no history', async () => {
         await open({ 'GET /api/meetups/closed': [] });
         click('.tab-btn', 'Convocatorias');

@@ -589,9 +589,14 @@ async function downloadStats(date) {
 }
 
 async function shareStats(btn, date, summaryText) {
+    const url = `/api/matches/${encodeURIComponent(date)}/stats.png`;
+    // A WebView has no navigator.share: the Android app fetches the image and shares it.
+    if (window.PyBallApp) {
+        window.PyBallApp.share(url, summaryText);
+        return;
+    }
     if (btn) { btn.disabled = true; btn.textContent = tr('manage.share.preparing'); }
     try {
-        const url = `/api/matches/${encodeURIComponent(date)}/stats.png`;
         // binary response: raw fetch
         const res = await fetch(url);
         if (!res.ok) throw new Error(tr('manage.share.download_error'));
