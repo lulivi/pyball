@@ -261,6 +261,8 @@ requests y cada semana con el lint y los tests del núcleo, los clientes y los p
 Lanzado con una etiqueta, como hace `ci.yml`
 tras cada release y puede hacer cualquiera con una anterior, también adjunta el archivo a
 esa release (`upload`) cuando `native` y `smoke` pasan, así que nunca se adjunta sin probar.
+Un job que no obtiene runner termina cancelado, y `result` lo muestra como aviso; un job
+fallido o que agota su tiempo hace fallar la ejecución.
 
 ## App de Android
 
