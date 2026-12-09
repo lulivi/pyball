@@ -1,0 +1,109 @@
+name: macos-arm
+
+# macOS arm64 runners are often short of capacity, so this is not a required check and
+# ci.yml does not wait for it: it builds, tests and smoke tests the macOS arm64 archive and,
+# for a dispatch with a tag, attaches it to that release once everything passed. ci.yml
+# dispatches it after every release; run it by hand to attach the archive of an older tag.
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the macOS arm64 archive to (e.g. v6.9.0)
+        required: false
+  schedule:
+    # Weekly, so a breakage on macOS arm64 does not wait for the next pull request.
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-arm-${{ inputs.tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Silences git's "initial branch name" hint printed by actions/checkout.
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+
+jobs:
+  # Cross-compiled on Linux, as ci.yml does for the other archives.
+  dist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+          fetch-depth: 0
+      - name: Choose the version
+        if: inputs.tag != ''
+        env:
+          TAG: ${{ inputs.tag }}
+        run: echo "PYBALL_VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      - run: make dist TARGETS=aarch64-apple-darwin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-aarch64-apple-darwin
+          path: |
+            dist/*.tar.gz*
+
+  # Lint and tests of the core, the client and the plugins.
+  native:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+      - uses: actions/cache@v6
+        with:
+          path: |
+            core/target
+            clients/*/target
+            plugins/*/target
+          key: native-macos-latest-${{ hashFiles('core/Cargo.lock', 'clients/*/Cargo.lock', 'plugins/*/Cargo.lock', 'rust-toolchain.toml') }}
+      - shell: bash
+        run: |
+          failed=0
+          for dir in core clients/*/ plugins/*/; do
+            (cd "$dir" && cargo clippy --all-targets --locked -- -D warnings &&
+              cargo test --locked --no-fail-fast) || failed=1
+          done
+          exit "$failed"
+
+  # The archive on a macOS arm64 machine.
+  smoke:
+    needs: [dist, native]
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-aarch64-apple-darwin
+          path: dist
+      - run: ./scripts/smoke_archive.sh dist/*.tar.gz
+
+  # Attaches the archive `native` and `smoke` passed to the release.
+  upload:
+    needs: smoke
+    if: inputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-aarch64-apple-darwin
+          path: dist
+      # Naming the version fails the upload if dist built another one.
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" dist/pyball-"${TAG#v}"-* --clobber --repo "$GITHUB_REPOSITORY"

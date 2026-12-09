@@ -193,8 +193,7 @@ each file must save as the bytes it already holds, so a file in an older shape, 
 meetup without `capacity`, fails it.
 
 `make core` runs its format check, lint and tests, and so does the `core` CI job. The
-`native` CI job runs the lint and tests of the core, the client and the plugins on Windows
-and macOS.
+`native` CI job runs the lint and tests of the core, the client and the plugins on Windows.
 
 ## Web tests
 
@@ -236,6 +235,14 @@ The `dist` CI job builds every target of its matrix and `smoke` tests each on a 
 runner, on pull requests too; both are part of `check`, so a broken archive stops the
 release before its tag. On `main`, `dist` asks `semantic-release` for the version the
 `release` job will tag, and `publish-archives` attaches the tested files to that release.
+
+The macOS arm64 archive is built and tested apart, by `.github/workflows/macos-arm.yml`:
+GitHub's arm64 runners are often short of capacity, and a job that finds none must not stop
+a release. It is not part of `check`. It runs on pull requests and weekly with the lint and
+tests of the core, the clients and the plugins (`native`), builds the archive (`dist`) and
+smoke tests it on a macOS arm64 runner (`smoke`). Dispatched with a tag, which `ci.yml`
+does after each release and anyone can do for an older one, it also attaches the archive to
+that release (`upload`) once `native` and `smoke` pass, so it is never attached untested.
 
 ## Android app
 

@@ -188,6 +188,9 @@ comprimidos, cada uno con su `.sha256`:
 | macOS, Intel | `pyball-<versión>-macos-x86_64.tar.gz` |
 | macOS, Apple silicon | `pyball-<versión>-macos-aarch64.tar.gz` |
 
+El archivo de Apple silicon puede adjuntarse algún tiempo después del resto de una release:
+se sube cuando sus tests pasan en un runner macOS arm64, que puede tardar en estar disponible.
+
 Descarga el tuyo, define `manage_token` en su `config.toml` y arráncalo.
 
 En Linux (sus binarios son estáticos, así que no necesitan bibliotecas de la
