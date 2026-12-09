@@ -314,7 +314,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       # A warm cache holds the emulator, the system image and the AVD with its snapshot, so a
       # run downloads no SDK package. A miss downloads them, and each emulator step runs a
-      # second time when the first fails (a cut download), instead of failing `check`.
+      # second time when the first fails (a cut download), instead of failing `check`. The
+      # cached AVD keeps the app of the last run, signed with another key, so it is uninstalled.
       - name: Restore the emulator, the system image and the AVD
         if: matrix.target == 'android'
         id: avd-cache
@@ -357,7 +358,9 @@ jobs:
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          script: ./scripts/smoke_apk.sh dist/*.apk
+          script: |
+            adb uninstall io.github.lulivi.pyball || true
+            ./scripts/smoke_apk.sh dist/*.apk
       - name: Run the APK on the emulator, again
         id: smoke-apk-retry
         if: steps.smoke-apk.outcome == 'failure'
@@ -367,7 +370,9 @@ jobs:
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          script: ./scripts/smoke_apk.sh dist/*.apk
+          script: |
+            adb uninstall io.github.lulivi.pyball || true
+            ./scripts/smoke_apk.sh dist/*.apk
 
   # The one check the main ruleset requires: it fails when any job above failed or was
   # cancelled, and lets skipped ones through (workflow_dispatch runs only dist and smoke).
