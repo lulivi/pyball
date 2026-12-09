@@ -2,6 +2,52 @@
 
 <!-- version list -->
 
+## v18.3.0 (2026-12-09)
+
+### Bug Fixes
+
+- **contract**: Wait for the reload before the next call of a settings test
+  ([#119](https://github.com/lulivi/pyball/pull/119),
+  [`ae012c9`](https://github.com/lulivi/pyball/commit/ae012c9fbbc4251ca7f7c847564209a05e3ce136))
+
+### Continuous Integration
+
+- Add a macOS arm64 workflow that attaches its archive when green
+  ([#118](https://github.com/lulivi/pyball/pull/118),
+  [`5408af7`](https://github.com/lulivi/pyball/commit/5408af7324759541e5f06c6755b5453a8457fcef))
+
+- Take macOS arm64 jobs off the release path ([#118](https://github.com/lulivi/pyball/pull/118),
+  [`5408af7`](https://github.com/lulivi/pyball/commit/5408af7324759541e5f06c6755b5453a8457fcef))
+
+- Take macOS arm64 off the release path ([#118](https://github.com/lulivi/pyball/pull/118),
+  [`5408af7`](https://github.com/lulivi/pyball/commit/5408af7324759541e5f06c6755b5453a8457fcef))
+
+### Documentation
+
+- Describe the macOS arm64 workflow and its late archive
+  ([#118](https://github.com/lulivi/pyball/pull/118),
+  [`5408af7`](https://github.com/lulivi/pyball/commit/5408af7324759541e5f06c6755b5453a8457fcef))
+
+- Name the pages' buttons as the UI shows them ([#114](https://github.com/lulivi/pyball/pull/114),
+  [`bce7469`](https://github.com/lulivi/pyball/commit/bce7469922265597ae8549283e6fb91c489d07ab))
+
+- **readme**: Choose a platform to run PyBall on ([#116](https://github.com/lulivi/pyball/pull/116),
+  [`ac1cedc`](https://github.com/lulivi/pyball/commit/ac1cedcd3056f9a77a3655029a5021a04bea3555))
+
+### Features
+
+- **manage**: Show an icon with a short name on each tab
+  ([#114](https://github.com/lulivi/pyball/pull/114),
+  [`bce7469`](https://github.com/lulivi/pyball/commit/bce7469922265597ae8549283e6fb91c489d07ab))
+
+- **match**: Show an icon above each tab name ([#114](https://github.com/lulivi/pyball/pull/114),
+  [`bce7469`](https://github.com/lulivi/pyball/commit/bce7469922265597ae8549283e6fb91c489d07ab))
+
+- **web**: Show an icon with a short name on the page tabs
+  ([#114](https://github.com/lulivi/pyball/pull/114),
+  [`bce7469`](https://github.com/lulivi/pyball/commit/bce7469922265597ae8549283e6fb91c489d07ab))
+
+
 ## v18.2.0 (2026-12-08)
 
 ### Bug Fixes
