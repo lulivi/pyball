@@ -260,7 +260,7 @@ SDK, NDK, Gradle and Rust) builds the core for `arm64-v8a` and `x86_64` as `libp
 `scripts/smoke_apk.sh` installs one on the device or emulator `adb` reaches and fails unless
 the app shows `/manage` and the core listens on `127.0.0.1` only. The APK is the `android`
 entry of the `dist` and `smoke` matrices (see [Release archives](#release-archives)), whose
-`smoke` runs the script on an x86_64 emulator.
+`smoke` runs the script on an x86_64 emulator, whose SDK parts and AVD are cached and whose steps run a second time when the first fails.
 
 ### Release key
 

@@ -312,13 +312,67 @@ jobs:
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      # A warm cache holds the emulator, the system image and the AVD with its snapshot, so a
+      # run downloads no SDK package. A miss downloads them, and each emulator step runs a
+      # second time when the first fails (a cut download), instead of failing `check`. The
+      # cached AVD keeps the app of the last run, signed with another key, so it is uninstalled.
+      - name: Restore the emulator, the system image and the AVD
         if: matrix.target == 'android'
+        id: avd-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images/android-35
+          key: avd-35-google_apis-x86_64
+      - name: Create the AVD and its snapshot
+        id: avd
+        if: matrix.target == 'android' && steps.avd-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
-          script: ./scripts/smoke_apk.sh dist/*.apk
+          force-avd-creation: false
+          script: echo "Generated AVD snapshot."
+      - name: Create the AVD and its snapshot, again
+        id: avd-retry
+        if: steps.avd.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          script: echo "Generated AVD snapshot."
+      - name: Run the APK on the emulator
+        id: smoke-apk
+        if: matrix.target == 'android'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          script: |
+            adb uninstall io.github.lulivi.pyball || true
+            ./scripts/smoke_apk.sh dist/*.apk
+      - name: Run the APK on the emulator, again
+        id: smoke-apk-retry
+        if: steps.smoke-apk.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          script: |
+            adb uninstall io.github.lulivi.pyball || true
+            ./scripts/smoke_apk.sh dist/*.apk
 
   # The one check the main ruleset requires: it fails when any job above failed or was
   # cancelled, and lets skipped ones through (workflow_dispatch runs only dist and smoke).
