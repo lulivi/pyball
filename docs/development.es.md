@@ -206,7 +206,7 @@ antigua, como un partido sin `capacity`, no la pasa.
 
 `make core` ejecuta su comprobación de formato, lint y tests, igual que el job `core` de
 CI. El job `native` de CI ejecuta el lint y los tests del núcleo, el cliente y los plugins
-en Windows y macOS.
+en Windows.
 
 ## Tests web
 
@@ -252,6 +252,15 @@ runner nativo, también en las pull requests; los dos forman parte de `check`, a
 archivo comprimido roto para la release antes de su etiqueta. En `main`, `dist` pide a
 `semantic-release` la versión que etiquetará el job `release`, y `publish-archives`
 adjunta a esa release los ficheros probados.
+
+El archivo de macOS arm64 se construye y prueba aparte, en `.github/workflows/macos-arm.yml`:
+los runners arm64 de GitHub suelen andar escasos de capacidad, y un job que no encuentra
+ninguno no debe detener una release. No forma parte de `check`. Se ejecuta en las pull
+requests y cada semana con el lint y los tests del núcleo, los clientes y los plugins
+(`native`), construye el archivo (`dist`) y lo prueba en un runner macOS arm64 (`smoke`).
+Lanzado con una etiqueta, como hace `ci.yml`
+tras cada release y puede hacer cualquiera con una anterior, también adjunta el archivo a
+esa release (`upload`) cuando `native` y `smoke` pasan, así que nunca se adjunta sin probar.
 
 ## App de Android
 
