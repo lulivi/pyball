@@ -279,7 +279,7 @@ app) y escribe `dist/pyball-<versión>-android.apk`.
 si la app no muestra `/manage` o el núcleo no escucha solo en `127.0.0.1`. El APK es la
 entrada `android` de las matrices `dist` y `smoke` (ver
 [Archivos comprimidos de la release](#archivos-comprimidos-de-la-release)), cuyo `smoke`
-ejecuta el script en un emulador x86_64.
+ejecuta el script en un emulador x86_64, cuyas partes del SDK y AVD se guardan en caché y cuyos pasos se ejecutan una segunda vez si el primero falla.
 
 ### Clave de la release
 
