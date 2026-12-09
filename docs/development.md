@@ -243,6 +243,8 @@ tests of the core, the clients and the plugins (`native`), builds the archive (`
 smoke tests it on a macOS arm64 runner (`smoke`). Dispatched with a tag, which `ci.yml`
 does after each release and anyone can do for an older one, it also attaches the archive to
 that release (`upload`) once `native` and `smoke` pass, so it is never attached untested.
+A job that gets no runner ends cancelled, and `result` reports it as a warning; a failed or
+timed out job fails the run.
 
 ## Android app
 

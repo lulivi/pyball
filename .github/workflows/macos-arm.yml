@@ -107,3 +107,19 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag }}
         run: gh release upload "$TAG" dist/pyball-"${TAG#v}"-* --clobber --repo "$GITHUB_REPOSITORY"
+
+  # Tells a missing runner from a failure: a job that gets no runner ends cancelled, so it
+  # is a warning, while a failed or timed out job fails the run.
+  result:
+    needs: [dist, native, smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          case " $RESULTS " in
+            *" failure "*) echo "::error::A macOS arm64 job failed."; exit 1 ;;
+            *" cancelled "*) echo "::warning::The macOS arm64 runner was not available: the archive was not tested or attached." ;;
+          esac
