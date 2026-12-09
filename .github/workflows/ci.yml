@@ -123,13 +123,14 @@ jobs:
           key: core-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml') }}
       - run: make core
 
-  # Lint and tests of the core, the client and the plugins on Windows and macOS.
+  # Lint and tests of the core, the client and the plugins on Windows. macOS arm64 is in
+  # macos-arm.yml: its runners are often unavailable, which must not block a release.
   native:
     if: github.event_name != 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
-        runner: [windows-latest, macos-latest]
+        runner: [windows-latest]
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -204,7 +205,8 @@ jobs:
             --cache-to type=gha,scope=image,mode=max"
 
   # The release archives, on PRs too so a broken one never reaches a release. This matrix
-  # is the release targets; scripts/dist.sh has none.
+  # is the release targets but macOS arm64, which macos-arm.yml builds and attaches;
+  # scripts/dist.sh has none.
   dist:
     runs-on: ubuntu-latest
     strategy:
@@ -215,7 +217,6 @@ jobs:
           - aarch64-unknown-linux-musl
           - x86_64-pc-windows-gnu
           - x86_64-apple-darwin
-          - aarch64-apple-darwin
           - android
     steps:
       - uses: actions/checkout@v7
@@ -287,9 +288,6 @@ jobs:
             archive: zip
           - target: x86_64-apple-darwin
             runner: macos-15-intel
-            archive: tar.gz
-          - target: aarch64-apple-darwin
-            runner: macos-latest
             archive: tar.gz
           - target: android
             runner: ubuntu-latest
@@ -383,6 +381,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.release.outputs.tag || inputs.tag }}
         run: gh release upload "$TAG" dist/pyball-"${TAG#v}"-* --clobber --repo "$GITHUB_REPOSITORY"
+
+  # Attaches the macOS arm64 archive once macos-arm.yml has tested it. Fire and forget:
+  # the release does not wait for a macOS arm64 runner.
+  dispatch-arm:
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.tag }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: gh workflow run macos-arm.yml -f tag="$TAG" --repo "$GITHUB_REPOSITORY"
 
   # The two deploys do not wait on the archives of a re-run tag: workflow_dispatch also
   # rolls back to tags that cannot build them.
