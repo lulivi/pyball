@@ -104,3 +104,5 @@ async function settle() {
 }
 
 Object.assign(window, { loadConfig, saveConfig });
+
+if (location.hash === '#settings') loadConfig();

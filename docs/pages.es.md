@@ -11,15 +11,23 @@ enlaza a ambos en su lugar.
 
 ## `/manage`
 
-La página de administración. Cuatro pestañas:
+La página de administración. Cuatro pestañas; la abierta se guarda en la URL
+(`/manage#players`, `#current`, `#history`, `#settings`), así que al recargar sigue en ella:
+
+Cada paso de Actual y la cabecera de cada otra pestaña tienen un botón "?": abre una breve
+explicación de esa pantalla y sus términos, y termina con un enlace a su sección de estas
+docs.
 
 ### Jugadores
 
-La base de datos de jugadores: buscar, añadir, editar o quitar un jugador.
+La base de datos de jugadores: buscar, añadir, editar o quitar un jugador. "📋 Añadir
+varios" toma un nombre por línea y añade cada uno como titular, omitiendo los nombres que
+ya están en el club.
 
 ### Actual
 
-El partido activo, si existe: pegar y reconocer una convocatoria
+La convocatoria activa, si existe, en tres pasos (crear, apuntarse, equipos y partido; ver
+[el flujo](workflow.es.md)): pegar y reconocer una convocatoria
 ([paso 1](workflow.es.md#1-crear-un-partido)), gestionar la convocatoria
 ([paso 2](workflow.es.md#2-gestionar-la-convocatoria)), incluidas su capacidad y la
 búsqueda de suplentes, generar o editar equipos

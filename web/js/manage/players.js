@@ -1,17 +1,19 @@
 import { get, post, patch, del } from '../api.js';
 import { language } from '../dates.js';
 import { t } from '../i18n.js';
-import { escHtml, escAttr } from './views.js';
+import { escHtml, escAttr, buildHeadWithHelp } from './views.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────
 let players = [];          // [{id, name, group, position, skill?}, ...]
 let createOpen = false;
+let bulkOpen = false;      // the "add several" textarea open?
+let bulkResult = '';       // what the last "add several" did, shown under the buttons
 let editingId = null;      // id of the row currently in edit mode, or null
 let searchQuery = '';      // current search-box filter text
 
-// ── TAB: JUGADORES ──────────────────────────────────────────────────────
-async function loadJugadores() {
-    const el = document.getElementById('tab-jugadores');
+// ── TAB: PLAYERS ──────────────────────────────────────────────────────
+async function loadPlayers() {
+    const el = document.getElementById('tab-players');
     el.innerHTML = `<div class="empty-state">${t('common.loading')}</div>`;
     try {
         players = await get('/api/players');
@@ -24,14 +26,20 @@ async function loadJugadores() {
 
 function render() {
     const createPanel = createOpen ? buildCreatePanel() : '';
-    document.getElementById('tab-jugadores').innerHTML = `
-    <div class="step-label" id="player-count-label">${t('manage.players.title', { count: players.length })}</div>
+    document.getElementById('tab-players').innerHTML = `
+    ${buildHeadWithHelp(`<span id="player-count-label">${t('manage.players.title', { count: players.length })}</span>`, 'players')}
+    <div class="edit-actions" style="margin-bottom:8px;">
+      <button class="btn-sm gray" onclick="togglePlayerCreate()">
+        ${createOpen ? t('manage.players.close') : t('manage.players.new')}</button>
+      <button class="btn-sm gray" onclick="toggleBulkAdd()">
+        ${bulkOpen ? t('manage.players.close') : t('manage.players.bulk')}</button>
+    </div>
+    ${createPanel}
+    ${bulkOpen ? buildBulkPanel() : ''}
+    ${bulkResult ? `<p class="data-help" id="bulk-result">${escHtml(bulkResult)}</p>` : ''}
     <input class="search-box" id="player-search" type="text" placeholder="${t('common.search_player')}"
       value="${escHtml(searchQuery)}" oninput="filterPlayers()">
     <div id="player-list">${_visiblePlayersHtml()}</div>
-    <button class="btn-sm gray" style="margin-top:6px;" onclick="togglePlayerCreate()">
-      ${createOpen ? t('manage.players.close') : t('manage.players.new')}</button>
-    ${createPanel}
   `;
 }
 
@@ -112,6 +120,14 @@ function buildCreatePanel() {
     </div>`;
 }
 
+function buildBulkPanel() {
+    return `
+    <div class="edit-panel">
+      <textarea class="paste-area" id="bulk-names" placeholder="${t('manage.players.bulk_placeholder')}"></textarea>
+      <button class="btn btn-green" style="margin-top:8px;" onclick="addSeveralPlayers()">${t('manage.players.bulk_add')}</button>
+    </div>`;
+}
+
 function buildEditRow(p) {
     return `
     <div class="edit-panel">
@@ -133,6 +149,37 @@ function selectField(containerId, el) {
 
 async function togglePlayerCreate() {
     createOpen = !createOpen;
+    bulkOpen = false;
+    render();
+}
+
+function toggleBulkAdd() {
+    bulkOpen = !bulkOpen;
+    createOpen = false;
+    bulkResult = '';
+    render();
+}
+
+// Add one regular per non-empty line, skipping the names the club already has.
+async function addSeveralPlayers() {
+    const known = new Set(players.map(p => p.name.toLowerCase()));
+    const names = document.getElementById('bulk-names').value.split('\n')
+        .map(line => line.trim()).filter(Boolean);
+    let added = 0;
+    let skipped = 0;
+    for (const name of names) {
+        if (known.has(name.toLowerCase())) { skipped++; continue; }
+        try {
+            players.push(await post('/api/players', { name, group: 'regular', position: null, skill: null }));
+        } catch (err) {
+            alert(t('manage.players.create_error', { message: err.message }));
+            break;
+        }
+        known.add(name.toLowerCase());
+        added++;
+    }
+    bulkOpen = false;
+    bulkResult = t('manage.players.bulk_result', { added, skipped });
     render();
 }
 
@@ -191,8 +238,10 @@ async function deletePlayerRow(id) {
 }
 
 Object.assign(window, {
-    loadJugadores,
+    loadPlayers,
     togglePlayerCreate,
+    toggleBulkAdd,
+    addSeveralPlayers,
     createPlayer,
     togglePlayerEdit,
     savePlayerEdit,
@@ -200,3 +249,5 @@ Object.assign(window, {
     filterPlayers,
     selectField,
 });
+
+if (location.hash === '#players') loadPlayers();

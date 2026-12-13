@@ -4,6 +4,30 @@
 import { formatDate } from '../dates.js';
 import { t } from '../i18n.js';
 
+// Where the "Full help" links of the help panels point.
+const DOCS_URL = 'https://github.com/lulivi/pyball/blob/main/docs/';
+
+// The "?" button that opens the help panel of `topic`.
+function buildHelpButton(topic) {
+    return `<button class="help-btn" aria-label="${escHtml(t('manage.help.button'))}" onclick="toggleHelp('${topic}')">?</button>`;
+}
+
+// The help panel of `topic`, closed: a few sentences and a link to the docs section.
+function buildHelpPanel(topic) {
+    const doc = DOCS_URL + t(`manage.help.${topic}.doc`);
+    const full = t('manage.help.full', { section: t(`manage.help.${topic}.section`) });
+    return `<div class="help-panel" id="help-${topic}" hidden>
+      ${escHtml(t(`manage.help.${topic}`))}
+      <a href="${escHtml(doc)}" target="_blank" rel="noopener">${escHtml(full)}</a>
+    </div>`;
+}
+
+// A title row with its "?" button, and the panel under it.
+function buildHeadWithHelp(titleHtml, topic) {
+    return `<div class="step-head"><span class="step-title">${titleHtml}</span>${buildHelpButton(topic)}</div>
+    ${buildHelpPanel(topic)}`;
+}
+
 function chipClass(p) {
     if (p.excluded) return 'excl';
     if (p.player_id) return 'ok';
@@ -76,22 +100,59 @@ function escAttr(s) {
     return String(s).replace(/'/g, "\\'");
 }
 
-function buildConvocatoriaHeader(date, location) {
+function buildMeetupHeader(date, location) {
     return location
         ? `📅 *${t('callup.title')}: ${formatDate(date)}*\n📍 *${location}*`
         : `📅 *${t('callup.title')}: ${formatDate(date)}*`;
 }
 
 function buildRosterText(data) {
-    const header = buildConvocatoriaHeader(data.date, data.location);
+    const header = buildMeetupHeader(data.date, data.location);
     const roster = data.players.map((p, i) => `${i + 1}. ${p.name}`).join('\n');
     return roster ? `${header}\n\n${roster}` : header;
 }
 
-function _buildFreshFlowHTML() {
-    document.getElementById('tab-equipos').innerHTML = `
+// The steps of the Current tab. `active` is 1, 2 or 3: the steps before it fold into one
+// ✓ line with their summary, the ones after it show only their title, greyed out.
+// `data` is the meetup, absent in step 1.
+function buildSteps(active, body, data) {
+    const summaries = {
+        1: () => t('manage.step.meetup_done', {
+            summary: [formatDate(data.date), data.location].filter(Boolean).join(' · '),
+        }),
+        2: () => t('manage.step.signup_done', { count: data.players.length, capacity: data.capacity }),
+    };
+    const titles = { 1: 'manage.step.meetup', 2: 'manage.step.signup', 3: 'manage.step.teams' };
+    const topics = { 1: 'meetup', 2: 'signup', 3: 'teams' };
+    return [1, 2, 3].map(n => {
+        const state = n < active ? 'done' : n === active ? 'active' : 'todo';
+        const title = state === 'done' ? escHtml(summaries[n]()) : t(titles[n]);
+        return `<section class="step ${state}" data-step="${n}">
+      ${buildHeadWithHelp(title, topics[n])}
+      ${state === 'active' ? `<div class="step-body">${body}</div>` : ''}
+    </section>`;
+    }).join('');
+}
+
+// What a club with no players still has to do, for the top of step 1; empty otherwise.
+function buildFirstRun(playerCount) {
+    if (playerCount !== 0) return '';
+    const go = tab => `onclick="switchTab('${tab}'); return false;"`;
+    return `<div class="first-run">
+      <div class="step-label">${t('manage.first_run.title')}</div>
+      <ol>
+        <li><a href="#settings" ${go('settings')}>${t('manage.first_run.settings')}</a></li>
+        <li><a href="#players" ${go('players')}>${t('manage.first_run.players', { count: playerCount })}</a></li>
+        <li>${t('manage.first_run.meetup')}</li>
+      </ol>
+    </div>`;
+}
+
+// Step 1 of Current, with no meetup: the creation buttons, then the callup review.
+function _buildFreshFlowHTML(playerCount = null) {
+    document.getElementById('tab-current').innerHTML = buildSteps(1, `
     <div id="step-paste">
-      <div class="step-label">${t('manage.fresh.title')}</div>
+      ${buildFirstRun(playerCount)}
       <button class="btn btn-green" onclick="createNextMeetup()">${t('manage.fresh.next')}</button>
       <button class="btn btn-blue" onclick="toggleManualCreate()">${t('manage.fresh.new')}</button>
       <button class="btn btn-teal" onclick="togglePasteFlow()">${t('manage.fresh.paste')}</button>
@@ -101,32 +162,35 @@ function _buildFreshFlowHTML() {
     <div id="step-review" style="display:none">
       <div class="step-label">${t('manage.review.title')}</div>
       <div id="parsed-date-display" class="date-badge" style="display:none">📅 <span id="parsed-date-text"></span></div>
-      <div id="review-legend" style="font-size:0.72rem;color:#64748b;margin-bottom:8px;">
-        ${t('manage.review.legend')}
+      <div id="review-legend" class="legend">
+        <span class="legend-chip ok">${t('manage.review.legend.ok')}</span>
+        <span class="legend-chip warn">${t('manage.review.legend.warn')}</span>
+        <span class="legend-chip err">${t('manage.review.legend.err')}</span>
+        <span class="legend-chip excl">${t('manage.review.legend.excl')}</span>
       </div>
       <div id="chip-container"></div>
       <button class="btn btn-green" onclick="generateTeams()">${t('manage.review.generate')}</button>
     </div>
-  `;
+  `);
 }
 
 // One collapsed row in the Convocatorias list. `open` = detail panel expanded.
-function buildConvocatoriaRow(item, open) {
+function buildMeetupRow(item, open) {
     return `
     <button class="edit-chip" data-date="${escHtml(item.date)}"
-      onclick="toggleConvocatoriaRow(this.dataset.date)">
+      onclick="toggleHistoryRow(this.dataset.date)">
       <div class="chip-text-col">
         <div class="chip-primary">📅 ${escHtml(formatDate(item.date))}</div>
         <div class="cand-score">${escHtml(item.location)}</div>
       </div>
-      <span id="convocatoria-arrow-${escHtml(item.date)}">${open ? '▾' : '▸'}</span>
+      <span id="history-arrow-${escHtml(item.date)}">${open ? '▾' : '▸'}</span>
     </button>
-    <div class="convocatoria-detail" id="convocatoria-detail-${escHtml(item.date)}"></div>`;
+    <div class="history-detail" id="history-detail-${escHtml(item.date)}"></div>`;
 }
 
 // Detail panel for one expanded row — identical content to the old Resumen tab,
 // parameterised by date instead of always "the latest match".
-function buildConvocatoriaDetail(date, message) {
+function buildMeetupDetail(date, message) {
     return `
     <div class="summary-box" id="summary-msg-${escHtml(date)}">${escHtml(message)}</div>
     <button class="btn btn-teal" data-date="${escHtml(date)}" onclick="copySummary(this.dataset.date)">${t('manage.detail.copy')}</button>
@@ -222,11 +286,13 @@ function openLinkButton(label, url) {
     return `<a class="btn btn-teal" href="${escHtml(url)}">${escHtml(label)}</a>`;
 }
 
-function buildTeamButtonsRow() {
+// Create buttons, reading "Redo" once the meetup has teams.
+function buildTeamButtonsRow(redo = false) {
+    const key = redo ? 'redo' : 'create';
     return `
     <div class="action-row">
-      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(2, this)">${t('manage.teams.create2')}</button>
-      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(3, this)">${t('manage.teams.create3')}</button>
+      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(2, this)">${t(`manage.teams.${key}2`)}</button>
+      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(3, this)">${t(`manage.teams.${key}3`)}</button>
     </div>`;
 }
 
@@ -234,7 +300,7 @@ export {
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
     buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
-    buildManualCreatePanel, buildConvocatoriaRow, buildConvocatoriaDetail,
-    buildConvocatoriaHeader, buildRosterText,
-    escHtml, escAttr, _buildFreshFlowHTML,
+    buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
+    buildMeetupHeader, buildRosterText,
+    escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildFirstRun, buildHeadWithHelp,
 };

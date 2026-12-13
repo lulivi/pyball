@@ -3,9 +3,9 @@ import {
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
     buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
-    buildManualCreatePanel, buildConvocatoriaRow, buildConvocatoriaDetail,
-    buildConvocatoriaHeader, buildRosterText,
-    escHtml, escAttr, _buildFreshFlowHTML,
+    buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
+    buildMeetupHeader, buildRosterText,
+    escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildHeadWithHelp,
 } from './views.js';
 import { formatDate, loadSettings } from '../dates.js';
 import { hasMessages, t as tr, translatePage } from '../i18n.js';
@@ -27,17 +27,42 @@ let manualCreateOpen = false;   // manual create-date/location form open?
 let pasteFlowOpen = false;      // paste-a-callup textarea revealed?
 let dateLocationEditOpen = false; // date/location edit panel open?
 let editPanelOpen = false; // edit panel open? (hides the other buttons of state 1 / state 2)
-let expandedConvocatoriaDate = null; // which Convocatorias row is expanded, if any
+let expandedHistoryDate = null; // which History row is expanded, if any
 
 // ── TAB SWITCHING ────────────────────────────────────────────────────────────
-function switchTab(name, btn) {
-    document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('tab-' + name).classList.add('active');
-    btn.classList.add('active');
-    if (name === 'convocatorias') loadConvocatorias();
-    if (name === 'jugadores') window.loadJugadores();
-    if (name === 'ajustes') window.loadConfig();
+const TABS = ['players', 'current', 'history', 'settings'];
+
+// Show a tab and keep it in the URL hash, so a reload stays on it.
+function showTab(name) {
+    document.querySelectorAll('.tab-view').forEach(v => v.classList.toggle('active', v.id === 'tab-' + name));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    history.replaceState(null, '', '#' + name);
+}
+
+function switchTab(name) {
+    showTab(name);
+    if (name === 'history') loadHistory();
+    if (name === 'players') window.loadPlayers();
+    if (name === 'settings') window.loadConfig();
+}
+
+// Open or close the help panel of a topic.
+function toggleHelp(topic) {
+    const panel = document.getElementById('help-' + topic);
+    panel.hidden = !panel.hidden;
+}
+
+// Fill the help heads that sit in the markup of the History and Settings tabs.
+function renderHelpSlots() {
+    document.querySelectorAll('[data-help]').forEach(slot => {
+        slot.innerHTML = buildHeadWithHelp(tr(slot.dataset.title), slot.dataset.help);
+    });
+}
+
+// The tab the URL hash names, Current when it names none.
+function hashTab() {
+    const name = location.hash.slice(1);
+    return TABS.includes(name) ? name : 'current';
 }
 
 // ── NO ACTIVE MEETUP: three creation actions ─────────────────────────────────
@@ -199,14 +224,19 @@ function renderState1(data) {
         _renderEditMode(data);
         return;
     }
-    document.getElementById('tab-equipos').innerHTML = `
-    <div id="roster-text" class="summary-box">${escHtml(buildRosterText(data))}</div>
-    <button class="btn btn-teal" onclick="copyRosterText()">${tr('manage.roster.copy')}</button>
-    <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
-    ${_buildCapacityRow(data)}
+    document.getElementById('tab-current').innerHTML = buildSteps(2, `
+    <div class="meetup-box">
+      ${_buildCapacityRow(data)}
+      <div id="roster-text" class="summary-box">${escHtml(buildRosterText(data))}</div>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
+      <button class="btn btn-teal" onclick="copyRosterText()">${tr('manage.roster.copy')}</button>
+    </div>
     ${buildTeamButtonsRow()}
+    <hr class="divider">
     ${buildCancelTrigger()}
-  `;
+  `, data);
 }
 
 async function createOrRegenerateTeams(teamCount, btn) {
@@ -302,19 +332,27 @@ function renderState2(data) {
         `${teams.emojiB} *${teams.nameB}*\n${markGoalkeeper(teams.teamB, teams.goalkeeperB).join('\n')}`,
     ];
     if (teams.teamC) blocks.push(`${teams.emojiC} *${teams.nameC}*\n${markGoalkeeper(teams.teamC, teams.goalkeeperC).join('\n')}`);
-    const header = buildConvocatoriaHeader(data.date, data.location);
+    const header = buildMeetupHeader(data.date, data.location);
     const teamsText = `${header}\n\n${blocks.join('\n\n')}`;
-    document.getElementById('tab-equipos').innerHTML = `
+    const results = teams.hasRecordedResults;
+    document.getElementById('tab-current').innerHTML = buildSteps(3, `
     <div id="teams-text" class="teams-box">${escHtml(teamsText)}</div>
-    ${teams.hasRecordedResults ? '' : buildTeamButtonsRow()}
-    <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
-    <button class="btn btn-teal" onclick="copyTeams()">${tr('manage.teams.copy')}</button>
-    ${teams.matchUrl ? copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl) : ''}
-    ${teams.matchUrl ? openLinkButton(tr('manage.teams.open_link'), teams.matchUrl) : ''}
+    ${results ? '' : buildTeamButtonsRow(true)}
+    <div class="action-row">
+      <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
+      <button class="btn btn-teal" onclick="copyTeams()">${tr('manage.teams.copy')}</button>
+    </div>
+    ${teams.matchUrl ? `<div class="action-row">
+      ${copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl)}
+      ${openLinkButton(tr('manage.teams.open_link'), teams.matchUrl)}
+    </div>` : ''}
     ${teams.teamC ? `<button class="btn btn-amber" onclick="closeMeetup()">${tr('manage.teams.close_triangular')}</button>` : ''}
-    ${teams.hasRecordedResults ? '' : `<button class="btn btn-amber" onclick="destroyTeams()">${tr('manage.teams.destroy')}</button>`}
-    ${teams.hasRecordedResults ? '' : buildCancelTrigger()}
-  `;
+    <hr class="divider">
+    ${results ? `<p class="regen-note">${tr('manage.teams.in_play')}</p>` : `
+    <button class="btn btn-amber" onclick="destroyTeams()">${tr('manage.teams.destroy')}</button>
+    ${buildCancelTrigger()}
+    <p class="regen-note">${tr('manage.teams.saved_note')}</p>`}
+  `, data);
 }
 
 function copyTeams() {
@@ -523,8 +561,7 @@ async function cancelMeetup() {
     _resetEditPanelState();
     manualCreateOpen = false;
     pasteFlowOpen = false;
-    _buildFreshFlowHTML();
-    showStep('paste');
+    await showFreshFlow();
 }
 
 async function closeMeetup() {
@@ -539,13 +576,12 @@ async function closeMeetup() {
     _resetEditPanelState();
     manualCreateOpen = false;
     pasteFlowOpen = false;
-    _buildFreshFlowHTML();
-    showStep('paste');
+    await showFreshFlow();
 }
 
 // ── TAB: CONVOCATORIAS ────────────────────────────────────────────────────────
-async function loadConvocatorias() {
-    const el = document.getElementById('convocatorias-content');
+async function loadHistory() {
+    const el = document.getElementById('history-content');
     el.innerHTML = `<div class="empty-state">${tr('common.loading')}</div>`;
     let history;
     try {
@@ -558,22 +594,22 @@ async function loadConvocatorias() {
         el.innerHTML = `<div class="empty-state">${tr('manage.history.empty')}</div>`;
         return;
     }
-    el.innerHTML = history.map(item => buildConvocatoriaRow(item, item.date === expandedConvocatoriaDate)).join('');
-    if (expandedConvocatoriaDate) await _loadConvocatoriaDetail(expandedConvocatoriaDate);
+    el.innerHTML = history.map(item => buildMeetupRow(item, item.date === expandedHistoryDate)).join('');
+    if (expandedHistoryDate) await _loadHistoryDetail(expandedHistoryDate);
 }
 
 // Toggles one row's expand state in place (arrow + detail panel only) — never
 // rebuilds the whole list, so the page never collapses to a loading
 // placeholder and the browser has no reason to reset scroll position.
-async function toggleConvocatoriaRow(date) {
-    const previous = expandedConvocatoriaDate;
+async function toggleHistoryRow(date) {
+    const previous = expandedHistoryDate;
     if (previous && previous !== date) {
-        _setConvocatoriaExpanded(previous, false);
+        _setHistoryExpanded(previous, false);
     }
     const opening = previous !== date;
-    expandedConvocatoriaDate = opening ? date : null;
-    _setConvocatoriaExpanded(date, opening);
-    if (opening) await _loadConvocatoriaDetail(date);
+    expandedHistoryDate = opening ? date : null;
+    _setHistoryExpanded(date, opening);
+    if (opening) await _loadHistoryDetail(date);
 }
 
 function copySummary(date) {
@@ -615,6 +651,16 @@ async function shareStats(btn, date, summaryText) {
 }
 
 // ── HELPERS ───────────────────────────────────────────────────────────────────
+// Step 1 of Current, with the first-run checklist while the club has no players.
+async function showFreshFlow() {
+    let playerCount = null;
+    try {
+        playerCount = (await get('/api/players')).length;
+    } catch { /* no checklist without the count */ }
+    _buildFreshFlowHTML(playerCount);
+    showStep('paste');
+}
+
 function showStep(name) {
     ['paste', 'review'].forEach(s =>
         document.getElementById('step-' + s).style.display = s === name ? 'block' : 'none'
@@ -627,7 +673,7 @@ function openEditMode(date) {
 }
 
 function showOffline() {
-    document.getElementById('tab-equipos').innerHTML = `
+    document.getElementById('tab-current').innerHTML = `
       <div class="no-match">
         <div class="no-match-icon">📡</div>
         <div class="no-match-title">PyBall</div>
@@ -650,7 +696,7 @@ async function bootstrap() {
         const msg = attempts >= 3
             ? tr('manage.connecting.slow')
             : tr('manage.connecting');
-        document.getElementById('tab-equipos').innerHTML = `
+        document.getElementById('tab-current').innerHTML = `
       <div class="no-match">
         <div class="no-match-icon">⚽</div>
         <div class="no-match-title">PyBall</div>
@@ -678,15 +724,13 @@ async function bootstrap() {
                 if (err instanceof ApiError && err.status === 404) {
                     manualCreateOpen = false;
                     pasteFlowOpen = false;
-                    _buildFreshFlowHTML();
-                    showStep('paste');
+                    await showFreshFlow();
                     return;
                 }
                 if (err instanceof ApiError && err.status !== 0) {
                     manualCreateOpen = false;
                     pasteFlowOpen = false;
-                    _buildFreshFlowHTML();
-                    showStep('paste');
+                    await showFreshFlow();
                     document.getElementById('step-paste').insertAdjacentHTML(
                         'afterbegin',
                         `<div class="load-warning">${tr('manage.active.load_error')}</div>`
@@ -775,7 +819,7 @@ function _buildCapacityRow(data) {
         : tr('manage.capacity.players', counts);
     const statusText = full ? tr('manage.capacity.full', { status }) : status;
     return `
-    <div class="date-badge">👥 ${escHtml(statusText)}</div>
+    <div class="meetup-status">👥 ${escHtml(statusText)}</div>
     <div class="action-row">
       <button class="btn btn-gray" onclick="changeCapacity()">${tr('manage.capacity.button')}</button>
       <button class="btn btn-blue" onclick="toggleSubstituteSearch()" ${full ? 'disabled' : ''}>${searchLabel}</button>
@@ -810,10 +854,10 @@ function _renderPasteContainer() {
 // Edit-mode shell shared by state 1 and state 2: date badge + edit panel.
 function _renderEditMode(data) {
     if (dateLocationEditOpen) {
-        document.getElementById('tab-equipos').innerHTML = buildDateLocationEditor(data, true);
+        document.getElementById('tab-current').innerHTML = buildDateLocationEditor(data, true);
         return;
     }
-    document.getElementById('tab-equipos').innerHTML = `
+    document.getElementById('tab-current').innerHTML = `
       ${buildDateLocationEditor(data, false)}
       <div id="edit-panel-container"></div>
     `;
@@ -929,22 +973,22 @@ function _renderEditPanel() {
 
 // Flips one row's arrow icon and clears its detail panel on collapse.
 // Does nothing to the rest of the list — no full-list rebuild, no scroll reset.
-function _setConvocatoriaExpanded(date, expanded) {
-    const arrow = document.getElementById('convocatoria-arrow-' + date);
+function _setHistoryExpanded(date, expanded) {
+    const arrow = document.getElementById('history-arrow-' + date);
     if (arrow) arrow.textContent = expanded ? '▾' : '▸';
     if (!expanded) {
-        const detail = document.getElementById('convocatoria-detail-' + date);
+        const detail = document.getElementById('history-detail-' + date);
         if (detail) detail.innerHTML = '';
     }
 }
 
-async function _loadConvocatoriaDetail(date) {
-    const container = document.getElementById('convocatoria-detail-' + date);
+async function _loadHistoryDetail(date) {
+    const container = document.getElementById('history-detail-' + date);
     if (!container) return;
     container.innerHTML = `<div class="empty-state">${tr('common.loading')}</div>`;
     try {
         const { message } = await get(`/api/matches/${encodeURIComponent(date)}/summary`);
-        container.innerHTML = buildConvocatoriaDetail(date, message);
+        container.innerHTML = buildMeetupDetail(date, message);
     } catch {
         container.innerHTML = `<div class="empty-state">${tr('manage.history.summary_error')}</div>`;
     }
@@ -973,6 +1017,8 @@ function copyToClipboard(text, onDone = () => alert(tr('common.copied'))) {
 // ── WINDOW BINDINGS ───────────────────────────────────────────────────────────
 Object.assign(window, {
     switchTab,
+    hashTab,
+    toggleHelp,
     parseCallup,
     generateTeams,
     createOrRegenerateTeams,
@@ -1002,8 +1048,8 @@ Object.assign(window, {
     copySummary,
     downloadStats,
     shareStats,
-    loadConvocatorias,
-    toggleConvocatoriaRow,
+    loadHistory,
+    toggleHistoryRow,
     pickCandidate,
     excludePlayer,
     closePanel,
@@ -1026,7 +1072,10 @@ if ('serviceWorker' in navigator && !window.PyBallApp) {
         .catch(err => console.warn('SW registration failed:', err));
 }
 
+// The Players and Settings modules load their own tab when the hash names it.
+showTab(hashTab());
+if (hashTab() === 'history') loadHistory();
 translatePage();
 const settingsLoaded = loadSettings();
 // With no kept messages, the first screen waits for them.
-(hasMessages() ? Promise.resolve() : settingsLoaded).then(bootstrap);
+(hasMessages() ? Promise.resolve() : settingsLoaded).then(() => { renderHelpSlots(); bootstrap(); });

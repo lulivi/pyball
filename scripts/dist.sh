@@ -42,8 +42,10 @@ done
 [[ ${#cross[@]} -gt 0 ]] || exit 0
 set -- "${cross[@]}"
 
-# The toolchain rust-toolchain.toml pins starts without the target.
-docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e CARGO_HOME=/io/target/cargo-home \
+# The toolchain rust-toolchain.toml pins starts without the target; it and cargo's downloads
+# live in target/, so the container does not fetch them again on every run.
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+  -e CARGO_HOME=/io/target/cargo-home -e RUSTUP_HOME=/io/target/rustup-home \
   -e PYBALL_VERSION -e PLUGINS="${PLUGINS[*]}" -v "$PWD":/io -w /io "$IMAGE" bash -euc '
     for crate in core $(printf "plugins/%s " $PLUGINS); do
       (cd "$crate" && rustup target add "$@" &&

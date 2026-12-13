@@ -10,15 +10,22 @@ instead.
 
 ## `/manage`
 
-The admin page. Four tabs:
+The admin page. Four tabs; the open one is kept in the URL (`/manage#players`,
+`#current`, `#history`, `#settings`), so a reload stays on it:
+
+Each step of Current and the header of every other tab has a "?" button: it opens a short
+explanation of that screen and its terms, and ends with a link to its section of these
+docs.
 
 ### Players
 
-The player database: search, add, edit, or remove a player.
+The player database: search, add, edit, or remove a player. "📋 Add several" takes one
+name per line and adds each as a regular, skipping the names already in the club.
 
 ### Current
 
-The active meetup, if one exists: pasting and recognizing a callup
+The active meetup, if one exists, in three steps (create, signup, teams and match; see
+[the workflow](workflow.md)): pasting and recognizing a callup
 ([step 1](workflow.md#1-create-a-meetup)), managing the roster
 ([step 2](workflow.md#2-manage-the-roster)), including its capacity and the substitute
 search, generating or editing teams

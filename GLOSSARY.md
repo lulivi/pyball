@@ -79,3 +79,14 @@ each plugin look for their messages in the locale, then its language, then Engli
 **Editable settings**: the `config.toml` keys a manager may change from `/manage`: the club's
 own keys and each plugin's own keys. Tokens, addresses, ports, folders, alerts and what a
 plugin runs and may do are not editable settings; they are set in `config.toml` itself.
+
+**Regular** (_titular_): a player who is called up to every meetup.
+
+**Substitute** (_suplente_): a player who is called up only while a meetup has a substitute
+search open.
+
+**Meetup steps**: the three stages `/manage` shows a meetup in: creating it, signup, and
+teams and match; it leaves them for History when it closes.
+
+**Skill level** (_nivel_): a 1 to 5 rating a manager gives a player, counted as much as
+their stats when teams are balanced.

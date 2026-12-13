@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { formatDate, loadSettings } from '../js/dates.js';
-import { buildConvocatoriaHeader } from '../js/manage/views.js';
+import { buildMeetupHeader } from '../js/manage/views.js';
 
 const SPANISH = { display_date_format: '%A %-d de %B · %H:%M', locale: 'es_ES.UTF-8' };
 const ENGLISH = { display_date_format: '%A, %-d %B · %H:%M', locale: 'en_US.UTF-8' };
@@ -52,11 +52,11 @@ describe('loadSettings', () => {
     it('formats the copied callup header with the served settings', async () => {
         serve(SPANISH);
         await loadSettings();
-        expect(buildConvocatoriaHeader('2026-12-02T20:00', 'Campo'))
+        expect(buildMeetupHeader('2026-12-02T20:00', 'Campo'))
             .toBe('📅 *Convocatoria: Miércoles 2 de diciembre · 20:00*\n📍 *Campo*');
         serve(ENGLISH);
         await loadSettings();
-        expect(buildConvocatoriaHeader('2026-12-02T20:00'))
+        expect(buildMeetupHeader('2026-12-02T20:00'))
             .toBe('📅 *Callup: Wednesday, 2 December · 20:00*');
     });
 

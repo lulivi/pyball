@@ -55,6 +55,34 @@
   .chip-label { flex: 1; }
   .chip .chev { font-size: 0.6rem; color: #94a3b8; margin-left: auto; }
 
+  /* Steps of the Current tab */
+  .step { margin-bottom: 12px; }
+  .step-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .step-title { font-size: 0.8rem; font-weight: bold; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.05em; }
+  .step.done .step-head, .step.todo .step-head { margin-bottom: 0; background: #1e293b; border-radius: 8px; padding: 8px 12px; }
+  .step.done .step-title { color: #4ade80; text-transform: none; letter-spacing: 0; }
+  .step.todo { opacity: 0.4; }
+  .meetup-box { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .meetup-box .summary-box { background: #0f172a; margin-bottom: 0; }
+  .meetup-status { font-size: 0.85rem; font-weight: bold; margin-bottom: 8px; }
+  .first-run { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .first-run ol { list-style: none; font-size: 0.85rem; line-height: 1.8; }
+  .first-run a { color: #93c5fd; }
+
+  /* Help buttons and panels */
+  .help-btn { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1px solid #475569; background: transparent; color: #94a3b8; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+  .help-panel { background: #1e293b; border: 1px solid #3b82f6; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.82rem; line-height: 1.5; color: #cbd5e1; }
+  .help-panel[hidden] { display: none; }
+  .help-panel a { display: block; margin-top: 6px; color: #93c5fd; }
+
+  /* Example chips explaining the review colours */
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .legend-chip { font-size: 0.72rem; font-weight: 600; border-radius: 6px; padding: 4px 8px; border: 1px solid transparent; background: #1e293b; }
+  .legend-chip.ok   { border-color: #22c55e; color: #f8fafc; }
+  .legend-chip.warn { border-color: #f59e0b; color: #fbbf24; }
+  .legend-chip.err  { border-color: #ef4444; color: #fca5a5; }
+  .legend-chip.excl { border-color: #334155; color: #475569; text-decoration: line-through; }
+
   /* Parsed date badge — same box styling as .teams-box/.summary-box for consistency */
   .date-badge { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #f8fafc; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
   .date-badge-btn { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.82rem; color: #f8fafc; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-bottom: 10px; width: 100%; cursor: pointer; font-family: inherit; }
@@ -115,9 +143,9 @@
   .chip-text-col { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 5px; }
   .chip-primary { color: #f8fafc; font-weight: 600; }
 
-  /* Expanded detail panel for a past convocatoria — nested under its row */
-  .convocatoria-detail:empty { display: none; }
-  .convocatoria-detail { margin-left: 10px; padding-left: 10px; border-left: 2px solid #334155; }
+  /* Expanded detail panel for a past meetup — nested under its row */
+  .history-detail:empty { display: none; }
+  .history-detail { margin-left: 10px; padding-left: 10px; border-left: 2px solid #334155; }
 
   .remove-btn { background: transparent; border: none; color: #ef4444; font-size: 1rem; line-height: 1; cursor: pointer; padding: 0 2px; }
   .remove-btn:hover { color: #fca5a5; }
@@ -155,7 +183,7 @@
   .fold-sub { font-size: 0.72rem; font-weight: bold; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin: 18px 0 8px; border-top: 1px solid #334155; padding-top: 14px; }
   .data-help { font-size: 0.85rem; color: #94a3b8; margin: 0 0 10px; }
   a.btn-sm { display: inline-block; text-decoration: none; margin-bottom: 18px; }
-  #tab-ajustes input[type=file] { color: #94a3b8; font-size: 0.85rem; }
+  #tab-settings input[type=file] { color: #94a3b8; font-size: 0.85rem; }
   #import-result { font-size: 0.85rem; color: #34d399; }
   .add-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 </style>
@@ -165,25 +193,27 @@
 <div class="page-title" data-i18n="manage.heading">⚽ PyBall Management</div>
 
 <div class="tab-bar">
-  <button class="tab-btn" onclick="switchTab('jugadores', this)"><span class="tab-icon" aria-hidden="true">👥</span><span data-i18n="manage.tab.players">Players</span></button>
-  <button class="tab-btn active" onclick="switchTab('equipos', this)"><span class="tab-icon" aria-hidden="true">📅</span><span data-i18n="manage.tab.current">Current</span></button>
-  <button class="tab-btn" onclick="switchTab('convocatorias', this)"><span class="tab-icon" aria-hidden="true">🗂️</span><span data-i18n="manage.tab.meetups">History</span></button>
-  <button class="tab-btn" onclick="switchTab('ajustes', this)"><span class="tab-icon" aria-hidden="true">⚙️</span><span data-i18n="manage.tab.settings">Settings</span></button>
+  <button class="tab-btn" data-tab="players" onclick="switchTab('players')"><span class="tab-icon" aria-hidden="true">👥</span><span data-i18n="manage.tab.players">Players</span></button>
+  <button class="tab-btn active" data-tab="current" onclick="switchTab('current')"><span class="tab-icon" aria-hidden="true">📅</span><span data-i18n="manage.tab.current">Current</span></button>
+  <button class="tab-btn" data-tab="history" onclick="switchTab('history')"><span class="tab-icon" aria-hidden="true">🗂️</span><span data-i18n="manage.tab.meetups">History</span></button>
+  <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')"><span class="tab-icon" aria-hidden="true">⚙️</span><span data-i18n="manage.tab.settings">Settings</span></button>
 </div>
 
-<!-- ── TAB: JUGADORES — content fully rendered by js/manage/players.js ─── -->
-<div id="tab-jugadores" class="tab-view"></div>
+<!-- ── TAB: PLAYERS — content fully rendered by js/manage/players.js ─── -->
+<div id="tab-players" class="tab-view"></div>
 
-<!-- ── TAB: EQUIPOS — content fully rendered by js/manage/main.js ─────── -->
-<div id="tab-equipos" class="tab-view active"></div>
+<!-- ── TAB: CURRENT — content fully rendered by js/manage/main.js ─────── -->
+<div id="tab-current" class="tab-view active"></div>
 
-<!-- ── TAB: CONVOCATORIAS — filled in by Task 9 ─────────────────────────── -->
-<div id="tab-convocatorias" class="tab-view">
-  <div id="convocatorias-content"></div>
+<!-- ── TAB: HISTORY ─────────────────────────── -->
+<div id="tab-history" class="tab-view">
+  <div data-help="history" data-title="manage.tab.meetups"></div>
+  <div id="history-content"></div>
 </div>
 
-<!-- ── TAB: AJUSTES — the settings, then export and import (js/manage/settings.js, backup.js) ─── -->
-<div id="tab-ajustes" class="tab-view">
+<!-- ── TAB: SETTINGS — the settings, then export and import (js/manage/settings.js, backup.js) ─── -->
+<div id="tab-settings" class="tab-view">
+<div data-help="settings" data-title="manage.tab.settings"></div>
 <details class="fold">
   <summary data-i18n="manage.settings.title">Club settings</summary>
   <div class="fold-body"><div id="settings-form"></div></div>
