@@ -28,10 +28,7 @@ function render() {
     const createPanel = createOpen ? buildCreatePanel() : '';
     document.getElementById('tab-players').innerHTML = `
     ${buildHeadWithHelp(`<span id="player-count-label">${t('manage.players.title', { count: players.length })}</span>`, 'players')}
-    <input class="search-box" id="player-search" type="text" placeholder="${t('common.search_player')}"
-      value="${escHtml(searchQuery)}" oninput="filterPlayers()">
-    <div id="player-list">${_visiblePlayersHtml()}</div>
-    <div class="edit-actions">
+    <div class="edit-actions" style="margin-bottom:8px;">
       <button class="btn-sm gray" onclick="togglePlayerCreate()">
         ${createOpen ? t('manage.players.close') : t('manage.players.new')}</button>
       <button class="btn-sm gray" onclick="toggleBulkAdd()">
@@ -40,6 +37,9 @@ function render() {
     ${createPanel}
     ${bulkOpen ? buildBulkPanel() : ''}
     ${bulkResult ? `<p class="data-help" id="bulk-result">${escHtml(bulkResult)}</p>` : ''}
+    <input class="search-box" id="player-search" type="text" placeholder="${t('common.search_player')}"
+      value="${escHtml(searchQuery)}" oninput="filterPlayers()">
+    <div id="player-list">${_visiblePlayersHtml()}</div>
   `;
 }
 
