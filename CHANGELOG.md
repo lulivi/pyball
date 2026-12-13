@@ -2,6 +2,51 @@
 
 <!-- version list -->
 
+## v18.4.0 (2026-12-13)
+
+### Build System
+
+- **dist**: Keep the pinned Rust toolchain between local builds
+  ([#131](https://github.com/lulivi/pyball/pull/131),
+  [`026cd79`](https://github.com/lulivi/pyball/commit/026cd790cc9e54e9df5ae163831fe11e22b218bf))
+
+### Features
+
+- **web**: Add several players at once from the Players tab
+  ([#131](https://github.com/lulivi/pyball/pull/131),
+  [`026cd79`](https://github.com/lulivi/pyball/commit/026cd790cc9e54e9df5ae163831fe11e22b218bf))
+
+- **web**: Explain each /manage screen behind a ? button
+  ([#131](https://github.com/lulivi/pyball/pull/131),
+  [`026cd79`](https://github.com/lulivi/pyball/commit/026cd790cc9e54e9df5ae163831fe11e22b218bf))
+
+- **web**: Explain the position in the Players help
+  ([#131](https://github.com/lulivi/pyball/pull/131),
+  [`026cd79`](https://github.com/lulivi/pyball/commit/026cd790cc9e54e9df5ae163831fe11e22b218bf))
+
+- **web**: Guide new managers through /manage with steps and help buttons
+  ([#131](https://github.com/lulivi/pyball/pull/131),
+  [`026cd79`](https://github.com/lulivi/pyball/commit/026cd790cc9e54e9df5ae163831fe11e22b218bf))
+
+- **web**: Label the copy button of the teams step like the signup one
+  ([#131](https://github.com/lulivi/pyball/pull/131),
+  [`026cd79`](https://github.com/lulivi/pyball/commit/026cd790cc9e54e9df5ae163831fe11e22b218bf))
+
+- **web**: Put the new-player buttons above the players list
+  ([#131](https://github.com/lulivi/pyball/pull/131),
+  [`026cd79`](https://github.com/lulivi/pyball/commit/026cd790cc9e54e9df5ae163831fe11e22b218bf))
+
+- **web**: Show the Current tab of /manage as three steps
+  ([#131](https://github.com/lulivi/pyball/pull/131),
+  [`026cd79`](https://github.com/lulivi/pyball/commit/026cd790cc9e54e9df5ae163831fe11e22b218bf))
+
+### Refactoring
+
+- **web**: Name the /manage tabs in English and keep the open one in the URL
+  ([#131](https://github.com/lulivi/pyball/pull/131),
+  [`026cd79`](https://github.com/lulivi/pyball/commit/026cd790cc9e54e9df5ae163831fe11e22b218bf))
+
+
 ## v18.3.1 (2026-12-13)
 
 ### Bug Fixes
