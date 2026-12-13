@@ -224,6 +224,7 @@ pub fn app(
         match_token: config.match_token.clone(),
         manage_token: config.manage_token.clone(),
         secure: config.base_url.starts_with("https://"),
+        messages: config.messages.clone(),
     };
     Router::new()
         .nest("/api/v1", api::router(state.clone()))

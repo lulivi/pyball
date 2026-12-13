@@ -30,5 +30,6 @@
   "summary.record": "{emoji} *{team}* ({wins}W {draws}D {losses}L)",
   "summary.result": "*RESULT:*",
   "summary.teams": "*TEAMS:*",
-  "summary.title": "Callup"
+  "summary.title": "Callup",
+  "unauthorized.title": "Unauthorized access"
 }

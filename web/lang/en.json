@@ -266,5 +266,6 @@
   "position.centrocampista_short": "Mid",
   "position.defensa": "Defender",
   "position.delantero": "Forward",
-  "position.portero": "Goalkeeper"
+  "position.portero": "Goalkeeper",
+  "unauthorized.title": "Unauthorized access"
 }
