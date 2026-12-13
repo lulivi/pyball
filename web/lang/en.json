@@ -137,7 +137,7 @@
   "manage.help.meetup": "A meetup is one football session with a date, a time and a location. Create the next one with the club's default day and time, make a new one by hand, or paste a callup from a chat: PyBall matches each name against your players.",
   "manage.help.meetup.doc": "workflow.md#1-create-a-meetup",
   "manage.help.meetup.section": "Create a meetup",
-  "manage.help.players": "Regulars are called up to every meetup; substitutes only while a meetup has a substitute search open. The skill level is a rating from 1 to 5 that counts as much as a player's stats when the teams are balanced.",
+  "manage.help.players": "Regulars are called up to every meetup; substitutes only while a meetup has a substitute search open. The skill level is a rating from 1 to 5 that counts as much as a player's stats when the teams are balanced. The position matters when teams are made: goalkeepers are spread across the teams and the other positions are kept from piling up on one.",
   "manage.help.players.doc": "pages.md#players",
   "manage.help.players.section": "Players",
   "manage.help.settings": "The club's name, day, time, capacity, language and the plugins' settings, saved to config.toml. A key set by an environment variable is locked. Export downloads a backup of everything; import replaces all the data with one.",

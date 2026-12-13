@@ -137,7 +137,7 @@
   "manage.help.meetup": "Una convocatoria es una sesión de fútbol con fecha, hora y lugar. Crea la siguiente con el día y la hora por defecto del club, haz una nueva a mano o pega una convocatoria de un chat: PyBall busca cada nombre entre tus jugadores.",
   "manage.help.meetup.doc": "workflow.es.md#1-crear-un-partido",
   "manage.help.meetup.section": "Crear un partido",
-  "manage.help.players": "Los titulares se convocan a todas las convocatorias; los suplentes, solo mientras hay una búsqueda de suplentes abierta. El nivel es una nota de 1 a 5 que cuenta tanto como las estadísticas del jugador al equilibrar los equipos.",
+  "manage.help.players": "Los titulares se convocan a todas las convocatorias; los suplentes, solo mientras hay una búsqueda de suplentes abierta. El nivel es una nota de 1 a 5 que cuenta tanto como las estadísticas del jugador al equilibrar los equipos. La posición cuenta al hacer los equipos: los porteros se reparten entre los equipos y las demás posiciones evitan acumularse en uno.",
   "manage.help.players.doc": "pages.es.md#jugadores",
   "manage.help.players.section": "Jugadores",
   "manage.help.settings": "El nombre, el día, la hora, la capacidad y el idioma del club y los ajustes de los plugins, guardados en config.toml. Una clave fijada por una variable de entorno queda bloqueada. Exportar descarga una copia de todo; importar sustituye todos los datos por los de una.",
