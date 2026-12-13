@@ -296,7 +296,28 @@ function buildTeamButtonsRow(redo = false) {
     </div>`;
 }
 
+// "2025-26" for the season that starts in 2025.
+function seasonLabel(year) {
+    return `${year}-${String(year + 1).slice(2)}`;
+}
+
+// The table of a player's card: the record in the season of `stats` and in all time, with
+// zeros for a player with no finished match. `stats` is a /api/stats reply.
+function buildPlayerCard(stats, id) {
+    const record = scope => scope.players.find(p => p.player_id === id) || {};
+    const [season, allTime] = [record(stats.season_stats), record(stats.all_time)];
+    const rows = [
+        ['played', 'matches_played'], ['wins', 'wins'], ['draws', 'draws'], ['losses', 'losses'],
+        ['goals', 'goals'], ['assists', 'assists'], ['points', 'points'],
+    ].map(([label, key]) =>
+        `<tr><td>${t(`manage.card.${label}`)}</td><td>${season[key] ?? 0}</td><td>${allTime[key] ?? 0}</td></tr>`);
+    const seasonTitle = stats.season == null ? t('manage.card.season') : seasonLabel(stats.season);
+    return `<table class="stats-table"><tr><th></th><th>${escHtml(seasonTitle)}</th>
+      <th>${t('manage.stats.all_time')}</th></tr>${rows.join('')}</table>`;
+}
+
 export {
+    seasonLabel, buildPlayerCard,
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
     buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,

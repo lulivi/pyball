@@ -1,13 +1,15 @@
 import { get, post, patch, del } from '../api.js';
 import { language } from '../dates.js';
 import { t } from '../i18n.js';
-import { escHtml, escAttr, buildHeadWithHelp } from './views.js';
+import { escHtml, escAttr, buildHeadWithHelp, buildPlayerCard } from './views.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────
 let players = [];          // [{id, name, group, position, skill?}, ...]
 let createOpen = false;
 let bulkOpen = false;      // the "add several" textarea open?
 let bulkResult = '';       // what the last "add several" did, shown under the buttons
+let cardId = null;         // id of the row whose card is open, or null
+let cardStats = null;      // the /api/stats reply that card reads
 let editingId = null;      // id of the row currently in edit mode, or null
 let searchQuery = '';      // current search-box filter text
 
@@ -60,7 +62,9 @@ function _visiblePlayersHtml() {
     const visible = searchQuery
         ? sorted.filter(p => p.name.toLowerCase().includes(searchQuery))
         : sorted;
-    return visible.map(p => editingId === p.id ? buildEditRow(p) : buildRow(p)).join('');
+    const cardPanel = p => cardId === p.id
+        ? `<div class="edit-panel">${buildPlayerCard(cardStats, p.id)}</div>` : '';
+    return visible.map(p => editingId === p.id ? buildEditRow(p) : buildRow(p) + cardPanel(p)).join('');
 }
 
 function filterPlayers() {
@@ -77,9 +81,9 @@ function buildRow(p) {
         <div class="chip-primary">${escHtml(p.name)}</div>
         <div class="cand-score">${groupLabel} · ${posLabel}${p.skill ? ` · ${p.skill}/5` : ''}</div>
       </div>
-      <button class="btn-sm gray card-btn" style="padding:3px 8px;" data-pid="${escHtml(p.id)}" data-name="${escHtml(p.name)}"
-        aria-label="${escHtml(t('manage.tab.stats'))}"
-        onclick="openPlayerCard(this.dataset.pid, this.dataset.name)">📊</button>
+      <button class="btn-sm gray card-btn" style="padding:3px 8px;" data-pid="${escHtml(p.id)}"
+        data-name="${escHtml(p.name)}" aria-label="${escHtml(t('manage.tab.stats'))}"
+        onclick="togglePlayerCard(this.dataset.pid)">📊</button>
       <button class="btn-sm gray edit-btn" style="padding:3px 8px;" data-pid="${escHtml(p.id)}"
         onclick="togglePlayerEdit(this.dataset.pid)">✏️</button>
       <button class="remove-btn" data-pid="${escHtml(p.id)}"
@@ -186,8 +190,26 @@ async function addSeveralPlayers() {
     render();
 }
 
+// Open the card of a player under their row, or close it when it is open; one row at a time.
+async function togglePlayerCard(id) {
+    if (cardId === id) {
+        cardId = null;
+    } else {
+        try {
+            cardStats = await get('/api/stats');
+        } catch (e) {
+            alert(t('manage.stats.load_error'));
+            return;
+        }
+        cardId = id;
+        editingId = null;
+    }
+    renderList();
+}
+
 function togglePlayerEdit(id) {
     editingId = id;
+    cardId = null;
     renderList();
 }
 
@@ -247,6 +269,7 @@ Object.assign(window, {
     addSeveralPlayers,
     createPlayer,
     togglePlayerEdit,
+    togglePlayerCard,
     savePlayerEdit,
     deletePlayerRow,
     filterPlayers,
