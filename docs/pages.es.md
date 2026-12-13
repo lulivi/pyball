@@ -20,7 +20,9 @@ docs.
 
 ### Jugadores
 
-La base de datos de jugadores: buscar, añadir, editar o quitar un jugador.
+La base de datos de jugadores: buscar, añadir, editar o quitar un jugador. "📋 Añadir
+varios" toma un nombre por línea y añade cada uno como titular, omitiendo los nombres que
+ya están en el club.
 
 ### Actual
 

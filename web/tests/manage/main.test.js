@@ -506,6 +506,26 @@ describe('jugadores tab', () => {
     const rows = () => [...document.querySelectorAll('#player-list .edit-chip')]
         .map(el => el.textContent.replace(/\s+/g, ' ').trim());
 
+    it('adds one regular per non-empty line, skipping names already in the club', async () => {
+        const requests = await open({
+            'GET /api/players': [{ id: 'p1', name: 'Ana', group: 'substitute' }],
+            'POST /api/players': body => ({ id: `n-${body.name}`, ...body }),
+        });
+        click('.tab-btn', 'Jugadores');
+        await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
+        click('button', 'Añadir varios');
+        $('#bulk-names').value = ' Bea \n\nana\nCarla\n';
+        click('button', 'Añadir como titulares');
+        await vi.waitFor(() => expect($('#bulk-result')).not.toBeNull());
+        const posts = requests.filter(([route]) => route === 'POST /api/players').map(([, body]) => body);
+        expect(posts).toEqual([
+            { name: 'Bea', group: 'regular', position: null, skill: null },
+            { name: 'Carla', group: 'regular', position: null, skill: null },
+        ]);
+        expect($('#bulk-result').textContent).toBe('Añadidos 2, omitidos 1 (ya están en el club)');
+        expect($('#player-count-label').textContent).toBe('Jugadores (3)');
+    });
+
     it('lists regulars first, filters, creates, edits and deletes', async () => {
         const requests = await open({
             'GET /api/players': SQUAD,

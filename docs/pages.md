@@ -19,7 +19,8 @@ docs.
 
 ### Players
 
-The player database: search, add, edit, or remove a player.
+The player database: search, add, edit, or remove a player. "📋 Add several" takes one
+name per line and adds each as a regular, skipping the names already in the club.
 
 ### Current
 
