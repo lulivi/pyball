@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
     _buildFreshFlowHTML, buildAddPlayerPanel, buildAddResults, buildCancelTrigger, buildChip,
-    buildConvocatoriaDetail, buildConvocatoriaHeader, buildConvocatoriaRow,
+    buildMeetupDetail, buildMeetupHeader, buildMeetupRow,
     buildDateLocationEditor, buildManualCreatePanel, buildPanel, buildRosterText,
     buildTeamButtonsRow, chipClass, chipLabel, copyLinkButton, escAttr, escHtml, openLinkButton,
 } from '../../js/manage/views.js';
@@ -33,9 +33,9 @@ afterEach(() => {
 
 describe('copied text', () => {
     it('heads the callup with its date and, when set, its location', () => {
-        expect(buildConvocatoriaHeader('2026-12-02T20:00', 'Campo'))
+        expect(buildMeetupHeader('2026-12-02T20:00', 'Campo'))
             .toBe('📅 *Convocatoria: 2026-12-02 20:00*\n📍 *Campo*');
-        expect(buildConvocatoriaHeader('2026-12-02T20:00', ''))
+        expect(buildMeetupHeader('2026-12-02T20:00', ''))
             .toBe('📅 *Convocatoria: 2026-12-02 20:00*');
     });
 
@@ -96,13 +96,13 @@ describe('callup review chips', () => {
 describe('meetup rows and editors', () => {
     it('renders a history row, arrow by open state, and its detail', () => {
         const item = { date: '2026-12-02T20:00', location: 'Campo' };
-        const row = render(buildConvocatoriaRow(item, false));
+        const row = render(buildMeetupRow(item, false));
         expect(row.querySelector('.chip-primary').textContent).toBe('📅 2026-12-02 20:00');
         expect(row.querySelector('.cand-score').textContent).toBe('Campo');
-        expect(row.querySelector('#convocatoria-arrow-2026-12-02T20\\:00').textContent).toBe('▸');
-        expect(render(buildConvocatoriaRow(item, true)).textContent).toContain('▾');
+        expect(row.querySelector('#history-arrow-2026-12-02T20\\:00').textContent).toBe('▸');
+        expect(render(buildMeetupRow(item, true)).textContent).toContain('▾');
 
-        const detail = render(buildConvocatoriaDetail(item.date, 'A 2 - 1 B <ok>'));
+        const detail = render(buildMeetupDetail(item.date, 'A 2 - 1 B <ok>'));
         expect(detail.querySelector('.summary-box').textContent).toBe('A 2 - 1 B <ok>');
         expect([...detail.querySelectorAll('button')].map(b => b.dataset.date))
             .toEqual(Array(4).fill(item.date));
@@ -163,7 +163,7 @@ describe('meetup rows and editors', () => {
     });
 
     it('builds the fresh flow: creation buttons, then a hidden review step', () => {
-        document.body.innerHTML = '<div id="tab-equipos"></div>';
+        document.body.innerHTML = '<div id="tab-current"></div>';
         _buildFreshFlowHTML();
         expect(document.querySelector('#step-paste').textContent).toContain('Pegar convocatoria');
         expect(document.querySelector('#step-review').style.display).toBe('none');

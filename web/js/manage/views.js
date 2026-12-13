@@ -76,20 +76,20 @@ function escAttr(s) {
     return String(s).replace(/'/g, "\\'");
 }
 
-function buildConvocatoriaHeader(date, location) {
+function buildMeetupHeader(date, location) {
     return location
         ? `📅 *${t('callup.title')}: ${formatDate(date)}*\n📍 *${location}*`
         : `📅 *${t('callup.title')}: ${formatDate(date)}*`;
 }
 
 function buildRosterText(data) {
-    const header = buildConvocatoriaHeader(data.date, data.location);
+    const header = buildMeetupHeader(data.date, data.location);
     const roster = data.players.map((p, i) => `${i + 1}. ${p.name}`).join('\n');
     return roster ? `${header}\n\n${roster}` : header;
 }
 
 function _buildFreshFlowHTML() {
-    document.getElementById('tab-equipos').innerHTML = `
+    document.getElementById('tab-current').innerHTML = `
     <div id="step-paste">
       <div class="step-label">${t('manage.fresh.title')}</div>
       <button class="btn btn-green" onclick="createNextMeetup()">${t('manage.fresh.next')}</button>
@@ -101,8 +101,11 @@ function _buildFreshFlowHTML() {
     <div id="step-review" style="display:none">
       <div class="step-label">${t('manage.review.title')}</div>
       <div id="parsed-date-display" class="date-badge" style="display:none">📅 <span id="parsed-date-text"></span></div>
-      <div id="review-legend" style="font-size:0.72rem;color:#64748b;margin-bottom:8px;">
-        ${t('manage.review.legend')}
+      <div id="review-legend" class="legend">
+        <span class="legend-chip ok">${t('manage.review.legend.ok')}</span>
+        <span class="legend-chip warn">${t('manage.review.legend.warn')}</span>
+        <span class="legend-chip err">${t('manage.review.legend.err')}</span>
+        <span class="legend-chip excl">${t('manage.review.legend.excl')}</span>
       </div>
       <div id="chip-container"></div>
       <button class="btn btn-green" onclick="generateTeams()">${t('manage.review.generate')}</button>
@@ -111,22 +114,22 @@ function _buildFreshFlowHTML() {
 }
 
 // One collapsed row in the Convocatorias list. `open` = detail panel expanded.
-function buildConvocatoriaRow(item, open) {
+function buildMeetupRow(item, open) {
     return `
     <button class="edit-chip" data-date="${escHtml(item.date)}"
-      onclick="toggleConvocatoriaRow(this.dataset.date)">
+      onclick="toggleHistoryRow(this.dataset.date)">
       <div class="chip-text-col">
         <div class="chip-primary">📅 ${escHtml(formatDate(item.date))}</div>
         <div class="cand-score">${escHtml(item.location)}</div>
       </div>
-      <span id="convocatoria-arrow-${escHtml(item.date)}">${open ? '▾' : '▸'}</span>
+      <span id="history-arrow-${escHtml(item.date)}">${open ? '▾' : '▸'}</span>
     </button>
-    <div class="convocatoria-detail" id="convocatoria-detail-${escHtml(item.date)}"></div>`;
+    <div class="history-detail" id="history-detail-${escHtml(item.date)}"></div>`;
 }
 
 // Detail panel for one expanded row — identical content to the old Resumen tab,
 // parameterised by date instead of always "the latest match".
-function buildConvocatoriaDetail(date, message) {
+function buildMeetupDetail(date, message) {
     return `
     <div class="summary-box" id="summary-msg-${escHtml(date)}">${escHtml(message)}</div>
     <button class="btn btn-teal" data-date="${escHtml(date)}" onclick="copySummary(this.dataset.date)">${t('manage.detail.copy')}</button>
@@ -234,7 +237,7 @@ export {
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
     buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
-    buildManualCreatePanel, buildConvocatoriaRow, buildConvocatoriaDetail,
-    buildConvocatoriaHeader, buildRosterText,
+    buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
+    buildMeetupHeader, buildRosterText,
     escHtml, escAttr, _buildFreshFlowHTML,
 };

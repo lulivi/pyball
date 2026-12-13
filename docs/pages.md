@@ -10,7 +10,8 @@ instead.
 
 ## `/manage`
 
-The admin page. Four tabs:
+The admin page. Four tabs; the open one is kept in the URL (`/manage#players`,
+`#current`, `#history`, `#settings`), so a reload stays on it:
 
 ### Players
 

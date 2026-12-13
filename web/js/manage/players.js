@@ -9,9 +9,9 @@ let createOpen = false;
 let editingId = null;      // id of the row currently in edit mode, or null
 let searchQuery = '';      // current search-box filter text
 
-// ── TAB: JUGADORES ──────────────────────────────────────────────────────
-async function loadJugadores() {
-    const el = document.getElementById('tab-jugadores');
+// ── TAB: PLAYERS ──────────────────────────────────────────────────────
+async function loadPlayers() {
+    const el = document.getElementById('tab-players');
     el.innerHTML = `<div class="empty-state">${t('common.loading')}</div>`;
     try {
         players = await get('/api/players');
@@ -24,7 +24,7 @@ async function loadJugadores() {
 
 function render() {
     const createPanel = createOpen ? buildCreatePanel() : '';
-    document.getElementById('tab-jugadores').innerHTML = `
+    document.getElementById('tab-players').innerHTML = `
     <div class="step-label" id="player-count-label">${t('manage.players.title', { count: players.length })}</div>
     <input class="search-box" id="player-search" type="text" placeholder="${t('common.search_player')}"
       value="${escHtml(searchQuery)}" oninput="filterPlayers()">
@@ -191,7 +191,7 @@ async function deletePlayerRow(id) {
 }
 
 Object.assign(window, {
-    loadJugadores,
+    loadPlayers,
     togglePlayerCreate,
     createPlayer,
     togglePlayerEdit,
@@ -200,3 +200,5 @@ Object.assign(window, {
     filterPlayers,
     selectField,
 });
+
+if (location.hash === '#players') loadPlayers();

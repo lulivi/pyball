@@ -11,7 +11,8 @@ enlaza a ambos en su lugar.
 
 ## `/manage`
 
-La página de administración. Cuatro pestañas:
+La página de administración. Cuatro pestañas; la abierta se guarda en la URL
+(`/manage#players`, `#current`, `#history`, `#settings`), así que al recargar sigue en ella:
 
 ### Jugadores
 
