@@ -537,11 +537,11 @@ describe('jugadores tab', () => {
         await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
         expect($('#player-count-label').textContent).toBe('Jugadores (3)');
         expect(rows()).toEqual([
-            'Bruno Titular · Defensa ✏️ ✕', 'Zoe Titular · Portero ✏️ ✕',
-            'Ana Suplente · — ✏️ ✕',
+            'Bruno Titular · Defensa 📊 ✏️ ✕', 'Zoe Titular · Portero 📊 ✏️ ✕',
+            'Ana Suplente · — 📊 ✏️ ✕',
         ]);
         type('#player-search', ' BRU ');
-        expect(rows()).toEqual(['Bruno Titular · Defensa ✏️ ✕']);
+        expect(rows()).toEqual(['Bruno Titular · Defensa 📊 ✏️ ✕']);
         type('#player-search', '');
 
         click('button', 'Nuevo jugador');
@@ -555,12 +555,12 @@ describe('jugadores tab', () => {
         expect(requests.at(-1)).toEqual(['POST /api/players',
             { name: 'Carmen', group: 'substitute', position: 'delantero', skill: null }]);
 
-        $('#player-list .btn-sm[data-pid="p3"]').click();
+        $('#player-list .edit-btn[data-pid="p3"]').click();
         click('#edit-group .pill', 'Suplente');
         click('#edit-position .pill', 'Ninguna');
         click('#edit-skill .pill', '4');
         click('button', 'Guardar');
-        await vi.waitFor(() => expect(rows()).toContain('Bruno Suplente · — · 4/5 ✏️ ✕'));
+        await vi.waitFor(() => expect(rows()).toContain('Bruno Suplente · — · 4/5 📊 ✏️ ✕'));
 
         confirm.mockReturnValueOnce(false);
         $('.remove-btn[data-pid="p2"]').click();
@@ -643,7 +643,7 @@ describe('estadísticas tab', () => {
             .map(row => [...row.cells].map(c => c.textContent).join(' '));
         click('.tab-btn', 'Jugadores');
         await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
-        click('#player-list button.link', 'Ana');
+        click('#player-list .card-btn[data-name="Ana"]');
         await vi.waitFor(() => expect($('#player-card')).not.toBeNull());
         expect(card()).toEqual([
             ' 2026-27 Histórico', 'Partidos jugados 3 5', 'Victorias 2 4', 'Empates 0 0', 'Derrotas 1 1',
@@ -651,7 +651,7 @@ describe('estadísticas tab', () => {
         ]);
         click('#player-card .help-btn');
         expect($('#player-card')).toBeNull();
-        click('#player-list button.link', 'Nuevo');
+        click('#player-list .card-btn[data-name="Nuevo"]');
         await vi.waitFor(() => expect($('#player-card')).not.toBeNull());
         expect(card()[1]).toBe('Partidos jugados 0 0');
         click('#player-card .help-btn');

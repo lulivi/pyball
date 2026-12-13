@@ -74,11 +74,13 @@ function buildRow(p) {
     return `
     <div class="edit-chip">
       <div class="chip-text-col">
-        <div class="chip-primary"><button class="link" data-pid="${escHtml(p.id)}" data-name="${escHtml(p.name)}"
-          onclick="openPlayerCard(this.dataset.pid, this.dataset.name)">${escHtml(p.name)}</button></div>
+        <div class="chip-primary">${escHtml(p.name)}</div>
         <div class="cand-score">${groupLabel} · ${posLabel}${p.skill ? ` · ${p.skill}/5` : ''}</div>
       </div>
-      <button class="btn-sm gray" style="padding:3px 8px;" data-pid="${escHtml(p.id)}"
+      <button class="btn-sm gray card-btn" style="padding:3px 8px;" data-pid="${escHtml(p.id)}" data-name="${escHtml(p.name)}"
+        aria-label="${escHtml(t('manage.tab.stats'))}"
+        onclick="openPlayerCard(this.dataset.pid, this.dataset.name)">📊</button>
+      <button class="btn-sm gray edit-btn" style="padding:3px 8px;" data-pid="${escHtml(p.id)}"
         onclick="togglePlayerEdit(this.dataset.pid)">✏️</button>
       <button class="remove-btn" data-pid="${escHtml(p.id)}"
         onclick="deletePlayerRow(this.dataset.pid)">✕</button>

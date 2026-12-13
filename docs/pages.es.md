@@ -22,7 +22,7 @@ docs.
 
 La base de datos de jugadores: buscar, añadir, editar o quitar un jugador. "📋 Añadir
 varios" toma un nombre por línea y añade cada uno como titular, omitiendo los nombres que
-ya están en el club. Tocar un nombre abre la [ficha](#estadísticas) del jugador.
+ya están en el club. Su botón 📊 abre la [ficha](#estadísticas) del jugador.
 
 ### Actual
 
@@ -49,7 +49,7 @@ convocatoria anterior, a partir de las convocatorias terminadas. Un selector lis
 temporadas con convocatorias terminadas, de la más reciente a la más antigua, y luego
 "Histórico"; se abre en la temporada actual, o en la más reciente con convocatorias
 terminadas. Los números son los de la imagen de estadísticas y los de `/meetup_stats` de
-Telegram. Tocar el nombre de un jugador, aquí o en Jugadores, abre su ficha: partidos
+Telegram. Tocar el nombre de un jugador aquí, o el botón 📊 en Jugadores, abre su ficha: partidos
 jugados, victorias, empates, derrotas, goles, asistencias y puntos, de la temporada que se
 muestra (la actual desde Jugadores) y de todo el histórico. No necesita un bot de Telegram.
 
