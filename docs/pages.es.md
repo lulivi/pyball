@@ -14,6 +14,10 @@ enlaza a ambos en su lugar.
 La página de administración. Cuatro pestañas; la abierta se guarda en la URL
 (`/manage#players`, `#current`, `#history`, `#settings`), así que al recargar sigue en ella:
 
+Cada paso de Actual y la cabecera de cada otra pestaña tienen un botón "?": abre una breve
+explicación de esa pantalla y sus términos, y termina con un enlace a su sección de estas
+docs.
+
 ### Jugadores
 
 La base de datos de jugadores: buscar, añadir, editar o quitar un jugador.

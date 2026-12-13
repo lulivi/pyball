@@ -5,7 +5,7 @@ import {
     buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
     buildMeetupHeader, buildRosterText,
-    escHtml, escAttr, _buildFreshFlowHTML, buildSteps,
+    escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildHeadWithHelp,
 } from './views.js';
 import { formatDate, loadSettings } from '../dates.js';
 import { hasMessages, t as tr, translatePage } from '../i18n.js';
@@ -44,6 +44,19 @@ function switchTab(name) {
     if (name === 'history') loadHistory();
     if (name === 'players') window.loadPlayers();
     if (name === 'settings') window.loadConfig();
+}
+
+// Open or close the help panel of a topic.
+function toggleHelp(topic) {
+    const panel = document.getElementById('help-' + topic);
+    panel.hidden = !panel.hidden;
+}
+
+// Fill the help heads that sit in the markup of the History and Settings tabs.
+function renderHelpSlots() {
+    document.querySelectorAll('[data-help]').forEach(slot => {
+        slot.innerHTML = buildHeadWithHelp(tr(slot.dataset.title), slot.dataset.help);
+    });
 }
 
 // The tab the URL hash names, Current when it names none.
@@ -1005,6 +1018,7 @@ function copyToClipboard(text, onDone = () => alert(tr('common.copied'))) {
 Object.assign(window, {
     switchTab,
     hashTab,
+    toggleHelp,
     parseCallup,
     generateTeams,
     createOrRegenerateTeams,
@@ -1064,4 +1078,4 @@ if (hashTab() === 'history') loadHistory();
 translatePage();
 const settingsLoaded = loadSettings();
 // With no kept messages, the first screen waits for them.
-(hasMessages() ? Promise.resolve() : settingsLoaded).then(bootstrap);
+(hasMessages() ? Promise.resolve() : settingsLoaded).then(() => { renderHelpSlots(); bootstrap(); });

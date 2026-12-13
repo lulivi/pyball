@@ -31,6 +31,7 @@ const TRIANGULAR = {
 
 const $ = selector => document.querySelector(selector);
 const current = () => $('#tab-current').textContent;
+const buttons = () => [...document.querySelectorAll('#tab-current button')].map(b => b.textContent).join('|');
 let clipboard;
 
 beforeEach(() => {
@@ -120,9 +121,30 @@ describe('bootstrap', () => {
         await open({ 'GET /api/meetups/active': { ...ROSTER, teams: { ...TRIANGULAR, hasRecordedResults: true } } });
         expect(current()).toContain('Partido en juego');
         expect(current()).toContain('Cerrar triangular');
-        expect(current()).not.toContain('Destruir equipos');
-        expect(current()).not.toContain('Rehacer');
-        expect(current()).not.toContain('Cancelar partido');
+        expect(buttons()).not.toContain('Destruir equipos');
+        expect(buttons()).not.toContain('Rehacer');
+        expect(buttons()).not.toContain('Cancelar partido');
+    });
+
+    it('opens a help panel on every step and tab, linking its docs section', async () => {
+        await open({ 'GET /api/players': [{ id: 'p1', name: 'Ana', group: 'regular' }] });
+        const panel = topic => $(`#help-${topic}`);
+        expect(document.querySelectorAll('.step .help-btn')).toHaveLength(3);
+        expect(panel('meetup').hidden).toBe(true);
+        click('.step[data-step="1"] .help-btn');
+        expect(panel('meetup').hidden).toBe(false);
+        expect(panel('meetup').querySelector('a').href)
+            .toBe('https://github.com/lulivi/pyball/blob/main/docs/workflow.es.md#1-crear-un-partido');
+        expect(panel('meetup').querySelector('a').textContent).toBe('Ayuda completa: Crear un partido');
+        click('.step[data-step="1"] .help-btn');
+        expect(panel('meetup').hidden).toBe(true);
+        for (const [tab, topic] of [['history', 'history'], ['settings', 'settings']]) {
+            expect($(`#tab-${tab} .help-btn`)).not.toBeNull();
+            expect(panel(topic).querySelector('a').href).toContain('pages.es.md#');
+        }
+        click('.tab-btn', 'Jugadores');
+        await vi.waitFor(() => expect(panel('players')).not.toBeNull());
+        expect(panel('players').querySelector('a').href).toContain('pages.es.md#jugadores');
     });
 
     it('lists what to do first while the club has no players, and not after', async () => {
@@ -423,8 +445,8 @@ describe('active meetup', () => {
         await open({ 'GET /api/meetups/active': {
             ...ROSTER, teams: { ...TEAMS, hasRecordedResults: true },
         } });
-        expect(current()).not.toContain('Destruir equipos');
-        expect(current()).not.toContain('Cancelar partido');
+        expect(buttons()).not.toContain('Destruir equipos');
+        expect(buttons()).not.toContain('Cancelar partido');
         click('button', 'Copiar link partido');
         await vi.waitFor(() => expect(clipboard).toEqual(['/match?date=x']));
     });

@@ -13,6 +13,10 @@ instead.
 The admin page. Four tabs; the open one is kept in the URL (`/manage#players`,
 `#current`, `#history`, `#settings`), so a reload stays on it:
 
+Each step of Current and the header of every other tab has a "?" button: it opens a short
+explanation of that screen and its terms, and ends with a link to its section of these
+docs.
+
 ### Players
 
 The player database: search, add, edit, or remove a player.

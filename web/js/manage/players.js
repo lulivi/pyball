@@ -1,7 +1,7 @@
 import { get, post, patch, del } from '../api.js';
 import { language } from '../dates.js';
 import { t } from '../i18n.js';
-import { escHtml, escAttr } from './views.js';
+import { escHtml, escAttr, buildHeadWithHelp } from './views.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────
 let players = [];          // [{id, name, group, position, skill?}, ...]
@@ -25,7 +25,7 @@ async function loadPlayers() {
 function render() {
     const createPanel = createOpen ? buildCreatePanel() : '';
     document.getElementById('tab-players').innerHTML = `
-    <div class="step-label" id="player-count-label">${t('manage.players.title', { count: players.length })}</div>
+    ${buildHeadWithHelp(`<span id="player-count-label">${t('manage.players.title', { count: players.length })}</span>`, 'players')}
     <input class="search-box" id="player-search" type="text" placeholder="${t('common.search_player')}"
       value="${escHtml(searchQuery)}" oninput="filterPlayers()">
     <div id="player-list">${_visiblePlayersHtml()}</div>

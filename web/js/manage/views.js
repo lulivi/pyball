@@ -4,6 +4,30 @@
 import { formatDate } from '../dates.js';
 import { t } from '../i18n.js';
 
+// Where the "Full help" links of the help panels point.
+const DOCS_URL = 'https://github.com/lulivi/pyball/blob/main/docs/';
+
+// The "?" button that opens the help panel of `topic`.
+function buildHelpButton(topic) {
+    return `<button class="help-btn" aria-label="${escHtml(t('manage.help.button'))}" onclick="toggleHelp('${topic}')">?</button>`;
+}
+
+// The help panel of `topic`, closed: a few sentences and a link to the docs section.
+function buildHelpPanel(topic) {
+    const doc = DOCS_URL + t(`manage.help.${topic}.doc`);
+    const full = t('manage.help.full', { section: t(`manage.help.${topic}.section`) });
+    return `<div class="help-panel" id="help-${topic}" hidden>
+      ${escHtml(t(`manage.help.${topic}`))}
+      <a href="${escHtml(doc)}" target="_blank" rel="noopener">${escHtml(full)}</a>
+    </div>`;
+}
+
+// A title row with its "?" button, and the panel under it.
+function buildHeadWithHelp(titleHtml, topic) {
+    return `<div class="step-head"><span class="step-title">${titleHtml}</span>${buildHelpButton(topic)}</div>
+    ${buildHelpPanel(topic)}`;
+}
+
 function chipClass(p) {
     if (p.excluded) return 'excl';
     if (p.player_id) return 'ok';
@@ -99,11 +123,12 @@ function buildSteps(active, body, data) {
         2: () => t('manage.step.signup_done', { count: data.players.length, capacity: data.capacity }),
     };
     const titles = { 1: 'manage.step.meetup', 2: 'manage.step.signup', 3: 'manage.step.teams' };
+    const topics = { 1: 'meetup', 2: 'signup', 3: 'teams' };
     return [1, 2, 3].map(n => {
         const state = n < active ? 'done' : n === active ? 'active' : 'todo';
         const title = state === 'done' ? escHtml(summaries[n]()) : t(titles[n]);
         return `<section class="step ${state}" data-step="${n}">
-      <div class="step-head"><span class="step-title">${title}</span></div>
+      ${buildHeadWithHelp(title, topics[n])}
       ${state === 'active' ? `<div class="step-body">${body}</div>` : ''}
     </section>`;
     }).join('');
@@ -277,5 +302,5 @@ export {
     buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
     buildMeetupHeader, buildRosterText,
-    escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildFirstRun,
+    escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildFirstRun, buildHeadWithHelp,
 };
