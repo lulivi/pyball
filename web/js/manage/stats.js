@@ -20,7 +20,8 @@ function trend(delta) {
 }
 
 function nameLink(id, name) {
-    return escHtml(name);
+    return `<button class="link" data-pid="${escHtml(id)}" data-name="${escHtml(name)}"
+      onclick="openPlayerCard(this.dataset.pid, this.dataset.name)">${escHtml(name)}</button>`;
 }
 
 function buildStandings(players) {
@@ -100,6 +101,43 @@ async function pickStatsSeason(value) {
     render();
 }
 
-Object.assign(window, { loadStats, pickStatsSeason });
+// The card of a player: the record in the season the Stats tab shows (the current one from
+// any other tab) and in all time, with zeros for a player with no finished match.
+async function openPlayerCard(id, name) {
+    let stats = data;
+    if (!document.getElementById('tab-stats').classList.contains('active')) {
+        try {
+            stats = await get('/api/stats');
+        } catch (e) {
+            alert(t('manage.stats.load_error'));
+            return;
+        }
+    }
+    const record = scope => scope.players.find(p => p.player_id === id) || {};
+    const cell = (value = 0) => `<td>${value}</td>`;
+    const [season, allTime] = [record(stats.season_stats), record(stats.all_time)];
+    const rows = [
+        ['played', 'matches_played'], ['wins', 'wins'], ['draws', 'draws'], ['losses', 'losses'],
+        ['goals', 'goals'], ['assists', 'assists'], ['points', 'points'],
+    ].map(([label, key]) => `<tr><td>${t(`manage.card.${label}`)}</td>${cell(season[key])}${cell(allTime[key])}</tr>`);
+    const seasonTitle = stats.season == null ? t('manage.card.season') : seasonLabel(stats.season);
+    closePlayerCard();
+    const card = document.createElement('div');
+    card.className = 'modal-backdrop';
+    card.id = 'player-card';
+    card.setAttribute('onclick', 'if (event.target === this) closePlayerCard()');
+    card.innerHTML = `<div class="modal" role="dialog" aria-label="${escHtml(name)}">
+      <div class="step-head"><span class="step-title">${escHtml(name)}</span>
+        <button class="help-btn" aria-label="${escHtml(t('manage.card.close'))}" onclick="closePlayerCard()">✕</button></div>
+      <table class="stats-table"><tr><th></th><th>${escHtml(seasonTitle)}</th><th>${t('manage.stats.all_time')}</th></tr>
+      ${rows.join('')}</table></div>`;
+    document.body.appendChild(card);
+}
+
+function closePlayerCard() {
+    document.getElementById('player-card')?.remove();
+}
+
+Object.assign(window, { loadStats, pickStatsSeason, openPlayerCard, closePlayerCard });
 
 if (location.hash === '#stats') loadStats();

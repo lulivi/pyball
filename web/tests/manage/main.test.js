@@ -555,7 +555,7 @@ describe('jugadores tab', () => {
         expect(requests.at(-1)).toEqual(['POST /api/players',
             { name: 'Carmen', group: 'substitute', position: 'delantero', skill: null }]);
 
-        $('#player-list [data-pid="p3"]').click();
+        $('#player-list .btn-sm[data-pid="p3"]').click();
         click('#edit-group .pill', 'Suplente');
         click('#edit-position .pill', 'Ninguna');
         click('#edit-skill .pill', '4');
@@ -630,6 +630,37 @@ describe('estadísticas tab', () => {
         $('#stats-season').dispatchEvent(new Event('change'));
         expect(tables()[0]).toContain('1 Bea – 15 6 5-0-1');
         expect(requests.filter(([route]) => route.startsWith('GET /api/stats'))).toHaveLength(2);
+    });
+
+    it('opens a card with the season and all-time record from Players and from Stats', async () => {
+        const requests = await open({
+            'GET /api/players': [
+                { id: 'p1', name: 'Ana', group: 'regular' }, { id: 'p9', name: 'Nuevo', group: 'regular' },
+            ],
+            'GET /api/stats': REPLY,
+        });
+        const card = () => [...document.querySelectorAll('#player-card tr')]
+            .map(row => [...row.cells].map(c => c.textContent).join(' '));
+        click('.tab-btn', 'Jugadores');
+        await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
+        click('#player-list button.link', 'Ana');
+        await vi.waitFor(() => expect($('#player-card')).not.toBeNull());
+        expect(card()).toEqual([
+            ' 2026-27 Histórico', 'Partidos jugados 3 5', 'Victorias 2 4', 'Empates 0 0', 'Derrotas 1 1',
+            'Goles 3 6', 'Asistencias 0 0', 'Puntos 6 12',
+        ]);
+        click('#player-card .help-btn');
+        expect($('#player-card')).toBeNull();
+        click('#player-list button.link', 'Nuevo');
+        await vi.waitFor(() => expect($('#player-card')).not.toBeNull());
+        expect(card()[1]).toBe('Partidos jugados 0 0');
+        click('#player-card .help-btn');
+        click('.tab-btn', 'Estadísticas');
+        await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
+        const before = requests.length;
+        click('#tab-stats .stats-table button.link', 'Bea');
+        expect($('#player-card .step-title').textContent).toBe('Bea');
+        expect(requests).toHaveLength(before);
     });
 
     it('says so when no meetup has finished, and has its help panel', async () => {

@@ -74,7 +74,8 @@ function buildRow(p) {
     return `
     <div class="edit-chip">
       <div class="chip-text-col">
-        <div class="chip-primary">${escHtml(p.name)}</div>
+        <div class="chip-primary"><button class="link" data-pid="${escHtml(p.id)}" data-name="${escHtml(p.name)}"
+          onclick="openPlayerCard(this.dataset.pid, this.dataset.name)">${escHtml(p.name)}</button></div>
         <div class="cand-score">${groupLabel} · ${posLabel}${p.skill ? ` · ${p.skill}/5` : ''}</div>
       </div>
       <button class="btn-sm gray" style="padding:3px 8px;" data-pid="${escHtml(p.id)}"
