@@ -33,7 +33,8 @@ trap '[ -z "$pid" ] || kill "$pid" 2> /dev/null || true' EXIT
 
 case "$ARCHIVE" in
     *.zip)
-        unzip -q "$ARCHIVE" -d "$WORK"
+        # Git Bash has no unzip and its GNU tar reads no zip: Windows' own bsdtar does.
+        /c/Windows/System32/tar.exe -xf "$ARCHIVE" -C "$WORK"
         name="$(basename "$ARCHIVE" .zip)"
         exe=.exe
         ;;
