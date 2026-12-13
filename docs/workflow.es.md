@@ -182,6 +182,11 @@ clásico nunca necesita esto — se cierra solo en cuanto termina su único part
   victorias/empates/derrotas (ej. `⚪ White (1V 1E 0D)`), y luego cada ronda muestra
   solo su marcador y su propia lista de eventos. El mensaje de Telegram al terminar un
   partido usa este mismo formato.
+- **`/manage` → pestaña "Estadísticas":** la clasificación de la temporada, los máximos
+  goleadores y asistentes, las conexiones letales y las parejas ganadoras, con un selector
+  para temporadas pasadas y para todo el histórico. Toca el nombre de un jugador, aquí o en
+  "Jugadores", para ver su ficha: partidos jugados, victorias, empates, derrotas, goles,
+  asistencias y puntos, de la temporada y de todo el histórico. Funciona sin bot de Telegram.
 - **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) publica las estadísticas de
   temporada o históricas como imagen. La clasificación ordena por puntos; a igualdad de
   puntos, va primero quien haya jugado menos partidos.
