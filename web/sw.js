@@ -32,6 +32,7 @@ const PRECACHE_ASSETS = [
     '/js/manage/players.js',
     '/js/manage/backup.js',
     '/js/manage/settings.js',
+    '/js/manage/stats.js',
 ];
 
 // allSettled: an auth-gated shell that can't be fetched yet (no cookie set) must not

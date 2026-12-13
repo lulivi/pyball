@@ -181,6 +181,11 @@
   .diff-del { color: #f87171; background: rgba(239, 68, 68, 0.14); }
   .diff-ctx { color: #94a3b8; }
   .fold-sub { font-size: 0.72rem; font-weight: bold; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin: 18px 0 8px; border-top: 1px solid #334155; padding-top: 14px; }
+  .stats-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 0.85rem; }
+  .stats-table th { color: #94a3b8; font-size: 0.7rem; text-align: left; }
+  .stats-table td, .stats-table th { padding: 4px 6px; border-bottom: 1px solid #1e293b; }
+  .stats-table .up { color: #2ecc71; } .stats-table .down { color: #e74c3c; } .stats-table .same { color: #64748b; }
+  button.link { background: none; border: none; padding: 0; font: inherit; color: #93c5fd; cursor: pointer; text-align: left; }
   .data-help { font-size: 0.85rem; color: #94a3b8; margin: 0 0 10px; }
   a.btn-sm { display: inline-block; text-decoration: none; margin-bottom: 18px; }
   #tab-settings input[type=file] { color: #94a3b8; font-size: 0.85rem; }
@@ -196,6 +201,7 @@
   <button class="tab-btn" data-tab="players" onclick="switchTab('players')"><span class="tab-icon" aria-hidden="true">👥</span><span data-i18n="manage.tab.players">Players</span></button>
   <button class="tab-btn active" data-tab="current" onclick="switchTab('current')"><span class="tab-icon" aria-hidden="true">📅</span><span data-i18n="manage.tab.current">Current</span></button>
   <button class="tab-btn" data-tab="history" onclick="switchTab('history')"><span class="tab-icon" aria-hidden="true">🗂️</span><span data-i18n="manage.tab.meetups">History</span></button>
+  <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')"><span class="tab-icon" aria-hidden="true">📊</span><span data-i18n="manage.tab.stats">Stats</span></button>
   <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')"><span class="tab-icon" aria-hidden="true">⚙️</span><span data-i18n="manage.tab.settings">Settings</span></button>
 </div>
 
@@ -210,6 +216,9 @@
   <div data-help="history" data-title="manage.tab.meetups"></div>
   <div id="history-content"></div>
 </div>
+
+<!-- ── TAB: STATS — content fully rendered by js/manage/stats.js ─── -->
+<div id="tab-stats" class="tab-view"></div>
 
 <!-- ── TAB: SETTINGS — the settings, then export and import (js/manage/settings.js, backup.js) ─── -->
 <div id="tab-settings" class="tab-view">
@@ -247,5 +256,6 @@
 <script type="module" src="/js/manage/backup.js"></script>
 <script type="module" src="/js/manage/settings.js"></script>
 <script type="module" src="/js/manage/players.js"></script>
+<script type="module" src="/js/manage/stats.js"></script>
 </body>
 </html>

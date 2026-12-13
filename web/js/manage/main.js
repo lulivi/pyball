@@ -30,7 +30,7 @@ let editPanelOpen = false; // edit panel open? (hides the other buttons of state
 let expandedHistoryDate = null; // which History row is expanded, if any
 
 // ── TAB SWITCHING ────────────────────────────────────────────────────────────
-const TABS = ['players', 'current', 'history', 'settings'];
+const TABS = ['players', 'current', 'history', 'stats', 'settings'];
 
 // Show a tab and keep it in the URL hash, so a reload stays on it.
 function showTab(name) {
@@ -43,6 +43,7 @@ function switchTab(name) {
     showTab(name);
     if (name === 'history') loadHistory();
     if (name === 'players') window.loadPlayers();
+    if (name === 'stats') window.loadStats();
     if (name === 'settings') window.loadConfig();
 }
 

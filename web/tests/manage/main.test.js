@@ -56,7 +56,7 @@ afterEach(() => {
 
 async function open(routes) {
     const requests = serveApi(routes);
-    await startPage('../js/manage/main.js', '../js/manage/players.js');
+    await startPage('../js/manage/main.js', '../js/manage/players.js', '../js/manage/stats.js');
     await vi.waitFor(() => expect($('.spinner')).toBeNull());
     return requests;
 }
@@ -586,5 +586,59 @@ describe('jugadores tab', () => {
         click('button', 'Crear');
         await vi.waitFor(() => expect(alert)
             .toHaveBeenCalledWith('Error al crear jugador: Ya existe un jugador llamado "Ana".'));
+    });
+});
+
+describe('estadísticas tab', () => {
+    const line = (id, name, wins, goals, assists, delta) => ({
+        player_id: id, name, matches_played: wins + 1, wins, draws: 0, losses: 1, points: wins * 3,
+        goals, assists, own_goals: 0, points_rank_delta: delta, goals_rank_delta: null,
+        assists_rank_delta: null,
+    });
+    const scope = (scopeName, players) => ({
+        scope: scopeName, latest_match_date: '2026-12-09T20:00:00', players,
+        chemistry: [{ scorer_id: 'p1', scorer_name: 'Ana', assistant_id: 'p2', assistant_name: 'Bea', count: 2 }],
+        winning_pairs: [{ player_a_id: 'p1', player_a_name: 'Ana', player_b_id: 'p2', player_b_name: 'Bea', count: 3 }],
+    });
+    const SEASON = scope('season', [line('p1', 'Ana', 2, 3, 0, 1), line('p2', 'Bea', 1, 0, 2, -1)]);
+    const ALL_TIME = scope('alltime', [line('p2', 'Bea', 5, 1, 4, 0), line('p1', 'Ana', 4, 6, 0, null)]);
+    const REPLY = { seasons: [2026, 2025], season: 2026, season_stats: SEASON, all_time: ALL_TIME };
+    // Each table as its rows, the cells of a row joined by a space.
+    const tables = () => [...document.querySelectorAll('#tab-stats .stats-table')].map(table =>
+        [...table.rows].map(row => [...row.cells].map(c => c.textContent.trim()).join(' ').trim()).join('|'));
+
+    it('shows the season and, on pick, a past season or all time, with no request for all time', async () => {
+        const past = scope('season', [line('p3', 'Carla', 1, 1, 1, null)]);
+        const requests = await open({
+            'GET /api/stats': REPLY,
+            'GET /api/stats?season=2025': { ...REPLY, season: 2025, season_stats: past },
+        });
+        click('.tab-btn', 'Estadísticas');
+        await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
+        expect([...$('#stats-season').options].map(o => o.textContent)).toEqual(['2026-27', '2025-26', 'Histórico']);
+        expect($('#stats-season').value).toBe('2026');
+        expect(tables()[0]).toContain('1 Ana ▲ 6 3 2-0-1');
+        expect(tables()[0]).toContain('2 Bea ▼ 3 2 1-0-1');
+        expect(tables()[1]).toBe('Ana 3');
+        expect(tables()[2]).toBe('Bea 2');
+        expect(tables()[3]).toBe('Ana + Bea 2');
+        expect(tables()[4]).toBe('Ana + Bea 3');
+        $('#stats-season').value = '2025';
+        $('#stats-season').dispatchEvent(new Event('change'));
+        await vi.waitFor(() => expect(tables()[0]).toContain('Carla'));
+        $('#stats-season').value = 'alltime';
+        $('#stats-season').dispatchEvent(new Event('change'));
+        expect(tables()[0]).toContain('1 Bea – 15 6 5-0-1');
+        expect(requests.filter(([route]) => route.startsWith('GET /api/stats'))).toHaveLength(2);
+    });
+
+    it('says so when no meetup has finished, and has its help panel', async () => {
+        await open({ 'GET /api/stats': { seasons: [], season: null, season_stats: SEASON, all_time: ALL_TIME } });
+        click('.tab-btn', 'Estadísticas');
+        await vi.waitFor(() => expect($('#tab-stats').textContent).toContain('Aún no hay convocatorias terminadas.'));
+        expect($('#stats-season')).toBeNull();
+        click('#tab-stats .help-btn');
+        expect($('#help-stats').hidden).toBe(false);
+        expect($('#help-stats a').href).toContain('pages.es.md#estad');
     });
 });
