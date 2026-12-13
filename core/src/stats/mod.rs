@@ -259,7 +259,7 @@ async fn stats_png(
 }
 
 /// The `StatsOut` of one scope of `report`.
-fn report_json(report: &Report, scope: Scope) -> Value {
+pub(crate) fn report_json(report: &Report, scope: Scope) -> Value {
     let scoped = report.scoped(scope);
     let players: Vec<Value> = scoped
         .players

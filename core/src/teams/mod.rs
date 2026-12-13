@@ -273,14 +273,18 @@ pub fn team_players<'a>(meetup: &'a Meetup, name: &str) -> &'a [Uuid] {
         .map_or(&[], |t| &t.players)
 }
 
+/// The year the season of `date` starts in.
+pub fn season_year(date: NaiveDate) -> i32 {
+    if date.month() >= SEASON_START_MONTH {
+        date.year()
+    } else {
+        date.year() - 1
+    }
+}
+
 /// Split `meetups` by the season `today` is in.
 pub fn season_scope(meetups: &[Meetup], today: NaiveDate) -> SeasonScope<'_> {
-    let year = if today.month() >= SEASON_START_MONTH {
-        today.year()
-    } else {
-        today.year() - 1
-    };
-    let start = NaiveDate::from_ymd_opt(year, SEASON_START_MONTH, 1).unwrap();
+    let start = NaiveDate::from_ymd_opt(season_year(today), SEASON_START_MONTH, 1).unwrap();
     let finished: Vec<&Meetup> = meetups
         .iter()
         .filter(|m| m.matches.last().is_some_and(|last| last.result.is_some()))

@@ -59,6 +59,9 @@ its date falls in.
 winning pairs of a season or of all time, counted from finished meetups up to a given
 meetup, the latest by default.
 
+**Player card** (_ficha de jugador_): one player's record, matches played, wins, draws,
+losses, goals and assists, for a season and for all time.
+
 **Standings** (_clasificación_): players ranked by points, 3 a win and 1 a draw; ties go
 to fewer matches played, then name.
 

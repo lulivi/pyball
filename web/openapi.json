@@ -1124,6 +1124,72 @@
         }
       }
     },
+    "/api/stats": {
+      "get": {
+        "summary": "The stats of a season and of all time",
+        "parameters": [
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The year the season starts in, such as `2026`; today's season, or the newest with finished meetups, by default"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The seasons with finished meetups, newest first; the chosen season and its stats as of its last meetup; all time's stats as of the latest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "seasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "season": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "season_stats": {
+                      "type": "object",
+                      "description": "The stats of one scope, as `/api/v1/stats` returns them"
+                    },
+                    "all_time": {
+                      "type": "object",
+                      "description": "The stats of one scope, as `/api/v1/stats` returns them"
+                    }
+                  },
+                  "required": [
+                    "seasons",
+                    "season",
+                    "season_stats",
+                    "all_time"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A season with no finished meetup, or not a year",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/matches/{date}/stats.png": {
       "get": {
         "summary": "The season stats image as of a finished match",

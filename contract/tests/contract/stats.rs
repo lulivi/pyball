@@ -215,6 +215,38 @@ fn only_a_match_finished_with_a_result_has_a_stats_image() {
 }
 
 #[test]
+fn the_page_stats_list_the_seasons_and_default_to_the_newest() {
+    let core = club();
+    let latest = core.call("GET", "/stats?scope=alltime", &[], None);
+    let reply = core.page("GET", "/api/stats", None);
+    assert_eq!(reply.status, 200, "{reply:?}");
+    assert_eq!(reply.json["seasons"], json!([2026, 2025]));
+    assert_eq!(reply.json["season"], 2026);
+    assert_eq!(reply.json["all_time"], latest.json);
+    let as_of_later = core.call("GET", "/stats?until={id}", &[LATER], None);
+    assert_eq!(reply.json["season_stats"], as_of_later.json);
+}
+
+#[test]
+fn a_past_season_has_its_stats_as_of_its_last_meetup() {
+    let core = club();
+    let reply = core.page("GET", "/api/stats?season=2025", None);
+    assert_eq!(reply.status, 200, "{reply:?}");
+    assert_eq!(reply.json["season"], 2025);
+    let as_of = core.call("GET", "/stats?until={id}", &[LAST_SEASON], None);
+    assert_eq!(reply.json["season_stats"], as_of.json);
+}
+
+#[test]
+fn a_season_with_no_finished_meetup_has_no_page_stats() {
+    let core = club();
+    for season in ["2024", "x"] {
+        let reply = core.page("GET", &format!("/api/stats?season={season}"), None);
+        assert_error(&reply, 404, "not_found", json!({}));
+    }
+}
+
+#[test]
 fn the_match_stats_image_needs_a_token() {
     let core = Core::start();
     let path = format!("/api/matches/{CLOSED_DATE}/stats.png");
