@@ -649,12 +649,16 @@ describe('estadísticas tab', () => {
             ' 2026-27 Histórico', 'Partidos jugados 3 5', 'Victorias 2 4', 'Empates 0 0', 'Derrotas 1 1',
             'Goles 3 6', 'Asistencias 0 0', 'Puntos 6 12',
         ]);
-        click('#player-list .card-btn[data-name="Ana"]');
+        expect($('#player-list .card-btn[data-name="Ana"]')).toBeNull();
+        expect($('#player-list .edit-panel .chip-primary').textContent).toBe('Ana');
+        click('#player-list .edit-panel button', 'Cerrar');
         expect($('#player-list .edit-panel')).toBeNull();
+        expect($('#player-list .card-btn[data-name="Ana"]')).not.toBeNull();
         click('#player-list .card-btn[data-name="Nuevo"]');
         await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
         expect(card('#player-list')[1]).toBe('Partidos jugados 0 0');
         click('#player-list .edit-btn[data-pid="p1"]');
+        expect($('#player-list .stats-table')).toBeNull();
         expect($('#player-list .edit-panel .stats-table')).toBeNull();
         click('.tab-btn', 'Estadísticas');
         await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
