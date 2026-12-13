@@ -30,6 +30,7 @@ use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 
 use crate::api::{ApiError, same};
+use crate::messages::Messages;
 
 /// The paths open without a token.
 const PUBLIC_PATHS: [&str; 5] = [
@@ -49,7 +50,7 @@ const MATCH_API_ROUTES: [(Method, &str); 3] = [
 ];
 
 /// The two page tokens, and whether their cookies are `Secure`; an empty token opens nothing.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct PageTokens {
     /// The token opening `/match`.
     pub match_token: String,
@@ -57,6 +58,8 @@ pub struct PageTokens {
     pub manage_token: String,
     /// Whether the cookies carry `Secure`: the club is served over `https://`.
     pub secure: bool,
+    /// The core's messages in the club's language, for the 401 page.
+    pub messages: Messages,
 }
 
 /// What a page token opens.
@@ -121,11 +124,8 @@ pub async fn check(State(tokens): State<PageTokens>, request: Request, next: Nex
     if path.starts_with("/api/") {
         return refusal(StatusCode::UNAUTHORIZED, "unauthorized");
     }
-    (
-        StatusCode::UNAUTHORIZED,
-        Html("<h1>Acceso no autorizado</h1>"),
-    )
-        .into_response()
+    let title = tokens.messages.t("unauthorized.title", &[]);
+    (StatusCode::UNAUTHORIZED, Html(format!("<h1>{title}</h1>"))).into_response()
 }
 
 impl PageTokens {
@@ -189,6 +189,8 @@ fn refusal(status: StatusCode, code: &'static str) -> Response {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use axum::Router;
     use axum::body::{Body, to_bytes};
     use axum::middleware::from_fn_with_state;
@@ -208,6 +210,7 @@ mod tests {
             match_token: match_token.into(),
             manage_token: manage_token.into(),
             secure,
+            messages: Messages::load("en", Path::new("")),
         };
         Router::new()
             .route("/match", get(|| async { "ok" }))
@@ -351,11 +354,26 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_401_page_is_in_the_clubs_language() {
+        let tokens = PageTokens {
+            manage_token: "M".into(),
+            messages: Messages::load("es", Path::new("")),
+            match_token: String::new(),
+            secure: false,
+        };
+        let app = Router::new()
+            .route("/manage", get(|| async { "ok" }))
+            .layer(from_fn_with_state(tokens, check));
+        let page = send(app, Request::get("/manage")).await;
+        assert_eq!(page.body, "<h1>Acceso no autorizado</h1>");
+    }
+
+    #[tokio::test]
     async fn no_credentials_is_a_401_page_or_json_by_path() {
         let page = get_with_cookie("/manage", None).await;
         assert_eq!(
             (page.status, page.body.as_str()),
-            (StatusCode::UNAUTHORIZED, "<h1>Acceso no autorizado</h1>")
+            (StatusCode::UNAUTHORIZED, "<h1>Unauthorized access</h1>")
         );
         let api = get_with_cookie("/api/players", Some("pyball_manage_token=wrong")).await;
         assert_eq!(

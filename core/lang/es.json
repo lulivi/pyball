@@ -30,5 +30,6 @@
   "summary.record": "{emoji} *{team}* ({wins}V {draws}E {losses}D)",
   "summary.result": "*RESULTADO:*",
   "summary.teams": "*EQUIPOS:*",
-  "summary.title": "Convocatoria"
+  "summary.title": "Convocatoria",
+  "unauthorized.title": "Acceso no autorizado"
 }

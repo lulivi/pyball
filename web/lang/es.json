@@ -266,5 +266,6 @@
   "position.centrocampista_short": "Centro",
   "position.defensa": "Defensa",
   "position.delantero": "Delantero",
-  "position.portero": "Portero"
+  "position.portero": "Portero",
+  "unauthorized.title": "Acceso no autorizado"
 }

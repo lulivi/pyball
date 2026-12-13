@@ -83,6 +83,16 @@ describe('request', () => {
         document.body.innerHTML = '<div id="app">match</div>';
         serve(401, { code: 'unauthorized', params: {} });
         expect(await rejection(get('/api/x'))).toMatchObject({ status: 401, code: 'unauthorized' });
+        expect(document.body.textContent).toBe('Unauthorized access');
+    });
+
+    it('shows the unauthorized notice in the club\'s locale', async () => {
+        vi.stubGlobal('fetch', async path => new Response(readFileSync(`.${path}`, 'utf8')));
+        await loadMessages({ locale: 'es', languages: ['en', 'es'] });
+        serve(401, { code: 'unauthorized', params: {} });
+        await rejection(get('/api/x'));
         expect(document.body.textContent).toBe('Acceso no autorizado');
+        vi.stubGlobal('fetch', async path => new Response(readFileSync(`.${path}`, 'utf8')));
+        await loadMessages({ locale: 'en', languages: ['en'] });
     });
 });

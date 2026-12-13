@@ -1,6 +1,7 @@
 // Minimal JSON API client shared by the match and manage pages.
 
 import { errorText } from './errors.js';
+import { has, t } from './i18n.js';
 
 // A refusal: `message` is its text in the club's language, `code` and `params` what the core sent.
 export class ApiError extends Error {
@@ -47,5 +48,7 @@ export const patch = (path, body) => request('PATCH', path, body);
 export const del = (path) => request('DELETE', path);
 
 function renderUnauthorized() {
-    document.body.innerHTML = '<h1 style="font-family:system-ui;color:#f8fafc;background:#0f172a;height:100vh;display:flex;align-items:center;justify-content:center;margin:0;">Acceso no autorizado</h1>';
+    // English when no messages were ever loaded: the locale is behind the refused API.
+    const title = has('unauthorized.title') ? t('unauthorized.title') : 'Unauthorized access';
+    document.body.innerHTML = `<h1 style="font-family:system-ui;color:#f8fafc;background:#0f172a;height:100vh;display:flex;align-items:center;justify-content:center;margin:0;">${title}</h1>`;
 }
