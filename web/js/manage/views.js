@@ -88,10 +88,46 @@ function buildRosterText(data) {
     return roster ? `${header}\n\n${roster}` : header;
 }
 
-function _buildFreshFlowHTML() {
-    document.getElementById('tab-current').innerHTML = `
+// The steps of the Current tab. `active` is 1, 2 or 3: the steps before it fold into one
+// ✓ line with their summary, the ones after it show only their title, greyed out.
+// `data` is the meetup, absent in step 1.
+function buildSteps(active, body, data) {
+    const summaries = {
+        1: () => t('manage.step.meetup_done', {
+            summary: [formatDate(data.date), data.location].filter(Boolean).join(' · '),
+        }),
+        2: () => t('manage.step.signup_done', { count: data.players.length, capacity: data.capacity }),
+    };
+    const titles = { 1: 'manage.step.meetup', 2: 'manage.step.signup', 3: 'manage.step.teams' };
+    return [1, 2, 3].map(n => {
+        const state = n < active ? 'done' : n === active ? 'active' : 'todo';
+        const title = state === 'done' ? escHtml(summaries[n]()) : t(titles[n]);
+        return `<section class="step ${state}" data-step="${n}">
+      <div class="step-head"><span class="step-title">${title}</span></div>
+      ${state === 'active' ? `<div class="step-body">${body}</div>` : ''}
+    </section>`;
+    }).join('');
+}
+
+// What a club with no players still has to do, for the top of step 1; empty otherwise.
+function buildFirstRun(playerCount) {
+    if (playerCount !== 0) return '';
+    const go = tab => `onclick="switchTab('${tab}'); return false;"`;
+    return `<div class="first-run">
+      <div class="step-label">${t('manage.first_run.title')}</div>
+      <ol>
+        <li><a href="#settings" ${go('settings')}>${t('manage.first_run.settings')}</a></li>
+        <li><a href="#players" ${go('players')}>${t('manage.first_run.players', { count: playerCount })}</a></li>
+        <li>${t('manage.first_run.meetup')}</li>
+      </ol>
+    </div>`;
+}
+
+// Step 1 of Current, with no meetup: the creation buttons, then the callup review.
+function _buildFreshFlowHTML(playerCount = null) {
+    document.getElementById('tab-current').innerHTML = buildSteps(1, `
     <div id="step-paste">
-      <div class="step-label">${t('manage.fresh.title')}</div>
+      ${buildFirstRun(playerCount)}
       <button class="btn btn-green" onclick="createNextMeetup()">${t('manage.fresh.next')}</button>
       <button class="btn btn-blue" onclick="toggleManualCreate()">${t('manage.fresh.new')}</button>
       <button class="btn btn-teal" onclick="togglePasteFlow()">${t('manage.fresh.paste')}</button>
@@ -110,7 +146,7 @@ function _buildFreshFlowHTML() {
       <div id="chip-container"></div>
       <button class="btn btn-green" onclick="generateTeams()">${t('manage.review.generate')}</button>
     </div>
-  `;
+  `);
 }
 
 // One collapsed row in the Convocatorias list. `open` = detail panel expanded.
@@ -225,11 +261,13 @@ function openLinkButton(label, url) {
     return `<a class="btn btn-teal" href="${escHtml(url)}">${escHtml(label)}</a>`;
 }
 
-function buildTeamButtonsRow() {
+// Create buttons, reading "Redo" once the meetup has teams.
+function buildTeamButtonsRow(redo = false) {
+    const key = redo ? 'redo' : 'create';
     return `
     <div class="action-row">
-      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(2, this)">${t('manage.teams.create2')}</button>
-      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(3, this)">${t('manage.teams.create3')}</button>
+      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(2, this)">${t(`manage.teams.${key}2`)}</button>
+      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(3, this)">${t(`manage.teams.${key}3`)}</button>
     </div>`;
 }
 
@@ -239,5 +277,5 @@ export {
     buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
     buildMeetupHeader, buildRosterText,
-    escHtml, escAttr, _buildFreshFlowHTML,
+    escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildFirstRun,
 };

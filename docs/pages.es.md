@@ -20,7 +20,8 @@ La base de datos de jugadores: buscar, añadir, editar o quitar un jugador.
 
 ### Actual
 
-El partido activo, si existe: pegar y reconocer una convocatoria
+La convocatoria activa, si existe, en tres pasos (crear, apuntarse, equipos y partido; ver
+[el flujo](workflow.es.md)): pegar y reconocer una convocatoria
 ([paso 1](workflow.es.md#1-crear-un-partido)), gestionar la convocatoria
 ([paso 2](workflow.es.md#2-gestionar-la-convocatoria)), incluidas su capacidad y la
 búsqueda de suplentes, generar o editar equipos

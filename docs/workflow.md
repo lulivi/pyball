@@ -8,6 +8,13 @@ step can be done from the `/manage` and `/match` web pages; where a Telegram bot
 exists too (only with the [telegram](plugins/telegram/README.md) plugin enabled), it's
 noted alongside.
 
+The Current tab of `/manage` shows a meetup in three steps: **1. Create meetup**,
+**2. Signup** and **3. Teams and match**. The current step is open, the ones before it
+fold into one ✓ line with their summary and the ones after it are greyed out. Steps 2 and
+3 below are those steps; a meetup leaves them for History when it closes. While the club
+has no players, step 1 starts with a checklist: check the settings, add the players,
+create the first meetup.
+
 ## The two match formats
 
 Every meetup uses one of two formats, decided when you generate teams:
@@ -46,7 +53,7 @@ A meetup is one scheduled session: a date, a time, a location, and a roster of p
 Before generating teams you can still adjust who's playing. On Telegram, regulars
 usually do this themselves via the "✔ Join" / "✖ Leave" buttons from step 1.
 
-- **`/manage`:** "✏️ Edit meetup" opens the same edit mode used for teams —
+- **`/manage`:** "✏️ Edit" opens the same edit mode used for teams —
   remove, replace or search-and-add players, then "💾 Save callup".
 - **Capacity:** every meetup plays with a number of players, its capacity, which starts
   at `meetup_capacity` from `config.toml`. Change it for one meetup from "👥 Capacity"
@@ -73,9 +80,9 @@ usually do this themselves via the "✔ Join" / "✖ Leave" buttons from step 1.
 This is where you choose the match format:
 
 - **`/manage`:** click "⚽ Create 2 teams" for a classic match, or "⚽ Create 3
-  teams" for a triangular. Teams are built with a balanced algorithm (weighted by
+  teams" for a triangular ("🔄 Redo with 2" and "🔄 Redo with 3" once teams exist). Teams are built with a balanced algorithm (weighted by
   recent results and legacy stats, if configured) or randomly. You can also open
-  "✏️ Edit meetup" afterward to manually move, replace, add, or remove players
+  "✏️ Edit" afterward to manually move, replace, add, or remove players
   from any team (the same panel works for 2 or 3 teams), swap two teams' squads with the
   "🔄" buttons, or change the meetup's date and location.
 
@@ -93,7 +100,7 @@ one team with every player of the same position. The algorithm rates each player
 their goals, assists and wins, blending this season with all time, and keeps the
 strongest players on different teams. A player's skill level (1 to 5, set in `/manage`)
 counts as much as those stats, so give one to players whose game they do not show. You can always see or override which
-player is a team's goalkeeper from "✏️ Edit meetup".
+player is a team's goalkeeper from "✏️ Edit".
 
 The moment teams exist, signup closes automatically: Telegram's "✔ Join" /
 "✖ Leave" buttons disappear from the callup and substitutes messages, and any open
@@ -104,7 +111,7 @@ Once teams exist, "🔗 Copy match link" (a one-click copy of the `/match` URL, 
 `match_token` embedded if configured) and, for a triangular, "🏁 Close triangular" are
 always available. Regenerating teams asks for confirmation, and so do "🗑 Cancel
 match" and "♻️ Destroy teams". As soon as the first match result is recorded,
-regenerating, cancelling and destroying disappear altogether. "✏️ Edit meetup"
+regenerating, cancelling and destroying disappear altogether. "✏️ Edit"
 (reassigning players between the already-generated teams, or changing the date and
 location) keeps working throughout.
 

@@ -5,7 +5,7 @@ import {
     buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
     buildMeetupHeader, buildRosterText,
-    escHtml, escAttr, _buildFreshFlowHTML,
+    escHtml, escAttr, _buildFreshFlowHTML, buildSteps,
 } from './views.js';
 import { formatDate, loadSettings } from '../dates.js';
 import { hasMessages, t as tr, translatePage } from '../i18n.js';
@@ -211,14 +211,19 @@ function renderState1(data) {
         _renderEditMode(data);
         return;
     }
-    document.getElementById('tab-current').innerHTML = `
-    <div id="roster-text" class="summary-box">${escHtml(buildRosterText(data))}</div>
-    <button class="btn btn-teal" onclick="copyRosterText()">${tr('manage.roster.copy')}</button>
-    <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
-    ${_buildCapacityRow(data)}
+    document.getElementById('tab-current').innerHTML = buildSteps(2, `
+    <div class="meetup-box">
+      ${_buildCapacityRow(data)}
+      <div id="roster-text" class="summary-box">${escHtml(buildRosterText(data))}</div>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
+      <button class="btn btn-teal" onclick="copyRosterText()">${tr('manage.roster.copy')}</button>
+    </div>
     ${buildTeamButtonsRow()}
+    <hr class="divider">
     ${buildCancelTrigger()}
-  `;
+  `, data);
 }
 
 async function createOrRegenerateTeams(teamCount, btn) {
@@ -316,17 +321,25 @@ function renderState2(data) {
     if (teams.teamC) blocks.push(`${teams.emojiC} *${teams.nameC}*\n${markGoalkeeper(teams.teamC, teams.goalkeeperC).join('\n')}`);
     const header = buildMeetupHeader(data.date, data.location);
     const teamsText = `${header}\n\n${blocks.join('\n\n')}`;
-    document.getElementById('tab-current').innerHTML = `
+    const results = teams.hasRecordedResults;
+    document.getElementById('tab-current').innerHTML = buildSteps(3, `
     <div id="teams-text" class="teams-box">${escHtml(teamsText)}</div>
-    ${teams.hasRecordedResults ? '' : buildTeamButtonsRow()}
-    <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
-    <button class="btn btn-teal" onclick="copyTeams()">${tr('manage.teams.copy')}</button>
-    ${teams.matchUrl ? copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl) : ''}
-    ${teams.matchUrl ? openLinkButton(tr('manage.teams.open_link'), teams.matchUrl) : ''}
+    ${results ? '' : buildTeamButtonsRow(true)}
+    <div class="action-row">
+      <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
+      <button class="btn btn-teal" onclick="copyTeams()">${tr('manage.teams.copy')}</button>
+    </div>
+    ${teams.matchUrl ? `<div class="action-row">
+      ${copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl)}
+      ${openLinkButton(tr('manage.teams.open_link'), teams.matchUrl)}
+    </div>` : ''}
     ${teams.teamC ? `<button class="btn btn-amber" onclick="closeMeetup()">${tr('manage.teams.close_triangular')}</button>` : ''}
-    ${teams.hasRecordedResults ? '' : `<button class="btn btn-amber" onclick="destroyTeams()">${tr('manage.teams.destroy')}</button>`}
-    ${teams.hasRecordedResults ? '' : buildCancelTrigger()}
-  `;
+    <hr class="divider">
+    ${results ? `<p class="regen-note">${tr('manage.teams.in_play')}</p>` : `
+    <button class="btn btn-amber" onclick="destroyTeams()">${tr('manage.teams.destroy')}</button>
+    ${buildCancelTrigger()}
+    <p class="regen-note">${tr('manage.teams.saved_note')}</p>`}
+  `, data);
 }
 
 function copyTeams() {
@@ -535,8 +548,7 @@ async function cancelMeetup() {
     _resetEditPanelState();
     manualCreateOpen = false;
     pasteFlowOpen = false;
-    _buildFreshFlowHTML();
-    showStep('paste');
+    await showFreshFlow();
 }
 
 async function closeMeetup() {
@@ -551,8 +563,7 @@ async function closeMeetup() {
     _resetEditPanelState();
     manualCreateOpen = false;
     pasteFlowOpen = false;
-    _buildFreshFlowHTML();
-    showStep('paste');
+    await showFreshFlow();
 }
 
 // ── TAB: CONVOCATORIAS ────────────────────────────────────────────────────────
@@ -627,6 +638,16 @@ async function shareStats(btn, date, summaryText) {
 }
 
 // ── HELPERS ───────────────────────────────────────────────────────────────────
+// Step 1 of Current, with the first-run checklist while the club has no players.
+async function showFreshFlow() {
+    let playerCount = null;
+    try {
+        playerCount = (await get('/api/players')).length;
+    } catch { /* no checklist without the count */ }
+    _buildFreshFlowHTML(playerCount);
+    showStep('paste');
+}
+
 function showStep(name) {
     ['paste', 'review'].forEach(s =>
         document.getElementById('step-' + s).style.display = s === name ? 'block' : 'none'
@@ -690,15 +711,13 @@ async function bootstrap() {
                 if (err instanceof ApiError && err.status === 404) {
                     manualCreateOpen = false;
                     pasteFlowOpen = false;
-                    _buildFreshFlowHTML();
-                    showStep('paste');
+                    await showFreshFlow();
                     return;
                 }
                 if (err instanceof ApiError && err.status !== 0) {
                     manualCreateOpen = false;
                     pasteFlowOpen = false;
-                    _buildFreshFlowHTML();
-                    showStep('paste');
+                    await showFreshFlow();
                     document.getElementById('step-paste').insertAdjacentHTML(
                         'afterbegin',
                         `<div class="load-warning">${tr('manage.active.load_error')}</div>`
@@ -787,7 +806,7 @@ function _buildCapacityRow(data) {
         : tr('manage.capacity.players', counts);
     const statusText = full ? tr('manage.capacity.full', { status }) : status;
     return `
-    <div class="date-badge">👥 ${escHtml(statusText)}</div>
+    <div class="meetup-status">👥 ${escHtml(statusText)}</div>
     <div class="action-row">
       <button class="btn btn-gray" onclick="changeCapacity()">${tr('manage.capacity.button')}</button>
       <button class="btn btn-blue" onclick="toggleSubstituteSearch()" ${full ? 'disabled' : ''}>${searchLabel}</button>

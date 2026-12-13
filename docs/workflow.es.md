@@ -8,6 +8,14 @@ Todos los pasos se pueden hacer desde las páginas web `/manage` y `/match`; don
 también existe un comando de Telegram (solo con el plugin
 [telegram](plugins/telegram/README.es.md) activado), se indica junto al paso.
 
+La pestaña Actual de `/manage` muestra una convocatoria en tres pasos: **1. Crear
+convocatoria**, **2. Apuntarse** y **3. Equipos y partido**. El paso actual está abierto,
+los anteriores se pliegan en una sola línea ✓ con su resumen y los siguientes quedan
+en gris. Los pasos 2 y 3 de abajo son esos pasos; la convocatoria los deja por el
+Historial al cerrarse. Mientras el club no tiene jugadores, el paso 1 empieza con una
+lista de tareas: revisar los ajustes, añadir a los jugadores y crear la primera
+convocatoria.
+
 ## Los dos formatos de partido
 
 Cada partido usa uno de dos formatos, decidido al generar los equipos:
@@ -51,7 +59,7 @@ Antes de generar los equipos todavía puedes ajustar quién juega. En Telegram, 
 titulares normalmente lo hacen ellos mismos con los botones "✔ Unirse" / "✖ Salir" del
 paso 1.
 
-- **`/manage`:** "✏️ Editar convocatoria" abre el mismo modo de edición que los equipos:
+- **`/manage`:** "✏️ Editar" abre el mismo modo de edición que los equipos:
   quitar, reemplazar o buscar y añadir jugadores, y luego "💾 Guardar convocatoria".
 - **Capacidad:** cada partido se juega con un número de jugadores, su capacidad, que
   empieza en `meetup_capacity` de `config.toml`. Cámbiala para un partido desde
@@ -79,9 +87,9 @@ paso 1.
 Aquí es donde eliges el formato del partido:
 
 - **`/manage`:** pulsa "⚽ Crear 2 equipos" para un partido clásico, o "⚽ Crear 3
-  equipos" para un triangular. Los equipos se generan con un algoritmo equilibrado
+  equipos" para un triangular ("🔄 Rehacer con 2" y "🔄 Rehacer con 3" cuando ya hay equipos). Los equipos se generan con un algoritmo equilibrado
   (ponderado por resultados recientes y estadísticas heredadas, si están configuradas) o
-  de forma aleatoria. También puedes abrir "✏️ Editar convocatoria" después para mover,
+  de forma aleatoria. También puedes abrir "✏️ Editar" después para mover,
   reemplazar, añadir o quitar jugadores de cualquier equipo manualmente (el mismo panel
   funciona con 2 o 3 equipos), intercambiar las plantillas de dos equipos con los botones
   "🔄", o cambiar la fecha y la ubicación del partido.
@@ -101,7 +109,7 @@ una misma posición. El algoritmo puntúa a cada jugador con sus goles, asistenc
 mezclando esta temporada con todo el historial, y mantiene a los más fuertes en equipos
 distintos. El nivel de un jugador (de 1 a 5, se fija en `/manage`) cuenta tanto como esas
 estadísticas, así que dáselo a quienes su juego no refleja. Siempre puedes ver o cambiar quién es el portero de un equipo desde
-"✏️ Editar convocatoria".
+"✏️ Editar".
 
 Nada más existir los equipos, la convocatoria se cierra automáticamente: los
 botones "✔ Unirse" / "✖ Salir" de Telegram desaparecen de los mensajes de titulares y
@@ -112,7 +120,7 @@ En cuanto hay equipos, "🔗 Copiar link partido" (copia de un toque la URL de `
 con `match_token` incluido si está configurado) y, en un triangular, "🏁 Cerrar
 triangular" están siempre disponibles. Regenerar equipos pide confirmación, igual que
 "🗑 Cancelar partido" y "♻️ Destruir equipos". En cuanto se registra el primer
-resultado, regenerar, cancelar y destruir desaparecen del todo. "✏️ Editar convocatoria"
+resultado, regenerar, cancelar y destruir desaparecen del todo. "✏️ Editar"
 (reasignar jugadores entre los equipos ya generados, o cambiar la fecha y la ubicación)
 sigue funcionando en todo momento.
 

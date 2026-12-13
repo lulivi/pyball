@@ -19,7 +19,8 @@ The player database: search, add, edit, or remove a player.
 
 ### Current
 
-The active meetup, if one exists: pasting and recognizing a callup
+The active meetup, if one exists, in three steps (create, signup, teams and match; see
+[the workflow](workflow.md)): pasting and recognizing a callup
 ([step 1](workflow.md#1-create-a-meetup)), managing the roster
 ([step 2](workflow.md#2-manage-the-roster)), including its capacity and the substitute
 search, generating or editing teams
