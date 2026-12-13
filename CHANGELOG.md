@@ -2,6 +2,42 @@
 
 <!-- version list -->
 
+## v18.3.1 (2026-12-13)
+
+### Bug Fixes
+
+- Show the unauthorized page in the club's locale
+  ([#126](https://github.com/lulivi/pyball/pull/126),
+  [`0658939`](https://github.com/lulivi/pyball/commit/06589395ded456f00bf43fbbb0a0c65259b15be0))
+
+### Continuous Integration
+
+- Cache the Android emulator and retry the smoke job
+  ([#122](https://github.com/lulivi/pyball/pull/122),
+  [`920ba91`](https://github.com/lulivi/pyball/commit/920ba912b7f58806d371aa32d6759af8049ee96b))
+
+- Extract the Windows smoke archive without unzip
+  ([#126](https://github.com/lulivi/pyball/pull/126),
+  [`0658939`](https://github.com/lulivi/pyball/commit/06589395ded456f00bf43fbbb0a0c65259b15be0))
+
+- Report an unavailable macOS arm64 runner as a warning
+  ([#123](https://github.com/lulivi/pyball/pull/123),
+  [`fc1747e`](https://github.com/lulivi/pyball/commit/fc1747e471d5abf60840be507698d65e278ce490))
+
+- Stop the Android smoke job from failing on a cut emulator download
+  ([#122](https://github.com/lulivi/pyball/pull/122),
+  [`920ba91`](https://github.com/lulivi/pyball/commit/920ba912b7f58806d371aa32d6759af8049ee96b))
+
+- Uninstall the app from the cached AVD before the smoke test
+  ([#122](https://github.com/lulivi/pyball/pull/122),
+  [`920ba91`](https://github.com/lulivi/pyball/commit/920ba912b7f58806d371aa32d6759af8049ee96b))
+
+### Testing
+
+- Rerun CI on a warm Android cache ([#122](https://github.com/lulivi/pyball/pull/122),
+  [`920ba91`](https://github.com/lulivi/pyball/commit/920ba912b7f58806d371aa32d6759af8049ee96b))
+
+
 ## v18.3.0 (2026-12-09)
 
 ### Bug Fixes
