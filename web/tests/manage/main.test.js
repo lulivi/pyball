@@ -249,7 +249,7 @@ describe('paste a callup through review to teams', () => {
 
         click('button', 'Crear 3 equipos');
         await vi.waitFor(() => expect($('#teams-text')).not.toBeNull());
-        click('button', 'Copiar equipos');
+        click('button', 'Copiar');
         await vi.waitFor(() => expect(clipboard).toHaveLength(2));
         expect(clipboard[1]).toBe(`${HEADER}\n\n🔴 *Red*\n🧤 Ana\nBea\n\n`
             + '🔵 *Blue*\nCarla\n🧤 Dani\n\n🟢 *Green*\nEva\nFran');
