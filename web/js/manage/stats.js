@@ -5,7 +5,7 @@ import { escHtml, buildHeadWithHelp, buildPlayerCard, seasonLabel } from './view
 // ── STATE ────────────────────────────────────────────────────────────────
 let data = null;          // the last /api/stats reply
 let view = 'season';      // 'season' or 'alltime': what the picker shows
-let card = null;          // {section, id}: the player whose card is open under a row, if any
+let card = null;          // {section, id, name}: the player whose card replaces a row, if any
 
 // The triangle, dash or nothing that shows how far a player moved in a ranking.
 function trend(delta) {
@@ -15,18 +15,19 @@ function trend(delta) {
     return '<span class="same">–</span>';
 }
 
-// A player's name, which opens or closes their card under the row of `section`.
+// A player's name, which opens the card of the player in the row of `section`.
 function nameLink(section, id, name) {
-    return `<button class="link" data-section="${section}" data-pid="${escHtml(id)}"
-      onclick="toggleStatsCard(this.dataset.section, this.dataset.pid)">${escHtml(name)}</button>`;
+    return `<button class="link" data-section="${section}" data-pid="${escHtml(id)}" data-name="${escHtml(name)}"
+      onclick="toggleStatsCard(this.dataset.section, this.dataset.pid, this.dataset.name)">${escHtml(name)}</button>`;
 }
 
-// A row of `section` with `cells`, and the card of the player open in it, if any.
+// A row of `section` with `cells`, or the card of the player open in it, in its place.
 function row(section, ids, cols, cells) {
-    const open = card && card.section === section && ids.includes(card.id);
-    const detail = open
-        ? `<tr><td colspan="${cols}">${buildPlayerCard(data, card.id)}</td></tr>` : '';
-    return `<tr>${cells}</tr>${detail}`;
+    if (card && card.section === section && ids.includes(card.id)) {
+        const close = 'toggleStatsCard(this.dataset.section, this.dataset.pid)';
+        return `<tr><td colspan="${cols}">${buildPlayerCard(data, card.id, card.name, close, section)}</td></tr>`;
+    }
+    return `<tr>${cells}</tr>`;
 }
 
 function buildStandings(players) {
@@ -110,9 +111,9 @@ async function pickStatsSeason(value) {
     render();
 }
 
-// Open the card of a player under their row, or close it when it is open there.
-function toggleStatsCard(section, id) {
-    card = card && card.section === section && card.id === id ? null : { section, id };
+// Open the card of a player in place of their row, or close it when it is open there.
+function toggleStatsCard(section, id, name) {
+    card = card && card.section === section && card.id === id ? null : { section, id, name };
     render();
 }
 

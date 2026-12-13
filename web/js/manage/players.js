@@ -62,7 +62,8 @@ function _visiblePlayersHtml() {
     const visible = searchQuery
         ? sorted.filter(p => p.name.toLowerCase().includes(searchQuery))
         : sorted;
-    const row = p => editingId === p.id ? buildEditRow(p) : cardId === p.id ? buildCardRow(p) : buildRow(p);
+    const row = p => editingId === p.id ? buildEditRow(p) : cardId === p.id
+        ? buildPlayerCard(cardStats, p.id, p.name, 'togglePlayerCard(this.dataset.pid)') : buildRow(p);
     return visible.map(row).join('');
 }
 
@@ -142,19 +143,6 @@ function buildEditRow(p) {
         <button class="btn-sm green" data-pid="${escHtml(p.id)}"
           onclick="savePlayerEdit(this.dataset.pid)">${t('common.save')}</button>
         <button class="btn-sm gray" onclick="togglePlayerEdit(null)">${t('common.cancel')}</button>
-      </div>
-    </div>`;
-}
-
-// The card of a player, which takes the place of their row as the edit form does.
-function buildCardRow(p) {
-    return `
-    <div class="edit-panel">
-      <div class="chip-primary">${escHtml(p.name)}</div>
-      ${buildPlayerCard(cardStats, p.id)}
-      <div class="edit-actions">
-        <button class="btn-sm gray" data-pid="${escHtml(p.id)}"
-          onclick="togglePlayerCard(this.dataset.pid)">${t('manage.players.close')}</button>
       </div>
     </div>`;
 }

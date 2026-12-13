@@ -301,19 +301,27 @@ function seasonLabel(year) {
     return `${year}-${String(year + 1).slice(2)}`;
 }
 
-// The table of a player's card: the record in the season of `stats` and in all time, with
-// zeros for a player with no finished match. `stats` is a /api/stats reply.
-function buildPlayerCard(stats, id) {
+// The card of a player, a panel for the place of their row: the season of `stats`, a
+// /api/stats reply, and all time, with zeros for a player with no finished match. Its close
+// button runs `closeFn` with `this.dataset.pid` and, when set, `this.dataset.section`.
+function buildPlayerCard(stats, id, name, closeFn, section = '') {
     const record = scope => scope.players.find(p => p.player_id === id) || {};
-    const [season, allTime] = [record(stats.season_stats), record(stats.all_time)];
-    const rows = [
-        ['played', 'matches_played'], ['wins', 'wins'], ['draws', 'draws'], ['losses', 'losses'],
-        ['goals', 'goals'], ['assists', 'assists'], ['points', 'points'],
-    ].map(([label, key]) =>
-        `<tr><td>${t(`manage.card.${label}`)}</td><td>${season[key] ?? 0}</td><td>${allTime[key] ?? 0}</td></tr>`);
-    const seasonTitle = stats.season == null ? t('manage.card.season') : seasonLabel(stats.season);
-    return `<table class="stats-table"><tr><th></th><th>${escHtml(seasonTitle)}</th>
-      <th>${t('manage.stats.all_time')}</th></tr>${rows.join('')}</table>`;
+    const line = (label, p) => `<tr><td>${escHtml(label)}</td><td>${p.matches_played ?? 0}</td>
+      <td>${p.wins ?? 0}-${p.draws ?? 0}-${p.losses ?? 0}</td><td>${p.goals ?? 0}</td>
+      <td>${p.assists ?? 0}</td><td>${p.points ?? 0}</td></tr>`;
+    const season = stats.season == null ? t('manage.card.season') : seasonLabel(stats.season);
+    return `<div class="edit-panel">
+      <div class="chip-primary">${escHtml(name)}</div>
+      <table class="stats-table"><tr><th></th><th>${t('manage.stats.played')}</th>
+        <th>${t('manage.stats.record')}</th><th>${t('manage.card.goals')}</th>
+        <th>${t('manage.card.assists')}</th><th>${t('manage.stats.points')}</th></tr>
+        ${line(season, record(stats.season_stats))}
+        ${line(t('manage.stats.all_time'), record(stats.all_time))}</table>
+      <div class="edit-actions">
+        <button class="btn-sm gray" data-pid="${escHtml(id)}" data-section="${escHtml(section)}"
+          onclick="${closeFn}">${t('manage.players.close')}</button>
+      </div>
+    </div>`;
 }
 
 export {
