@@ -19,7 +19,7 @@
   /* Tab bar */
   .tab-btn { flex: 1 1 0; min-width: 0; padding: 8px 0; font-size: var(--fs-xs); font-weight: bold; color: var(--text-muted); background: transparent; border: none; border-radius: var(--radius-sm); cursor: pointer; }
   .tab-btn.active { background: var(--surface-2); color: var(--text); }
-  .tab-icon { display: block; font-size: 1.5rem; margin-bottom: 2px; }
+  .tab-icon { display: block; line-height: 0; margin-bottom: 2px; }
 
   .tab-view { display: none; }
   .tab-view.active { display: block; }
@@ -59,7 +59,7 @@
   .chip.excl { background: var(--surface); border-color: var(--border); color: var(--text-muted); text-decoration: line-through; }
   .chip-num  { font-size: var(--fs-xs); color: var(--text-muted); min-width: 22px; flex-shrink: 0; }
   .chip-label { flex: 1; }
-  .chip .chev { font-size: var(--fs-xs); color: var(--text-muted); margin-left: auto; }
+  .chip .chev { display: flex; color: var(--text-muted); margin-left: auto; }
 
   /* Steps of the Current tab */
   .step { margin-bottom: 12px; }
@@ -76,7 +76,8 @@
   .first-run a { color: var(--link); }
 
   /* Help buttons and panels */
-  .help-btn { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border-strong); background: transparent; color: var(--text-muted); font-size: var(--fs-meta); font-weight: bold; cursor: pointer; }
+  /* A 44 px target that takes the room of a 24 px icon: the negative margin gives it back. */
+  .help-btn { flex: none; width: 44px; height: 44px; margin: -10px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; }
   .help-panel { background: var(--surface); border: 1px solid var(--primary); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; font-size: var(--fs-body); line-height: 1.5; color: var(--text-soft); }
   .help-panel[hidden] { display: none; }
   .help-panel a { display: block; margin-top: 6px; color: var(--link); }
@@ -100,7 +101,7 @@
   .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .panel-raw  { font-size: var(--fs-xs); color: var(--text-muted); }
   .panel-raw span { color: var(--text); font-weight: bold; }
-  .close-x { font-size: var(--fs-xs); color: var(--text-muted); cursor: pointer; padding: 2px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; }
+  .close-x { margin: -10px; color: var(--text-muted); cursor: pointer; border: none; border-radius: var(--radius-sm); background: transparent; }
   .cand-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
   .cand-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-radius: var(--radius-sm); font-size: var(--fs-body); cursor: pointer; border: 1px solid transparent; }
   .cand-item:hover { background: var(--surface-2); }
@@ -139,7 +140,7 @@
   .history-detail:empty { display: none; }
   .history-detail { margin-left: 10px; padding-left: 10px; border-left: 2px solid var(--border); }
 
-  .remove-btn { background: transparent; border: none; color: var(--red-line); font-size: 1rem; line-height: 1; cursor: pointer; padding: 0 2px; }
+  .remove-btn { background: transparent; border: none; color: var(--red-line); cursor: pointer; border-radius: var(--radius-sm); }
   .remove-btn:hover { color: var(--red-text); }
   .regen-note { font-size: var(--fs-meta); color: var(--text-muted); text-align: center; margin-bottom: 6px; }
   .field-label { font-size: var(--fs-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 6px 0 4px; }
@@ -157,7 +158,7 @@
   .fold { background: var(--surface); border-radius: var(--radius); margin-bottom: 12px; }
   .fold > summary { list-style: none; cursor: pointer; padding: 12px 14px; font-size: var(--fs-meta); font-weight: bold; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.05em; display: flex; justify-content: space-between; align-items: center; }
   .fold > summary::-webkit-details-marker { display: none; }
-  .fold > summary::after { content: '▸'; color: var(--text-muted); transition: transform 0.15s; }
+  .fold > summary::after { content: ''; width: 16px; height: 16px; background: var(--text-muted); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform 0.15s; }
   .fold[open] > summary::after { transform: rotate(90deg); }
   .fold-body { padding: 4px 14px 14px; }
   .advanced { margin-top: 12px; }
@@ -194,14 +195,14 @@
 </head>
 <body>
 
-<div class="page-title" data-i18n="manage.heading">⚽ PyBall Management</div>
+<div class="page-title" data-i18n="manage.heading">PyBall Management</div>
 
 <div class="tab-bar">
-  <button class="tab-btn" data-tab="players" onclick="switchTab('players')"><span class="tab-icon" aria-hidden="true">👥</span><span data-i18n="manage.tab.players">Players</span></button>
-  <button class="tab-btn active" data-tab="current" onclick="switchTab('current')"><span class="tab-icon" aria-hidden="true">📅</span><span data-i18n="manage.tab.current">Current</span></button>
-  <button class="tab-btn" data-tab="history" onclick="switchTab('history')"><span class="tab-icon" aria-hidden="true">🗂️</span><span data-i18n="manage.tab.meetups">History</span></button>
-  <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')"><span class="tab-icon" aria-hidden="true">📊</span><span data-i18n="manage.tab.stats">Stats</span></button>
-  <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')"><span class="tab-icon" aria-hidden="true">⚙️</span><span data-i18n="manage.tab.settings">Settings</span></button>
+  <button class="tab-btn" data-tab="players" onclick="switchTab('players')"><span class="tab-icon" data-icon="users"></span><span data-i18n="manage.tab.players">Players</span></button>
+  <button class="tab-btn active" data-tab="current" onclick="switchTab('current')"><span class="tab-icon" data-icon="calendar"></span><span data-i18n="manage.tab.current">Current</span></button>
+  <button class="tab-btn" data-tab="history" onclick="switchTab('history')"><span class="tab-icon" data-icon="history"></span><span data-i18n="manage.tab.meetups">History</span></button>
+  <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')"><span class="tab-icon" data-icon="chart-column"></span><span data-i18n="manage.tab.stats">Stats</span></button>
+  <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')"><span class="tab-icon" data-icon="settings"></span><span data-i18n="manage.tab.settings">Settings</span></button>
 </div>
 
 <!-- ── TAB: PLAYERS — content fully rendered by js/manage/players.js ─── -->

@@ -38,7 +38,7 @@ convocatoria de jugadores.
 
 - **`/manage`:** pega el texto de la convocatoria (una línea con su fecha y luego una
   lista de titulares y suplentes, uno por línea) en la primera caja y pulsa
-  "🔍 Reconocer jugadores". PyBall lee la fecha de la primera línea escrita en
+  "Reconocer jugadores". PyBall lee la fecha de la primera línea escrita en
   `display_date_format`, con los nombres de días y meses en el idioma del `locale`, y
   rechaza una convocatoria que no la tenga; `/manage` escribe igual las fechas de las
   convocatorias que copia, para que se puedan volver a pegar. Empareja cada nombre con tu
@@ -50,7 +50,7 @@ convocatoria de jugadores.
   avisa en este momento — mira el [paso 2](#2-gestionar-la-convocatoria) para abrirlo a
   los suplentes cuando estés listo.
 - **[siesta](plugins/siesta/README.es.md#el-siguiente-partido):** con `open_next_meetup = true`,
-  el siguiente partido se crea en cuanto termina uno, como lo haría "📅 Siguiente
+  el siguiente partido se crea en cuanto termina uno, como lo haría "Siguiente
   convocatoria" en `/manage`.
 
 ## 2. Gestionar la convocatoria
@@ -59,13 +59,13 @@ Antes de generar los equipos todavía puedes ajustar quién juega. En Telegram, 
 titulares normalmente lo hacen ellos mismos con los botones "✔ Unirse" / "✖ Salir" del
 paso 1.
 
-- **`/manage`:** "✏️ Editar" abre el mismo modo de edición que los equipos:
-  quitar, reemplazar o buscar y añadir jugadores, y luego "💾 Guardar convocatoria".
+- **`/manage`:** "Editar" abre el mismo modo de edición que los equipos:
+  quitar, reemplazar o buscar y añadir jugadores, y luego "Guardar convocatoria".
 - **Capacidad:** cada partido se juega con un número de jugadores, su capacidad, que
   empieza en `meetup_capacity` de `config.toml`. Cámbiala para un partido desde
-  "👥 Capacidad" en `/manage` (p. ej. 12 para un 6 contra 6, o 15 para un 7 contra 8 con
+  "Capacidad" en `/manage` (p. ej. 12 para un 6 contra 6, o 15 para un 7 contra 8 con
   un suplente que rota); el siguiente partido vuelve a empezar en el valor por defecto.
-- **Búsqueda de suplentes:** "🔎 Buscar suplentes" en `/manage` (o un plugin, a través
+- **Búsqueda de suplentes:** "Buscar suplentes" en `/manage` (o un plugin, a través
   de la API de plugins) abre una búsqueda mientras los apuntados no llegan a la
   capacidad. Si hay un chat de suplentes configurado, Telegram publica ahí un mensaje
   aparte con sus propios botones "✔ Unirse" / "✖ Salir". Abrirla es un paso manual y
@@ -75,7 +75,7 @@ paso 1.
   La búsqueda se cierra sola en cuanto los apuntados llegan a la capacidad, lo complete
   un titular o un suplente, y el mensaje de suplentes se edita a "✅ Completo" sin
   botones, así ningún suplente se cuela antes de que generes los equipos. También puedes
-  cerrarla a mano con "✖ Cerrar búsqueda", o bajando la capacidad a los apuntados que
+  cerrarla a mano con "Cerrar búsqueda", o bajando la capacidad a los apuntados que
   tienes. Con la convocatoria llena no se puede abrir una búsqueda: sube antes la
   capacidad (10 → 12) y luego busca. Si la subiste y se desapunta gente hasta volver al
   valor por defecto, la capacidad vuelve al valor por defecto: con 11 apuntados buscando
@@ -86,13 +86,13 @@ paso 1.
 
 Aquí es donde eliges el formato del partido:
 
-- **`/manage`:** pulsa "⚽ Crear 2 equipos" para un partido clásico, o "⚽ Crear 3
-  equipos" para un triangular ("🔄 Rehacer con 2" y "🔄 Rehacer con 3" cuando ya hay equipos). Los equipos se generan con un algoritmo equilibrado
+- **`/manage`:** pulsa "Crear 2 equipos" para un partido clásico, o "Crear 3
+  equipos" para un triangular ("Rehacer con 2" y "Rehacer con 3" cuando ya hay equipos). Los equipos se generan con un algoritmo equilibrado
   (ponderado por resultados recientes y estadísticas heredadas, si están configuradas) o
-  de forma aleatoria. También puedes abrir "✏️ Editar" después para mover,
+  de forma aleatoria. También puedes abrir "Editar" después para mover,
   reemplazar, añadir o quitar jugadores de cualquier equipo manualmente (el mismo panel
   funciona con 2 o 3 equipos), intercambiar las plantillas de dos equipos con los botones
-  "🔄", o cambiar la fecha y la ubicación del partido.
+  "A ↔ B", o cambiar la fecha y la ubicación del partido.
 
 En cuanto se asignan los equipos, el primer partido ya está listo para seguir — no hace
 falta ningún paso extra de "arrancar".
@@ -109,22 +109,22 @@ una misma posición. El algoritmo puntúa a cada jugador con sus goles, asistenc
 mezclando esta temporada con todo el historial, y mantiene a los más fuertes en equipos
 distintos. El nivel de un jugador (de 1 a 5, se fija en `/manage`) cuenta tanto como esas
 estadísticas, así que dáselo a quienes su juego no refleja. Siempre puedes ver o cambiar quién es el portero de un equipo desde
-"✏️ Editar".
+"Editar".
 
 Nada más existir los equipos, la convocatoria se cierra automáticamente: los
 botones "✔ Unirse" / "✖ Salir" de Telegram desaparecen de los mensajes de titulares y
 suplentes, y cualquier búsqueda de suplentes abierta se cierra — ya nadie puede
 apuntarse ni bajarse una vez que hay equipos.
 
-En cuanto hay equipos, "🔗 Copiar link partido" (copia de un toque la URL de `/match`,
-con `match_token` incluido si está configurado) y, en un triangular, "🏁 Cerrar
+En cuanto hay equipos, "Copiar link partido" (copia de un toque la URL de `/match`,
+con `match_token` incluido si está configurado) y, en un triangular, "Cerrar
 triangular" están siempre disponibles. Regenerar equipos pide confirmación, igual que
-"🗑 Cancelar partido" y "♻️ Destruir equipos". En cuanto se registra el primer
-resultado, regenerar, cancelar y destruir desaparecen del todo. "✏️ Editar"
+"Cancelar partido" y "Destruir equipos". En cuanto se registra el primer
+resultado, regenerar, cancelar y destruir desaparecen del todo. "Editar"
 (reasignar jugadores entre los equipos ya generados, o cambiar la fecha y la ubicación)
 sigue funcionando en todo momento.
 
-¿Te lo has pensado mejor? "♻️ Destruir equipos" descarta los equipos actuales
+¿Te lo has pensado mejor? "Destruir equipos" descarta los equipos actuales
 y vuelve a la vista de convocatoria, para que puedas
 editarla y volver a buscar suplentes. Está disponible hasta que se
 registre el primer resultado — a partir de ahí, la única forma de deshacer la sesión
@@ -137,7 +137,7 @@ automáticamente el partido pendiente actual — sin configuración manual, sin 
 que escanear.
 
 - Toca a un jugador para registrar un gol, opcionalmente eligiendo una asistencia.
-- Cuando termine, toca "💾 CONFIRMAR Y GUARDAR PARTIDO" en la pestaña **Resultados** y
+- Cuando termine, toca "CONFIRMAR Y GUARDAR PARTIDO" en la pestaña **Resultados** y
   vuelve a tocar para confirmar.
 - Si rotáis porteros por tiempo, la pestaña **Tiempo** lleva una cuenta atrás que se
   repite (6 minutos por defecto) y en cada intervalo suena un pitido largo y plano y
@@ -162,7 +162,7 @@ tantas rondas como dure la sesión.
 Como un triangular no tiene un número fijo de rondas, un admin lo cierra explícitamente
 cuando se acaba el tiempo de la sesión:
 
-- **`/manage`:** el botón "🏁 Cerrar triangular" aparece en la pestaña
+- **`/manage`:** el botón "Cerrar triangular" aparece en la pestaña
   Actual siempre que el partido activo sea un triangular (está oculto en los partidos
   clásicos, que no lo necesitan).
 
@@ -186,7 +186,7 @@ clásico nunca necesita esto — se cierra solo en cuanto termina su único part
   goleadores y asistentes, las conexiones letales y las parejas ganadoras, con un selector
   para temporadas pasadas y para todo el histórico. El registro, los goles y las
   asistencias de cada jugador salen en la clasificación. Funciona sin bot de Telegram. En
-  "Jugadores", el botón 📊 de un jugador abre su ficha: los mismos números de cada una de las últimas cinco temporadas y
+  "Jugadores", el botón de estadísticas de un jugador abre su ficha: los mismos números de cada una de las últimas cinco temporadas y
   de todo el histórico, para ver su evolución, con "Todas" para las más antiguas.
 - **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) publica las estadísticas de
   temporada o históricas como imagen. La clasificación ordena por puntos; a igualdad de

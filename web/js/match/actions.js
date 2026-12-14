@@ -3,6 +3,7 @@ import {
 } from './state.js';
 import { post, put } from '../api.js';
 import { t as tr } from '../i18n.js';
+import { icon } from '../icons.js';
 import { startAudio, requestWakeLock, releaseWakeLock, clampMinutes } from './timer.js';
 
 let _saveArmTimer = null;
@@ -202,7 +203,7 @@ function _renderDone(banner, message) {
     document.getElementById('app').innerHTML = `
             <div class="no-match">
                 <div class="success-banner">${banner}</div>
-                <div class="no-match-icon">⚽</div>
+                <div class="no-match-icon">${icon('circle-check', 48)}</div>
                 <div class="no-match-title">PyBall</div>
                 <div class="no-match-msg">${message}</div>
             </div>`;

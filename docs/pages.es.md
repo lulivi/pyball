@@ -23,9 +23,9 @@ no se puede deshacer, su botón rojo la nombra y "Volver" lo deja todo como est�
 
 ### Jugadores
 
-La base de datos de jugadores: buscar, añadir, editar o quitar un jugador. "📋 Añadir
+La base de datos de jugadores: buscar, añadir, editar o quitar un jugador. "Añadir
 varios" toma un nombre por línea y añade cada uno como titular, omitiendo los nombres que
-ya están en el club. El botón 📊 de un jugador abre su ficha en lugar de
+ya están en el club. El botón de estadísticas de un jugador abre su ficha en lugar de
 su fila: partidos jugados, victorias, empates, derrotas, goles, asistencias y puntos, de cada
 una de las últimas cinco temporadas y de todo el histórico, una línea cada uno; "Todas"
 añade las más antiguas.
@@ -121,7 +121,7 @@ Bajo la fecha del partido, tres pestañas:
 Una cuenta atrás para las peñas que rotan porteros por tiempo. Elige la duración del
 turno (1–15 minutos, 6 por defecto) y toca "Iniciar cronómetro": cuenta atrás, suena y
 la pantalla parpadea al llegar a cero, y vuelve a empezar sola para el siguiente turno —
-sin tener que tocar nada entre rotaciones. Un pequeño botón 🔊 junto a
+sin tener que tocar nada entre rotaciones. Un pequeño botón de altavoz junto a
 "Iniciar cronómetro" y "Activar aviso" reproduce el sonido de cada aviso para
 comprobar el volumen antes de empezar; desaparece una vez activados. El primer toque es
 además lo que habilita el sonido en el móvil, y el cronómetro mantiene la pantalla
@@ -129,7 +129,7 @@ encendida mientras corre. Es local del dispositivo (no se comparte con otros `/m
 y sobrevive a recargar la página. Se oculta al corregir un resultado pasado. Mientras
 corre, una pequeña pastilla con la cuenta atrás aparece junto a la fecha del partido en
 las otras pestañas — tócala para volver aquí. Al recargar la página el navegador
-vuelve a bloquear el sonido; la pastilla muestra entonces 🔇 hasta que cualquier toque
+vuelve a bloquear el sonido; la pastilla muestra entonces un altavoz tachado hasta que cualquier toque
 lo reactiva.
 
 ### Jugadores
@@ -140,7 +140,7 @@ opcionalmente eligiendo una asistencia — ver [paso 4](workflow.es.md#4-seguir-
 ### Resultados
 
 El registro cronológico de eventos del partido actual (edita o borra aquí un gol ya
-registrado), y la acción "💾 CONFIRMAR Y GUARDAR PARTIDO" para cerrar el partido con su
+registrado), y la acción "CONFIRMAR Y GUARDAR PARTIDO" para cerrar el partido con su
 marcador.
 
 ## Documentación relacionada

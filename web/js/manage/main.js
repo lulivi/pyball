@@ -10,6 +10,7 @@ import {
 import { formatDate, loadSettings, ready } from '../dates.js';
 import { ask, askNumber, notify } from './dialog.js';
 import { t as tr, translatePage } from '../i18n.js';
+import { icon } from '../icons.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────────
 let allPlayers = [];        // [{id, name}, ...] from /api/players
@@ -677,7 +678,7 @@ function openEditMode(date) {
 function showOffline() {
     document.getElementById('tab-current').innerHTML = `
       <div class="no-match">
-        <div class="no-match-icon">📡</div>
+        <div class="no-match-icon">${icon('wifi-off', 48)}</div>
         <div class="no-match-title">PyBall</div>
         <div class="no-match-msg">${tr('manage.offline')}</div>
       </div>
@@ -700,7 +701,6 @@ async function bootstrap() {
             : tr('manage.connecting');
         document.getElementById('tab-current').innerHTML = `
       <div class="no-match">
-        <div class="no-match-icon">⚽</div>
         <div class="no-match-title">PyBall</div>
         <div class="no-match-msg">${msg}</div>
         <div class="spinner"></div>
@@ -821,7 +821,7 @@ function _buildCapacityRow(data) {
         : tr('manage.capacity.players', counts);
     const statusText = full ? tr('manage.capacity.full', { status }) : status;
     return `
-    <div class="meetup-status">👥 ${escHtml(statusText)}</div>
+    <div class="meetup-status">${icon('users', 16)} ${escHtml(statusText)}</div>
     <div class="action-row">
       <button class="btn btn-gray" onclick="changeCapacity()">${tr('manage.capacity.button')}</button>
       <button class="btn btn-blue" onclick="toggleSubstituteSearch()" ${full ? 'disabled' : ''}>${searchLabel}</button>
@@ -882,7 +882,7 @@ function _renderEditPanel() {
       ${editTeamLetters.slice(0, -1).map((letter, i) => {
           const other = editTeamLetters[i + 1];
           return `<button class="btn-sm gray" style="flex:1;padding:5px 8px;font-size:var(--fs-meta);white-space:nowrap;"
-           onclick="swapEditTeams('${letter}','${other}')">🔄 ${escHtml(nameByLetter[letter])} ↔ ${escHtml(nameByLetter[other])}</button>`;
+           onclick="swapEditTeams('${letter}','${other}')">${escHtml(nameByLetter[letter])} ↔ ${escHtml(nameByLetter[other])}</button>`;
       }).join('')}
     </div>`;
 
@@ -896,8 +896,8 @@ function _renderEditPanel() {
             .map(letter => `<button class="btn-sm gray" style="padding:3px 8px;font-size:var(--fs-body);"
            onclick="moveToOtherTeam('${escAttr(p.id)}','${team}','${letter}')">→ ${escHtml(nameByLetter[letter])}</button>`)
             .join('');
-        const removeBtn = `<button class="remove-btn"
-      onclick="removeFromEditTeam('${escAttr(p.id)}','${team}')">✕</button>`;
+        const removeBtn = `<button class="remove-btn icon-btn" aria-label="${escHtml(tr('manage.edit.remove'))}"
+      onclick="removeFromEditTeam('${escAttr(p.id)}','${team}')">${icon('x')}</button>`;
         return `<div class="edit-chip" style="${hl}">${nameBtn}${moveButtons}${removeBtn}</div>`;
     };
 
@@ -977,7 +977,7 @@ function _renderEditPanel() {
 // Does nothing to the rest of the list — no full-list rebuild, no scroll reset.
 function _setHistoryExpanded(date, expanded) {
     const arrow = document.getElementById('history-arrow-' + date);
-    if (arrow) arrow.textContent = expanded ? '▾' : '▸';
+    if (arrow) arrow.innerHTML = icon(expanded ? 'chevron-down' : 'chevron-right');
     if (!expanded) {
         const detail = document.getElementById('history-detail-' + date);
         if (detail) detail.innerHTML = '';
@@ -1075,6 +1075,7 @@ if ('serviceWorker' in navigator && !window.PyBallApp) {
 }
 
 // The Players, Stats and Settings modules load their own tab when the hash names it.
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon, 24); });
 showTab(hashTab());
 translatePage();
 const settingsLoaded = loadSettings();

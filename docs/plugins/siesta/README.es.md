@@ -46,7 +46,7 @@ Con `open_next_meetup = true`, cuando un partido termina, finalizado en `/match`
 cerrado desde `/manage`, siesta abre el siguiente, salvo que ya haya otro activo. PyBall
 lo crea vacío el próximo `default_week_day` del club a la hora `default_hour` (mira la
 [configuración](../../setup.es.md#3-configura-configtoml)), nunca el mismo día, en su ubicación y con su
-capacidad, igual que el botón "📅 Siguiente convocatoria" de `/manage`. La convocatoria de
+capacidad, igual que el botón "Siguiente convocatoria" de `/manage`. La convocatoria de
 Telegram y el feed de actividad lo anuncian como cualquier partido nuevo.
 
 ## Actívalo

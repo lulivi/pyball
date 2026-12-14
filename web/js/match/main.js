@@ -113,7 +113,6 @@ async function waitForMatch() {
             : tr('match.connecting');
         document.getElementById('app').innerHTML = `
             <div class="no-match">
-                <div class="no-match-icon">⚽</div>
                 <div class="no-match-title">PyBall</div>
                 <div class="no-match-msg">${msg}</div>
                 <div class="spinner"></div>

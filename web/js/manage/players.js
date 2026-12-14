@@ -1,6 +1,7 @@
 import { get, post, patch, del } from '../api.js';
 import { language, ready } from '../dates.js';
 import { t } from '../i18n.js';
+import { icon } from '../icons.js';
 import { ask, notify } from './dialog.js';
 import { escHtml, escAttr, buildHeadWithHelp, buildPlayerCard } from './views.js';
 
@@ -84,13 +85,14 @@ function buildRow(p) {
         <div class="chip-primary">${escHtml(p.name)}</div>
         <div class="cand-score">${groupLabel} · ${posLabel}${p.skill ? ` · ${p.skill}/5` : ''}</div>
       </div>
-      <button class="btn-sm gray card-btn" style="padding:3px 8px;" data-pid="${escHtml(p.id)}"
+      <button class="btn-sm gray card-btn icon-btn" data-pid="${escHtml(p.id)}"
         data-name="${escHtml(p.name)}" aria-label="${escHtml(t('manage.tab.stats'))}"
-        onclick="togglePlayerCard(this.dataset.pid)">📊</button>
-      <button class="btn-sm gray edit-btn" style="padding:3px 8px;" data-pid="${escHtml(p.id)}"
-        onclick="togglePlayerEdit(this.dataset.pid)">✏️</button>
-      <button class="remove-btn" data-pid="${escHtml(p.id)}"
-        onclick="deletePlayerRow(this.dataset.pid)">✕</button>
+        onclick="togglePlayerCard(this.dataset.pid)">${icon('chart-column')}</button>
+      <button class="btn-sm gray edit-btn icon-btn" data-pid="${escHtml(p.id)}"
+        aria-label="${escHtml(t('manage.edit.button'))}"
+        onclick="togglePlayerEdit(this.dataset.pid)">${icon('pencil')}</button>
+      <button class="remove-btn icon-btn" data-pid="${escHtml(p.id)}" aria-label="${escHtml(t('common.delete'))}"
+        onclick="deletePlayerRow(this.dataset.pid)">${icon('x')}</button>
     </div>`;
 }
 
