@@ -256,6 +256,7 @@ runner nativo, también en las pull requests; los dos forman parte de `check`, a
 archivo comprimido roto para la release antes de su etiqueta. En `main`, `dist` pide a
 `semantic-release` la versión que etiquetará el job `release`, y `publish-archives`
 adjunta a esa release los ficheros probados.
+`dist` cachea lo que compila cada target; el de Linux `x86_64` comparte la caché del job `image`.
 
 El archivo de macOS arm64 se construye y prueba aparte, en `.github/workflows/macos-arm.yml`:
 los runners arm64 de GitHub suelen andar escasos de capacidad, y un job que no encuentra

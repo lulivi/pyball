@@ -239,6 +239,7 @@ The `dist` CI job builds every target of its matrix and `smoke` tests each on a 
 runner, on pull requests too; both are part of `check`, so a broken archive stops the
 release before its tag. On `main`, `dist` asks `semantic-release` for the version the
 `release` job will tag, and `publish-archives` attaches the tested files to that release.
+`dist` caches what each target compiles; `x86_64` Linux shares the `image` job's cache.
 
 The macOS arm64 archive is built and tested apart, by `.github/workflows/macos-arm.yml`:
 GitHub's arm64 runners are often short of capacity, and a job that finds none must not stop
