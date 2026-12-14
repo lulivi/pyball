@@ -41,7 +41,10 @@ function buildStandings(players) {
       ${[p.matches_played, p.wins, p.draws, p.losses, p.goals, p.assists].map(v => `<td class="num">${v}</td>`).join('')}
       <td class="num pts">${p.points}</td>`));
     const heads = COLUMNS.map(key => `<th class="num">${t(key)}</th>`).join('');
-    return `<table class="stats-table standings"><tr><th class="num">#</th><th>${t('manage.stats.player')}</th>
+    // Fixed widths, so that replacing a row by a card does not resize the columns.
+    const widths = ['1.8rem', '', '2.2rem', '1.8rem', '1.8rem', '1.8rem', '2.4rem', '2.4rem', '2.4rem'];
+    const cols = widths.map(w => `<col${w ? ` style="width:${w}"` : ''}>`).join('');
+    return `<table class="stats-table standings"><colgroup>${cols}</colgroup><tr><th class="num">#</th><th>${t('manage.stats.player')}</th>
       ${heads}<th class="num pts">${t('manage.stats.points')}</th></tr>${rows.join('')}</table>`;
 }
 
@@ -51,13 +54,13 @@ function buildRanking(section, players, count, delta) {
         .sort((a, b) => b[count] - a[count] || a.name.localeCompare(b.name))
         .map(p => row(section, [p.player_id], 2,
             `<td>${nameLink(section, p.player_id, p.name)} ${trend(p[delta])}</td><td>${p[count]}</td>`));
-    return `<table class="stats-table">${rows.join('')}</table>`;
+    return `<table class="stats-table"><colgroup><col><col style="width:3rem"></colgroup>${rows.join('')}</table>`;
 }
 
 function buildPairs(section, pairs, a, b) {
     const rows = pairs.map(p => row(section, [p[`${a}_id`], p[`${b}_id`]], 2,
         `<td>${nameLink(section, p[`${a}_id`], p[`${a}_name`])} + ${nameLink(section, p[`${b}_id`], p[`${b}_name`])}</td><td>${p.count}</td>`));
-    return `<table class="stats-table">${rows.join('')}</table>`;
+    return `<table class="stats-table"><colgroup><col><col style="width:3rem"></colgroup>${rows.join('')}</table>`;
 }
 
 function buildSection(title, body) {
