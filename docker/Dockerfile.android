@@ -21,7 +21,7 @@
 # The Android SDK, the NDK, Gradle and Rust that scripts/apk.sh builds the APK with.
 FROM eclipse-temurin:21-jdk-noble
 
-ARG CMDLINE_TOOLS=17093898 NDK=30.0.16248370 GRADLE=9.9.3
+ARG CMDLINE_TOOLS=17093898 NDK=30.0.16248370 GRADLE=9.9.4
 
 RUN apt-get update && apt-get install --no-install-recommends -y \
     gcc \
