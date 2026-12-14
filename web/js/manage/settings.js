@@ -97,7 +97,7 @@ function buildPluginForm(name, { fields, values, toml }, locale) {
 }
 
 // The input of `field` showing `value`, undefined when unset.
-function buildInput({ key, type, choices }, value, label, text) {
+function buildInput({ key, type, choices, default: unset }, value, label, text) {
     const attrs = `class="search-box" data-field="${escHtml(key)}" data-type="${type}" data-label="${escHtml(label)}"`;
     const options = {
         boolean: () => [true, false].map(on => [on, t(on ? 'common.yes' : 'common.no')]),
@@ -106,12 +106,15 @@ function buildInput({ key, type, choices }, value, label, text) {
     }[type];
     if (options) {
         const set = type === 'weekday' && value !== undefined ? Number(value) : value;
-        return `<select ${attrs}><option value="">${t('manage.settings.unset')}</option>${options().map(([v, name]) =>
+        const fallback = options().find(([v]) => v === unset);
+        const blank = fallback ? t('manage.settings.default', { value: fallback[1] }) : t('manage.settings.unset');
+        return `<select ${attrs}><option value="">${escHtml(blank)}</option>${options().map(([v, name]) =>
             `<option value="${escHtml(JSON.stringify(v))}"${JSON.stringify(v) === JSON.stringify(set) ? ' selected' : ''}>${escHtml(name)}</option>`).join('')}</select>`;
     }
     const shown = escHtml(Array.isArray(value) ? value.join(', ') : value ?? '');
-    if (type === 'numbers') return `<input ${attrs} type="text" pattern="\\s*(-?\\d+(\\s*,\\s*-?\\d+)*(\\s*,)?\\s*)?" value="${shown}">`;
-    return `<input ${attrs} type="${type}" value="${shown}">`;
+    const hint = unset === undefined ? '' : ` placeholder="${escHtml(unset)}"`;
+    if (type === 'numbers') return `<input ${attrs} type="text" pattern="\\s*(-?\\d+(\\s*,\\s*-?\\d+)*(\\s*,)?\\s*)?" value="${shown}"${hint}>`;
+    return `<input ${attrs} type="${type}" value="${shown}"${hint}>`;
 }
 
 // What the input `el` of a plugin's field saves; undefined when empty.

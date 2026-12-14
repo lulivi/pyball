@@ -65,6 +65,7 @@ also replaces a bundled plugin's.
 | `type` | `text`, `number` (whole), `numbers` (a list of them), `boolean`, `time` (`HH:MM`), `weekday` (1 = Monday to 7) or `choice` |
 | `label` | The field's name by locale or language; the club's locale picks one, then its language, then `en`, then the key |
 | `choices` | For `choice`: each `value` to write and its `label` |
+| `default` | What the plugin takes when the key is unset, shown in the empty field and never written |
 | `required` | Whether the form marks it as required (default `false`) |
 
 The schema only shapes the form: the plugin still checks its own values when it starts. A

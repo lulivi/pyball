@@ -66,7 +66,8 @@ describe('a plugin with a schema', () => {
             { key: 'chat.id', type: 'number', label: { en: 'Chat', es: 'ID del <chat>' }, required: true },
             { key: 'ids', type: 'numbers', label: { en: 'Admins' }, required: false },
             { key: 'day', type: 'weekday', label: {}, required: false },
-            { key: 'on', type: 'boolean', label: {}, required: false },
+            { key: 'on', type: 'boolean', label: {}, required: false, default: false },
+            { key: 'zone', type: 'text', label: {}, required: false, default: 'Europe/Madrid' },
             { key: 'how', type: 'choice', label: {}, required: false,
                 choices: [{ value: 'a', label: { es: 'La A' } }] },
             { key: 'time', type: 'time', label: {}, required: false },
@@ -98,6 +99,8 @@ describe('a plugin with a schema', () => {
         expect(field('day').selectedOptions[0].textContent).toBe('Miércoles');
         expect(field('how').selectedOptions[0].textContent).toBe('La A');
         expect(field('on').value).toBe('');
+        expect(field('on').selectedOptions[0].textContent).toBe('Por defecto: No');
+        expect([field('zone').value, field('zone').placeholder]).toEqual(['', 'Europe/Madrid']);
         field('on').value = 'false';
         field('time').value = '';
         click('#settings-form button', 'Guardar');

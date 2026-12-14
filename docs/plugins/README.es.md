@@ -68,6 +68,7 @@ el de la tabla; un archivo así también sustituye al de un plugin incluido.
 | `type` | `text`, `number` (entero), `numbers` (una lista de ellos), `boolean`, `time` (`HH:MM`), `weekday` (1 = lunes a 7) o `choice` |
 | `label` | El nombre del campo por locale o idioma; el locale del club elige uno, después su idioma, después `en` y por último la clave |
 | `choices` | Para `choice`: cada `value` que se escribe y su `label` |
+| `default` | Lo que toma el plugin si la clave no está, mostrado en el campo vacío y nunca escrito |
 | `required` | Si el formulario lo marca como obligatorio (por defecto `false`) |
 
 El esquema solo da forma al formulario: el plugin sigue comprobando sus valores al arrancar.

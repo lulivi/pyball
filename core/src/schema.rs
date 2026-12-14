@@ -71,6 +71,9 @@ pub struct Field {
     /// The values of a `choice`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub choices: Vec<Choice>,
+    /// What the plugin takes when the key is unset, shown in the empty field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<Value>,
     /// Whether the plugin needs it, which the form says.
     #[serde(default)]
     pub required: bool,

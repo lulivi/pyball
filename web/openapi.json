@@ -1459,7 +1459,8 @@
                                 },
                                 "required": {
                                   "type": "boolean"
-                                }
+                                },
+                                "default": {}
                               },
                               "required": [
                                 "key",
@@ -1622,7 +1623,8 @@
                                 },
                                 "required": {
                                   "type": "boolean"
-                                }
+                                },
+                                "default": {}
                               },
                               "required": [
                                 "key",

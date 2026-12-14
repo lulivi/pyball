@@ -232,6 +232,7 @@
   "manage.settings.day.5": "Friday",
   "manage.settings.day.6": "Saturday",
   "manage.settings.day.7": "Sunday",
+  "manage.settings.default": "Default: {value}",
   "manage.settings.default_hour": "Default hour",
   "manage.settings.default_week_day": "Default day",
   "manage.settings.display_date_format": "Date format",
