@@ -2,6 +2,59 @@
 
 <!-- version list -->
 
+## v18.7.0 (2026-12-14)
+
+### Bug Fixes
+
+- **web**: Tab labels that fit a narrow screen, and browser keys left alone
+  ([#142](https://github.com/lulivi/pyball/pull/142),
+  [`1f46dba`](https://github.com/lulivi/pyball/commit/1f46dbaa727c2d856ade2da26add69437e394103))
+
+### Build System
+
+- **android**: Update Gradle to 9.9.4 ([#137](https://github.com/lulivi/pyball/pull/137),
+  [`87c2ae6`](https://github.com/lulivi/pyball/commit/87c2ae673ee6ecafac667dad0e999918a4fedab8))
+
+### Continuous Integration
+
+- Build the APK on the runner ([#137](https://github.com/lulivi/pyball/pull/137),
+  [`87c2ae6`](https://github.com/lulivi/pyball/commit/87c2ae673ee6ecafac667dad0e999918a4fedab8))
+
+- Cache what the dist jobs compile ([#137](https://github.com/lulivi/pyball/pull/137),
+  [`87c2ae6`](https://github.com/lulivi/pyball/commit/87c2ae673ee6ecafac667dad0e999918a4fedab8))
+
+- Speed up the dist jobs ([#137](https://github.com/lulivi/pyball/pull/137),
+  [`87c2ae6`](https://github.com/lulivi/pyball/commit/87c2ae673ee6ecafac667dad0e999918a4fedab8))
+
+### Features
+
+- **web**: Bottom tab bar on /manage and /match ([#142](https://github.com/lulivi/pyball/pull/142),
+  [`1f46dba`](https://github.com/lulivi/pyball/commit/1f46dbaa727c2d856ade2da26add69437e394103))
+
+- **web**: Shared design tokens, focus ring and reduced motion
+  ([#142](https://github.com/lulivi/pyball/pull/142),
+  [`1f46dba`](https://github.com/lulivi/pyball/commit/1f46dbaa727c2d856ade2da26add69437e394103))
+
+- **web**: Shared design tokens, SVG icons and a bottom tab bar on /manage and /match
+  ([#142](https://github.com/lulivi/pyball/pull/142),
+  [`1f46dba`](https://github.com/lulivi/pyball/commit/1f46dbaa727c2d856ade2da26add69437e394103))
+
+- **web**: SVG icons in place of emoji on /manage and /match
+  ([#142](https://github.com/lulivi/pyball/pull/142),
+  [`1f46dba`](https://github.com/lulivi/pyball/commit/1f46dbaa727c2d856ade2da26add69437e394103))
+
+### Refactoring
+
+- **web**: Spacing tokens in the pages' styles ([#142](https://github.com/lulivi/pyball/pull/142),
+  [`1f46dba`](https://github.com/lulivi/pyball/commit/1f46dbaa727c2d856ade2da26add69437e394103))
+
+### Testing
+
+- **core**: Wait for the plugin to start before counting it in the reload test
+  ([#138](https://github.com/lulivi/pyball/pull/138),
+  [`17db2cc`](https://github.com/lulivi/pyball/commit/17db2ccdee2d84ae06c72b7367d5b4b38cc794bc))
+
+
 ## v18.6.0 (2026-12-14)
 
 ### Bug Fixes
