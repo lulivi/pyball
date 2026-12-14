@@ -2,6 +2,75 @@
 
 <!-- version list -->
 
+## v18.6.0 (2026-12-14)
+
+### Bug Fixes
+
+- **web**: Wait for the messages before drawing a tab opened by its URL
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+### Code Style
+
+- **web**: Give the tabs of /manage the same width
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+- **web**: Space the plugin forms of /manage apart
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+### Documentation
+
+- **adr**: Record why plugins describe their settings in a schema file
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+### Features
+
+- **core**: Serve a form for each plugin with a settings schema
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+- **web**: Ask and tell in a dialog of its own in /manage
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+- **web**: Edit plugin settings from a form in /manage
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+- **web**: Fold the export with secrets under Advanced in /manage
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+- **web**: Plugin settings form, an advanced export block and in-page dialogs in /manage
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+### Refactoring
+
+- Name the bundled plugins' settings in the web message tables
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+- Show what a plugin takes when a setting is left empty
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+- **core**: Show an empty text in a plugin's settings as an unset field
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+- **web**: Attach the secrets download link before following it
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+- **web**: Show a plugin's other keys only when it has some
+  ([#134](https://github.com/lulivi/pyball/pull/134),
+  [`107a61c`](https://github.com/lulivi/pyball/commit/107a61c1180eea54ff81fc7301d0a8517e63d964))
+
+
 ## v18.5.0 (2026-12-14)
 
 ### Bug Fixes
