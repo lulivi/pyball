@@ -1,5 +1,5 @@
-// The in-page dialog of /manage, in place of the browser's alert(), confirm() and prompt(),
-// which on a phone show the page's address over a bare box.
+// The in-page dialog of /manage, in place of the browser's native ones, which on a phone
+// show the page's address over a bare box.
 
 import { t } from '../i18n.js';
 

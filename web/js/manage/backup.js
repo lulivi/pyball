@@ -11,7 +11,10 @@ async function confirmSecrets(event) {
     event.preventDefault();
     const { href } = event.currentTarget;
     if (!await ask(t('manage.data.secrets_confirm'), 'manage.data.export_secrets')) return;
-    Object.assign(document.createElement('a'), { href, download: '' }).click();
+    const link = Object.assign(document.createElement('a'), { href, download: '' });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
 }
 
 // Review the zip picked in `input`: what its config.toml changes and ignores, if it has one,
