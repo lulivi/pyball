@@ -18,6 +18,9 @@ Cada paso de Actual y la cabecera de cada otra pestaña tienen un botón "?": ab
 explicación de esa pantalla y sus términos, y termina con un enlace a su sección de estas
 docs.
 
+Lo que la página pregunta o avisa se muestra en un diálogo propio. Antes de una acción que
+no se puede deshacer, su botón rojo la nombra y "Volver" lo deja todo como está.
+
 ### Jugadores
 
 La base de datos de jugadores: buscar, añadir, editar o quitar un jugador. "📋 Añadir

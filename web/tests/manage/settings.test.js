@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useMessages } from '../messages.js';
-import { click, loadPage, serveApi, startPage, stopPage } from '../page.js';
+import { answer, click, dialogText, loadPage, serveApi, startPage, stopPage } from '../page.js';
 
 const CONFIG = {
     core: {
@@ -76,6 +76,27 @@ describe('saving', () => {
         $('[data-key=name]').value = 'Peña';
         click('#settings-form button', 'Guardar');
         await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 });
+    });
+});
+
+describe('export with secrets', () => {
+    it('downloads only once confirmed', async () => {
+        serveApi({ 'GET /api/players': [], 'GET /api/meetups/active': null });
+        await startPage('../js/manage/main.js', '../js/manage/backup.js');
+        const downloads = [];
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function follow() {
+            downloads.push(this.getAttribute('href'));
+        });
+        const link = $('a[href="/api/export/secrets"]');
+        const press = () => link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        expect(press()).toBe(false);
+        expect(dialogText()).toContain('tokens');
+        await answer('Volver');
+        expect(downloads).toEqual([]);
+        press();
+        await answer('Exportar con secretos');
+        expect(downloads).toEqual([`${window.location.origin}/api/export/secrets`]);
+        vi.restoreAllMocks();
     });
 });
 

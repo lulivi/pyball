@@ -1,6 +1,7 @@
 import { get, post, patch, del } from '../api.js';
 import { language } from '../dates.js';
 import { t } from '../i18n.js';
+import { ask, notify } from './dialog.js';
 import { escHtml, escAttr, buildHeadWithHelp, buildPlayerCard } from './views.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────
@@ -181,7 +182,7 @@ async function addSeveralPlayers() {
         try {
             players.push(await post('/api/players', { name, group: 'regular', position: null, skill: null }));
         } catch (err) {
-            alert(t('manage.players.create_error', { message: err.message }));
+            notify(t('manage.players.create_error', { message: err.message }));
             break;
         }
         known.add(name.toLowerCase());
@@ -224,7 +225,7 @@ async function togglePlayerCard(id) {
             cardAll = false;
             await loadCardSeasons();
         } catch (e) {
-            alert(t('manage.stats.load_error'));
+            notify(t('manage.stats.load_error'));
             return;
         }
         cardId = id;
@@ -240,7 +241,7 @@ async function showAllSeasons() {
         await loadCardSeasons();
     } catch (e) {
         cardAll = false;
-        alert(t('manage.stats.load_error'));
+        notify(t('manage.stats.load_error'));
         return;
     }
     renderList();
@@ -254,7 +255,7 @@ function togglePlayerEdit(id) {
 
 async function createPlayer() {
     const name = document.getElementById('create-name').value.trim();
-    if (!name) { alert(t('error.player_name_empty')); return; }
+    if (!name) { notify(t('error.player_name_empty')); return; }
     const group = document.getElementById('create-group').dataset.selected;
     const position = document.getElementById('create-position').dataset.selected || null;
     const skill = Number(document.getElementById('create-skill').dataset.selected) || null;
@@ -262,7 +263,7 @@ async function createPlayer() {
         const created = await post('/api/players', { name, group, position, skill });
         players.push(created);
     } catch (err) {
-        alert(t('manage.players.create_error', { message: err.message }));
+        notify(t('manage.players.create_error', { message: err.message }));
         return;
     }
     createOpen = false;
@@ -271,7 +272,7 @@ async function createPlayer() {
 
 async function savePlayerEdit(id) {
     const name = document.getElementById('edit-name').value.trim();
-    if (!name) { alert(t('error.player_name_empty')); return; }
+    if (!name) { notify(t('error.player_name_empty')); return; }
     const group = document.getElementById('edit-group').dataset.selected;
     const position = document.getElementById('edit-position').dataset.selected || null;
     const skill = Number(document.getElementById('edit-skill').dataset.selected) || null;
@@ -279,7 +280,7 @@ async function savePlayerEdit(id) {
     try {
         updated = await patch(`/api/players/${id}`, { name, group, position, skill });
     } catch (err) {
-        alert(t('manage.players.save_error', { message: err.message }));
+        notify(t('manage.players.save_error', { message: err.message }));
         return;
     }
     players = players.map(p => p.id === id ? updated : p);
@@ -290,11 +291,11 @@ async function savePlayerEdit(id) {
 async function deletePlayerRow(id) {
     const player = players.find(p => p.id === id);
     if (!player) return;
-    if (!confirm(t('manage.players.confirm_delete', { name: player.name }))) return;
+    if (!await ask(t('manage.players.confirm_delete', { name: player.name }), 'common.delete')) return;
     try {
         await del(`/api/players/${id}`);
     } catch (err) {
-        alert(t('manage.players.delete_error', { message: err.message }));
+        notify(t('manage.players.delete_error', { message: err.message }));
         return;
     }
     players = players.filter(p => p.id !== id);

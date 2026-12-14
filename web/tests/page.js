@@ -13,6 +13,9 @@ const listeners = [];
 
 // Put the body of web/<name>.html, without its scripts, in the document at `url`.
 export function loadPage(name, url = `/${name}`) {
+    // jsdom has <dialog> but cannot open or close it.
+    HTMLDialogElement.prototype.showModal ??= function showModal() { this.open = true; };
+    HTMLDialogElement.prototype.close ??= function close() { this.open = false; };
     // Vitest runs from web/.
     const html = readFileSync(`${name}.html`, 'utf8');
     const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -83,6 +86,21 @@ export function click(selector, text = '') {
     const el = [...document.querySelectorAll(selector)].find(e => e.textContent.includes(text));
     if (!el) throw new Error(`no ${selector} with "${text}"`);
     el.click();
+}
+
+// The message of the dialog on top, '' when none is open.
+export function dialogText() {
+    return [...document.querySelectorAll('dialog p')].at(-1)?.textContent ?? '';
+}
+
+// Press the button of the dialog on top whose text contains `text`, and let what waited
+// for it run.
+export async function answer(text) {
+    const dialog = [...document.querySelectorAll('dialog')].at(-1);
+    const button = [...(dialog?.querySelectorAll('button') ?? [])].find(b => b.textContent.includes(text));
+    if (!button) throw new Error(`no dialog button with "${text}"`);
+    button.click();
+    await new Promise(resolve => setTimeout(resolve, 0));
 }
 
 // Type `value` into the input `selector` and fire its input event.

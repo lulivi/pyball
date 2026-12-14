@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
         web.settings.domStorageEnabled = true
         web.addJavascriptInterface(Bridge(), "PyBallApp")
         web.webViewClient = Client()
-        // Without a WebChromeClient, alert, confirm and prompt never show.
+        // Without a WebChromeClient, the import's file picker never opens.
         web.webChromeClient = Chooser()
         web.setDownloadListener { url, _, disposition, type, _ ->
             val uri = Uri.parse(url)

@@ -29,6 +29,7 @@ const PRECACHE_ASSETS = [
     '/js/match/timer.js',
     '/js/manage/main.js',
     '/js/manage/views.js',
+    '/js/manage/dialog.js',
     '/js/manage/players.js',
     '/js/manage/backup.js',
     '/js/manage/settings.js',

@@ -93,3 +93,6 @@ teams and match; it leaves them for History when it closes.
 
 **Skill level** (_nivel_): a 1 to 5 rating a manager gives a player, counted as much as
 their stats when teams are balanced.
+
+**Settings schema**: a plugin's description of its editable settings (their names, types,
+choices and labels), from which `/manage` draws its form.

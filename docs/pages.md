@@ -17,6 +17,9 @@ Each step of Current and the header of every other tab has a "?" button: it open
 explanation of that screen and its terms, and ends with a link to its section of these
 docs.
 
+What the page asks or tells shows in a dialog of its own. Before an action that cannot be
+undone, its red button names it and "Go back" leaves everything as it is.
+
 ### Players
 
 The player database: search, add, edit, or remove a player. "📋 Add several" takes one

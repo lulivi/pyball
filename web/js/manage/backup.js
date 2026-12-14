@@ -1,12 +1,17 @@
 import { upload } from '../api.js';
 import { t } from '../i18n.js';
+import { ask } from './dialog.js';
 import { escHtml } from './views.js';
 
 let picked = null;
 
-// Ask before downloading the export that holds the tokens.
-function confirmSecrets() {
-    return confirm(t('manage.data.secrets_confirm'));
+// Ask before downloading the export that holds the tokens. A click cannot wait for the
+// answer, so it is stopped and the download started once confirmed.
+async function confirmSecrets(event) {
+    event.preventDefault();
+    const { href } = event.currentTarget;
+    if (!await ask(t('manage.data.secrets_confirm'), 'manage.data.export_secrets')) return;
+    Object.assign(document.createElement('a'), { href, download: '' }).click();
 }
 
 // Review the zip picked in `input`: what its config.toml changes and ignores, if it has one,
@@ -23,7 +28,7 @@ async function importData(input) {
         if (plan) {
             picked = file;
             document.getElementById('import-review').innerHTML = buildReview(file.name, plan);
-        } else if (confirm(t('manage.data.import_confirm', { name: file.name }))) {
+        } else if (await ask(t('manage.data.import_confirm', { name: file.name }), 'manage.data.replace')) {
             await replaceData(file, false);
         }
     } catch (err) {
