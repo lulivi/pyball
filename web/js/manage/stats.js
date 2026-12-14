@@ -36,12 +36,12 @@ function buildStandings(players) {
 function buildRanking(players, count, delta) {
     const rows = players.filter(p => p[count] > 0)
         .sort((a, b) => b[count] - a[count] || a.name.localeCompare(b.name))
-        .map(p => `<tr><td>${escHtml(p.name)} ${trend(p[delta])}</td><td>${p[count]}</td></tr>`);
+        .map(p => `<tr><td>${escHtml(p.name)} ${trend(p[delta])}</td><td class="num">${p[count]}</td></tr>`);
     return `<table class="stats-table"><colgroup><col><col style="width:3rem"></colgroup>${rows.join('')}</table>`;
 }
 
 function buildPairs(pairs, a, b) {
-    const rows = pairs.map(p => `<tr><td>${escHtml(p[`${a}_name`])} + ${escHtml(p[`${b}_name`])}</td><td>${p.count}</td></tr>`);
+    const rows = pairs.map(p => `<tr><td>${escHtml(p[`${a}_name`])} + ${escHtml(p[`${b}_name`])}</td><td class="num">${p.count}</td></tr>`);
     return `<table class="stats-table"><colgroup><col><col style="width:3rem"></colgroup>${rows.join('')}</table>`;
 }
 
