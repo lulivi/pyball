@@ -306,15 +306,17 @@ function seasonLabel(year) {
 // button runs `closeFn` with `this.dataset.pid` and, when set, `this.dataset.section`.
 function buildPlayerCard(stats, id, name, closeFn, section = '') {
     const record = scope => scope.players.find(p => p.player_id === id) || {};
-    const line = (label, p) => `<tr><td>${escHtml(label)}</td><td>${p.matches_played ?? 0}</td>
-      <td>${p.wins ?? 0}-${p.draws ?? 0}-${p.losses ?? 0}</td><td>${p.goals ?? 0}</td>
-      <td>${p.assists ?? 0}</td><td>${p.points ?? 0}</td></tr>`;
+    const num = value => `<td class="num">${value ?? 0}</td>`;
+    const line = (label, p) => `<tr><td>${escHtml(label)}</td>${[
+        p.matches_played, p.wins, p.draws, p.losses, p.goals, p.assists, p.points,
+    ].map(num).join('')}</tr>`;
     const season = stats.season == null ? t('manage.card.season') : seasonLabel(stats.season);
+    const heads = ['manage.stats.played', 'manage.card.won', 'manage.card.drawn', 'manage.card.lost',
+        'manage.card.goals', 'manage.card.assists', 'manage.stats.points']
+        .map(key => `<th class="num">${t(key)}</th>`).join('');
     return `<div class="edit-panel">
       <div class="chip-primary">${escHtml(name)}</div>
-      <table class="stats-table"><tr><th></th><th>${t('manage.stats.played')}</th>
-        <th>${t('manage.stats.record')}</th><th>${t('manage.card.goals')}</th>
-        <th>${t('manage.card.assists')}</th><th>${t('manage.stats.points')}</th></tr>
+      <table class="stats-table card-table"><tr><th></th>${heads}</tr>
         ${line(season, record(stats.season_stats))}
         ${line(t('manage.stats.all_time'), record(stats.all_time))}</table>
       <div class="edit-actions">
