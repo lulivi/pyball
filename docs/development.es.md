@@ -256,6 +256,7 @@ runner nativo, también en las pull requests; los dos forman parte de `check`, a
 archivo comprimido roto para la release antes de su etiqueta. En `main`, `dist` pide a
 `semantic-release` la versión que etiquetará el job `release`, y `publish-archives`
 adjunta a esa release los ficheros probados.
+`dist` cachea lo que compila cada target; el de Linux `x86_64` comparte la caché del job `image`.
 
 El archivo de macOS arm64 se construye y prueba aparte, en `.github/workflows/macos-arm.yml`:
 los runners arm64 de GitHub suelen andar escasos de capacidad, y un job que no encuentra
@@ -276,10 +277,12 @@ selector de archivos, las descargas, deslizar para recargar y, a través de `win
 primer arranque escribe `config.toml` a partir de la plantilla con
 `listen_address = "127.0.0.1"`, el puerto 8765 y un `manage_token` aleatorio.
 
-`make dist TARGETS=android` (`scripts/dist.sh android`) ejecuta `scripts/apk.sh`, que en la imagen de `docker/Dockerfile.android` (SDK y
-NDK de Android, Gradle y Rust) compila el núcleo para `arm64-v8a` y `x86_64` como
-`libpyball.so` (Android solo ejecuta programas desde la carpeta de bibliotecas nativas de la
-app) y escribe `dist/pyball-<versión>-android.apk`.
+`make dist TARGETS=android` (`scripts/dist.sh android`) ejecuta `scripts/apk.sh`, que compila el
+núcleo para `arm64-v8a` y `x86_64` como `libpyball.so` (Android solo ejecuta programas desde
+la carpeta de bibliotecas nativas de la app) y escribe `dist/pyball-<versión>-android.apk`.
+Compila (`scripts/apk_build.sh`) en la imagen de `docker/Dockerfile.android` (SDK y NDK de
+Android, Gradle y Rust). La CI pone `APK_DOCKER=0` y compila en el runner, que ya tiene esas
+herramientas, con las versiones de NDK y Gradle que nombra ese Dockerfile.
 
 `scripts/smoke_apk.sh` instala uno en el dispositivo o emulador al que llegue `adb` y falla
 si la app no muestra `/manage` o el núcleo no escucha solo en `127.0.0.1`. El APK es la
