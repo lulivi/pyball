@@ -50,5 +50,5 @@ export const del = (path) => request('DELETE', path);
 function renderUnauthorized() {
     // English when no messages were ever loaded: the locale is behind the refused API.
     const title = has('unauthorized.title') ? t('unauthorized.title') : 'Unauthorized access';
-    document.body.innerHTML = `<h1 style="font-family:system-ui;color:#f8fafc;background:#0f172a;height:100vh;display:flex;align-items:center;justify-content:center;margin:0;">${title}</h1>`;
+    document.body.innerHTML = `<h1 style="font-family:system-ui;color:var(--text);background:var(--bg);height:100vh;display:flex;align-items:center;justify-content:center;margin:0;">${title}</h1>`;
 }

@@ -881,19 +881,19 @@ function _renderEditPanel() {
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
       ${editTeamLetters.slice(0, -1).map((letter, i) => {
           const other = editTeamLetters[i + 1];
-          return `<button class="btn-sm gray" style="flex:1;padding:5px 8px;font-size:0.78rem;white-space:nowrap;"
+          return `<button class="btn-sm gray" style="flex:1;padding:5px 8px;font-size:var(--fs-meta);white-space:nowrap;"
            onclick="swapEditTeams('${letter}','${other}')">🔄 ${escHtml(nameByLetter[letter])} ↔ ${escHtml(nameByLetter[other])}</button>`;
       }).join('')}
     </div>`;
 
     const row = (p, team) => {
         const hl = editReplacingPlayer && editReplacingPlayer.id === p.id
-            ? 'background:#431407;border-color:#ef4444;' : '';
-        const nameBtn = `<span style="color:#38bdf8;text-decoration:underline;cursor:pointer;flex:1;"
+            ? 'background:var(--rust-deep);border-color:var(--red-line);' : '';
+        const nameBtn = `<span style="color:var(--sky);text-decoration:underline;cursor:pointer;flex:1;"
       onclick="startReplacePlayer('${escAttr(p.id)}','${team}')">${escHtml(p.name)}</span>`;
         const moveButtons = editTeamLetters
             .filter(letter => letter !== team)
-            .map(letter => `<button class="btn-sm gray" style="padding:3px 8px;font-size:0.85rem;"
+            .map(letter => `<button class="btn-sm gray" style="padding:3px 8px;font-size:var(--fs-body);"
            onclick="moveToOtherTeam('${escAttr(p.id)}','${team}','${letter}')">→ ${escHtml(nameByLetter[letter])}</button>`)
             .join('');
         const removeBtn = `<button class="remove-btn"
@@ -902,7 +902,7 @@ function _renderEditPanel() {
     };
 
     const addBtn = (team) => `<button class="btn-sm gray"
-    style="width:100%;margin-top:4px;padding:4px;font-size:0.78rem;"
+    style="width:100%;margin-top:4px;padding:4px;font-size:var(--fs-meta);"
     onclick="toggleEditAdd('${team}')">${editAddOpenTeam === team ? tr('manage.edit.close') : tr('manage.edit.add')}</button>`;
 
     const gkSelector = (letter) => {
@@ -911,7 +911,7 @@ function _renderEditPanel() {
         ).join('');
         return `
         <div class="gk-row" style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-          <span style="font-size:0.78rem;color:#94a3b8;white-space:nowrap;">${tr('manage.edit.goalkeeper')}</span>
+          <span style="font-size:var(--fs-meta);color:var(--text-muted);white-space:nowrap;">${tr('manage.edit.goalkeeper')}</span>
           <select class="search-box" style="margin:0;" data-team="${letter}" onchange="setEditGoalkeeper('${letter}', this.value)">
             <option value="">${tr('common.none_m')}</option>
             ${options}
@@ -921,15 +921,15 @@ function _renderEditPanel() {
 
     const addPanel = editAddOpenTeam ? `
     <div style="margin-bottom:8px;">
-      <div class="step-label" style="font-size:0.65rem;">
+      <div class="step-label" style="font-size:var(--fs-xs);">
         ${isRoster ? tr('manage.edit.add_player') : tr('manage.edit.add_to', { team: escHtml(nameByLetter[editAddOpenTeam]) })}</div>
       ${buildAddPlayerPanel('edit-add', 'searchEditAdd()')}
     </div>` : '';
 
     const replaceSearch = editReplacingPlayer ? `
-    <div style="background:#1e293b;border:1px solid #3b82f6;border-radius:6px;padding:8px;margin-bottom:8px;">
-      <div style="font-size:0.72rem;color:#94a3b8;margin-bottom:5px;">
-        ${tr('manage.edit.replace', { name: `<strong style="color:#fca5a5;">${escHtml(editReplacingPlayer.name)}</strong>` })}</div>
+    <div style="background:var(--surface);border:1px solid var(--primary);border-radius:var(--radius-sm);padding:8px;margin-bottom:8px;">
+      <div style="font-size:var(--fs-xs);color:var(--text-muted);margin-bottom:5px;">
+        ${tr('manage.edit.replace', { name: `<strong style="color:var(--red-text);">${escHtml(editReplacingPlayer.name)}</strong>` })}</div>
       <input class="search-box" id="replace-search" type="text" placeholder="${tr('common.search_player')}"
         oninput="renderReplaceSearchResults()">
       <div id="replace-results" class="cand-list"></div>
@@ -946,7 +946,7 @@ function _renderEditPanel() {
 
     const teamBlock = (letter) => `
         <div style="margin-bottom:10px;">
-          <div class="step-label" style="font-size:0.65rem;">${escHtml(blockTitle(letter))} (${editTeams[letter].length})</div>
+          <div class="step-label" style="font-size:var(--fs-xs);">${escHtml(blockTitle(letter))} (${editTeams[letter].length})</div>
           ${editTeams[letter].map(p => row(p, letter)).join('')}
           ${addBtn(letter)}
           ${isRoster ? '' : gkSelector(letter)}

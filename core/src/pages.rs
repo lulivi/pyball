@@ -41,7 +41,7 @@ const PUBLIC_PATHS: [&str; 5] = [
     "/manifest-manage.json",
 ];
 /// The path prefixes open without a page token.
-const PUBLIC_PREFIXES: [&str; 4] = ["/icons/", "/js/", "/lang/", "/api/v1/"];
+const PUBLIC_PREFIXES: [&str; 5] = ["/css/", "/icons/", "/js/", "/lang/", "/api/v1/"];
 /// The page API routes the match token opens; a `{...}` segment matches any segment.
 const MATCH_API_ROUTES: [(Method, &str); 3] = [
     (Method::GET, "/api/settings"),
@@ -216,6 +216,7 @@ mod tests {
             .route("/match", get(|| async { "ok" }))
             .route("/manage", get(|| async { "ok" }))
             .route("/js/app.js", get(|| async { "ok" }))
+            .route("/css/tokens.css", get(|| async { "ok" }))
             .route("/api/settings", get(|| async { "ok" }))
             .route("/api/matches/active", get(|| async { "ok" }))
             .route(
@@ -387,7 +388,7 @@ mod tests {
 
     #[tokio::test]
     async fn static_assets_and_the_plugin_api_are_not_gated() {
-        for path in ["/js/app.js", "/api/v1/settings"] {
+        for path in ["/js/app.js", "/css/tokens.css", "/api/v1/settings"] {
             assert_eq!(
                 get_with_cookie(path, None).await.status,
                 StatusCode::OK,

@@ -1,0 +1,126 @@
+/* The design tokens of /manage and /match, and the rules both pages share. The pages'
+   own <style> blocks read their colours, radii and type sizes from here. */
+
+:root {
+    /* Surfaces, from the page down */
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #334155;
+    --border: #334155;
+    --border-strong: #475569;
+    --scrim: rgb(2 6 23 / 0.7);
+    --shadow: rgb(0 0 0 / 0.5);
+
+    /* Text: every pair passes 4.5:1 on --bg and --surface */
+    --text: #f8fafc;
+    --text-soft: #cbd5e1;
+    --text-muted: #94a3b8;
+    --on-color: #ffffff;
+
+    /* Accents. A button colour carries --on-color text at 4.5:1 or more. */
+    --primary: #3b82f6;
+    --blue: #2563eb;
+    --blue-strong: #1d4ed8;
+    --link: #93c5fd;
+    --sky: #38bdf8;
+    --sky-strong: #0369a1;
+    --green: #15803d;
+    --green-line: #22c55e;
+    --green-text: #4ade80;
+    --emerald-text: #34d399;
+    --emerald-line: #065f46;
+    --emerald-deep: #064e3b;
+    --teal: #0f766e;
+    --purple: #7c3aed;
+    --indigo: #4f46e5;
+    --amber: #b45309;
+    --amber-strong: #92400e;
+    --amber-line: #f59e0b;
+    --amber-border: #d97706;
+    --amber-text: #fbbf24;
+    --amber-soft: #fcd34d;
+    --amber-tint: #fef3c7;
+    --rust: #7c2d12;
+    --rust-deep: #431407;
+    --red: #b91c1c;
+    --red-bright: #f44336;
+    --red-bright-hover: #d32f2f;
+    --red-deep: #7f1d1d;
+    --red-line: #ef4444;
+    --red-soft: #f87171;
+    --red-text: #fca5a5;
+    --red-tint: #fecaca;
+
+    /* The /match scoreboard panel */
+    --scoreboard: #71717a;
+    --scoreboard-line: #a1a1aa;
+
+    /* Radii */
+    --radius-sm: 6px;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --radius-full: 999px;
+
+    /* Spacing */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+
+    /* Type: nothing below --fs-xs, inputs at --fs-input so iOS does not zoom */
+    --fs-xs: 0.75rem;
+    --fs-meta: 0.8125rem;
+    --fs-body: 0.9375rem;
+    --fs-input: 1rem;
+}
+
+:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+input, select, textarea { font-size: var(--fs-input); }
+
+/* ── Tabs ─────────────────────────────────────────── */
+.tab-bar {
+    display: flex;
+    justify-content: space-around;
+    background: var(--surface);
+    border-radius: var(--radius);
+    margin-bottom: var(--space-3);
+    padding: var(--space-1);
+    flex-shrink: 0;
+}
+
+/* ── Placeholders: no match, loading, offline ─────── */
+.no-match {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: var(--space-3);
+}
+.no-match-icon { font-size: 3rem; }
+.no-match-title { font-size: 1.4rem; font-weight: bold; }
+.no-match-msg { font-size: 1rem; color: var(--text-muted); line-height: 1.6; }
+
+.spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--surface-2);
+    border-top-color: var(--sky);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Reduced motion ───────────────────────────────── */
+/* :root raises these over the pages' own rules, which load after this file. */
+@media (prefers-reduced-motion: reduce) {
+    :root .timer-pill-muted { animation: none; }
+    :root .spinner { animation-duration: 2s; }
+    /* The keeper-change flash is an alarm: one steady tint instead of three flashes. */
+    :root #timer-flash-overlay { animation: none; opacity: 0.5; }
+}

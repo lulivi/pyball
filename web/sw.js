@@ -10,10 +10,11 @@ const PRECACHE_SHELLS = [
     '/icons/icon-512.png',
 ];
 
-// Every static ES module. These are public (no auth) and unhashed, so they can be
+// Every stylesheet and static ES module. These are public (no auth) and unhashed, so they can be
 // enumerated literally. Precaching them means an offline reopen still boots the app
 // even right after a release swapped CACHE_NAME and dropped the previous cache.
 const PRECACHE_ASSETS = [
+    '/css/tokens.css',
     '/js/api.js',
     '/js/errors.js',
     '/js/i18n.js',

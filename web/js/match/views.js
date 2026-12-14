@@ -224,7 +224,7 @@ function renderEventsTab() {
     const state = store.get();
     const eventsHtml = state.events.length > 0
         ? state.events.map((e, i) => renderEventRow(e, i)).join('')
-        : `<div class="event-log" style="color:#64748b;justify-content:center;"><em>${tr('match.events.none')}</em></div>`;
+        : `<div class="event-log" style="color:var(--text-muted);justify-content:center;"><em>${tr('match.events.none')}</em></div>`;
 
     const idleLabel = ctx.isEditMode ? tr('match.events.save_edit') : tr('match.events.save');
     const armedLabel = ctx.isEditMode
@@ -249,7 +249,7 @@ function renderEventsTab() {
                 ${ctx.isEditMode ? `<div class="edit-mode-banner">${tr('match.events.edit_banner')}</div>` : ''}
                 <div class="events-scroll">
                     <div id="event-list">
-                        <div class="event-log" style="display:flex;align-items:center;gap:4px;padding:8px 4px;font-size:0.7rem;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">
+                        <div class="event-log" style="display:flex;align-items:center;gap:4px;padding:8px 4px;font-size:var(--fs-xs);color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">
                             <span style="flex: 0 0 42px;"></span>
                             <span style="flex: 1; text-align:center;">${tr('match.events.scorer')}</span>
                             <span style="flex: 1; text-align:center;">${tr('match.events.assistant')}</span>

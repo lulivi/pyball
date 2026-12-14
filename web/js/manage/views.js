@@ -72,7 +72,7 @@ function buildPanel(i, p) {
 }
 
 function buildCandidateList(i, p) {
-    let html = `<div class="step-label" style="font-size:0.68rem;margin-bottom:4px;">${t('manage.panel.candidates')}</div><div class="cand-list">`;
+    let html = `<div class="step-label" style="font-size:var(--fs-xs);margin-bottom:4px;">${t('manage.panel.candidates')}</div><div class="cand-list">`;
     p.candidates.forEach(c => {
         const pct = Math.round(c.confidence * 100);
         html += `<div class="cand-item" onclick="pickCandidate(${i},'${c.player_id}')">
@@ -85,7 +85,7 @@ function buildCandidateList(i, p) {
 
 function buildSearch(i) {
     return `
-    <div class="step-label" style="font-size:0.68rem;margin-bottom:4px;">${t('manage.panel.search')}</div>
+    <div class="step-label" style="font-size:var(--fs-xs);margin-bottom:4px;">${t('manage.panel.search')}</div>
     <input class="search-box" id="search-${i}" type="text" placeholder="${t('manage.panel.search_placeholder')}"
       oninput="renderSearchResults(${i})">
     <div id="search-results-${i}" class="cand-list"></div>
