@@ -11,6 +11,7 @@ import { formatDate, loadSettings, ready } from '../dates.js';
 import { ask, askNumber, notify } from './dialog.js';
 import { t as tr, translatePage } from '../i18n.js';
 import { icon } from '../icons.js';
+import '../tabs.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────────
 let allPlayers = [];        // [{id, name}, ...] from /api/players
@@ -37,7 +38,12 @@ const TABS = ['players', 'current', 'history', 'stats', 'settings'];
 // Show a tab and keep it in the URL hash, so a reload stays on it.
 function showTab(name) {
     document.querySelectorAll('.tab-view').forEach(v => v.classList.toggle('active', v.id === 'tab-' + name));
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.tab-btn').forEach(b => {
+        const selected = b.dataset.tab === name;
+        b.classList.toggle('active', selected);
+        b.setAttribute('aria-selected', selected);
+        b.tabIndex = selected ? 0 : -1;
+    });
     history.replaceState(null, '', '#' + name);
 }
 

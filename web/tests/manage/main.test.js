@@ -95,6 +95,23 @@ describe('bootstrap', () => {
         expect($('#tab-current').classList.contains('active')).toBe(false);
     });
 
+    it('selects tabs from the keyboard, the selected one the only one Tab reaches', async () => {
+        await open({ 'GET /api/players': [{ id: 'p1', name: 'Ana', group: 'regular' }] });
+        const tabs = () => [...document.querySelectorAll('[role="tab"]')]
+            .map(tab => [tab.dataset.tab, tab.getAttribute('aria-selected'), tab.tabIndex]);
+        expect(tabs()).toEqual([['players', 'false', -1], ['current', 'true', 0],
+            ['history', 'false', -1], ['stats', 'false', -1], ['settings', 'false', -1]]);
+        $('#tab-btn-current').focus();
+        $('#tab-btn-current').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+        expect(location.hash).toBe('#players');
+        expect(document.activeElement.id).toBe('tab-btn-players');
+        expect(tabs()[0]).toEqual(['players', 'true', 0]);
+        expect($('#tab-players').getAttribute('aria-labelledby')).toBe('tab-btn-players');
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        expect(location.hash).toBe('#current');
+        expect(document.activeElement.id).toBe('tab-btn-current');
+    });
+
     it('offers the three ways to create a meetup when none is active', async () => {
         await open({});
         expect($('#step-paste').style.display).toBe('block');

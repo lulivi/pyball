@@ -298,6 +298,28 @@ describe('edit mode', () => {
     });
 });
 
+describe('tab bar', () => {
+    const selected = () => texts('[role="tab"][aria-selected="true"]');
+    const press = key => document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true }));
+
+    it('moves between tabs with the arrow keys, Home and End, keeping the focus', async () => {
+        await open(FRESH_URL);
+        expect(texts('[role="tab"]')).toEqual(['Tiempo', 'Jugadores', 'Resultados']);
+        expect(selected()).toEqual(['Jugadores']);
+        expect([...document.querySelectorAll('[role="tab"]')].map(tab => tab.tabIndex))
+            .toEqual([-1, 0, -1]);
+        $('[role="tab"][aria-selected="true"]').focus();
+        for (const [key, tab] of [['ArrowRight', 'Resultados'], ['ArrowRight', 'Tiempo'],
+            ['ArrowLeft', 'Resultados'], ['Home', 'Tiempo'], ['End', 'Resultados']]) {
+            press(key);
+            expect(selected()).toEqual([tab]);
+            expect(document.activeElement.textContent).toBe(tab);
+        }
+        expect($('.save-btn')).not.toBeNull();
+    });
+});
+
 describe('timers', () => {
     it('counts down, flashes on each period and resets', async () => {
         await open(FRESH_URL);

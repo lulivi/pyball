@@ -1,6 +1,7 @@
 import { get, ApiError } from '../api.js';
 import { hasMessages, t as tr, translatePage } from '../i18n.js';
 import { loadPersisted } from '../store.js';
+import '../tabs.js';
 import {
     ctx, store, enablePersistence, persistStateNow, saveTeamsSnapshot, clearSaved,
     applyTeamColors, STATE_KEY, TEAMS_KEY,

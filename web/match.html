@@ -112,31 +112,12 @@
         .btn-a { background: var(--color-light); color: var(--color-light-text); }
         .btn-b { background: var(--color-dark); color: var(--color-dark-text); }
 
-        /* ── TABS ────────────────────────────────────────── */
+        /* ── TABS: the view above, the bar at the bottom (css/tokens.css) ── */
+        .tab-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+        .tab-bar { margin: 8px -12px 0; }
 
-        .tab-btn {
-            flex: 1;
-            padding: 8px 3px;
-            font-size: 1rem;
-            font-weight: bold;
-            color: var(--text-muted);
-            background: transparent;
-            border: none;
-            border-radius: var(--radius-sm);
-            cursor: pointer;
-            text-align: center;
-        }
 
-        .tab-btn.active {
-            background: var(--surface-2);
-            color: var(--text);
-        }
 
-        .tab-icon {
-            display: block;
-            line-height: 0;
-            margin-bottom: 2px;
-        }
 
         #event-list {
             padding: 6px 10px;

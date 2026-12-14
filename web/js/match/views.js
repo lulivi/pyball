@@ -319,20 +319,30 @@ function renderIdleScreen() {
         </div>`;
 }
 
+// One tab of the bar: selected when it is the active tab, the only one Tab reaches.
+function renderTab(name, iconName, label) {
+    const selected = store.get().activeTab === name;
+    return `<button class="tab-btn${selected ? ' active' : ''}" role="tab" aria-selected="${selected}"`
+        + ` aria-controls="match-panel" tabindex="${selected ? 0 : -1}" onclick="setTab('${name}')">`
+        + `<span class="tab-icon">${icon(iconName, 24)}</span>${label}</button>`;
+}
+
 function renderApp() {
     const state = store.get();
     const prevScrollTop = document.querySelector('.events-scroll')?.scrollTop ?? 0;
     document.getElementById('app').innerHTML = `
-            <div style="height:100vh;height:100svh;display:flex;flex-direction:column;padding:8px 12px 12px;">
+            <div style="height:100vh;height:100svh;display:flex;flex-direction:column;padding:8px 12px 0;">
                 <div class="match-date">${formatDate(ctx.meetupDate)}${renderTimerPill()}</div>
-                <div class="tab-bar">
-                    ${ctx.isEditMode ? '' : `<button class="tab-btn ${state.activeTab === 'timer' ? 'active' : ''}" onclick="setTab('timer')"><span class="tab-icon">${icon('timer', 24)}</span>${tr('match.tab.timer')}</button>`}
-                    <button class="tab-btn ${state.activeTab === 'players' ? 'active' : ''}" onclick="setTab('players')"><span class="tab-icon">${icon('users', 24)}</span>${tr('match.tab.players')}</button>
-                    <button class="tab-btn ${state.activeTab === 'events' ? 'active' : ''}" onclick="setTab('events')"><span class="tab-icon">${icon('clipboard-list', 24)}</span>${tr('match.tab.events')}</button>
-                </div>
+                <div class="tab-panel" id="match-panel" role="tabpanel">
                 ${state.activeTab === 'timer' && !ctx.isEditMode ? renderTimerTab() : ''}
                 ${state.activeTab === 'players' ? renderPlayersTab() : ''}
                 ${state.activeTab === 'events' ? renderEventsTab() : ''}
+                </div>
+                <div class="tab-bar" role="tablist">
+                    ${ctx.isEditMode ? '' : renderTab('timer', 'timer', tr('match.tab.timer'))}
+                    ${renderTab('players', 'users', tr('match.tab.players'))}
+                    ${renderTab('events', 'clipboard-list', tr('match.tab.events'))}
+                </div>
             </div>
         `;
     const scrollEl = document.querySelector('.events-scroll');

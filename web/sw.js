@@ -23,6 +23,7 @@ const PRECACHE_ASSETS = [
     '/lang/es.json',
     '/lang/es_ES.json',
     '/js/store.js',
+    '/js/tabs.js',
     '/js/dates.js',
     '/js/match/main.js',
     '/js/match/state.js',
