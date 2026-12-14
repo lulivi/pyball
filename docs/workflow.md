@@ -170,9 +170,10 @@ never needs this — it closes itself the moment its one match finishes.
   `⚪ White (1W 1D 0L)`), then each round shows just its score and its own events list.
   Telegram's post-match message uses this same format.
 - **`/manage` → "Stats" tab:** the season's standings, top scorers and assisters, chemistry
-  pairs and winning pairs, with a picker for past seasons and for all time. Tap a player's
-  name here, or the 📊 button in "Players", for their card: matches played, wins, draws, losses, goals,
-  assists and points, for the season and for all time. It works with no Telegram bot.
+  pairs and winning pairs, with a picker for past seasons and for all time. Each player's record, goals and
+  assists show in the standings. It works with no Telegram bot. In "Players", the 📊 button
+  of a player opens their card: the same numbers for the season and for all time, side by
+  side.
 - **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) posts season or all-time stats as
   an image. The standings rank by points; on equal points, the player with fewer
   matches played ranks first.

@@ -632,7 +632,7 @@ describe('estadísticas tab', () => {
         expect(requests.filter(([route]) => route.startsWith('GET /api/stats'))).toHaveLength(2);
     });
 
-    it('opens a card in place of a row, in Players and in Stats, one at a time', async () => {
+    it('opens a card in place of a row in Players, one at a time', async () => {
         const requests = await open({
             'GET /api/players': [
                 { id: 'p1', name: 'Ana', group: 'regular' }, { id: 'p9', name: 'Nuevo', group: 'regular' },
@@ -657,31 +657,16 @@ describe('estadísticas tab', () => {
         expect(card('#player-list')[1]).toBe('2026-27 0 0 0 0 0 0 0');
         click('#player-list .edit-btn[data-pid="p1"]');
         expect($('#player-list .stats-table')).toBeNull();
-        click('.tab-btn', 'Estadísticas');
-        await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
-        const before = requests.length;
-        click('#tab-stats .stats-table button.link', 'Bea');
-        expect($('#tab-stats .edit-panel .chip-primary').textContent).toBe('Bea');
-        expect(card('#tab-stats')[1]).toBe('2026-27 2 1 0 1 0 2 3');
-        expect($('button.link[data-section="standings"][data-name="Bea"]')).toBeNull();
-        expect(requests).toHaveLength(before);
-        click('#tab-stats .edit-panel button', 'Cerrar');
-        expect($('#tab-stats .edit-panel')).toBeNull();
-        expect($('button.link[data-section="standings"][data-name="Bea"]')).not.toBeNull();
+        expect(requests.filter(([route]) => route === 'GET /api/stats')).toHaveLength(2);
     });
 
-    it('draws the scorers and assisters side by side, and opens their card under the pair', async () => {
+    it('draws the scorers and assisters side by side, with nothing to tap', async () => {
         await open({ 'GET /api/stats': REPLY });
         click('.tab-btn', 'Estadísticas');
         await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
         const halves = [...document.querySelectorAll('.stats-halves > div')];
         expect(halves.map(h => h.querySelector('.step-label').textContent)).toEqual(['Máximos goleadores', 'Máximos asistentes']);
-        click('.stats-halves button.link', 'Ana');
-        expect($('.stats-halves button.link[data-name="Ana"]')).not.toBeNull();
-        expect($('.stats-halves .edit-panel')).toBeNull();
-        expect($('.stats-halves + .edit-panel .chip-primary').textContent).toBe('Ana');
-        click('.stats-halves + .edit-panel button', 'Cerrar');
-        expect($('.edit-panel')).toBeNull();
+        expect($('#tab-stats button:not(.help-btn)')).toBeNull();
     });
 
     it('says so when no meetup has finished, and has its help panel', async () => {

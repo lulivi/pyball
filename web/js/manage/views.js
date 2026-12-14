@@ -303,8 +303,8 @@ function seasonLabel(year) {
 
 // The card of a player, a panel for the place of their row: the season of `stats`, a
 // /api/stats reply, and all time, with zeros for a player with no finished match. Its close
-// button runs `closeFn` with `this.dataset.pid` and, when set, `this.dataset.section`.
-function buildPlayerCard(stats, id, name, closeFn, section = '') {
+// button runs `closeFn` with `this.dataset.pid`.
+function buildPlayerCard(stats, id, name, closeFn) {
     const record = scope => scope.players.find(p => p.player_id === id) || {};
     const num = (value, i, all) => `<td class="num${i === all.length - 1 ? ' pts' : ''}">${value ?? 0}</td>`;
     const line = (label, p) => `<tr><td>${escHtml(label)}</td>${[
@@ -320,7 +320,7 @@ function buildPlayerCard(stats, id, name, closeFn, section = '') {
         ${line(season, record(stats.season_stats))}
         ${line(t('manage.stats.all_time'), record(stats.all_time))}</table>
       <div class="edit-actions">
-        <button class="btn-sm gray" data-pid="${escHtml(id)}" data-section="${escHtml(section)}"
+        <button class="btn-sm gray" data-pid="${escHtml(id)}"
           onclick="${closeFn}">${t('manage.players.close')}</button>
       </div>
     </div>`;

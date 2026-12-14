@@ -20,8 +20,9 @@ docs.
 ### Players
 
 The player database: search, add, edit, or remove a player. "📋 Add several" takes one
-name per line and adds each as a regular, skipping the names already in the club. Its 📊 button opens the player's
-[card](#stats).
+name per line and adds each as a regular, skipping the names already in the club. The 📊 button of a player opens their card in place of
+their row: matches played, wins, draws, losses, goals, assists and points, for the current
+season and for all time, side by side.
 
 ### Current
 
@@ -46,9 +47,9 @@ The standings, top scorers and assisters, chemistry pairs and winning pairs of a
 all time, with the rank change since the meetup before, from the finished meetups. A picker
 lists the seasons that have finished meetups, newest first, then "All time"; it opens on the
 current season, or the newest one with finished meetups. The numbers are those of the stats
-image and of Telegram's `/meetup_stats`. Tapping a player's name here, or the 📊 button in Players, opens
-their card: matches played, wins, draws, losses, goals, assists and points, for the season
-shown (the current one from Players) and for all time. It needs no Telegram bot.
+image and of Telegram's `/meetup_stats`. Each player's matches played, wins, draws, losses, goals,
+assists and points show in the standings, for the season or for all time. It needs no
+Telegram bot.
 
 ### Settings
 

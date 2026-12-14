@@ -1,11 +1,10 @@
 import { get } from '../api.js';
 import { t } from '../i18n.js';
-import { escHtml, buildHeadWithHelp, buildPlayerCard, seasonLabel } from './views.js';
+import { escHtml, buildHeadWithHelp, seasonLabel } from './views.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────
 let data = null;          // the last /api/stats reply
 let view = 'season';      // 'season' or 'alltime': what the picker shows
-let card = null;          // {section, id, name}: the player whose card replaces a row, if any
 
 // The triangle, dash or nothing that shows how far a player moved in a ranking.
 function trend(delta) {
@@ -15,41 +14,18 @@ function trend(delta) {
     return '<span class="same">–</span>';
 }
 
-// A player's name, which opens the card of the player in the row of `section`.
-function nameLink(section, id, name) {
-    return `<button class="link" data-section="${section}" data-pid="${escHtml(id)}" data-name="${escHtml(name)}"
-      onclick="toggleStatsCard(this.dataset.section, this.dataset.pid, this.dataset.name)">${escHtml(name)}</button>`;
-}
-
-// The sections drawn side by side, too narrow for a card: theirs opens under the pair.
-const HALVES = ['scorers', 'assisters'];
-
-// The card of the open player, with its close button.
-function openCard(section) {
-    const close = 'toggleStatsCard(this.dataset.section, this.dataset.pid)';
-    return buildPlayerCard(data, card.id, card.name, close, section);
-}
-
-// A row of `section` with `cells`, or the card of the player open in it, in its place.
-function row(section, ids, cols, cells) {
-    if (card && card.section === section && !HALVES.includes(section) && ids.includes(card.id)) {
-        return `<tr><td colspan="${cols}">${openCard(section)}</td></tr>`;
-    }
-    return `<tr>${cells}</tr>`;
-}
-
 const COLUMNS = ['manage.stats.played', 'manage.card.won', 'manage.card.drawn', 'manage.card.lost',
     'manage.card.goals', 'manage.card.assists'];
 
 // The standings as the stats image draws them: rank, player with their rank change, the
 // record, goals and assists, and the points last and highlighted.
 function buildStandings(players) {
-    const rows = players.filter(p => p.matches_played > 0).map((p, i) => row('standings', [p.player_id], 9, `
-      <td class="num">${i + 1}</td><td>${trend(p.points_rank_delta)} ${nameLink('standings', p.player_id, p.name)}</td>
+    const rows = players.filter(p => p.matches_played > 0).map((p, i) => `<tr>
+      <td class="num">${i + 1}</td><td>${trend(p.points_rank_delta)} ${escHtml(p.name)}</td>
       ${[p.matches_played, p.wins, p.draws, p.losses, p.goals, p.assists].map(v => `<td class="num">${v}</td>`).join('')}
-      <td class="num pts">${p.points}</td>`));
+      <td class="num pts">${p.points}</td></tr>`);
     const heads = COLUMNS.map(key => `<th class="num">${t(key)}</th>`).join('');
-    // Fixed widths, so that replacing a row by a card does not resize the columns.
+    // Fixed widths, so that the columns do not depend on the names.
     const widths = ['1.8rem', '', '2.2rem', '1.8rem', '1.8rem', '1.8rem', '2.4rem', '2.4rem', '2.4rem'];
     const cols = widths.map(w => `<col${w ? ` style="width:${w}"` : ''}>`).join('');
     return `<table class="stats-table standings"><colgroup>${cols}</colgroup><tr><th class="num">#</th><th>${t('manage.stats.player')}</th>
@@ -57,17 +33,15 @@ function buildStandings(players) {
 }
 
 // The players with a count above zero, most first, then by name as the stats image does.
-function buildRanking(section, players, count, delta) {
+function buildRanking(players, count, delta) {
     const rows = players.filter(p => p[count] > 0)
         .sort((a, b) => b[count] - a[count] || a.name.localeCompare(b.name))
-        .map(p => row(section, [p.player_id], 2,
-            `<td>${nameLink(section, p.player_id, p.name)} ${trend(p[delta])}</td><td>${p[count]}</td>`));
+        .map(p => `<tr><td>${escHtml(p.name)} ${trend(p[delta])}</td><td>${p[count]}</td></tr>`);
     return `<table class="stats-table"><colgroup><col><col style="width:3rem"></colgroup>${rows.join('')}</table>`;
 }
 
-function buildPairs(section, pairs, a, b) {
-    const rows = pairs.map(p => row(section, [p[`${a}_id`], p[`${b}_id`]], 2,
-        `<td>${nameLink(section, p[`${a}_id`], p[`${a}_name`])} + ${nameLink(section, p[`${b}_id`], p[`${b}_name`])}</td><td>${p.count}</td>`));
+function buildPairs(pairs, a, b) {
+    const rows = pairs.map(p => `<tr><td>${escHtml(p[`${a}_name`])} + ${escHtml(p[`${b}_name`])}</td><td>${p.count}</td></tr>`);
     return `<table class="stats-table"><colgroup><col><col style="width:3rem"></colgroup>${rows.join('')}</table>`;
 }
 
@@ -92,12 +66,11 @@ function render() {
       <select class="search-box" id="stats-season" onchange="pickStatsSeason(this.value)">${options.join('')}</select>
       ${buildSection('manage.stats.standings', buildStandings(stats.players))}
       <div class="stats-halves">
-        <div>${buildSection('manage.stats.scorers', buildRanking('scorers', stats.players, 'goals', 'goals_rank_delta'))}</div>
-        <div>${buildSection('manage.stats.assisters', buildRanking('assisters', stats.players, 'assists', 'assists_rank_delta'))}</div>
+        <div>${buildSection('manage.stats.scorers', buildRanking(stats.players, 'goals', 'goals_rank_delta'))}</div>
+        <div>${buildSection('manage.stats.assisters', buildRanking(stats.players, 'assists', 'assists_rank_delta'))}</div>
       </div>
-      ${card && HALVES.includes(card.section) ? openCard(card.section) : ''}
-      ${buildSection('manage.stats.chemistry', buildPairs('chemistry', stats.chemistry, 'scorer', 'assistant'))}
-      ${buildSection('manage.stats.winning_pairs', buildPairs('winning_pairs', stats.winning_pairs, 'player_a', 'player_b'))}`;
+      ${buildSection('manage.stats.chemistry', buildPairs(stats.chemistry, 'scorer', 'assistant'))}
+      ${buildSection('manage.stats.winning_pairs', buildPairs(stats.winning_pairs, 'player_a', 'player_b'))}`;
 }
 
 async function fetchStats(season) {
@@ -115,13 +88,11 @@ async function fetchStats(season) {
 async function loadStats() {
     document.getElementById('tab-stats').innerHTML = `<div class="empty-state">${t('common.loading')}</div>`;
     view = 'season';
-    card = null;
     if (await fetchStats()) render();
 }
 
 // The picker's choice: a season starts in that year; all time is already in the reply.
 async function pickStatsSeason(value) {
-    card = null;
     if (value === 'alltime') {
         view = 'alltime';
     } else {
@@ -131,12 +102,6 @@ async function pickStatsSeason(value) {
     render();
 }
 
-// Open the card of a player in place of their row, or close it when it is open there.
-function toggleStatsCard(section, id, name) {
-    card = card && card.section === section && card.id === id ? null : { section, id, name };
-    render();
-}
-
-Object.assign(window, { loadStats, pickStatsSeason, toggleStatsCard });
+Object.assign(window, { loadStats, pickStatsSeason });
 
 if (location.hash === '#stats') loadStats();
