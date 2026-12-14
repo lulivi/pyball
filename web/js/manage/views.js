@@ -296,7 +296,45 @@ function buildTeamButtonsRow(redo = false) {
     </div>`;
 }
 
+// "2025-26" for the season that starts in 2025.
+function seasonLabel(year) {
+    return `${year}-${String(year + 1).slice(2)}`;
+}
+
+// The card of a player, a panel for the place of their row: a line for each of
+// `card.seasons`, `[year, scope]` pairs newest first, and for all time, with zeros for a
+// player with no finished match. A button runs `moreFn` to show the `card.hidden` older
+// seasons left out, and the close button `closeFn`, both with `this.dataset.pid`.
+function buildPlayerCard(card, id, name, closeFn, moreFn) {
+    const record = scope => scope.players.find(p => p.player_id === id) || {};
+    const num = (value, i, all) => `<td class="num${i === all.length - 1 ? ' pts' : ''}">${value ?? 0}</td>`;
+    const line = (label, scope) => {
+        const p = record(scope);
+        return `<tr><td>${escHtml(label)}</td>${[
+            p.matches_played, p.wins, p.draws, p.losses, p.goals, p.assists, p.points,
+        ].map(num).join('')}</tr>`;
+    };
+    const heads = ['manage.stats.played', 'manage.card.won', 'manage.card.drawn', 'manage.card.lost',
+        'manage.card.goals', 'manage.card.assists', 'manage.stats.points']
+        .map((key, i, all) => `<th class="num${i === all.length - 1 ? ' pts' : ''}">${t(key)}</th>`).join('');
+    const more = card.hidden > 0
+        ? `<button class="btn-sm gray" data-pid="${escHtml(id)}" onclick="${moreFn}">${t('manage.card.more', { count: card.hidden })}</button>`
+        : '';
+    return `<div class="edit-panel">
+      <div class="chip-primary">${escHtml(name)}</div>
+      <table class="stats-table card-table"><tr><th></th>${heads}</tr>
+        ${card.seasons.map(([year, scope]) => line(seasonLabel(year), scope)).join('')}
+        ${line(t('manage.stats.all_time'), card.all_time)}</table>
+      <div class="edit-actions">
+        ${more}
+        <button class="btn-sm gray" data-pid="${escHtml(id)}"
+          onclick="${closeFn}">${t('manage.players.close')}</button>
+      </div>
+    </div>`;
+}
+
 export {
+    seasonLabel, buildPlayerCard,
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
     buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,

@@ -10,8 +10,8 @@ instead.
 
 ## `/manage`
 
-The admin page. Four tabs; the open one is kept in the URL (`/manage#players`,
-`#current`, `#history`, `#settings`), so a reload stays on it:
+The admin page. Five tabs; the open one is kept in the URL (`/manage#players`,
+`#current`, `#history`, `#stats`, `#settings`), so a reload stays on it:
 
 Each step of Current and the header of every other tab has a "?" button: it opens a short
 explanation of that screen and its terms, and ends with a link to its section of these
@@ -20,7 +20,9 @@ docs.
 ### Players
 
 The player database: search, add, edit, or remove a player. "📋 Add several" takes one
-name per line and adds each as a regular, skipping the names already in the club.
+name per line and adds each as a regular, skipping the names already in the club. The 📊 button of a player opens their card in place of
+their row: matches played, wins, draws, losses, goals, assists and points, for each of the
+latest five seasons and for all time, one line each; "All seasons" adds the older ones.
 
 ### Current
 
@@ -38,6 +40,16 @@ meetup is active.
 
 History of every closed meetup, newest first, each expandable into its summary — see
 [step 6](workflow.md#6-view-stats).
+
+### Stats
+
+The standings, top scorers and assisters, chemistry pairs and winning pairs of a season or of
+all time, with the rank change since the meetup before, from the finished meetups. A picker
+lists the seasons that have finished meetups, newest first, then "All time"; it opens on the
+current season, or the newest one with finished meetups. The numbers are those of the stats
+image and of Telegram's `/meetup_stats`. Each player's matches played, wins, draws, losses, goals,
+assists and points show in the standings, for the season or for all time. It needs no
+Telegram bot.
 
 ### Settings
 

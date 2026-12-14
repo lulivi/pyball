@@ -1,13 +1,17 @@
 import { get, post, patch, del } from '../api.js';
 import { language } from '../dates.js';
 import { t } from '../i18n.js';
-import { escHtml, escAttr, buildHeadWithHelp } from './views.js';
+import { escHtml, escAttr, buildHeadWithHelp, buildPlayerCard } from './views.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────
 let players = [];          // [{id, name, group, position, skill?}, ...]
 let createOpen = false;
 let bulkOpen = false;      // the "add several" textarea open?
 let bulkResult = '';       // what the last "add several" did, shown under the buttons
+let cardId = null;         // id of the row whose card is open, or null
+let cardStats = null;      // the /api/stats reply of the open card: its all-time stats and seasons
+let cardSeasons = {};      // season year -> the stats of that season, for the open card
+let cardAll = false;       // the open card shows every season, not just the latest ones
 let editingId = null;      // id of the row currently in edit mode, or null
 let searchQuery = '';      // current search-box filter text
 
@@ -60,7 +64,9 @@ function _visiblePlayersHtml() {
     const visible = searchQuery
         ? sorted.filter(p => p.name.toLowerCase().includes(searchQuery))
         : sorted;
-    return visible.map(p => editingId === p.id ? buildEditRow(p) : buildRow(p)).join('');
+    const row = p => editingId === p.id ? buildEditRow(p) : cardId === p.id
+        ? buildPlayerCard(cardData(), p.id, p.name, 'togglePlayerCard(this.dataset.pid)', 'showAllSeasons()') : buildRow(p);
+    return visible.map(row).join('');
 }
 
 function filterPlayers() {
@@ -77,7 +83,10 @@ function buildRow(p) {
         <div class="chip-primary">${escHtml(p.name)}</div>
         <div class="cand-score">${groupLabel} · ${posLabel}${p.skill ? ` · ${p.skill}/5` : ''}</div>
       </div>
-      <button class="btn-sm gray" style="padding:3px 8px;" data-pid="${escHtml(p.id)}"
+      <button class="btn-sm gray card-btn" style="padding:3px 8px;" data-pid="${escHtml(p.id)}"
+        data-name="${escHtml(p.name)}" aria-label="${escHtml(t('manage.tab.stats'))}"
+        onclick="togglePlayerCard(this.dataset.pid)">📊</button>
+      <button class="btn-sm gray edit-btn" style="padding:3px 8px;" data-pid="${escHtml(p.id)}"
         onclick="togglePlayerEdit(this.dataset.pid)">✏️</button>
       <button class="remove-btn" data-pid="${escHtml(p.id)}"
         onclick="deletePlayerRow(this.dataset.pid)">✕</button>
@@ -183,8 +192,63 @@ async function addSeveralPlayers() {
     render();
 }
 
+// The seasons a card shows when it is not asked for all: the latest ones.
+const CARD_SEASONS = 5;
+
+// What the open card draws: the seasons it shows, newest first, all time and how many older
+// seasons are left out.
+function cardData() {
+    const years = cardStats.seasons.slice(0, cardAll ? undefined : CARD_SEASONS);
+    return {
+        seasons: years.map(year => [year, cardSeasons[year]]),
+        all_time: cardStats.all_time,
+        hidden: cardStats.seasons.length - years.length,
+    };
+}
+
+// Fetch the stats of the seasons the open card shows and does not have yet.
+async function loadCardSeasons() {
+    const years = cardData().seasons.map(([year]) => year).filter(year => !cardSeasons[year]);
+    const replies = await Promise.all(years.map(year => get(`/api/stats?season=${year}`)));
+    years.forEach((year, i) => { cardSeasons[year] = replies[i].season_stats; });
+}
+
+// Open the card of a player in place of their row, or close it when it is open; one at a time.
+async function togglePlayerCard(id) {
+    if (cardId === id) {
+        cardId = null;
+    } else {
+        try {
+            cardStats = await get('/api/stats');
+            cardSeasons = cardStats.season == null ? {} : { [cardStats.season]: cardStats.season_stats };
+            cardAll = false;
+            await loadCardSeasons();
+        } catch (e) {
+            alert(t('manage.stats.load_error'));
+            return;
+        }
+        cardId = id;
+        editingId = null;
+    }
+    renderList();
+}
+
+// Show every season on the open card, fetching the older ones.
+async function showAllSeasons() {
+    cardAll = true;
+    try {
+        await loadCardSeasons();
+    } catch (e) {
+        cardAll = false;
+        alert(t('manage.stats.load_error'));
+        return;
+    }
+    renderList();
+}
+
 function togglePlayerEdit(id) {
     editingId = id;
+    cardId = null;
     renderList();
 }
 
@@ -244,6 +308,8 @@ Object.assign(window, {
     addSeveralPlayers,
     createPlayer,
     togglePlayerEdit,
+    togglePlayerCard,
+    showAllSeasons,
     savePlayerEdit,
     deletePlayerRow,
     filterPlayers,

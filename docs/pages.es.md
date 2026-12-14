@@ -11,8 +11,8 @@ enlaza a ambos en su lugar.
 
 ## `/manage`
 
-La página de administración. Cuatro pestañas; la abierta se guarda en la URL
-(`/manage#players`, `#current`, `#history`, `#settings`), así que al recargar sigue en ella:
+La página de administración. Cinco pestañas; la abierta se guarda en la URL
+(`/manage#players`, `#current`, `#history`, `#stats`, `#settings`), así que al recargar sigue en ella:
 
 Cada paso de Actual y la cabecera de cada otra pestaña tienen un botón "?": abre una breve
 explicación de esa pantalla y sus términos, y termina con un enlace a su sección de estas
@@ -22,7 +22,10 @@ docs.
 
 La base de datos de jugadores: buscar, añadir, editar o quitar un jugador. "📋 Añadir
 varios" toma un nombre por línea y añade cada uno como titular, omitiendo los nombres que
-ya están en el club.
+ya están en el club. El botón 📊 de un jugador abre su ficha en lugar de
+su fila: partidos jugados, victorias, empates, derrotas, goles, asistencias y puntos, de cada
+una de las últimas cinco temporadas y de todo el histórico, una línea cada uno; "Todas"
+añade las más antiguas.
 
 ### Actual
 
@@ -40,6 +43,18 @@ hay ningún partido activo.
 
 Historial de todos los partidos cerrados, del más reciente al más antiguo, cada uno
 desplegable en su resumen — ver [paso 6](workflow.es.md#6-ver-estadísticas).
+
+### Estadísticas
+
+La clasificación, los máximos goleadores y asistentes, las conexiones letales y las parejas
+ganadoras de una temporada o de todo el histórico, con el cambio de posición desde la
+convocatoria anterior, a partir de las convocatorias terminadas. Un selector lista las
+temporadas con convocatorias terminadas, de la más reciente a la más antigua, y luego
+"Histórico"; se abre en la temporada actual, o en la más reciente con convocatorias
+terminadas. Los números son los de la imagen de estadísticas y los de `/meetup_stats` de
+Telegram. Los partidos jugados, victorias, empates, derrotas, goles, asistencias y puntos de cada
+jugador salen en la clasificación, de la temporada o de todo el histórico. No necesita un
+bot de Telegram.
 
 ### Ajustes
 

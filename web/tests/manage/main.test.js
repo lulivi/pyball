@@ -56,7 +56,7 @@ afterEach(() => {
 
 async function open(routes) {
     const requests = serveApi(routes);
-    await startPage('../js/manage/main.js', '../js/manage/players.js');
+    await startPage('../js/manage/main.js', '../js/manage/players.js', '../js/manage/stats.js');
     await vi.waitFor(() => expect($('.spinner')).toBeNull());
     return requests;
 }
@@ -537,11 +537,11 @@ describe('jugadores tab', () => {
         await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
         expect($('#player-count-label').textContent).toBe('Jugadores (3)');
         expect(rows()).toEqual([
-            'Bruno Titular · Defensa ✏️ ✕', 'Zoe Titular · Portero ✏️ ✕',
-            'Ana Suplente · — ✏️ ✕',
+            'Bruno Titular · Defensa 📊 ✏️ ✕', 'Zoe Titular · Portero 📊 ✏️ ✕',
+            'Ana Suplente · — 📊 ✏️ ✕',
         ]);
         type('#player-search', ' BRU ');
-        expect(rows()).toEqual(['Bruno Titular · Defensa ✏️ ✕']);
+        expect(rows()).toEqual(['Bruno Titular · Defensa 📊 ✏️ ✕']);
         type('#player-search', '');
 
         click('button', 'Nuevo jugador');
@@ -555,12 +555,12 @@ describe('jugadores tab', () => {
         expect(requests.at(-1)).toEqual(['POST /api/players',
             { name: 'Carmen', group: 'substitute', position: 'delantero', skill: null }]);
 
-        $('#player-list [data-pid="p3"]').click();
+        $('#player-list .edit-btn[data-pid="p3"]').click();
         click('#edit-group .pill', 'Suplente');
         click('#edit-position .pill', 'Ninguna');
         click('#edit-skill .pill', '4');
         click('button', 'Guardar');
-        await vi.waitFor(() => expect(rows()).toContain('Bruno Suplente · — · 4/5 ✏️ ✕'));
+        await vi.waitFor(() => expect(rows()).toContain('Bruno Suplente · — · 4/5 📊 ✏️ ✕'));
 
         confirm.mockReturnValueOnce(false);
         $('.remove-btn[data-pid="p2"]').click();
@@ -586,5 +586,123 @@ describe('jugadores tab', () => {
         click('button', 'Crear');
         await vi.waitFor(() => expect(alert)
             .toHaveBeenCalledWith('Error al crear jugador: Ya existe un jugador llamado "Ana".'));
+    });
+});
+
+describe('estadísticas tab', () => {
+    const line = (id, name, wins, goals, assists, delta) => ({
+        player_id: id, name, matches_played: wins + 1, wins, draws: 0, losses: 1, points: wins * 3,
+        goals, assists, own_goals: 0, points_rank_delta: delta, goals_rank_delta: null,
+        assists_rank_delta: null,
+    });
+    const scope = (scopeName, players) => ({
+        scope: scopeName, latest_match_date: '2026-12-09T20:00:00', players,
+        chemistry: [{ scorer_id: 'p1', scorer_name: 'Ana', assistant_id: 'p2', assistant_name: 'Bea', count: 2 }],
+        winning_pairs: [{ player_a_id: 'p1', player_a_name: 'Ana', player_b_id: 'p2', player_b_name: 'Bea', count: 3 }],
+    });
+    const SEASON = scope('season', [line('p1', 'Ana', 2, 3, 0, 1), line('p2', 'Bea', 1, 0, 2, -1)]);
+    const ALL_TIME = scope('alltime', [line('p2', 'Bea', 5, 1, 4, 0), line('p1', 'Ana', 4, 6, 0, null)]);
+    const REPLY = { seasons: [2026, 2025], season: 2026, season_stats: SEASON, all_time: ALL_TIME };
+    // Each table as its rows, the cells of a row joined by a space.
+    const tables = () => [...document.querySelectorAll('#tab-stats .stats-table')].map(table =>
+        [...table.rows].map(row => [...row.cells].map(c => c.textContent.trim()).join(' ').trim()).join('|'));
+
+    it('shows the season and, on pick, a past season or all time, with no request for all time', async () => {
+        const past = scope('season', [line('p3', 'Carla', 1, 1, 1, null)]);
+        const requests = await open({
+            'GET /api/stats': REPLY,
+            'GET /api/stats?season=2025': { ...REPLY, season: 2025, season_stats: past },
+        });
+        click('.tab-btn', 'Estadísticas');
+        await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
+        expect([...$('#stats-season').options].map(o => o.textContent)).toEqual(['2026-27', '2025-26', 'Histórico']);
+        expect($('#stats-season').value).toBe('2026');
+        expect(tables()[0]).toContain('1 ▲ Ana 3 2 0 1 3 0 6');
+        expect(tables()[0]).toContain('2 ▼ Bea 2 1 0 1 0 2 3');
+        expect(tables()[1]).toBe('Ana 3');
+        expect(tables()[2]).toBe('Bea 2');
+        expect(tables()[3]).toBe('Ana + Bea 2');
+        expect(tables()[4]).toBe('Ana + Bea 3');
+        $('#stats-season').value = '2025';
+        $('#stats-season').dispatchEvent(new Event('change'));
+        await vi.waitFor(() => expect(tables()[0]).toContain('Carla'));
+        $('#stats-season').value = 'alltime';
+        $('#stats-season').dispatchEvent(new Event('change'));
+        expect(tables()[0]).toContain('1 – Bea 6 5 0 1 1 4 15');
+        expect(requests.filter(([route]) => route.startsWith('GET /api/stats'))).toHaveLength(2);
+    });
+
+    it('opens a card in place of a row in Players, one at a time', async () => {
+        const requests = await open({
+            'GET /api/players': [
+                { id: 'p1', name: 'Ana', group: 'regular' }, { id: 'p9', name: 'Nuevo', group: 'regular' },
+            ],
+            'GET /api/stats': REPLY,
+            'GET /api/stats?season=2025': { ...REPLY, season: 2025, season_stats: scope('season', [line('p1', 'Ana', 1, 1, 1, null)]) },
+        });
+        const card = root => [...document.querySelectorAll(`${root} .edit-panel tr`)]
+            .map(row => [...row.cells].map(c => c.textContent.trim()).join(' '));
+        click('.tab-btn', 'Jugadores');
+        await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
+        click('#player-list .card-btn[data-name="Ana"]');
+        await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
+        expect($('#player-list .edit-panel .chip-primary').textContent).toBe('Ana');
+        expect(card('#player-list')).toEqual([
+            ' PJ G E P Gol Ast Pts', '2026-27 3 2 0 1 3 0 6', '2025-26 2 1 0 1 1 1 3', 'Histórico 5 4 0 1 6 0 12',
+        ]);
+        expect($('#player-list .card-btn[data-name="Ana"]')).toBeNull();
+        click('#player-list .edit-panel button', 'Cerrar');
+        expect($('#player-list .edit-panel')).toBeNull();
+        click('#player-list .card-btn[data-name="Nuevo"]');
+        await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
+        expect(card('#player-list').slice(1)).toEqual([
+            '2026-27 0 0 0 0 0 0 0', '2025-26 0 0 0 0 0 0 0', 'Histórico 0 0 0 0 0 0 0',
+        ]);
+        click('#player-list .edit-btn[data-pid="p1"]');
+        expect($('#player-list .stats-table')).toBeNull();
+        expect(requests.filter(([route]) => route === 'GET /api/stats')).toHaveLength(2);
+        expect(requests.filter(([route]) => route === 'GET /api/stats?season=2025')).toHaveLength(2);
+    });
+
+    it('shows the latest five seasons on a card and the older ones on request', async () => {
+        const years = [2026, 2025, 2024, 2023, 2022, 2021, 2020];
+        const routes = { 'GET /api/players': [{ id: 'p1', name: 'Ana', group: 'regular' }] };
+        for (const year of years) {
+            routes[`GET /api/stats${year === 2026 ? '' : `?season=${year}`}`] = {
+                ...REPLY, seasons: years, season: year, season_stats: scope('season', [line('p1', 'Ana', 1, 0, 0, null)]),
+            };
+        }
+        const requests = await open(routes);
+        const labels = () => [...document.querySelectorAll('#player-list .edit-panel tr')]
+            .map(row => row.cells[0].textContent).slice(1);
+        click('.tab-btn', 'Jugadores');
+        await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
+        click('#player-list .card-btn');
+        await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
+        expect(labels()).toEqual(['2026-27', '2025-26', '2024-25', '2023-24', '2022-23', 'Histórico']);
+        expect(requests.some(([route]) => route.endsWith('2021'))).toBe(false);
+        click('#player-list .edit-panel button', 'Todas (+2)');
+        await vi.waitFor(() => expect(labels()).toHaveLength(8));
+        expect(labels().slice(5)).toEqual(['2021-22', '2020-21', 'Histórico']);
+        expect($('#player-list .edit-panel').textContent).not.toContain('Todas');
+    });
+
+    it('draws the scorers and assisters side by side, with nothing to tap', async () => {
+        await open({ 'GET /api/stats': REPLY });
+        click('.tab-btn', 'Estadísticas');
+        await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
+        const halves = [...document.querySelectorAll('.stats-halves > div')];
+        expect(halves.map(h => h.querySelector('.step-label').textContent)).toEqual(['Máximos goleadores', 'Máximos asistentes']);
+        expect($('#tab-stats button:not(.help-btn)')).toBeNull();
+    });
+
+    it('says so when no meetup has finished, and has its help panel', async () => {
+        await open({ 'GET /api/stats': { seasons: [], season: null, season_stats: SEASON, all_time: ALL_TIME } });
+        click('.tab-btn', 'Estadísticas');
+        await vi.waitFor(() => expect($('#tab-stats').textContent).toContain('Aún no hay convocatorias terminadas.'));
+        expect($('#stats-season')).toBeNull();
+        click('#tab-stats .help-btn');
+        expect($('#help-stats').hidden).toBe(false);
+        expect($('#help-stats a').href).toContain('pages.es.md#estad');
     });
 });

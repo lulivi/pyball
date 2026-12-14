@@ -123,6 +123,8 @@ smoke-apk:
 	./scripts/dist.sh android
 	./scripts/smoke_apk.sh dist/pyball-$$(./scripts/get_app_version.sh)-android.apk
 
+PYBALL_LOCAL_WORKSPACE ?= ~/g/apps/pyball/configs/test/
+
 .PHONY: run
 run:
-	PYBALL_LOCAL_WORKSPACE=~/g/apps/pyball/configs/test/ ./scripts/run_locally.sh
+	PYBALL_LOCAL_WORKSPACE=$(PYBALL_LOCAL_WORKSPACE) ./scripts/run_locally.sh
