@@ -123,9 +123,9 @@ describe('a fresh match from the URL', () => {
         expect(document.querySelectorAll('.event-log.team-a, .event-log.team-b')).toHaveLength(1);
 
         click('#save-btn');
-        expect($('#save-btn').textContent).toBe('⚠️ Pulsa otra vez para guardar el partido');
+        expect($('#save-btn').textContent).toBe('Pulsa otra vez para guardar el partido');
         await vi.advanceTimersByTimeAsync(4000);
-        expect($('#save-btn').textContent).toBe('💾 CONFIRMAR Y GUARDAR PARTIDO');
+        expect($('#save-btn').textContent).toBe('CONFIRMAR Y GUARDAR PARTIDO');
         click('#save-btn');
         click('#save-btn');
         await flush();
@@ -151,12 +151,12 @@ describe('a fresh match from the URL', () => {
         click('#save-btn');
         click('#save-btn');
         await flush();
-        expect($('.save-error').textContent).toBe('❌ Error del servidor: Error interno del servidor.');
+        expect($('.save-error').textContent).toBe('Error del servidor: Error interno del servidor.');
         up = true;
         click('#save-btn');
         click('#save-btn');
         await flush();
-        expect($('.success-banner').textContent).toBe('✅ Partido guardado');
+        expect($('.success-banner').textContent).toBe('Partido guardado');
         expect([localStorage.getItem(STATE_KEY), localStorage.getItem(TEAMS_KEY)])
             .toEqual([null, null]);
     });
@@ -169,7 +169,7 @@ describe('a fresh match from the URL', () => {
         click('#save-btn');
         await flush();
         expect($('.save-error').textContent)
-            .toBe('❌ Error de red. Revisa la conexión e inténtalo de nuevo.');
+            .toBe('Error de red. Revisa la conexión e inténtalo de nuevo.');
     });
 });
 
@@ -228,9 +228,9 @@ describe('a saved match', () => {
             timerStartedAt: Date.now() - 60000, timerMinutes: 99,
         });
         await open('/match', { 'GET /api/matches/active': ACTIVE });
-        expect($('.timer-pill').textContent).toBe('🔇 14:00');
+        expect($('.timer-pill').textContent).toBe('Sonido desactivado 14:00');
         document.body.click();
-        expect($('.timer-pill').textContent).toBe('⏱ 14:00');
+        expect($('.timer-pill').textContent).toBe('14:00');
     });
 });
 
@@ -277,7 +277,7 @@ describe('edit mode', () => {
             [`GET ${EVENTS}/events`]: { ...ACTIVE, events: [GOAL] },
             [`PUT ${EVENTS}/result`]: {},
         });
-        expect(texts('.tab-btn')).toEqual(['👥Jugadores', '📋Resultados']);
+        expect(texts('.tab-btn')).toEqual(['Jugadores', 'Resultados']);
         click('.tab-btn', 'Resultados');
         expect($('.edit-mode-banner')).not.toBeNull();
         click('#save-btn');
@@ -286,7 +286,7 @@ describe('edit mode', () => {
         expect(requests.at(-1)).toEqual([`PUT ${EVENTS}/result`, {
             events: [GOAL], finalScore: { A: 1, B: 0 },
         }]);
-        expect($('.success-banner').textContent).toBe('✅ Corrección guardada');
+        expect($('.success-banner').textContent).toBe('Corrección guardada');
         expect(localStorage.getItem(STATE_KEY)).toBeNull();
     });
 
@@ -295,6 +295,28 @@ describe('edit mode', () => {
         expect($('.no-match-title')).not.toBeNull();
         await open(URL);
         expect($('.no-match-msg').textContent).toContain('No hay partido activo.');
+    });
+});
+
+describe('tab bar', () => {
+    const selected = () => texts('[role="tab"][aria-selected="true"]');
+    const press = key => document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true }));
+
+    it('moves between tabs with the arrow keys, Home and End, keeping the focus', async () => {
+        await open(FRESH_URL);
+        expect(texts('[role="tab"]')).toEqual(['Tiempo', 'Jugadores', 'Resultados']);
+        expect(selected()).toEqual(['Jugadores']);
+        expect([...document.querySelectorAll('[role="tab"]')].map(tab => tab.tabIndex))
+            .toEqual([-1, 0, -1]);
+        $('[role="tab"][aria-selected="true"]').focus();
+        for (const [key, tab] of [['ArrowRight', 'Resultados'], ['ArrowRight', 'Tiempo'],
+            ['ArrowLeft', 'Resultados'], ['Home', 'Tiempo'], ['End', 'Resultados']]) {
+            press(key);
+            expect(selected()).toEqual([tab]);
+            expect(document.activeElement.textContent).toBe(tab);
+        }
+        expect($('.save-btn')).not.toBeNull();
     });
 });
 

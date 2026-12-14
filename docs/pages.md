@@ -22,8 +22,8 @@ undone, its red button names it and "Go back" leaves everything as it is.
 
 ### Players
 
-The player database: search, add, edit, or remove a player. "📋 Add several" takes one
-name per line and adds each as a regular, skipping the names already in the club. The 📊 button of a player opens their card in place of
+The player database: search, add, edit, or remove a player. "Add several" takes one
+name per line and adds each as a regular, skipping the names already in the club. The stats button of a player opens their card in place of
 their row: matches played, wins, draws, losses, goals, assists and points, for each of the
 latest five seasons and for all time, one line each; "All seasons" adds the older ones.
 
@@ -110,16 +110,16 @@ Below the match date, three tabs:
 ### Time
 
 A rotation countdown for clubs that swap goalkeepers on a timer. Pick a shift length
-(1–15 minutes, default 6) and tap "▶️ Start timer"; it counts down, plays a sound
+(1–15 minutes, default 6) and tap "Start timer"; it counts down, plays a sound
 and flashes the screen at zero, then restarts on its own for the next shift — no need to
-touch it between rotations. A small 🔊 button next to "▶️ Start timer" and
-"🔔 Turn alert on" plays that alarm's sound so you can check the volume before starting;
+touch it between rotations. A small speaker button next to "Start timer" and
+"Turn alert on" plays that alarm's sound so you can check the volume before starting;
 it disappears once they are active. The first tap is also what unlocks sound on mobile,
 and the timer keeps the screen awake while it runs. It is device-local (not shared with
 other `/match` devices) and survives a page reload. Hidden while editing a past result.
 While it runs, a small countdown pill sits next to the match date on the other tabs —
 tap it to jump back here. A page reload re-locks audio (a browser rule); the pill then
-shows 🔇 until any tap re-enables the sound.
+shows a muted speaker until any tap re-enables the sound.
 
 ### Players
 
@@ -129,7 +129,7 @@ picking an assist — see [step 4](workflow.md#4-track-the-match).
 ### Results
 
 The chronological event log for the current match (edit or delete a previously recorded goal here),
-and the "💾 CONFIRM AND SAVE MATCH" action to close out the match with its score.
+and the "CONFIRM AND SAVE MATCH" action to close out the match with its score.
 
 ## Related documentation
 

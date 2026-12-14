@@ -34,7 +34,7 @@ managing the roster, and viewing stats work the same way either way.
 A meetup is one scheduled session: a date, a time, a location, and a roster of players.
 
 - **`/manage`:** paste the callup text (a line with its date, then a list of confirmed and
-  reserve players, one per line) into the first box and click "🔍 Recognize players".
+  reserve players, one per line) into the first box and click "Recognize players".
   PyBall reads the date from the first line written in `display_date_format`, with day and
   month names in the `locale`'s language, and refuses a callup that has none; `/manage`
   writes the dates of the callups it copies the same way, so they paste back. It
@@ -45,7 +45,7 @@ A meetup is one scheduled session: a date, a time, a location, and a roster of p
   themselves by tapping a button. The substitutes chat is **not** notified at this point —
   see [step 2](#2-manage-the-roster) for opening it up to subs when you're ready.
 - **[siesta](plugins/siesta/README.md#the-next-meetup):** with `open_next_meetup = true`,
-  the next meetup is created as soon as one ends, as "📅 Next meetup" in
+  the next meetup is created as soon as one ends, as "Next meetup" in
   `/manage` would.
 
 ## 2. Manage the roster
@@ -53,13 +53,13 @@ A meetup is one scheduled session: a date, a time, a location, and a roster of p
 Before generating teams you can still adjust who's playing. On Telegram, regulars
 usually do this themselves via the "✔ Join" / "✖ Leave" buttons from step 1.
 
-- **`/manage`:** "✏️ Edit" opens the same edit mode used for teams —
-  remove, replace or search-and-add players, then "💾 Save callup".
+- **`/manage`:** "Edit" opens the same edit mode used for teams —
+  remove, replace or search-and-add players, then "Save callup".
 - **Capacity:** every meetup plays with a number of players, its capacity, which starts
-  at `meetup_capacity` from `config.toml`. Change it for one meetup from "👥 Capacity"
+  at `meetup_capacity` from `config.toml`. Change it for one meetup from "Capacity"
   in `/manage` (e.g. 12 for a 6 vs 6, or 15 for a 7 vs 8 with a rotating substitute);
   the next meetup starts again at the default.
-- **Substitute search:** "🔎 Find substitutes" in `/manage` (or a plugin, through the
+- **Substitute search:** "Find substitutes" in `/manage` (or a plugin, through the
   plugin API) opens a search while the roster is below capacity. If a substitutes chat
   is configured, Telegram posts a separate message there with its own "✔ Join" /
   "✖ Leave" buttons. Opening it is a deliberate, manual step, so regulars get priority
@@ -68,7 +68,7 @@ usually do this themselves via the "✔ Join" / "✖ Leave" buttons from step 1.
   The search closes by itself as soon as the roster reaches the capacity, whoever fills
   the last spot, regular or substitute, and the substitutes message is edited to
   "✅ Full" without buttons, so no substitute can sneak in before you generate
-  teams. You can also close it by hand with "✖ Close search", or by lowering the
+  teams. You can also close it by hand with "Close search", or by lowering the
   capacity to the roster you have. A full roster can't open a search: raise the
   capacity first (10 → 12), then search. If you raised it and players leave until the
   roster is back at the default, the capacity returns to the default: with 11 players
@@ -79,12 +79,12 @@ usually do this themselves via the "✔ Join" / "✖ Leave" buttons from step 1.
 
 This is where you choose the match format:
 
-- **`/manage`:** click "⚽ Create 2 teams" for a classic match, or "⚽ Create 3
-  teams" for a triangular ("🔄 Redo with 2" and "🔄 Redo with 3" once teams exist). Teams are built with a balanced algorithm (weighted by
+- **`/manage`:** click "Create 2 teams" for a classic match, or "Create 3
+  teams" for a triangular ("Redo with 2" and "Redo with 3" once teams exist). Teams are built with a balanced algorithm (weighted by
   recent results and legacy stats, if configured) or randomly. You can also open
-  "✏️ Edit" afterward to manually move, replace, add, or remove players
+  "Edit" afterward to manually move, replace, add, or remove players
   from any team (the same panel works for 2 or 3 teams), swap two teams' squads with the
-  "🔄" buttons, or change the meetup's date and location.
+  "A ↔ B" buttons, or change the meetup's date and location.
 
 As soon as teams are assigned, the first match is ready to track — no separate "start"
 step needed.
@@ -100,22 +100,22 @@ one team with every player of the same position. The algorithm rates each player
 their goals, assists and wins, blending this season with all time, and keeps the
 strongest players on different teams. A player's skill level (1 to 5, set in `/manage`)
 counts as much as those stats, so give one to players whose game they do not show. You can always see or override which
-player is a team's goalkeeper from "✏️ Edit".
+player is a team's goalkeeper from "Edit".
 
 The moment teams exist, signup closes automatically: Telegram's "✔ Join" /
 "✖ Leave" buttons disappear from the callup and substitutes messages, and any open
 substitute search closes — nobody can join or leave the roster anymore once teams
 exist.
 
-Once teams exist, "🔗 Copy match link" (a one-click copy of the `/match` URL, with
-`match_token` embedded if configured) and, for a triangular, "🏁 Close triangular" are
-always available. Regenerating teams asks for confirmation, and so do "🗑 Cancel
-match" and "♻️ Destroy teams". As soon as the first match result is recorded,
-regenerating, cancelling and destroying disappear altogether. "✏️ Edit"
+Once teams exist, "Copy match link" (a one-click copy of the `/match` URL, with
+`match_token` embedded if configured) and, for a triangular, "Close triangular" are
+always available. Regenerating teams asks for confirmation, and so do "Cancel
+match" and "Destroy teams". As soon as the first match result is recorded,
+regenerating, cancelling and destroying disappear altogether. "Edit"
 (reassigning players between the already-generated teams, or changing the date and
 location) keeps working throughout.
 
-Changed your mind? "♻️ Destroy teams" discards the current teams
+Changed your mind? "Destroy teams" discards the current teams
 and returns to the roster view, so you can edit the convocatoria and search for
 substitutes again. It's available until the first match result is
 recorded — after that, the only way to undo the session is correcting the result
@@ -127,7 +127,7 @@ Open `/match` on whatever device is scoring the game (phone, tablet). It automat
 shows the currently pending match — no manual setup, no QR code to scan.
 
 - Tap a player to register a goal, optionally picking an assist.
-- When the match is over, tap "💾 CONFIRM AND SAVE MATCH" in the **Results** tab, then
+- When the match is over, tap "CONFIRM AND SAVE MATCH" in the **Results** tab, then
   tap again to confirm.
 - If you rotate goalkeepers on a timer, the **Time** tab runs a repeating countdown
   (default 6 minutes) that sounds one long, flat beep and flashes at each interval — set
@@ -152,7 +152,7 @@ runs.
 Because a triangular has no fixed number of rounds, an admin closes it explicitly when
 the session's time is up:
 
-- **`/manage`:** the "🏁 Close triangular" button appears on the Current tab
+- **`/manage`:** the "Close triangular" button appears on the Current tab
   whenever the active meetup is a triangular (it's hidden for classic matches, which
   don't need it).
 
@@ -171,7 +171,7 @@ never needs this — it closes itself the moment its one match finishes.
   Telegram's post-match message uses this same format.
 - **`/manage` → "Stats" tab:** the season's standings, top scorers and assisters, chemistry
   pairs and winning pairs, with a picker for past seasons and for all time. Each player's record, goals and
-  assists show in the standings. It works with no Telegram bot. In "Players", the 📊 button
+  assists show in the standings. It works with no Telegram bot. In "Players", the stats button
   of a player opens their card: the same numbers for each of the latest five seasons and for all time, to see how they
   evolve, with "All seasons" for the older ones.
 - **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) posts season or all-time stats as

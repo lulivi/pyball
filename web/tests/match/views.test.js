@@ -59,7 +59,7 @@ describe('players tab', () => {
         });
         show({ activeTab: 'players', currentStep: 2, tempScorer: 'Say "hi"', tempScorerTeam: 'A' });
         expect(texts('.team-name')).toEqual(['<i>Red</i>', 'A&B']);
-        expect($('.instruction').textContent).toBe('⚽ Say "hi" marcó — ¿quién asistió?');
+        expect($('.instruction').textContent).toBe('Say "hi" marcó — ¿quién asistió?');
         expect($$('.team-col:first-child .player-btn').map(b => [b.textContent, b.dataset.player]))
             .toEqual([["D'Angelo", "D'Angelo"], ['Sin asistente', undefined]]);
         expect($$('b, i')).toEqual([]);
@@ -67,10 +67,10 @@ describe('players tab', () => {
 
     it('asks for the assistant among the scorer team and parks the other side', () => {
         show({ activeTab: 'players', currentStep: 2, tempScorer: 'Carla', tempScorerTeam: 'B' });
-        expect($('.instruction').textContent).toBe('⚽ Carla marcó — ¿quién asistió?');
+        expect($('.instruction').textContent).toBe('Carla marcó — ¿quién asistió?');
         const [colA, colB] = $$('.team-col');
         expect(colA.className).toBe('team-col waiting');
-        expect(colA.textContent).toContain('🥅 Propia puerta');
+        expect(colA.textContent).toContain('Propia puerta');
         expect([...colB.querySelectorAll('.player-btn')].map(b => b.textContent))
             .toEqual(['Sin asistente', 'Dani']);
         expect(colB.querySelector('.player-btn').getAttribute('onclick'))
@@ -82,7 +82,7 @@ describe('events tab', () => {
     it('says when there are no events yet', () => {
         show({ activeTab: 'events' });
         expect($('#event-list').textContent).toContain('No hay eventos aún...');
-        expect($('#save-btn').textContent).toBe('💾 CONFIRMAR Y GUARDAR PARTIDO');
+        expect($('#save-btn').textContent).toBe('CONFIRMAR Y GUARDAR PARTIDO');
     });
 
     it('lists goals with scorer and assistant, and own goals with a badge', () => {
@@ -92,7 +92,7 @@ describe('events tab', () => {
         expect(rows[0].querySelector('.event-time').textContent).toBe('20:05');
         expect([...rows[0].querySelectorAll('.truncate-text')].map(el => el.textContent))
             .toEqual(['Ana', 'Bea']);
-        expect(rows[1].querySelector('.own-goal-badge').textContent).toBe('En propia 🔴');
+        expect(rows[1].querySelector('.own-goal-badge').textContent).toBe('En propia');
         expect(rows[1].querySelector('.delete-btn').getAttribute('onclick'))
             .toContain('deleteEvent(1)');
     });
@@ -121,22 +121,22 @@ describe('events tab', () => {
     it('labels the save button by state and shows the last error', () => {
         show({ activeTab: 'events', saveArmed: true });
         expect($('#save-btn').className).toBe('save-btn save-btn-armed');
-        expect($('#save-btn').textContent).toBe('⚠️ Pulsa otra vez para guardar el partido');
+        expect($('#save-btn').textContent).toBe('Pulsa otra vez para guardar el partido');
         show({ saveArmed: false, saving: true });
         expect($('#save-btn').disabled).toBe(true);
         expect($('#save-btn').textContent).toBe('Enviando datos...');
-        show({ saving: false, saveError: '❌ <500>' });
-        expect($('.save-error').textContent).toBe('❌ <500>');
+        show({ saving: false, saveError: '<500>' });
+        expect($('.save-error').textContent).toBe('<500>');
     });
 
     it('in edit mode, drops the timer tab and saves a correction', () => {
         ctx.isEditMode = true;
         show({ activeTab: 'events', saveArmed: true, timerRunning: true, timerStartedAt: NOW });
-        expect(texts('.tab-btn')).toEqual(['👥Jugadores', '📋Resultados']);
+        expect(texts('.tab-btn')).toEqual(['Jugadores', 'Resultados']);
         expect($('.edit-mode-banner')).not.toBeNull();
-        expect($('#save-btn').textContent).toBe('⚠️ Pulsa otra vez para guardar la corrección');
+        expect($('#save-btn').textContent).toBe('Pulsa otra vez para guardar la corrección');
         show({ saveArmed: false });
-        expect($('#save-btn').textContent).toBe('💾 GUARDAR CORRECCIÓN');
+        expect($('#save-btn').textContent).toBe('GUARDAR CORRECCIÓN');
     });
 });
 
@@ -146,7 +146,7 @@ describe('timer tab', () => {
         expect(texts('.timer-card-title')).toEqual(['Cronómetro', 'Aviso de fin de partido']);
         expect(texts('.timer-step-value')).toEqual(['7min', '4min']);
         expect($('.timer-btn-start')).not.toBeNull();
-        expect($('.hourwarn-btn-off').textContent).toBe('🔔 Activar aviso');
+        expect($('.hourwarn-btn-off').textContent).toBe('Activar aviso');
         expect($('.timer-pill')).toBeNull();
     });
 
@@ -157,7 +157,7 @@ describe('timer tab', () => {
         });
         expect($('#timer-countdown-value').textContent).toBe('4:30');
         expect($$('.timer-sound-btn')).toHaveLength(2);
-        expect($('.hourwarn-btn-on').textContent).toBe('🔕 Desactivar aviso');
+        expect($('.hourwarn-btn-on').textContent).toBe('Desactivar aviso');
         show({ audioArmed: true });
         expect($('.timer-sound-btn')).toBeNull();
     });
@@ -165,9 +165,9 @@ describe('timer tab', () => {
     it('shows a pill on the other tabs, muted until audio is armed', () => {
         show({ activeTab: 'players', timerRunning: true, timerStartedAt: NOW - 1000 });
         expect($('.timer-pill').className).toBe('timer-pill timer-pill-muted');
-        expect($('.timer-pill').textContent).toBe('🔇 5:59');
+        expect($('.timer-pill').textContent).toBe('Sonido desactivado 5:59');
         show({ audioArmed: true });
-        expect($('.timer-pill').textContent).toBe('⏱ 5:59');
+        expect($('.timer-pill').textContent).toBe('5:59');
         expect($('.timer-pill').getAttribute('onclick')).toBe("setTab('timer')");
     });
 });
@@ -199,6 +199,6 @@ describe('other screens', () => {
         expect(texts('.idle-goals')).toEqual(['1', '0']);
         store.set({ timerRunning: true, timerStartedAt: NOW - 60000 });
         document.body.innerHTML = renderIdleScreen();
-        expect($('.idle-countdown').textContent).toBe('🧤 5:00');
+        expect($('.idle-countdown').textContent).toBe('5:00');
     });
 });

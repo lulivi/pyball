@@ -10,6 +10,8 @@ import {
 import { formatDate, loadSettings, ready } from '../dates.js';
 import { ask, askNumber, notify } from './dialog.js';
 import { t as tr, translatePage } from '../i18n.js';
+import { icon } from '../icons.js';
+import '../tabs.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────────
 let allPlayers = [];        // [{id, name}, ...] from /api/players
@@ -36,7 +38,12 @@ const TABS = ['players', 'current', 'history', 'stats', 'settings'];
 // Show a tab and keep it in the URL hash, so a reload stays on it.
 function showTab(name) {
     document.querySelectorAll('.tab-view').forEach(v => v.classList.toggle('active', v.id === 'tab-' + name));
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.tab-btn').forEach(b => {
+        const selected = b.dataset.tab === name;
+        b.classList.toggle('active', selected);
+        b.setAttribute('aria-selected', selected);
+        b.tabIndex = selected ? 0 : -1;
+    });
     history.replaceState(null, '', '#' + name);
 }
 
@@ -677,7 +684,7 @@ function openEditMode(date) {
 function showOffline() {
     document.getElementById('tab-current').innerHTML = `
       <div class="no-match">
-        <div class="no-match-icon">📡</div>
+        <div class="no-match-icon">${icon('wifi-off', 48)}</div>
         <div class="no-match-title">PyBall</div>
         <div class="no-match-msg">${tr('manage.offline')}</div>
       </div>
@@ -700,7 +707,6 @@ async function bootstrap() {
             : tr('manage.connecting');
         document.getElementById('tab-current').innerHTML = `
       <div class="no-match">
-        <div class="no-match-icon">⚽</div>
         <div class="no-match-title">PyBall</div>
         <div class="no-match-msg">${msg}</div>
         <div class="spinner"></div>
@@ -821,7 +827,7 @@ function _buildCapacityRow(data) {
         : tr('manage.capacity.players', counts);
     const statusText = full ? tr('manage.capacity.full', { status }) : status;
     return `
-    <div class="meetup-status">👥 ${escHtml(statusText)}</div>
+    <div class="meetup-status">${icon('users', 16)} ${escHtml(statusText)}</div>
     <div class="action-row">
       <button class="btn btn-gray" onclick="changeCapacity()">${tr('manage.capacity.button')}</button>
       <button class="btn btn-blue" onclick="toggleSubstituteSearch()" ${full ? 'disabled' : ''}>${searchLabel}</button>
@@ -881,28 +887,28 @@ function _renderEditPanel() {
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
       ${editTeamLetters.slice(0, -1).map((letter, i) => {
           const other = editTeamLetters[i + 1];
-          return `<button class="btn-sm gray" style="flex:1;padding:5px 8px;font-size:0.78rem;white-space:nowrap;"
-           onclick="swapEditTeams('${letter}','${other}')">🔄 ${escHtml(nameByLetter[letter])} ↔ ${escHtml(nameByLetter[other])}</button>`;
+          return `<button class="btn-sm gray" style="flex:1;padding:5px 8px;font-size:var(--fs-meta);white-space:nowrap;"
+           onclick="swapEditTeams('${letter}','${other}')">${escHtml(nameByLetter[letter])} ↔ ${escHtml(nameByLetter[other])}</button>`;
       }).join('')}
     </div>`;
 
     const row = (p, team) => {
         const hl = editReplacingPlayer && editReplacingPlayer.id === p.id
-            ? 'background:#431407;border-color:#ef4444;' : '';
-        const nameBtn = `<span style="color:#38bdf8;text-decoration:underline;cursor:pointer;flex:1;"
+            ? 'background:var(--rust-deep);border-color:var(--red-line);' : '';
+        const nameBtn = `<span style="color:var(--sky);text-decoration:underline;cursor:pointer;flex:1;"
       onclick="startReplacePlayer('${escAttr(p.id)}','${team}')">${escHtml(p.name)}</span>`;
         const moveButtons = editTeamLetters
             .filter(letter => letter !== team)
-            .map(letter => `<button class="btn-sm gray" style="padding:3px 8px;font-size:0.85rem;"
+            .map(letter => `<button class="btn-sm gray" style="padding:3px 8px;font-size:var(--fs-body);"
            onclick="moveToOtherTeam('${escAttr(p.id)}','${team}','${letter}')">→ ${escHtml(nameByLetter[letter])}</button>`)
             .join('');
-        const removeBtn = `<button class="remove-btn"
-      onclick="removeFromEditTeam('${escAttr(p.id)}','${team}')">✕</button>`;
+        const removeBtn = `<button class="remove-btn icon-btn" aria-label="${escHtml(tr('manage.edit.remove'))}"
+      onclick="removeFromEditTeam('${escAttr(p.id)}','${team}')">${icon('x')}</button>`;
         return `<div class="edit-chip" style="${hl}">${nameBtn}${moveButtons}${removeBtn}</div>`;
     };
 
     const addBtn = (team) => `<button class="btn-sm gray"
-    style="width:100%;margin-top:4px;padding:4px;font-size:0.78rem;"
+    style="width:100%;margin-top:4px;padding:4px;font-size:var(--fs-meta);"
     onclick="toggleEditAdd('${team}')">${editAddOpenTeam === team ? tr('manage.edit.close') : tr('manage.edit.add')}</button>`;
 
     const gkSelector = (letter) => {
@@ -911,7 +917,7 @@ function _renderEditPanel() {
         ).join('');
         return `
         <div class="gk-row" style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-          <span style="font-size:0.78rem;color:#94a3b8;white-space:nowrap;">${tr('manage.edit.goalkeeper')}</span>
+          <span style="font-size:var(--fs-meta);color:var(--text-muted);white-space:nowrap;">${tr('manage.edit.goalkeeper')}</span>
           <select class="search-box" style="margin:0;" data-team="${letter}" onchange="setEditGoalkeeper('${letter}', this.value)">
             <option value="">${tr('common.none_m')}</option>
             ${options}
@@ -921,15 +927,15 @@ function _renderEditPanel() {
 
     const addPanel = editAddOpenTeam ? `
     <div style="margin-bottom:8px;">
-      <div class="step-label" style="font-size:0.65rem;">
+      <div class="step-label" style="font-size:var(--fs-xs);">
         ${isRoster ? tr('manage.edit.add_player') : tr('manage.edit.add_to', { team: escHtml(nameByLetter[editAddOpenTeam]) })}</div>
       ${buildAddPlayerPanel('edit-add', 'searchEditAdd()')}
     </div>` : '';
 
     const replaceSearch = editReplacingPlayer ? `
-    <div style="background:#1e293b;border:1px solid #3b82f6;border-radius:6px;padding:8px;margin-bottom:8px;">
-      <div style="font-size:0.72rem;color:#94a3b8;margin-bottom:5px;">
-        ${tr('manage.edit.replace', { name: `<strong style="color:#fca5a5;">${escHtml(editReplacingPlayer.name)}</strong>` })}</div>
+    <div style="background:var(--surface);border:1px solid var(--primary);border-radius:var(--radius-sm);padding:8px;margin-bottom:8px;">
+      <div style="font-size:var(--fs-xs);color:var(--text-muted);margin-bottom:5px;">
+        ${tr('manage.edit.replace', { name: `<strong style="color:var(--red-text);">${escHtml(editReplacingPlayer.name)}</strong>` })}</div>
       <input class="search-box" id="replace-search" type="text" placeholder="${tr('common.search_player')}"
         oninput="renderReplaceSearchResults()">
       <div id="replace-results" class="cand-list"></div>
@@ -946,7 +952,7 @@ function _renderEditPanel() {
 
     const teamBlock = (letter) => `
         <div style="margin-bottom:10px;">
-          <div class="step-label" style="font-size:0.65rem;">${escHtml(blockTitle(letter))} (${editTeams[letter].length})</div>
+          <div class="step-label" style="font-size:var(--fs-xs);">${escHtml(blockTitle(letter))} (${editTeams[letter].length})</div>
           ${editTeams[letter].map(p => row(p, letter)).join('')}
           ${addBtn(letter)}
           ${isRoster ? '' : gkSelector(letter)}
@@ -977,7 +983,7 @@ function _renderEditPanel() {
 // Does nothing to the rest of the list — no full-list rebuild, no scroll reset.
 function _setHistoryExpanded(date, expanded) {
     const arrow = document.getElementById('history-arrow-' + date);
-    if (arrow) arrow.textContent = expanded ? '▾' : '▸';
+    if (arrow) arrow.innerHTML = icon(expanded ? 'chevron-down' : 'chevron-right');
     if (!expanded) {
         const detail = document.getElementById('history-detail-' + date);
         if (detail) detail.innerHTML = '';
@@ -1075,6 +1081,7 @@ if ('serviceWorker' in navigator && !window.PyBallApp) {
 }
 
 // The Players, Stats and Settings modules load their own tab when the hash names it.
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon, 24); });
 showTab(hashTab());
 translatePage();
 const settingsLoaded = loadSettings();

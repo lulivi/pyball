@@ -8,6 +8,7 @@ import {
     buildDateLocationEditor, buildManualCreatePanel, buildPanel, buildRosterText,
     buildTeamButtonsRow, chipClass, chipLabel, copyLinkButton, escAttr, escHtml, openLinkButton,
 } from '../../js/manage/views.js';
+import { icon } from '../../js/icons.js';
 import { useMessages } from '../messages.js';
 
 const OK = { raw: 'juan', player_id: 'p1', name: 'Juan', candidates: [] };
@@ -56,7 +57,7 @@ describe('callup review chips', () => {
     it('classes and labels each recognition state', () => {
         expect([OK, WARN, ERR, EXCLUDED].map(chipClass)).toEqual(['ok', 'warn', 'err', 'excl']);
         expect([OK, WARN, ERR, EXCLUDED].map(chipLabel))
-            .toEqual(['✓ Juan', '⚠ dav', '✗ xyz', 'manu']);
+            .toEqual(['✓ Juan', '⚠\uFE0E dav', '✗ xyz', 'manu']);
     });
 
     it('opens a chip panel on click, or includes an excluded chip', () => {
@@ -97,10 +98,10 @@ describe('meetup rows and editors', () => {
     it('renders a history row, arrow by open state, and its detail', () => {
         const item = { date: '2026-12-02T20:00', location: 'Campo' };
         const row = render(buildMeetupRow(item, false));
-        expect(row.querySelector('.chip-primary').textContent).toBe('📅 2026-12-02 20:00');
+        expect(row.querySelector('.chip-primary').textContent).toBe('2026-12-02 20:00');
         expect(row.querySelector('.cand-score').textContent).toBe('Campo');
-        expect(row.querySelector('#history-arrow-2026-12-02T20\\:00').textContent).toBe('▸');
-        expect(render(buildMeetupRow(item, true)).textContent).toContain('▾');
+        expect(row.querySelector('#history-arrow-2026-12-02T20\\:00').innerHTML).toBe(render(icon('chevron-right')).innerHTML);
+        expect(render(buildMeetupRow(item, true)).innerHTML).toContain(render(icon('chevron-down')).innerHTML);
 
         const detail = render(buildMeetupDetail(item.date, 'A 2 - 1 B <ok>'));
         expect(detail.querySelector('.summary-box').textContent).toBe('A 2 - 1 B <ok>');
@@ -111,7 +112,7 @@ describe('meetup rows and editors', () => {
     it('shows the date badge closed and the date, time and location fields open', () => {
         const data = { date: '2026-12-02T20:00', location: 'Campo & co' };
         expect(render(buildDateLocationEditor(data, false)).textContent)
-            .toContain('📅 2026-12-02 20:00 · Campo & co');
+            .toContain('2026-12-02 20:00 · Campo & co');
         const open = render(buildDateLocationEditor(data, true));
         expect([
             open.querySelector('#edit-date-input').value,
@@ -141,7 +142,7 @@ describe('meetup rows and editors', () => {
         const players = [{ id: 'p1', name: 'Ana', position: 'portero' }, { id: 'p2', name: 'Bea' }];
         const rows = render(buildAddResults(players, { pickFn: 'pickEditAdd', team: 'B' }))
             .querySelectorAll('.cand-item');
-        expect([...rows].map(r => r.textContent)).toEqual(['🧤 Ana', 'Bea']);
+        expect([...rows].map(r => r.textContent)).toEqual(['Ana · Portero', 'Bea']);
         expect(rows[0].dataset).toMatchObject({ pid: 'p1', pname: 'Ana' });
         expect(rows[0].getAttribute('onclick'))
             .toBe("pickEditAdd(this.dataset.pid, this.dataset.pname, 'B')");
@@ -151,12 +152,12 @@ describe('meetup rows and editors', () => {
     });
 
     it('renders the action buttons', () => {
-        expect(render(buildCancelTrigger()).textContent).toBe('🗑 Cancelar partido');
+        expect(render(buildCancelTrigger()).textContent).toBe('Cancelar partido');
         const gen = render(buildTeamButtonsRow()).querySelectorAll('.gen-btn');
         expect([...gen].map(b => b.getAttribute('onclick')))
             .toEqual(['createOrRegenerateTeams(2, this)', 'createOrRegenerateTeams(3, this)']);
-        const link = render(copyLinkButton('🔗 Link', '/match?a=1&b=2')).querySelector('button');
-        expect([link.dataset.url, link.textContent]).toEqual(['/match?a=1&b=2', '🔗 Link']);
+        const link = render(copyLinkButton('Link', '/match?a=1&b=2')).querySelector('button');
+        expect([link.dataset.url, link.textContent]).toEqual(['/match?a=1&b=2', 'Link']);
         const open = render(openLinkButton('↗️ Open', '/match?a=1&b=2')).querySelector('a');
         expect([open.getAttribute('href'), open.target, open.textContent])
             .toEqual(['/match?a=1&b=2', '', '↗️ Open']);

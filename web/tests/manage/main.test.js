@@ -95,10 +95,27 @@ describe('bootstrap', () => {
         expect($('#tab-current').classList.contains('active')).toBe(false);
     });
 
+    it('selects tabs from the keyboard, the selected one the only one Tab reaches', async () => {
+        await open({ 'GET /api/players': [{ id: 'p1', name: 'Ana', group: 'regular' }] });
+        const tabs = () => [...document.querySelectorAll('[role="tab"]')]
+            .map(tab => [tab.dataset.tab, tab.getAttribute('aria-selected'), tab.tabIndex]);
+        expect(tabs()).toEqual([['players', 'false', -1], ['current', 'true', 0],
+            ['history', 'false', -1], ['stats', 'false', -1], ['settings', 'false', -1]]);
+        $('#tab-btn-current').focus();
+        $('#tab-btn-current').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+        expect(location.hash).toBe('#players');
+        expect(document.activeElement.id).toBe('tab-btn-players');
+        expect(tabs()[0]).toEqual(['players', 'true', 0]);
+        expect($('#tab-players').getAttribute('aria-labelledby')).toBe('tab-btn-players');
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        expect(location.hash).toBe('#current');
+        expect(document.activeElement.id).toBe('tab-btn-current');
+    });
+
     it('offers the three ways to create a meetup when none is active', async () => {
         await open({});
         expect($('#step-paste').style.display).toBe('block');
-        expect(current()).toContain('📅 Siguiente convocatoria');
+        expect(current()).toContain('Siguiente convocatoria');
         expect($('.load-warning')).toBeNull();
     });
 
@@ -112,7 +129,7 @@ describe('bootstrap', () => {
         expect(current()).toContain('✓ 1. Convocatoria · 2026-12-02 20:00 · Campo');
         expect(current()).toContain('Convocados: 4/10');
         expect([...document.querySelectorAll('.action-row')[1].children].map(b => b.textContent))
-            .toEqual(['✏️ Editar', '📋 Copiar']);
+            .toEqual(['Editar', 'Copiar']);
         stopPage();
         await open({ 'GET /api/meetups/active': { ...ROSTER, teams: TEAMS } });
         expect(steps()).toEqual(['done', 'done', 'active']);
@@ -161,7 +178,7 @@ describe('bootstrap', () => {
     it('warns and still offers creation when the active meetup fails to load', async () => {
         await open({ 'GET /api/meetups/active': () => { throw reply(500, { code: 'internal_error', params: {} }); } });
         expect($('.load-warning').textContent).toContain('Error al cargar el partido activo');
-        expect(current()).toContain('📋 Pegar convocatoria');
+        expect(current()).toContain('Pegar convocatoria');
     });
 
     it('waits offline and loads once back online', async () => {
@@ -227,7 +244,7 @@ describe('paste a callup through review to teams', () => {
         expect($('#parsed-date-text').textContent).toBe('2026-12-02 20:00');
         const labels = () => [...document.querySelectorAll('.chip-label')]
             .map(el => el.textContent);
-        expect(labels()).toEqual(['✓ Ana', '⚠ be', '✗ krla', '✗ nadie', 'Dani']);
+        expect(labels()).toEqual(['✓ Ana', '⚠\uFE0E be', '✗ krla', '✗ nadie', 'Dani']);
 
         click('.chip', 'be');
         click('.cand-item', 'Bea');
@@ -246,7 +263,7 @@ describe('paste a callup through review to teams', () => {
         click('button', 'Copiar');
         await vi.waitFor(() => expect(clipboard).toHaveLength(1));
         expect(clipboard[0]).toBe(`${HEADER}\n\n1. Ana\n2. Bea\n3. Carla\n4. Dani`);
-        expect(current()).toContain('👥 Convocados: 4/10');
+        expect(current()).toContain('Convocados: 4/10');
 
         click('button', 'Crear 3 equipos');
         await vi.waitFor(() => expect($('#teams-text')).not.toBeNull());
@@ -356,7 +373,7 @@ describe('active meetup', () => {
         click('button', 'Editar');
         await vi.waitFor(() => expect($('#teams-edit-panel')).not.toBeNull());
         $('.edit-chip:nth-child(3) .remove-btn').click();
-        click('button', '＋ Añadir');
+        click('button', 'Añadir');
         type('#edit-add-search', 'e');
         expect([...document.querySelectorAll('#edit-add-results .cand-item')]
             .map(el => el.textContent)).toEqual(['Bea', 'Eva']);
@@ -402,7 +419,7 @@ describe('active meetup', () => {
         expect($('.load-warning').textContent).toContain('no pueden diferir en más de 1');
         expect($('#teams-edit-panel .btn-green').disabled).toBe(true);
         // Red, now Carla, Dani and Ana, keeps Blue's goalkeeper Dani and sends Carla back.
-        click('button', '🔄 Red ↔ Blue');
+        click('button', 'Red ↔ Blue');
         expect($('select[data-team="A"]').value).toBe('p4');
         click('.edit-chip button', '→ Blue');
         const select = $('select[data-team="A"]');
@@ -544,11 +561,11 @@ describe('jugadores tab', () => {
         await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
         expect($('#player-count-label').textContent).toBe('Jugadores (3)');
         expect(rows()).toEqual([
-            'Bruno Titular · Defensa 📊 ✏️ ✕', 'Zoe Titular · Portero 📊 ✏️ ✕',
-            'Ana Suplente · — 📊 ✏️ ✕',
+            'Bruno Titular · Defensa', 'Zoe Titular · Portero',
+            'Ana Suplente · —',
         ]);
         type('#player-search', ' BRU ');
-        expect(rows()).toEqual(['Bruno Titular · Defensa 📊 ✏️ ✕']);
+        expect(rows()).toEqual(['Bruno Titular · Defensa']);
         type('#player-search', '');
 
         click('button', 'Nuevo jugador');
@@ -568,7 +585,7 @@ describe('jugadores tab', () => {
         click('#edit-position .pill', 'Ninguna');
         click('#edit-skill .pill', '4');
         click('button', 'Guardar');
-        await vi.waitFor(() => expect(rows()).toContain('Bruno Suplente · — · 4/5 📊 ✏️ ✕'));
+        await vi.waitFor(() => expect(rows()).toContain('Bruno Suplente · — · 4/5'));
 
         $('.remove-btn[data-pid="p2"]').click();
         expect(dialogText()).toBe('¿Borrar a Ana? Esta acción no se puede deshacer.');

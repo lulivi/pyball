@@ -1,6 +1,7 @@
 import { get, ApiError } from '../api.js';
 import { hasMessages, t as tr, translatePage } from '../i18n.js';
 import { loadPersisted } from '../store.js';
+import '../tabs.js';
 import {
     ctx, store, enablePersistence, persistStateNow, saveTeamsSnapshot, clearSaved,
     applyTeamColors, STATE_KEY, TEAMS_KEY,
@@ -113,7 +114,6 @@ async function waitForMatch() {
             : tr('match.connecting');
         document.getElementById('app').innerHTML = `
             <div class="no-match">
-                <div class="no-match-icon">⚽</div>
                 <div class="no-match-title">PyBall</div>
                 <div class="no-match-msg">${msg}</div>
                 <div class="spinner"></div>

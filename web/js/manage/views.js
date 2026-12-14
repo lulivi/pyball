@@ -3,13 +3,14 @@
 
 import { formatDate } from '../dates.js';
 import { t } from '../i18n.js';
+import { icon } from '../icons.js';
 
 // Where the "Full help" links of the help panels point.
 const DOCS_URL = 'https://github.com/lulivi/pyball/blob/main/docs/';
 
-// The "?" button that opens the help panel of `topic`.
+// The help button that opens the help panel of `topic`.
 function buildHelpButton(topic) {
-    return `<button class="help-btn" aria-label="${escHtml(t('manage.help.button'))}" onclick="toggleHelp('${topic}')">?</button>`;
+    return `<button class="help-btn" aria-label="${escHtml(t('manage.help.button'))}" onclick="toggleHelp('${topic}')">${icon('circle-help')}</button>`;
 }
 
 // The help panel of `topic`, closed: a few sentences and a link to the docs section.
@@ -38,14 +39,14 @@ function chipClass(p) {
 function chipLabel(p) {
     if (p.excluded) return p.name || p.raw;
     if (p.player_id) return '✓ ' + p.name;
-    if (p.candidates && p.candidates.length > 0) return '⚠ ' + p.raw;
+    if (p.candidates && p.candidates.length > 0) return '⚠\uFE0E ' + p.raw;
     return '✗ ' + p.raw;
 }
 
 function buildChip(i, p, isExpanded) {
     const el = document.createElement('div');
     el.className = 'chip ' + chipClass(p);
-    el.innerHTML = `<span class="chip-num">${i + 1}.</span><span class="chip-label">${escHtml(chipLabel(p))}</span>${p.excluded ? '' : '<span class="chev">▼</span>'}`;
+    el.innerHTML = `<span class="chip-num">${i + 1}.</span><span class="chip-label">${escHtml(chipLabel(p))}</span>${p.excluded ? '' : `<span class="chev">${icon('chevron-down', 16)}</span>`}`;
     if (!p.excluded) {
         el.onclick = () => { window.toggleChipPanel(i); };
     } else {
@@ -63,7 +64,7 @@ function buildPanel(i, p) {
     div.innerHTML = `
     <div class="panel-header">
       <div class="panel-raw">${t('manage.panel.original')} <span>${escHtml(p.raw)}</span></div>
-      <button class="close-x" onclick="closePanel()">✕</button>
+      <button class="close-x icon-btn" aria-label="${escHtml(t('manage.edit.close'))}" onclick="closePanel()">${icon('x')}</button>
     </div>
     ${isWarn ? buildCandidateList(i, p) : buildSearch(i)}
     <button class="skip-link" onclick="excludePlayer(${i})">${t('manage.panel.skip')}</button>
@@ -72,7 +73,7 @@ function buildPanel(i, p) {
 }
 
 function buildCandidateList(i, p) {
-    let html = `<div class="step-label" style="font-size:0.68rem;margin-bottom:4px;">${t('manage.panel.candidates')}</div><div class="cand-list">`;
+    let html = `<div class="step-label" style="font-size:var(--fs-xs);margin-bottom:4px;">${t('manage.panel.candidates')}</div><div class="cand-list">`;
     p.candidates.forEach(c => {
         const pct = Math.round(c.confidence * 100);
         html += `<div class="cand-item" onclick="pickCandidate(${i},'${c.player_id}')">
@@ -85,7 +86,7 @@ function buildCandidateList(i, p) {
 
 function buildSearch(i) {
     return `
-    <div class="step-label" style="font-size:0.68rem;margin-bottom:4px;">${t('manage.panel.search')}</div>
+    <div class="step-label" style="font-size:var(--fs-xs);margin-bottom:4px;">${t('manage.panel.search')}</div>
     <input class="search-box" id="search-${i}" type="text" placeholder="${t('manage.panel.search_placeholder')}"
       oninput="renderSearchResults(${i})">
     <div id="search-results-${i}" class="cand-list"></div>
@@ -161,7 +162,7 @@ function _buildFreshFlowHTML(playerCount = null) {
     </div>
     <div id="step-review" style="display:none">
       <div class="step-label">${t('manage.review.title')}</div>
-      <div id="parsed-date-display" class="date-badge" style="display:none">📅 <span id="parsed-date-text"></span></div>
+      <div id="parsed-date-display" class="date-badge" style="display:none">${icon('calendar', 16)} <span id="parsed-date-text"></span></div>
       <div id="review-legend" class="legend">
         <span class="legend-chip ok">${t('manage.review.legend.ok')}</span>
         <span class="legend-chip warn">${t('manage.review.legend.warn')}</span>
@@ -180,10 +181,10 @@ function buildMeetupRow(item, open) {
     <button class="edit-chip" data-date="${escHtml(item.date)}"
       onclick="toggleHistoryRow(this.dataset.date)">
       <div class="chip-text-col">
-        <div class="chip-primary">📅 ${escHtml(formatDate(item.date))}</div>
+        <div class="chip-primary">${escHtml(formatDate(item.date))}</div>
         <div class="cand-score">${escHtml(item.location)}</div>
       </div>
-      <span id="history-arrow-${escHtml(item.date)}">${open ? '▾' : '▸'}</span>
+      <span id="history-arrow-${escHtml(item.date)}">${icon(open ? 'chevron-down' : 'chevron-right')}</span>
     </button>
     <div class="history-detail" id="history-detail-${escHtml(item.date)}"></div>`;
 }
@@ -207,8 +208,8 @@ function buildMeetupDetail(date, message) {
 function buildDateLocationEditor(data, open) {
     if (!open) {
         return `<button class="date-badge-btn" onclick="toggleDateLocationEdit()">
-      <span>📅 ${escHtml(formatDate(data.date))} · ${escHtml(data.location || '')}</span>
-      <span>✏️</span>
+      <span>${escHtml(formatDate(data.date))} · ${escHtml(data.location || '')}</span>
+      ${icon('pencil', 16)}
     </button>`;
     }
     const [datePart, timePart] = (data.date || '').split('T');
@@ -268,7 +269,7 @@ function buildAddPlayerPanel(idPrefix, searchFn) {
 function buildAddResults(results, opts) {
     const teamArg = opts.team ? `, '${opts.team}'` : '';
     return results.map(p => {
-        const label = p.position === 'portero' ? `🧤 ${p.name}` : p.name;
+        const label = p.position === 'portero' ? `${p.name} · ${t('position.portero')}` : p.name;
         return `<div class="cand-item" data-pid="${escHtml(p.id)}" data-pname="${escHtml(p.name)}"
        onclick="${opts.pickFn}(this.dataset.pid, this.dataset.pname${teamArg})">${escHtml(label)}</div>`;
     }).join('');

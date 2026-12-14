@@ -2,6 +2,7 @@ import { ctx, store, getGoals } from './state.js';
 import { remainingMs, formatCountdown } from './timer.js';
 import { formatDate } from '../dates.js';
 import { t as tr } from '../i18n.js';
+import { icon } from '../icons.js';
 
 function escHtml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -35,7 +36,7 @@ function renderEventRow(e, i) {
     if (e.is_own_goal) {
         const scorerChip = `
                 <button class="player-chip ${scorerOpen ? 'active' : ''}" onclick="event.stopPropagation();togglePicker(${i},'scorer')">
-                    <span class="truncate-text">${escHtml(e.scorer)}</span> <span class="chevron">${scorerOpen ? '▲' : '▼'}</span>
+                    <span class="truncate-text">${escHtml(e.scorer)}</span> <span class="chevron">${icon(scorerOpen ? 'chevron-up' : 'chevron-down', 16)}</span>
                 </button>`;
         return `
                 <div class="event-log ${teamClass} ${scorerOpen ? 'editing' : ''}" onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:4px;">
@@ -44,7 +45,7 @@ function renderEventRow(e, i) {
                     <span style="flex: 1; min-width: 0; display: flex; justify-content: center;">
                         <span class="own-goal-badge">${tr('match.own_goal_badge')}</span>
                     </span>
-                    <button class="delete-btn" style="flex: 0 0 35px; display: flex; justify-content: center; align-items: center;" onclick="event.stopPropagation();deleteEvent(${i})">🗑</button>
+                    <button class="delete-btn icon-btn" style="flex: 0 0 44px;" aria-label="${escHtml(tr('common.delete'))}" onclick="event.stopPropagation();deleteEvent(${i})">${icon('trash-2')}</button>
                     ${scorerOpen ? renderPickerDropdown(i, 'scorer') : ''}
                 </div>`;
     }
@@ -53,13 +54,13 @@ function renderEventRow(e, i) {
 
     const scorerChip = `
             <button class="player-chip ${scorerOpen ? 'active' : ''}" onclick="event.stopPropagation();togglePicker(${i},'scorer')">
-                <span class="truncate-text">${escHtml(e.scorer)}</span> <span class="chevron">${scorerOpen ? '▲' : '▼'}</span>
+                <span class="truncate-text">${escHtml(e.scorer)}</span> <span class="chevron">${icon(scorerOpen ? 'chevron-up' : 'chevron-down', 16)}</span>
             </button>`;
 
     const assistLabel = e.assistant ? e.assistant : tr('match.no_assist');
     const assistChip = `
             <button class="player-chip ${assistOpen ? 'active' : ''}" onclick="event.stopPropagation();togglePicker(${i},'assistant')">
-                <span class="truncate-text">${escHtml(assistLabel)}</span> <span class="chevron">${assistOpen ? '▲' : '▼'}</span>
+                <span class="truncate-text">${escHtml(assistLabel)}</span> <span class="chevron">${icon(assistOpen ? 'chevron-up' : 'chevron-down', 16)}</span>
             </button>`;
 
     return `
@@ -67,7 +68,7 @@ function renderEventRow(e, i) {
                 <span class="event-time" style="flex: 0 0 42px; text-align:center;">${escHtml(e.timestamp)}</span>
                 <span style="flex: 1; min-width: 0; display: flex; justify-content: center;">${scorerChip}</span>
                 <span style="flex: 1; min-width: 0; display: flex; justify-content: center;">${assistChip}</span>
-                <button class="delete-btn" style="flex: 0 0 35px; display: flex; justify-content: center; align-items: center;" onclick="event.stopPropagation();deleteEvent(${i})">🗑</button>
+                <button class="delete-btn icon-btn" style="flex: 0 0 44px;" aria-label="${escHtml(tr('common.delete'))}" onclick="event.stopPropagation();deleteEvent(${i})">${icon('trash-2')}</button>
 
                 ${scorerOpen ? renderPickerDropdown(i, 'scorer') : ''}
                 ${assistOpen ? renderPickerDropdown(i, 'assistant') : ''}
@@ -99,7 +100,7 @@ function renderHourWarnSection(state) {
             </div>
             <div class="timer-btn-row">
                 <button class="timer-btn hourwarn-btn-off" onclick="toggleHourWarn()">${tr('match.hourwarn.enable')}</button>
-                <button class="timer-btn timer-test-btn" onclick="armAudio();playHourCue()" aria-label="${tr('match.sound.test')}">🔊</button>
+                <button class="timer-btn timer-test-btn" onclick="armAudio();playHourCue()" aria-label="${tr('match.sound.test')}">${icon('volume-2')}</button>
             </div>
         </div>
     `;
@@ -137,7 +138,7 @@ function renderTimerTab() {
                 </div>
                 <div class="timer-btn-row">
                     <button class="timer-btn timer-btn-start" onclick="startTimer()">${tr('match.timer.start')}</button>
-                    <button class="timer-btn timer-test-btn" onclick="armAudio();playCue()" aria-label="${tr('match.sound.test')}">🔊</button>
+                    <button class="timer-btn timer-test-btn" onclick="armAudio();playCue()" aria-label="${tr('match.sound.test')}">${icon('volume-2')}</button>
                 </div>
             </div>
             ${renderHourWarnSection(state)}
@@ -148,7 +149,7 @@ function renderTimerTab() {
 // Small live countdown next to the match date, on every tab except the timer
 // tab itself (where the big countdown already shows it). The tick loop in
 // main.js refreshes #timer-pill-time in place each second. When audio is still
-// locked (e.g. right after a reload) the pill shows a 🔇 and a tap on it — or
+// locked (e.g. right after a reload) the pill shows a muted speaker and a tap on it — or
 // anywhere on the page — unlocks the sound.
 function renderTimerPill() {
     const state = store.get();
@@ -157,10 +158,12 @@ function renderTimerPill() {
     const ms = remainingMs(state.timerStartedAt, state.timerMinutes, Date.now());
     const muted = !state.audioArmed;
     const cls = muted ? 'timer-pill timer-pill-muted' : 'timer-pill';
-    const icon = muted ? '🔇' : '⏱';
+    const mark = muted
+        ? `${icon('volume-x', 16)}<span class="sr-only">${tr('match.sound.muted')} </span>`
+        : icon('timer', 16);
     const tap = muted ? "armAudio();playCue();setTab('timer')" : "setTab('timer')";
     return ` <button class="${cls}" onclick="${tap}">`
-        + `${icon} <span id="timer-pill-time">${formatCountdown(ms)}</span></button>`;
+        + `${mark}<span id="timer-pill-time">${formatCountdown(ms)}</span></button>`;
 }
 
 function renderPlayersTab() {
@@ -224,7 +227,7 @@ function renderEventsTab() {
     const state = store.get();
     const eventsHtml = state.events.length > 0
         ? state.events.map((e, i) => renderEventRow(e, i)).join('')
-        : `<div class="event-log" style="color:#64748b;justify-content:center;"><em>${tr('match.events.none')}</em></div>`;
+        : `<div class="event-log" style="color:var(--text-muted);justify-content:center;"><em>${tr('match.events.none')}</em></div>`;
 
     const idleLabel = ctx.isEditMode ? tr('match.events.save_edit') : tr('match.events.save');
     const armedLabel = ctx.isEditMode
@@ -249,11 +252,11 @@ function renderEventsTab() {
                 ${ctx.isEditMode ? `<div class="edit-mode-banner">${tr('match.events.edit_banner')}</div>` : ''}
                 <div class="events-scroll">
                     <div id="event-list">
-                        <div class="event-log" style="display:flex;align-items:center;gap:4px;padding:8px 4px;font-size:0.7rem;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">
+                        <div class="event-log" style="display:flex;align-items:center;gap:4px;padding:8px 4px;font-size:var(--fs-xs);color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">
                             <span style="flex: 0 0 42px;"></span>
                             <span style="flex: 1; text-align:center;">${tr('match.events.scorer')}</span>
                             <span style="flex: 1; text-align:center;">${tr('match.events.assistant')}</span>
-                            <span style="flex: 0 0 35px;"></span>
+                            <span style="flex: 0 0 44px;"></span>
                         </div>
                         ${eventsHtml}
                     </div>
@@ -269,7 +272,7 @@ function renderEventsTab() {
 function renderNoMatch() {
     document.getElementById('app').innerHTML = `
             <div class="no-match">
-                <div class="no-match-icon">⚽</div>
+                <div class="no-match-icon">${icon('calendar-x', 48)}</div>
                 <div class="no-match-title">PyBall</div>
                 <div class="no-match-msg">${tr('match.no_match')}</div>
                 <button class="save-btn" style="max-width:200px;margin-top:8px;" onclick="waitForMatch()">${tr('match.retry')}</button>
@@ -279,7 +282,7 @@ function renderNoMatch() {
 function renderOffline() {
     document.getElementById('app').innerHTML = `
         <div class="no-match">
-            <div class="no-match-icon">📡</div>
+            <div class="no-match-icon">${icon('wifi-off', 48)}</div>
             <div class="no-match-title">PyBall</div>
             <div class="no-match-msg">${tr('match.offline')}</div>
         </div>`;
@@ -288,7 +291,7 @@ function renderOffline() {
 function renderStaleMatchChoice(oldDateLabel, onKeep, onFresh) {
     document.getElementById('app').innerHTML = `
             <div class="no-match">
-                <div class="no-match-icon">⚽</div>
+                <div class="no-match-icon">${icon('history', 48)}</div>
                 <div class="no-match-title">PyBall</div>
                 <div class="no-match-msg">${tr('match.stale.text', { date: escHtml(oldDateLabel) })}</div>
                 <button class="save-btn" style="max-width:280px;" id="stale-keep">${tr('match.stale.keep')}</button>
@@ -305,7 +308,7 @@ function renderIdleScreen() {
     const now = new Date();
     const minute = String(now.getMinutes()).padStart(2, '0');
     const countdown = state.timerRunning
-        ? `<div class="idle-countdown">🧤 ${formatCountdown(remainingMs(state.timerStartedAt, state.timerMinutes, now.getTime()))}</div>`
+        ? `<div class="idle-countdown">${icon('timer', '0.8em')}${formatCountdown(remainingMs(state.timerStartedAt, state.timerMinutes, now.getTime()))}</div>`
         : '';
     return `
         <div class="idle-minute">${minute}'</div>
@@ -316,20 +319,30 @@ function renderIdleScreen() {
         </div>`;
 }
 
+// One tab of the bar: selected when it is the active tab, the only one Tab reaches.
+function renderTab(name, iconName, label) {
+    const selected = store.get().activeTab === name;
+    return `<button class="tab-btn${selected ? ' active' : ''}" role="tab" aria-selected="${selected}"`
+        + ` aria-controls="match-panel" tabindex="${selected ? 0 : -1}" onclick="setTab('${name}')">`
+        + `<span class="tab-icon">${icon(iconName, 24)}</span><span class="tab-label">${label}</span></button>`;
+}
+
 function renderApp() {
     const state = store.get();
     const prevScrollTop = document.querySelector('.events-scroll')?.scrollTop ?? 0;
     document.getElementById('app').innerHTML = `
-            <div style="height:100vh;height:100svh;display:flex;flex-direction:column;padding:8px 12px 12px;">
+            <div style="height:100vh;height:100svh;display:flex;flex-direction:column;padding:8px 12px 0;">
                 <div class="match-date">${formatDate(ctx.meetupDate)}${renderTimerPill()}</div>
-                <div class="tab-bar">
-                    ${ctx.isEditMode ? '' : `<button class="tab-btn ${state.activeTab === 'timer' ? 'active' : ''}" onclick="setTab('timer')"><span class="tab-icon" aria-hidden="true">⏱️</span>${tr('match.tab.timer')}</button>`}
-                    <button class="tab-btn ${state.activeTab === 'players' ? 'active' : ''}" onclick="setTab('players')"><span class="tab-icon" aria-hidden="true">👥</span>${tr('match.tab.players')}</button>
-                    <button class="tab-btn ${state.activeTab === 'events' ? 'active' : ''}" onclick="setTab('events')"><span class="tab-icon" aria-hidden="true">📋</span>${tr('match.tab.events')}</button>
-                </div>
+                <div class="tab-panel" id="match-panel" role="tabpanel">
                 ${state.activeTab === 'timer' && !ctx.isEditMode ? renderTimerTab() : ''}
                 ${state.activeTab === 'players' ? renderPlayersTab() : ''}
                 ${state.activeTab === 'events' ? renderEventsTab() : ''}
+                </div>
+                <div class="tab-bar" role="tablist">
+                    ${ctx.isEditMode ? '' : renderTab('timer', 'timer', tr('match.tab.timer'))}
+                    ${renderTab('players', 'users', tr('match.tab.players'))}
+                    ${renderTab('events', 'clipboard-list', tr('match.tab.events'))}
+                </div>
             </div>
         `;
     const scrollEl = document.querySelector('.events-scroll');

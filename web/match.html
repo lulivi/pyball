@@ -7,8 +7,10 @@
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="manifest" href="/manifest-match.json">
     <title data-i18n="match.title">PyBall - Match Wall</title>
+    <link rel="stylesheet" href="/css/tokens.css">
     <style>
-        :root { --color-light: #e4e4e7; --color-light-text: #27272a; --color-dark: #27272a; --color-dark-text: #e4e4e7; --bg: #0f172a; --text: #f8fafc; }
+        /* The two teams' colours; js/match/state.js sets the club's over these. */
+        :root { --color-light: #e4e4e7; --color-light-text: #27272a; --color-dark: #27272a; --color-dark-text: #e4e4e7; }
 
         *, *::before, *::after { box-sizing: border-box; }
 
@@ -24,16 +26,16 @@
         .match-date {
             text-align: center;
             font-size: 1.25rem;
-            color: #64748b;
-            padding: 2px 0 8px;
+            color: var(--text-muted);
+            padding: 2px 0 var(--space-2);
             flex-shrink: 0;
         }
 
         .scoreboard {
-            background: #71717a;
-            border-radius: 10px;
-            border: 1px solid #a1a1aa;
-            padding: 8px 12px;
+            background: var(--scoreboard);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--scoreboard-line);
+            padding: var(--space-2) var(--space-3);
             display: flex;
             justify-content: space-evenly;
             align-items: center;
@@ -45,7 +47,7 @@
 
         .team-name {
             font-size: clamp(0.95rem, 4vw, 1.15rem);
-            color: #cbd5e1;
+            color: var(--text-soft);
             margin-bottom: 2px;
             white-space: nowrap;
             overflow: hidden;
@@ -66,30 +68,30 @@
         .score-separator {
             font-size: clamp(1.5rem, 7vw, 3rem);
             font-weight: bold;
-            color: #1e293b;
-            padding: 0 8px;
+            color: var(--surface);
+            padding: 0 var(--space-2);
         }
 
         .instruction {
             font-size: clamp(1rem, 4.5vw, 1.2rem);
-            color: #cbd5e1;
+            color: var(--text-soft);
             text-align: center;
             margin: 0 0 6px;
             flex-shrink: 0;
         }
 
-        .instruction.assist { color: #fbbf24; }
+        .instruction.assist { color: var(--amber-text); }
 
-        .player-grid { display: flex; gap: 8px; flex: 1; min-height: 0; }
+        .player-grid { display: flex; gap: var(--space-2); flex: 1; min-height: 0; }
 
         .team-col { flex: 1; display: flex; flex-direction: column; gap: 6px; }
 
         .team-col.waiting {
             align-items: center;
             justify-content: center;
-            background: rgba(30, 41, 59, 0.4);
-            border-radius: 6px;
-            border: 1px dashed #334155;
+            background: color-mix(in srgb, var(--surface) 40%, transparent);
+            border-radius: var(--radius-sm);
+            border: 1px dashed var(--border);
         }
 
         .player-btn {
@@ -99,9 +101,9 @@
             justify-content: center;
             font-size: clamp(1.3rem, 6.5vw, 1.7rem);
             font-weight: bold;
-            color: white;
+            color: var(--on-color);
             border: none;
-            border-radius: 6px;
+            border-radius: var(--radius-sm);
             cursor: pointer;
             padding: 0;
             min-height: 44px;
@@ -110,40 +112,12 @@
         .btn-a { background: var(--color-light); color: var(--color-light-text); }
         .btn-b { background: var(--color-dark); color: var(--color-dark-text); }
 
-        /* ── TABS ────────────────────────────────────────── */
-        .tab-bar {
-            display: flex;
-            justify-content: space-around;
-            background: #1e293b;
-            border-radius: 8px;
-            margin-bottom: 12px;
-            padding: 4px;
-            flex-shrink: 0;
-        }
+        /* ── TABS: the view above, the bar at the bottom (css/tokens.css) ── */
+        .tab-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+        .tab-bar { margin: var(--space-2) -12px 0; }
 
-        .tab-btn {
-            flex: 1;
-            padding: 8px 3px;
-            font-size: 1rem;
-            font-weight: bold;
-            color: #94a3b8;
-            background: transparent;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            text-align: center;
-        }
 
-        .tab-btn.active {
-            background: #334155;
-            color: #f8fafc;
-        }
 
-        .tab-icon {
-            display: block;
-            font-size: 1.5rem;
-            margin-bottom: 2px;
-        }
 
         #event-list {
             padding: 6px 10px;
@@ -151,9 +125,9 @@
 
         .event-log {
             font-size: 1.05rem;
-            color: #f8fafc;
-            border-bottom: 1px solid #334155;
-            padding: 8px 4px;
+            color: var(--text);
+            border-bottom: 1px solid var(--border);
+            padding: var(--space-2) var(--space-1);
             display: flex;
             align-items: center;
             min-height: 44px;
@@ -178,53 +152,53 @@
         }
 
         .event-time {
-            font-size: 0.9rem;
-            color: #64748b;
+            font-size: var(--fs-meta);
+            color: var(--text-muted);
             flex-shrink: 0;
         }
 
         .player-chip {
             display: flex; align-items: center; gap: 2px; justify-content: center;
-            background: #0f172a; border: 1px solid #475569;
-            border-radius: 6px; padding: 6px 4px;
+            background: var(--bg); border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm); padding: 6px var(--space-1);
             font-size: 1rem; font-weight: 600; cursor: pointer;
-            color: #f8fafc; white-space: nowrap; width: 100%;
+            color: var(--text); white-space: nowrap; width: 100%;
             line-height: 1.4; box-sizing: border-box;
         }
         .player-chip.active { border-color: var(--color-dark-text); background: var(--color-dark); }
         .player-chip .chevron {
-            font-size: 0.6rem;
-            color: #94a3b8;
+            display: flex;
+            color: var(--text-muted);
             flex-shrink: 0;
         }
-        .player-chip:hover { background: #1e293b; }
+        .player-chip:hover { background: var(--surface); }
 
         .cancel-full-btn {
-            background: #f44336; flex: 1; height: 100%; width: 100%;
-            border: none; border-radius: 6px; color: white;
+            background: var(--red-bright); flex: 1; height: 100%; width: 100%;
+            border: none; border-radius: var(--radius-sm); color: var(--on-color);
             font-size: clamp(1.3rem, 6.5vw, 1.7rem); font-weight: bold; cursor: pointer;
             padding: 0; min-height: 44px;
         }
-        .cancel-full-btn:hover { background: #d32f2f; }
+        .cancel-full-btn:hover { background: var(--red-bright-hover); }
         .cancel-split-col {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: var(--space-1);
             width: 100%;
             height: 100%;
         }
         .own-goal-btn {
-            flex: 1; width: 100%; border: none; border-radius: 6px;
+            flex: 1; width: 100%; border: none; border-radius: var(--radius-sm);
             font-size: clamp(1.3rem, 6.5vw, 1.7rem); font-weight: bold; line-height: 1.2;
-            cursor: pointer; padding: 4px 0; min-height: 44px;
+            cursor: pointer; padding: var(--space-1) 0; min-height: 44px;
         }
         .own-goal-badge {
-            background: rgba(239, 68, 68, 0.15);
-            border: 1px solid #ef4444;
-            border-radius: 6px;
-            padding: 4px 8px;
-            font-size: 0.75rem;
-            color: #fca5a5;
+            background: color-mix(in srgb, var(--red-line) 15%, transparent);
+            border: 1px solid var(--red-line);
+            border-radius: var(--radius-sm);
+            padding: var(--space-1) var(--space-2);
+            font-size: var(--fs-meta);
+            color: var(--red-text);
             white-space: nowrap;
             display: inline-flex;
             align-items: center;
@@ -234,28 +208,27 @@
         }
 
         .delete-btn {
-            background: transparent; border: none; color: #ef4444;
-            font-size: 0.9rem; cursor: pointer; flex-shrink: 0; padding: 0;
-            display: flex; align-items: center; justify-content: center;
+            background: transparent; border: none; color: var(--red-line);
+            cursor: pointer; flex-shrink: 0; padding: 0;
         }
-        .delete-btn:hover { background: rgba(239, 68, 68, 0.1); border-radius: 4px; }
+        .delete-btn:hover { background: color-mix(in srgb, var(--red-line) 10%, transparent); border-radius: var(--radius-sm); }
 
         .event-log.editing { flex-wrap: wrap; align-items: flex-start; }
 
         .picker-dropdown {
-            background: #1e293b; border: 1px solid #475569; border-radius: 8px;
-            padding: 4px; margin-top: 4px;
+            background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius);
+            padding: var(--space-1); margin-top: var(--space-1);
             max-height: 180px; overflow-y: auto;
             width: 100%;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+            box-shadow: 0 4px 16px var(--shadow);
         }
         .picker-item {
-            padding: 6px 10px; border-radius: 5px; font-size: 1rem;
-            cursor: pointer; color: #f8fafc;
+            padding: 6px 10px; border-radius: var(--radius-sm); font-size: 1rem;
+            cursor: pointer; color: var(--text);
         }
-        .picker-item:active { background: #334155; }
-        .picker-item.selected { background: #1d4ed8; }
-        .picker-item.no-assist { color: #fbbf24; }
+        .picker-item:active { background: var(--surface-2); }
+        .picker-item.selected { background: var(--blue-strong); }
+        .picker-item.no-assist { color: var(--amber-text); }
 
         .save-btn {
             display: block;
@@ -263,26 +236,26 @@
             padding: 14px;
             font-size: 1.2rem;
             font-weight: bold;
-            color: white;
-            background: #16a34a;
+            color: var(--on-color);
+            background: var(--green);
             border: none;
-            border-radius: 8px;
+            border-radius: var(--radius);
             cursor: pointer;
         }
 
-        .save-btn:disabled { background: #475569; cursor: not-allowed; }
+        .save-btn:disabled { background: var(--border-strong); cursor: not-allowed; }
 
-        .save-btn-armed { background: #b45309; }
-        .save-btn-armed:hover { background: #92400e; }
+        .save-btn-armed { background: var(--amber); }
+        .save-btn-armed:hover { background: var(--amber-strong); }
 
         .save-error {
-            background: rgba(239, 68, 68, 0.15);
-            border: 1px solid #ef4444;
-            color: #fca5a5;
-            border-radius: 8px;
-            padding: 10px 12px;
-            margin-bottom: 12px;
-            font-size: 0.9rem;
+            background: color-mix(in srgb, var(--red-line) 15%, transparent);
+            border: 1px solid var(--red-line);
+            color: var(--red-text);
+            border-radius: var(--radius);
+            padding: 10px var(--space-3);
+            margin-bottom: var(--space-3);
+            font-size: var(--fs-body);
             text-align: center;
         }
 
@@ -298,14 +271,14 @@
             min-height: 0;
             overflow-y: auto;
             overscroll-behavior-y: contain;
-            background: #1e293b;
-            border-radius: 8px;
-            border: 1px solid #334155;
+            background: var(--surface);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
         }
 
         .events-footer {
             flex-shrink: 0;
-            margin-top: 12px;
+            margin-top: var(--space-3);
         }
 
         /* ── TIMER ───────────────────────────────────────── */
@@ -316,7 +289,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 16px;
+            gap: var(--space-4);
         }
 
         .timer-countdown, .timer-step-value {
@@ -331,7 +304,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: clamp(8px, 4vw, 24px);
+            gap: clamp(var(--space-2), 4vw, var(--space-6));
             width: 100%;
         }
 
@@ -341,36 +314,36 @@
             height: clamp(48px, 13vw, 64px);
             font-size: clamp(1.6rem, 6vw, 2.2rem);
             font-weight: bold;
-            color: #f8fafc; background: #334155;
-            border: none; border-radius: 12px; cursor: pointer;
+            color: var(--text); background: var(--surface-2);
+            border: none; border-radius: var(--radius-lg); cursor: pointer;
         }
 
         .timer-step-value small {
             font-size: clamp(0.9rem, 4.5vw, 1.5rem);
-            color: #94a3b8;
+            color: var(--text-muted);
             margin-left: 6px;
         }
 
         .timer-btn {
             width: 100%; max-width: 320px;
-            padding: 16px;
+            padding: var(--space-4);
             font-size: 1.2rem; font-weight: bold;
-            color: white; border: none; border-radius: 8px; cursor: pointer;
+            color: var(--on-color); border: none; border-radius: var(--radius); cursor: pointer;
         }
-        .timer-btn-start { background: #16a34a; }
-        .timer-btn-reset { background: #b45309; }
-        .timer-sound-btn { background: #0369a1; }
+        .timer-btn-start { background: var(--green); }
+        .timer-btn-reset { background: var(--amber); }
+        .timer-sound-btn { background: var(--sky-strong); }
         /* Main action ~4/5, test-sound ~1/5. flex-basis 0 overrides .timer-btn's width:100%. */
-        .timer-btn-row { display: flex; gap: 8px; width: 100%; max-width: 320px; }
+        .timer-btn-row { display: flex; gap: var(--space-2); width: 100%; max-width: 320px; }
         .timer-btn-row .timer-btn { flex: 4 1 0; min-width: 0; }
-        .timer-btn-row .timer-test-btn { flex: 1 1 0; padding: 16px 0; background: #334155; }
+        .timer-btn-row .timer-test-btn { flex: 1 1 0; padding: var(--space-4) 0; background: var(--surface-2); }
 
         /* Added to <body> by flashApp() only while flashing, then removed —
            no permanent top layer to leave compositing ghosts on reload. */
         #timer-flash-overlay {
             position: fixed;
             inset: 0;
-            background: #f59e0b;
+            background: var(--amber-line);
             pointer-events: none;
             z-index: 9999;
             animation: timer-flash 1.2s ease-in-out;
@@ -404,7 +377,7 @@
         /* Sized to fill the width on portrait phones; the vh caps keep the three rows
            (~37 + 12 + 34 vh plus gaps; digits have little built-in leading) inside short landscape screens. */
         .idle-minute { font-size: min(58vw, 46vh); line-height: 0.8; }
-        .idle-countdown { font-size: min(26vw, 12vh); line-height: 1; color: #fcd34d; }
+        .idle-countdown { display: flex; align-items: center; gap: 0.15em; font-size: min(26vw, 12vh); line-height: 1; color: var(--amber-soft); }
         .idle-score { display: flex; gap: 4vw; }
         .idle-goals {
             min-width: 1.2em;
@@ -412,8 +385,8 @@
             text-align: center;
             font-size: min(30vw, 34vh);
             line-height: 1;
-            border: 3px solid #334155;
-            border-radius: 16px;
+            border: 3px solid var(--border);
+            border-radius: var(--radius-lg);
         }
         .idle-goals-a { background: var(--color-light); color: var(--color-light-text); }
         .idle-goals-b { background: var(--color-dark); color: var(--color-dark-text); }
@@ -421,23 +394,23 @@
         .timer-pill {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            margin-left: 8px;
+            gap: var(--space-1);
+            margin-left: var(--space-2);
             padding: 2px 10px;
-            font-size: 0.9rem;
+            font-size: var(--fs-body);
             font-weight: bold;
             font-variant-numeric: tabular-nums;
-            color: #fef3c7;
-            background: #b45309;
+            color: var(--amber-tint);
+            background: var(--amber);
             border: none;
-            border-radius: 999px;
+            border-radius: var(--radius-full);
             cursor: pointer;
             vertical-align: middle;
         }
 
         .timer-pill-muted {
-            background: #7c2d12;
-            color: #fecaca;
+            background: var(--rust);
+            color: var(--red-tint);
             animation: timer-pill-pulse 1.4s ease-in-out infinite;
         }
         @keyframes timer-pill-pulse { 50% { opacity: 0.55; } }
@@ -449,68 +422,52 @@
             flex-direction: column;
             align-items: center;
             gap: 14px;
-            padding: 16px;
-            background: #1e293b;
-            border-radius: 14px;
+            padding: var(--space-4);
+            background: var(--surface);
+            border-radius: var(--radius-lg);
             box-sizing: border-box;
         }
 
         .timer-card-title {
-            font-size: 0.8rem;
+            font-size: var(--fs-meta);
             font-weight: bold;
             letter-spacing: 0.1em;
             text-transform: uppercase;
-            color: #94a3b8;
+            color: var(--text-muted);
             text-align: center;
         }
 
-        .hourwarn-btn-off { background: #4f46e5; }
-        .hourwarn-btn-on { background: #7c2d12; }
+        .hourwarn-btn-off { background: var(--indigo); }
+        .hourwarn-btn-on { background: var(--rust); }
 
         /* ── NO MATCH / SUCCESS ──────────────────────────── */
         .no-match {
             height: 100vh;
             height: 100svh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
             padding: 32px;
-            gap: 12px;
         }
 
-        .no-match-icon { font-size: 3rem; }
-        .no-match-title { font-size: 1.4rem; font-weight: bold; }
-        .no-match-msg { font-size: 1rem; color: #64748b; line-height: 1.6; }
 
         .success-banner {
-            background: #15803d;
-            border-radius: 10px;
-            padding: 16px;
-            margin-bottom: 8px;
+            background: var(--green);
+            border-radius: var(--radius-lg);
+            padding: var(--space-4);
+            margin-bottom: var(--space-2);
             font-size: 1rem;
             font-weight: bold;
         }
 
         .edit-mode-banner {
-            background: #92400e;
-            border-radius: 8px;
+            background: var(--amber-strong);
+            border-radius: var(--radius);
             padding: 10px;
-            margin-bottom: 8px;
-            font-size: 0.85rem;
+            margin-bottom: var(--space-2);
+            font-size: var(--fs-body);
             font-weight: bold;
             text-align: center;
-            color: #fef3c7;
+            color: var(--amber-tint);
         }
 
-        .spinner {
-            width: 32px; height: 32px;
-            border: 3px solid #334155; border-top-color: #38bdf8;
-            border-radius: 50%;
-            animation: spin 0.7s linear infinite;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
