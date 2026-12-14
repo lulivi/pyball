@@ -1,0 +1,11 @@
+{
+  "fields": [
+    {"key": "admins_ids", "type": "numbers", "label": {"en": "Admin user IDs", "es": "IDs de usuario de los administradores"}, "required": true},
+    {"key": "regulars.meetups.chat_id", "type": "number", "label": {"en": "Regulars callup: chat ID", "es": "Convocatoria de titulares: ID del chat"}, "required": true},
+    {"key": "regulars.meetups.message_thread_id", "type": "number", "label": {"en": "Regulars callup: topic ID", "es": "Convocatoria de titulares: ID del tema"}},
+    {"key": "regulars.stats.chat_id", "type": "number", "label": {"en": "Stats after a match: chat ID", "es": "Estadísticas tras un partido: ID del chat"}},
+    {"key": "regulars.stats.message_thread_id", "type": "number", "label": {"en": "Stats after a match: topic ID", "es": "Estadísticas tras un partido: ID del tema"}},
+    {"key": "substitutes.meetups.chat_id", "type": "number", "label": {"en": "Substitutes callup: chat ID", "es": "Convocatoria de suplentes: ID del chat"}, "required": true},
+    {"key": "substitutes.meetups.message_thread_id", "type": "number", "label": {"en": "Substitutes callup: topic ID", "es": "Convocatoria de suplentes: ID del tema"}}
+  ]
+}

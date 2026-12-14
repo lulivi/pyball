@@ -278,3 +278,48 @@ fn a_token_in_a_plugins_subtable_is_never_shown_and_survives_a_save() {
         (422, &json!("forbidden_key"))
     );
 }
+
+#[test]
+fn a_plugin_with_a_schema_is_saved_from_its_form() {
+    let core = Core::start_with_config(PLUGIN);
+    assert_eq!(
+        core.page("GET", "/api/config", None).json["forms"],
+        json!({})
+    );
+    std::fs::create_dir_all(core.workspace_path("plugins")).unwrap();
+    std::fs::write(
+        core.workspace_path("plugins/probe.settings.json"),
+        r#"{"fields": [{"key": "chat_id", "type": "number", "label": {"en": "Chat"}}]}"#,
+    )
+    .unwrap();
+    let shown = core.page("GET", "/api/config", None);
+    let form = &shown.json["forms"]["probe"];
+    assert_eq!(form["fields"][0]["key"], "chat_id");
+    assert_eq!(form["values"], json!({ "chat_id": 5 }));
+    assert_eq!(form["toml"], "");
+
+    // Clearing the field removes its key; the text box adds another. The save answers
+    // before the reload, so the next call waits for a setting it served.
+    let body = json!({
+        "core": { "display_date_format": "%d/%m" },
+        "plugins": { "probe": { "toml": "extra = 1\n", "values": {} } },
+    });
+    let reply = core.page("PUT", "/api/config", Some(body));
+    assert_eq!(reply.status, 200, "{reply:?}");
+    let after = file(&core);
+    assert!(
+        !after.contains("chat_id") && after.contains("extra = 1"),
+        "{after}"
+    );
+    assert!(after.contains("bot_token = \"t\""), "{after}");
+    wait_until("the reload", 30, || {
+        served_format(&core).as_deref() == Some("%d/%m")
+    });
+
+    let body = json!({ "plugins": { "probe": { "toml": "", "values": { "bot_token": "mine" } } } });
+    let reply = core.page("PUT", "/api/config", Some(body));
+    assert_eq!(
+        (reply.status, &reply.json["code"]),
+        (422, &json!("forbidden_key"))
+    );
+}

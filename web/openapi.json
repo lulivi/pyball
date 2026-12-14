@@ -1406,11 +1406,88 @@
                       "additionalProperties": {
                         "type": "string"
                       }
+                    },
+                    "forms": {
+                      "type": "object",
+                      "description": "For each plugin with a settings schema, what its form is drawn from: the schema's `fields`, the `values` of those set, by dotted key, and as `toml` its other keys",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "enum": [
+                                    "text",
+                                    "number",
+                                    "numbers",
+                                    "boolean",
+                                    "time",
+                                    "weekday",
+                                    "choice"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
+                                },
+                                "choices": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {},
+                                      "label": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "label"
+                                    ]
+                                  }
+                                },
+                                "required": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "type",
+                                "label",
+                                "required"
+                              ]
+                            }
+                          },
+                          "values": {
+                            "type": "object"
+                          },
+                          "toml": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fields",
+                          "values",
+                          "toml"
+                        ]
+                      }
                     }
                   },
                   "required": [
                     "core",
-                    "plugins"
+                    "plugins",
+                    "forms"
                   ]
                 }
               }
@@ -1420,7 +1497,7 @@
       },
       "put": {
         "summary": "Save settings to `config.toml`",
-        "description": "A core key left out stays as it is and `null` unsets it; a plugin's text replaces its own keys. `config.toml` keeps its comments. The result must load, else nothing is written. The server reloads right after the answer, and puts the file back if that fails.",
+        "description": "A core key left out stays as it is and `null` unsets it; a plugin's text replaces its own keys, as do a form's `values` with the `toml` of its other keys. `config.toml` keeps its comments. The result must load, else nothing is written. The server reloads right after the answer, and puts the file back if that fails.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1434,7 +1511,26 @@
                   "plugins": {
                     "type": "object",
                     "additionalProperties": {
-                      "type": "string"
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "toml": {
+                              "type": "string"
+                            },
+                            "values": {
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "toml",
+                            "values"
+                          ]
+                        }
+                      ]
                     }
                   }
                 }
@@ -1473,11 +1569,88 @@
                       "additionalProperties": {
                         "type": "string"
                       }
+                    },
+                    "forms": {
+                      "type": "object",
+                      "description": "For each plugin with a settings schema, what its form is drawn from: the schema's `fields`, the `values` of those set, by dotted key, and as `toml` its other keys",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "enum": [
+                                    "text",
+                                    "number",
+                                    "numbers",
+                                    "boolean",
+                                    "time",
+                                    "weekday",
+                                    "choice"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
+                                },
+                                "choices": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {},
+                                      "label": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "label"
+                                    ]
+                                  }
+                                },
+                                "required": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "type",
+                                "label",
+                                "required"
+                              ]
+                            }
+                          },
+                          "values": {
+                            "type": "object"
+                          },
+                          "toml": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fields",
+                          "values",
+                          "toml"
+                        ]
+                      }
                     }
                   },
                   "required": [
                     "core",
-                    "plugins"
+                    "plugins",
+                    "forms"
                   ]
                 }
               }

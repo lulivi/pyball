@@ -100,6 +100,9 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
 - comprueba, en su objetivo `check`, cada llamada que hace contra
   `plugins/openapi.json`: cada ruta que llama, los campos que lee con sus tipos y los
   cuerpos que envía;
+- describe sus ajustes en `settings.json`, su
+  [esquema de ajustes](plugins/README.es.md#esquema-de-ajustes), listado en
+  `core/src/schema.rs`, que lo incluye en el núcleo;
 - escribe sus mensajes desde sus propias tablas `lang/<locale>.json` (`en` y `es`), que
   busca por el `locale` del club de `GET /api/v1/settings`: el archivo del locale, luego el
   de su idioma, luego el inglés, clave a clave, avisando una vez al arrancar si el locale

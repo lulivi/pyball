@@ -1,0 +1,7 @@
+{
+  "fields": [
+    {"key": "date_format", "type": "text", "label": {"en": "Date format", "es": "Formato de fecha"}},
+    {"key": "telegram.chat_id", "type": "number", "label": {"en": "Activity feed: chat ID", "es": "Actividad: ID del chat"}},
+    {"key": "telegram.message_thread_id", "type": "number", "label": {"en": "Activity feed: topic ID", "es": "Actividad: ID del tema"}}
+  ]
+}
