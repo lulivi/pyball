@@ -2,6 +2,80 @@
 
 <!-- version list -->
 
+## v18.5.0 (2026-12-14)
+
+### Bug Fixes
+
+- **web**: Align the counts of the stats tables to the right edge like the standings
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+- **web**: Keep the stats columns the same width when a player card opens
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+### Documentation
+
+- Describe the Stats tab and the player card ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+### Features
+
+- **core**: Serve the stats of a season and of all time to /manage
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+- **web**: Add a Stats tab with the season and all-time stats to /manage
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+- **web**: Draw the top scorers and assisters side by side
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+- **web**: Lay the standings out as the stats image does, with goals and assists
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+- **web**: Let the player card take the place of its row, as the edit form does
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+- **web**: Open a player card with the season and all-time record
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+- **web**: Open the player card from a 📊 button next to edit in Players
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+- **web**: Show season stats and a player card in /manage
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+- **web**: Show the latest five seasons on a player card, with a button for the older ones
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+- **web**: Show the player card as one compact panel in place of the row, in Players and Stats
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+- **web**: Show the player card in place, under its row, instead of a popup
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+- **web**: Split wins, draws and losses on the player card and align its numbers
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+### Refactoring
+
+- **web**: Keep the player card in Players, where the Stats tab already shows the numbers
+  ([#132](https://github.com/lulivi/pyball/pull/132),
+  [`9294011`](https://github.com/lulivi/pyball/commit/92940118512c0cab77507cf6cd3e66d451d7d833))
+
+
 ## v18.4.0 (2026-12-13)
 
 ### Build System
