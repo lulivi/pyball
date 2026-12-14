@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# The Android SDK, the NDK, Gradle and Rust that scripts/apk.sh builds the APK with.
+# The Android SDK, the NDK, Gradle and Rust that scripts/apk_build.sh builds the APK with.
 FROM eclipse-temurin:21-jdk-noble
 
 ARG CMDLINE_TOOLS=17093898 NDK=30.0.16248370 GRADLE=9.9.4
@@ -46,15 +46,6 @@ RUN curl -sSfLo /tmp/gradle.zip "https://services.gradle.org/distributions/gradl
     && unzip -q /tmp/gradle.zip -d /opt \
     && ln -s "/opt/gradle-${GRADLE}/bin/gradle" /usr/local/bin/gradle \
     && rm /tmp/gradle.zip
-
-# The NDK's compilers, for API 26, the oldest the app supports.
-ENV NDK_BIN=${ANDROID_HOME}/ndk/${NDK}/toolchains/llvm/prebuilt/linux-x86_64/bin
-ENV CC_aarch64_linux_android=${NDK_BIN}/aarch64-linux-android26-clang \
-    AR_aarch64_linux_android=${NDK_BIN}/llvm-ar \
-    CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=${NDK_BIN}/aarch64-linux-android26-clang \
-    CC_x86_64_linux_android=${NDK_BIN}/x86_64-linux-android26-clang \
-    AR_x86_64_linux_android=${NDK_BIN}/llvm-ar \
-    CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER=${NDK_BIN}/x86_64-linux-android26-clang
 
 # Rust in the version rust-toolchain.toml pins, with the two Android targets.
 ENV RUSTUP_HOME=/usr/local/rustup \

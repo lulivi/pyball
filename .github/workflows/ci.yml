@@ -227,7 +227,26 @@ jobs:
         if: matrix.target == 'android'
         with:
           path: target/android
-          key: apk-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml', 'apps/android/**/*.kts') }}
+          key: apk-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml', 'apps/android/**/*.kts', 'docker/Dockerfile.android', 'scripts/apk_build.sh') }}
+      # No Docker here (APK_DOCKER=0 below): building docker/Dockerfile.android took 3 minutes,
+      # and the runner has its tools. The versions are the ones that file names.
+      - name: Set up the Android build tools
+        if: matrix.target == 'android'
+        id: android-tools
+        run: |
+          ndk=$(sed -n 's/^ARG .* NDK=\([^ ]*\).*/\1/p' docker/Dockerfile.android)
+          [ -d "$ANDROID_HOME/ndk/$ndk" ] \
+            || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk"
+          echo "gradle=$(sed -n 's/^ARG .* GRADLE=\([^ ]*\).*/\1/p' docker/Dockerfile.android)" \
+            >> "$GITHUB_OUTPUT"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          rustup toolchain install
+          rustup target add aarch64-linux-android x86_64-linux-android
+      - uses: gradle/actions/setup-gradle@v6
+        if: matrix.target == 'android'
+        with:
+          gradle-version: ${{ steps.android-tools.outputs.gradle }}
+          cache-disabled: true
       # The binaries carry their version, so on main it is the one `release` will tag.
       # Elsewhere scripts/dist.sh names a development one; pull requests still ask for the
       # next version, so that a failure here shows before it can stop a release.
@@ -260,6 +279,7 @@ jobs:
           echo "ANDROID_KEYSTORE=release.keystore" >> "$GITHUB_ENV"
       - run: make dist TARGETS=${{ matrix.target }}
         env:
+          APK_DOCKER: 0
           ANDROID_KEYSTORE_PASSWORD: ${{ env.ANDROID_KEYSTORE != '' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: pyball
       - uses: actions/upload-artifact@v7

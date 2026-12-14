@@ -258,10 +258,12 @@ downloads, pull to reload and, through `window.PyBallApp`, sharing). On first la
 `config.toml` from the template with `listen_address = "127.0.0.1"`, port 8765 and a random
 `manage_token`.
 
-`make dist TARGETS=android` (`scripts/dist.sh android`) runs `scripts/apk.sh`, which in the image of `docker/Dockerfile.android` (Android
-SDK, NDK, Gradle and Rust) builds the core for `arm64-v8a` and `x86_64` as `libpyball.so`
-(Android only runs programs from the app's native library folder) and writes
-`dist/pyball-<version>-android.apk`.
+`make dist TARGETS=android` (`scripts/dist.sh android`) runs `scripts/apk.sh`, which builds
+the core for `arm64-v8a` and `x86_64` as `libpyball.so` (Android only runs programs from the
+app's native library folder) and writes `dist/pyball-<version>-android.apk`. It compiles
+(`scripts/apk_build.sh`) in the image of `docker/Dockerfile.android` (Android SDK, NDK, Gradle
+and Rust). CI sets `APK_DOCKER=0` and compiles on the runner, which has those tools, with the
+NDK and Gradle versions that Dockerfile names.
 
 `scripts/smoke_apk.sh` installs one on the device or emulator `adb` reaches and fails unless
 the app shows `/manage` and the core listens on `127.0.0.1` only. The APK is the `android`
