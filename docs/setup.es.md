@@ -121,7 +121,9 @@ Una tabla por plugin, con su nombre (ver [Plugins](#8-plugins)). Estas tablas no
 
 Cualquier otra clave de la tabla es un ajuste propio del plugin: cada plugin incluido
 documenta las suyas, p. ej. [siesta](plugins/siesta/README.es.md#actívalo). `/manage` las
-edita como TOML, salvo las claves que guardan un token.
+edita, en un formulario o como TOML
+([esquema de ajustes](plugins/README.es.md#esquema-de-ajustes)), salvo las claves que
+guardan un token.
 
 ## 4. Arranca la aplicación
 

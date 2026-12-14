@@ -60,6 +60,65 @@ describe('settings', () => {
     });
 });
 
+describe('a plugin with a schema', () => {
+    const FORM = {
+        fields: [
+            { key: 'chat.id', type: 'number', label: { en: 'Chat', es: 'ID del <chat>' }, required: true },
+            { key: 'ids', type: 'numbers', label: { en: 'Admins' }, required: false },
+            { key: 'day', type: 'weekday', label: {}, required: false },
+            { key: 'on', type: 'boolean', label: {}, required: false },
+            { key: 'how', type: 'choice', label: {}, required: false,
+                choices: [{ value: 'a', label: { es: 'La A' } }] },
+            { key: 'time', type: 'time', label: {}, required: false },
+        ],
+        values: { 'chat.id': -1001234567890, ids: [1, '2'], day: '3', how: 'a', time: '10:00' },
+        toml: 'extra = 1\n',
+    };
+
+    async function openSettings() {
+        const config = { ...CONFIG, plugins: { tg: 'chat_id = 5\n' }, forms: { tg: FORM } };
+        config.core = { ...CONFIG.core, locale: { value: 'es_ES.UTF-8', pinned: false } };
+        const requests = serveApi({
+            'GET /api/config': config, 'PUT /api/config': config,
+            'GET /api/players': [], 'GET /api/meetups/active': null,
+        });
+        await startPage('../js/manage/main.js', '../js/manage/settings.js');
+        click('.tab-btn', 'Ajustes');
+        await vi.waitFor(() => expect($('[data-form=tg]')).not.toBeNull());
+        return requests;
+    }
+
+    const field = key => $(`[data-field="${key}"]`);
+
+    it('draws its fields and saves their values with the other keys', async () => {
+        const requests = await openSettings();
+        expect($('[data-form=tg]').textContent).toContain('ID del <chat> (obligatorio)');
+        expect($('[data-form=tg] details:not([open]) textarea').value).toBe('extra = 1\n');
+        expect(field('ids').value).toBe('1, 2');
+        expect(field('day').selectedOptions[0].textContent).toBe('Miércoles');
+        expect(field('how').selectedOptions[0].textContent).toBe('La A');
+        expect(field('on').value).toBe('');
+        field('on').value = 'false';
+        field('time').value = '';
+        click('#settings-form button', 'Guardar');
+        await flush();
+        const [, body] = requests.find(([route]) => route === 'PUT /api/config');
+        expect(body.plugins.tg).toEqual({
+            toml: 'extra = 1\n',
+            values: { 'chat.id': -1001234567890, ids: [1, 2], day: 3, on: false, how: 'a' },
+        });
+    });
+
+    it('does not save a value it cannot read', async () => {
+        const requests = await openSettings();
+        field('ids').value = '1, ana';
+        click('#settings-form button', 'Guardar');
+        await flush();
+        expect($('#settings-result').textContent).toBe('Revisa el valor de "Admins".');
+        expect(requests.map(([route]) => route)).not.toContain('PUT /api/config');
+    });
+});
+
 describe('saving', () => {
     it('reloads the page once the server is back', async () => {
         const reload = vi.fn();

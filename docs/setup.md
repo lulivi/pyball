@@ -115,8 +115,9 @@ One table per plugin, named after it (see [Plugins](#8-plugins)). These tables h
 | `scopes` | What the plugin may do through the plugin API: any of `players:read`, `players:write`, `meetups:read` (includes the event stream), `meetups:write` | No (none) |
 
 Any other key in the table is the plugin's own setting: each bundled plugin documents
-its keys, e.g. [siesta](plugins/siesta/README.md#enable-it). `/manage` edits them as TOML,
-all but keys holding a token.
+its keys, e.g. [siesta](plugins/siesta/README.md#enable-it). `/manage` edits them, as a form
+or as TOML ([settings schema](plugins/README.md#settings-schema)), all but keys holding a
+token.
 
 ## 4. Start the app
 

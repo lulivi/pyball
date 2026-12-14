@@ -26,6 +26,13 @@ async function draw() {
 // Save what the form holds; the server then reloads, and so does the page once it answers.
 async function saveConfig() {
     const result = document.getElementById('settings-result');
+    // A field the browser cannot read would be saved as empty, which removes its key.
+    const bad = [...document.querySelectorAll('#settings-form [data-field]')].find(el => !el.checkValidity());
+    if (bad) {
+        result.textContent = t('manage.settings.invalid_field', { label: bad.dataset.label });
+        bad.focus();
+        return;
+    }
     result.textContent = t('common.saving');
     try {
         await put('/api/config', collect());
@@ -36,7 +43,7 @@ async function saveConfig() {
     }
 }
 
-function buildForm({ core, plugins }) {
+function buildForm({ core, plugins, forms = {} }) {
     const row = (key, input) => `<label class="field">
       ${t(`manage.settings.${key}`)}${core[key].pinned ? ` <em>${t('manage.settings.pinned')}</em>` : ''}
       ${input}</label>`;
@@ -51,10 +58,11 @@ function buildForm({ core, plugins }) {
       ${i === 2 ? `<option value="">${t('manage.settings.no_color')}</option>` : ''}${COLORS.map(c =>
         `<option value="${c}"${picked[i] === c ? ' selected' : ''}>${t(`manage.settings.color.${c}`)}</option>`).join('')}
       </select>`).join('');
-    const own = Object.entries(plugins).map(([name, source]) => `<label class="field">
-      ${t('manage.settings.plugin', { name: escHtml(name) })}
-      <textarea data-plugin="${escHtml(name)}" rows="${Math.min(12, source.split('\n').length + 1)}" spellcheck="false">${escHtml(source)}</textarea>
-      </label>`).join('');
+    const locale = String(shown('locale') ?? '').replace(/[.@].*$/, '');
+    const own = Object.entries(plugins).map(([name, source]) => forms[name]
+        ? buildPluginForm(name, forms[name], locale)
+        : `<label class="field">${t('manage.settings.plugin', { name: escHtml(name) })}
+      ${textarea(name, source)}</label>`).join('');
     const day = row('default_week_day', `<select class="search-box" data-key="default_week_day"${lock('default_week_day')}>${days.join('')}</select>`);
     return `${text('name')}${text('location')}
       <div class="field-row">${day}${text('default_hour')}</div>
@@ -64,6 +72,54 @@ function buildForm({ core, plugins }) {
       ${own ? `<div class="fold-sub">${t('manage.settings.plugins')}</div>${own}` : ''}
       <button class="btn-sm green" onclick="saveConfig()">${t('common.save')}</button>
       <p id="settings-result" class="data-help"></p>`;
+}
+
+// The TOML box of the plugin `name`.
+function textarea(name, source) {
+    return `<textarea data-plugin="${escHtml(name)}" rows="${Math.min(12, source.split('\n').length + 1)}" spellcheck="false">${escHtml(source)}</textarea>`;
+}
+
+// The form of the plugin `name` from its schema's `fields`, the `values` set and the `toml`
+// of its other keys, labelled for `locale`.
+function buildPluginForm(name, { fields, values, toml }, locale) {
+    const text = (label, fallback) => label[locale] ?? label[locale.split('_')[0]] ?? label.en ?? fallback;
+    const rows = fields.map(field => {
+        const label = text(field.label, field.key);
+        return `<label class="field">${escHtml(label)}${field.required ? ` <em>${t('manage.settings.required')}</em>` : ''}
+          ${buildInput(field, values[field.key], label, text)}</label>`;
+    }).join('');
+    return `<div data-form="${escHtml(name)}">
+      <div class="step-label">${escHtml(name)}</div>${rows}
+      <details class="advanced"><summary>${t('manage.settings.other_keys')}</summary>${textarea(name, toml)}</details>
+    </div>`;
+}
+
+// The input of `field` showing `value`, undefined when unset.
+function buildInput({ key, type, choices }, value, label, text) {
+    const attrs = `class="search-box" data-field="${escHtml(key)}" data-type="${type}" data-label="${escHtml(label)}"`;
+    const options = {
+        boolean: () => [true, false].map(on => [on, t(on ? 'common.yes' : 'common.no')]),
+        weekday: () => [1, 2, 3, 4, 5, 6, 7].map(d => [d, t(`manage.settings.day.${d}`)]),
+        choice: () => choices.map(c => [c.value, text(c.label, String(c.value))]),
+    }[type];
+    if (options) {
+        const set = type === 'weekday' && value !== undefined ? Number(value) : value;
+        return `<select ${attrs}><option value="">${t('manage.settings.unset')}</option>${options().map(([v, name]) =>
+            `<option value="${escHtml(JSON.stringify(v))}"${JSON.stringify(v) === JSON.stringify(set) ? ' selected' : ''}>${escHtml(name)}</option>`).join('')}</select>`;
+    }
+    const shown = escHtml(Array.isArray(value) ? value.join(', ') : value ?? '');
+    if (type === 'numbers') return `<input ${attrs} type="text" pattern="\\s*(-?\\d+(\\s*,\\s*-?\\d+)*(\\s*,)?\\s*)?" value="${shown}">`;
+    return `<input ${attrs} type="${type}" value="${shown}">`;
+}
+
+// What the input `el` of a plugin's field saves; undefined when empty.
+function fieldValue(el) {
+    const value = el.value.trim();
+    if (!value) return undefined;
+    if (el.tagName === 'SELECT') return JSON.parse(value);
+    if (el.dataset.type === 'number') return Number(value);
+    if (el.dataset.type === 'numbers') return value.split(',').map(n => n.trim()).filter(Boolean).map(Number);
+    return value;
 }
 
 // The body of the save: each editable field the form holds and no variable pins.
@@ -80,6 +136,14 @@ function collect() {
     if (picked.length) core.team_colors = picked.map(el => el.value).filter(Boolean);
     const plugins = {};
     for (const el of form.querySelectorAll('[data-plugin]')) plugins[el.dataset.plugin] = el.value;
+    for (const box of form.querySelectorAll('[data-form]')) {
+        const values = {};
+        for (const el of box.querySelectorAll('[data-field]')) {
+            const value = fieldValue(el);
+            if (value !== undefined) values[el.dataset.field] = value;
+        }
+        plugins[box.dataset.form] = { toml: plugins[box.dataset.form], values };
+    }
     return { core, plugins };
 }
 
