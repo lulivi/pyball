@@ -324,7 +324,7 @@ function renderTab(name, iconName, label) {
     const selected = store.get().activeTab === name;
     return `<button class="tab-btn${selected ? ' active' : ''}" role="tab" aria-selected="${selected}"`
         + ` aria-controls="match-panel" tabindex="${selected ? 0 : -1}" onclick="setTab('${name}')">`
-        + `<span class="tab-icon">${icon(iconName, 24)}</span>${label}</button>`;
+        + `<span class="tab-icon">${icon(iconName, 24)}</span><span class="tab-label">${label}</span></button>`;
 }
 
 function renderApp() {

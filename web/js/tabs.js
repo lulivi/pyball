@@ -13,7 +13,8 @@ const MOVES = {
 document.addEventListener('keydown', event => {
     const tab = event.target.closest?.('[role="tab"]');
     const move = MOVES[event.key];
-    if (!tab || !move) return;
+    // Alt+arrows go back and forward in the browser's history.
+    if (!tab || !move || event.altKey || event.ctrlKey || event.metaKey) return;
     const tabs = [...tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]')];
     event.preventDefault();
     tabs[move(tabs.indexOf(tab), tabs.length)].click();
