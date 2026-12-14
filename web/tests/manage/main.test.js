@@ -638,6 +638,7 @@ describe('estadísticas tab', () => {
                 { id: 'p1', name: 'Ana', group: 'regular' }, { id: 'p9', name: 'Nuevo', group: 'regular' },
             ],
             'GET /api/stats': REPLY,
+            'GET /api/stats?season=2025': { ...REPLY, season: 2025, season_stats: scope('season', [line('p1', 'Ana', 1, 1, 1, null)]) },
         });
         const card = root => [...document.querySelectorAll(`${root} .edit-panel tr`)]
             .map(row => [...row.cells].map(c => c.textContent.trim()).join(' '));
@@ -647,17 +648,43 @@ describe('estadísticas tab', () => {
         await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
         expect($('#player-list .edit-panel .chip-primary').textContent).toBe('Ana');
         expect(card('#player-list')).toEqual([
-            ' PJ G E P Gol Ast Pts', '2026-27 3 2 0 1 3 0 6', 'Histórico 5 4 0 1 6 0 12',
+            ' PJ G E P Gol Ast Pts', '2026-27 3 2 0 1 3 0 6', '2025-26 2 1 0 1 1 1 3', 'Histórico 5 4 0 1 6 0 12',
         ]);
         expect($('#player-list .card-btn[data-name="Ana"]')).toBeNull();
         click('#player-list .edit-panel button', 'Cerrar');
         expect($('#player-list .edit-panel')).toBeNull();
         click('#player-list .card-btn[data-name="Nuevo"]');
         await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
-        expect(card('#player-list')[1]).toBe('2026-27 0 0 0 0 0 0 0');
+        expect(card('#player-list').slice(1)).toEqual([
+            '2026-27 0 0 0 0 0 0 0', '2025-26 0 0 0 0 0 0 0', 'Histórico 0 0 0 0 0 0 0',
+        ]);
         click('#player-list .edit-btn[data-pid="p1"]');
         expect($('#player-list .stats-table')).toBeNull();
         expect(requests.filter(([route]) => route === 'GET /api/stats')).toHaveLength(2);
+        expect(requests.filter(([route]) => route === 'GET /api/stats?season=2025')).toHaveLength(2);
+    });
+
+    it('shows the latest five seasons on a card and the older ones on request', async () => {
+        const years = [2026, 2025, 2024, 2023, 2022, 2021, 2020];
+        const routes = { 'GET /api/players': [{ id: 'p1', name: 'Ana', group: 'regular' }] };
+        for (const year of years) {
+            routes[`GET /api/stats${year === 2026 ? '' : `?season=${year}`}`] = {
+                ...REPLY, seasons: years, season: year, season_stats: scope('season', [line('p1', 'Ana', 1, 0, 0, null)]),
+            };
+        }
+        const requests = await open(routes);
+        const labels = () => [...document.querySelectorAll('#player-list .edit-panel tr')]
+            .map(row => row.cells[0].textContent).slice(1);
+        click('.tab-btn', 'Jugadores');
+        await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
+        click('#player-list .card-btn');
+        await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
+        expect(labels()).toEqual(['2026-27', '2025-26', '2024-25', '2023-24', '2022-23', 'Histórico']);
+        expect(requests.some(([route]) => route.endsWith('2021'))).toBe(false);
+        click('#player-list .edit-panel button', 'Todas (+2)');
+        await vi.waitFor(() => expect(labels()).toHaveLength(8));
+        expect(labels().slice(5)).toEqual(['2021-22', '2020-21', 'Histórico']);
+        expect($('#player-list .edit-panel').textContent).not.toContain('Todas');
     });
 
     it('draws the scorers and assisters side by side, with nothing to tap', async () => {

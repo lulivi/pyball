@@ -186,8 +186,8 @@ clásico nunca necesita esto — se cierra solo en cuanto termina su único part
   goleadores y asistentes, las conexiones letales y las parejas ganadoras, con un selector
   para temporadas pasadas y para todo el histórico. El registro, los goles y las
   asistencias de cada jugador salen en la clasificación. Funciona sin bot de Telegram. En
-  "Jugadores", el botón 📊 de un jugador abre su ficha: los mismos números de la temporada y
-  de todo el histórico, lado a lado.
+  "Jugadores", el botón 📊 de un jugador abre su ficha: los mismos números de cada una de las últimas cinco temporadas y
+  de todo el histórico, para ver su evolución, con "Todas" para las más antiguas.
 - **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) publica las estadísticas de
   temporada o históricas como imagen. La clasificación ordena por puntos; a igualdad de
   puntos, va primero quien haya jugado menos partidos.

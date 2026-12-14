@@ -172,8 +172,8 @@ never needs this — it closes itself the moment its one match finishes.
 - **`/manage` → "Stats" tab:** the season's standings, top scorers and assisters, chemistry
   pairs and winning pairs, with a picker for past seasons and for all time. Each player's record, goals and
   assists show in the standings. It works with no Telegram bot. In "Players", the 📊 button
-  of a player opens their card: the same numbers for the season and for all time, side by
-  side.
+  of a player opens their card: the same numbers for each of the latest five seasons and for all time, to see how they
+  evolve, with "All seasons" for the older ones.
 - **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) posts season or all-time stats as
   an image. The standings rank by points; on equal points, the player with fewer
   matches played ranks first.

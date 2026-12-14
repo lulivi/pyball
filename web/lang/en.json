@@ -86,7 +86,7 @@
   "manage.card.drawn": "D",
   "manage.card.goals": "Gls",
   "manage.card.lost": "L",
-  "manage.card.season": "Season",
+  "manage.card.more": "All seasons (+{count})",
   "manage.card.won": "W",
   "manage.chip.include": "Click to include",
   "manage.close_confirm": "Are you sure you want to close the triangular? This cannot be undone.",

@@ -23,8 +23,9 @@ docs.
 La base de datos de jugadores: buscar, añadir, editar o quitar un jugador. "📋 Añadir
 varios" toma un nombre por línea y añade cada uno como titular, omitiendo los nombres que
 ya están en el club. El botón 📊 de un jugador abre su ficha en lugar de
-su fila: partidos jugados, victorias, empates, derrotas, goles, asistencias y puntos, de la
-temporada actual y de todo el histórico, lado a lado.
+su fila: partidos jugados, victorias, empates, derrotas, goles, asistencias y puntos, de cada
+una de las últimas cinco temporadas y de todo el histórico, una línea cada uno; "Todas"
+añade las más antiguas.
 
 ### Actual
 

@@ -21,8 +21,8 @@ docs.
 
 The player database: search, add, edit, or remove a player. "📋 Add several" takes one
 name per line and adds each as a regular, skipping the names already in the club. The 📊 button of a player opens their card in place of
-their row: matches played, wins, draws, losses, goals, assists and points, for the current
-season and for all time, side by side.
+their row: matches played, wins, draws, losses, goals, assists and points, for each of the
+latest five seasons and for all time, one line each; "All seasons" adds the older ones.
 
 ### Current
 

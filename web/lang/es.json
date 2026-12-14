@@ -86,7 +86,7 @@
   "manage.card.drawn": "E",
   "manage.card.goals": "Gol",
   "manage.card.lost": "P",
-  "manage.card.season": "Temporada",
+  "manage.card.more": "Todas (+{count})",
   "manage.card.won": "G",
   "manage.chip.include": "Clic para incluir",
   "manage.close_confirm": "¿Seguro que quieres cerrar el triangular? Esta acción no se puede deshacer.",
