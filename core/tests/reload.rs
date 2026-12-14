@@ -97,6 +97,20 @@ fn starts(file: &Path) -> usize {
     std::fs::read_to_string(file).map_or(0, |text| text.lines().count())
 }
 
+/// Wait up to 5 s for `expected` plugin starts, which the plugin logs on its own time, and
+/// check that no other follows.
+async fn assert_starts(file: &Path, expected: usize) {
+    for _ in 0..100 {
+        if starts(file) >= expected {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    // Time for a start that should not happen to show up.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(starts(file), expected);
+}
+
 /// Start the server on `file`'s config, and wait until it answers.
 async fn start(file: &Path, port: u16) -> (Reload, tokio::task::JoinHandle<()>) {
     let (reload, reloads) = server::reload_channel();
@@ -124,15 +138,13 @@ async fn a_reload_serves_the_new_value_and_restarts_the_plugins() {
     std::fs::write(&file, config_text("Before", port)).unwrap();
     let (reload, task) = start(&file, port).await;
     assert_eq!(served_name(port).await, "PyBall – Management Before");
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(starts(&log), 1);
+    assert_starts(&log, 1).await;
 
     std::fs::write(&file, config_text("After", port)).unwrap();
     reload.trigger().await.unwrap();
 
     assert_eq!(served_name(port).await, "PyBall – Management After");
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(starts(&log), 2);
+    assert_starts(&log, 2).await;
     task.abort();
 }
 
@@ -143,12 +155,13 @@ async fn an_invalid_file_keeps_the_previous_configuration() {
     let port = free_port();
     std::fs::write(&file, config_text("Before", port)).unwrap();
     let (reload, task) = start(&file, port).await;
+    assert_starts(&log, 1).await;
 
     std::fs::write(&file, "not toml [").unwrap();
     assert!(reload.trigger().await.is_err());
 
     assert_eq!(served_name(port).await, "PyBall – Management Before");
-    assert_eq!(starts(&log), 1);
+    assert_starts(&log, 1).await;
     task.abort();
 }
 
