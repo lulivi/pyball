@@ -77,7 +77,7 @@ says why.
 never a token, `base_url`, a port, an alert, or a plugin's `command` or `scopes`. A comment on
 top says so, and each key left out stays as a blank commented line (`# manage_token = ""`)
 in its table, so nothing starts with it.
-**Export with secrets** downloads `data/` and the whole `config.toml`; it asks for
+**Export with secrets**, folded under "Advanced" below it, downloads `data/` and the whole `config.toml`; it asks for
 confirmation first, because the file holds tokens and commands: treat it like a password. It
 is for restoring a whole server by hand, not through import.
 

@@ -174,6 +174,8 @@
   .fold > summary::after { content: '▸'; color: #64748b; transition: transform 0.15s; }
   .fold[open] > summary::after { transform: rotate(90deg); }
   .fold-body { padding: 4px 14px 14px; }
+  .advanced { margin-top: 12px; }
+  .advanced > summary { cursor: pointer; font-size: 0.75rem; font-weight: bold; color: #94a3b8; margin-bottom: 8px; }
   .field { display: block; margin-bottom: 12px; font-size: 0.72rem; font-weight: bold; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
   .field > .search-box, .field > textarea { margin-top: 5px; text-transform: none; letter-spacing: 0; font-weight: normal; }
   .field em { font-weight: normal; text-transform: none; color: #fbbf24; letter-spacing: 0; }
@@ -243,8 +245,11 @@
   <div class="step-label" data-i18n="manage.data.export_title">Export</div>
   <p class="data-help" data-i18n="manage.data.export_help">Download the players, meetups and plugin data, with the club's settings.</p>
   <a class="btn-sm green" href="/api/export" download data-i18n="manage.data.export">Export</a>
-  <p class="data-help" data-i18n="manage.data.secrets_help">The export with secrets also holds the tokens and commands of config.toml: treat it like a password. It restores a whole server by hand, never through import.</p>
-  <a class="btn-sm red" href="/api/export/secrets" download onclick="confirmSecrets(event)" data-i18n="manage.data.export_secrets">Export with secrets</a>
+  <details class="advanced">
+    <summary data-i18n="manage.data.advanced">Advanced</summary>
+    <p class="data-help" data-i18n="manage.data.secrets_help">The export with secrets also holds the tokens and commands of config.toml: treat it like a password. It restores a whole server by hand, never through import.</p>
+    <a class="btn-sm red" href="/api/export/secrets" download onclick="confirmSecrets(event)" data-i18n="manage.data.export_secrets">Export with secrets</a>
+  </details>
   <div class="step-label" style="margin-top:20px;" data-i18n="manage.data.import_title">Import</div>
   <p class="data-help" data-i18n="manage.data.import_help">Replace all the data with the one in an exported zip. The current data is saved in data/backups first.</p>
   <input type="file" id="import-file" accept=".zip,application/zip" onchange="importData(this)">

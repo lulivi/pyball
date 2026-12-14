@@ -84,7 +84,7 @@ página dice por qué.
 de `config.toml`: nunca un token, `base_url`, un puerto, una alerta, ni el `command` o los
 `scopes` de un plugin. Un comentario al principio lo avisa, y cada clave omitida queda como
 una línea comentada y en blanco (`# manage_token = ""`) en su tabla, para que nada arranque
-con ella. **Exportar con secretos** descarga `data/` y todo `config.toml`; pide
+con ella. **Exportar con secretos**, plegado debajo en "Avanzado", descarga `data/` y todo `config.toml`; pide
 confirmación antes, porque el archivo contiene tokens y comandos: trátalo como una
 contraseña. Sirve para restaurar un servidor entero a mano, no por importación.
 

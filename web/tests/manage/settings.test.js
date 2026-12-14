@@ -88,6 +88,7 @@ describe('export with secrets', () => {
             downloads.push(this.getAttribute('href'));
         });
         const link = $('a[href="/api/export/secrets"]');
+        expect(link.closest('details:not([open])').querySelector('summary').textContent).toBe('Avanzado');
         const press = () => link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
         expect(press()).toBe(false);
         expect(dialogText()).toContain('tokens');

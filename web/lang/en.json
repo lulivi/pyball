@@ -96,6 +96,7 @@
   "manage.close_confirm": "Are you sure you want to close the triangular? This cannot be undone.",
   "manage.connecting": "Connecting to the server...",
   "manage.connecting.slow": "Taking longer than expected...",
+  "manage.data.advanced": "Advanced",
   "manage.data.export": "Export",
   "manage.data.export_help": "Download the players, meetups and plugin data, with the club's settings.",
   "manage.data.export_secrets": "Export with secrets",
