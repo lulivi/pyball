@@ -69,7 +69,7 @@ de `[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `tea
 `locale`, `display_date_format`, `meetup_capacity`) y, por cada plugin declarado, sus
 claves propias: un formulario si tiene un
 [esquema de ajustes](plugins/README.es.md#esquema-de-ajustes), como los incluidos, con las
-claves que el formulario deja fuera como TOML en "Otras claves"; si no, un cuadro de texto
+claves que el formulario deja fuera, si las hay, como TOML en "Otras claves"; si no, un cuadro de texto
 TOML. Un campo vacío quita su clave. Al guardar se comprueba el
 resultado con el mismo lector que carga el archivo al arrancar, se reescribe `config.toml`
 conservando sus comentarios y se reinician el listener y los plugins con él; después la página se recarga. Un TOML

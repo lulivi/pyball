@@ -75,8 +75,8 @@ describe('a plugin with a schema', () => {
         toml: 'extra = 1\n',
     };
 
-    async function openSettings() {
-        const config = { ...CONFIG, plugins: { tg: 'chat_id = 5\n' }, forms: { tg: FORM } };
+    async function openSettings(form = FORM) {
+        const config = { ...CONFIG, plugins: { tg: 'chat_id = 5\n' }, forms: { tg: form } };
         config.core = { ...CONFIG.core, locale: { value: 'es_ES.UTF-8', pinned: false } };
         const requests = serveApi({
             'GET /api/config': config, 'PUT /api/config': config,
@@ -107,6 +107,15 @@ describe('a plugin with a schema', () => {
             toml: 'extra = 1\n',
             values: { 'chat.id': -1001234567890, ids: [1, 2], day: 3, on: false, how: 'a' },
         });
+    });
+
+    it('hides the other keys when there are none, and still saves their tables', async () => {
+        const requests = await openSettings({ ...FORM, toml: '[telegram]\n' });
+        expect($('[data-form=tg] details').hidden).toBe(true);
+        click('#settings-form button', 'Guardar');
+        await flush();
+        const [, body] = requests.find(([route]) => route === 'PUT /api/config');
+        expect(body.plugins.tg.toml).toBe('[telegram]\n');
     });
 
     it('does not save a value it cannot read', async () => {

@@ -62,7 +62,7 @@ The club's settings, then backup and moving a club, with no shell access.
 `[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `team_colors`,
 `locale`, `display_date_format`, `meetup_capacity`) and, for each declared plugin, its
 own keys: a form when it has a [settings schema](plugins/README.md#settings-schema), as
-the bundled ones do, with the keys the form leaves out as TOML under "Other keys"; else a
+the bundled ones do, with any key the form leaves out as TOML under "Other keys"; else a
 TOML textbox. A field left empty removes its key. Saving checks the result with the same loader
 that reads the file at startup, rewrites `config.toml` with its comments kept and restarts the
 listener and the plugins with it; the page then reloads. Invalid TOML, or a key that is not editable, is refused

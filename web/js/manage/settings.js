@@ -88,9 +88,11 @@ function buildPluginForm(name, { fields, values, toml }, locale) {
         return `<label class="field">${escHtml(label)}${field.required ? ` <em>${t('manage.settings.required')}</em>` : ''}
           ${buildInput(field, values[field.key], label, text)}</label>`;
     }).join('');
+    // Table headers alone are no other keys; the hidden box still saves them as they are.
+    const other = toml.split('\n').some(line => line.trim() && !line.startsWith('['));
     return `<div data-form="${escHtml(name)}">
       <div class="step-label">${escHtml(name)}</div>${rows}
-      <details class="advanced"><summary>${t('manage.settings.other_keys')}</summary>${textarea(name, toml)}</details>
+      <details class="advanced"${other ? '' : ' hidden'}><summary>${t('manage.settings.other_keys')}</summary>${textarea(name, toml)}</details>
     </div>`;
 }
 
