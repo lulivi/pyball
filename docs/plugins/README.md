@@ -69,7 +69,8 @@ also replaces a bundled plugin's.
 
 The schema only shapes the form: the plugin still checks its own values when it starts. A
 field left empty removes its key, so the plugin's default applies. A key the schema does not
-list, or whose value the field cannot show, stays editable as TOML. `command`, `scopes` and
+list, or whose value the field cannot show, stays editable as TOML; a key set to `""` shows as
+an empty field. `command`, `scopes` and
 tokens are never shown, even when listed. A file that is not a schema is logged as a warning
 and the plugin's keys show as TOML.
 

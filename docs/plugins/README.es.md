@@ -72,7 +72,8 @@ el de la tabla; un archivo así también sustituye al de un plugin incluido.
 
 El esquema solo da forma al formulario: el plugin sigue comprobando sus valores al arrancar.
 Un campo vacío quita su clave, así que se aplica el valor por defecto del plugin. Una clave
-que el esquema no lista, o cuyo valor el campo no puede mostrar, se sigue editando como TOML.
+que el esquema no lista, o cuyo valor el campo no puede mostrar, se sigue editando como TOML;
+una clave a `""` se muestra como un campo vacío.
 `command`, `scopes` y los tokens nunca se muestran, aunque se listen. Un archivo que no es un
 esquema queda como aviso en el log y las claves del plugin se muestran como TOML.
 

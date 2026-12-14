@@ -149,7 +149,7 @@ fn editable(key: &str) -> bool {
 impl Schema {
     /// What `/manage` draws the form of `own`, a plugin's own keys, from: the `fields`, the
     /// `values` of those set, and as `toml` every other key. A value its field cannot show
-    /// stays in `toml`.
+    /// stays in `toml`; an empty text is an unset key, as plugins read it.
     pub fn form(&self, mut own: toml::Table) -> Result<Value, String> {
         let mut values = Map::new();
         for field in &self.fields {
@@ -163,12 +163,16 @@ impl Schema {
     }
 }
 
-/// Remove the value at `parts` from `table` and return it, when `field` can show it; a
-/// sub-table this empties goes too.
+/// Remove the value at `parts` from `table` and return it, when `field` can show it. An
+/// empty text is removed and not returned. A sub-table this empties goes too.
 fn take(table: &mut toml::Table, parts: &[&str], field: &Field) -> Option<Value> {
     let (first, rest) = parts.split_first()?;
     if rest.is_empty() {
         let value = json!(table.get(*first)?);
+        if value == "" {
+            table.remove(*first);
+            return None;
+        }
         if !fits(&value, field) {
             return None;
         }
@@ -176,11 +180,12 @@ fn take(table: &mut toml::Table, parts: &[&str], field: &Field) -> Option<Value>
         return Some(value);
     }
     let sub = table.get_mut(*first)?.as_table_mut()?;
-    let value = take(sub, rest, field)?;
-    if sub.is_empty() {
+    let held = !sub.is_empty();
+    let value = take(sub, rest, field);
+    if held && sub.is_empty() {
         table.remove(*first);
     }
-    Some(value)
+    value
 }
 
 /// Whether the form's input for `field` can show `value`.
@@ -278,6 +283,14 @@ mod tests {
         assert_eq!(joined["chat"]["id"].as_integer(), Some(-6));
         assert_eq!(joined["extra"].as_integer(), Some(1));
         assert_eq!(joined["on"].as_bool(), Some(false));
+    }
+
+    #[test]
+    fn an_empty_text_is_an_unset_field() {
+        let own = "time = \"\"\n[chat]\nid = \"\"\n".parse().unwrap();
+        let form = parse(SCHEMA).unwrap().form(own).unwrap();
+        assert_eq!(form["values"], json!({}));
+        assert_eq!(form["toml"], "");
     }
 
     #[test]
