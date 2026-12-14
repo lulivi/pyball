@@ -1,4 +1,5 @@
 import { get } from '../api.js';
+import { ready } from '../dates.js';
 import { t } from '../i18n.js';
 import { escHtml, buildHeadWithHelp, seasonLabel } from './views.js';
 
@@ -104,4 +105,4 @@ async function pickStatsSeason(value) {
 
 Object.assign(window, { loadStats, pickStatsSeason });
 
-if (location.hash === '#stats') loadStats();
+if (location.hash === '#stats') ready().then(loadStats);

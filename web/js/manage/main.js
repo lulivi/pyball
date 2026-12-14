@@ -7,9 +7,9 @@ import {
     buildMeetupHeader, buildRosterText,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildHeadWithHelp,
 } from './views.js';
-import { formatDate, loadSettings } from '../dates.js';
+import { formatDate, loadSettings, ready } from '../dates.js';
 import { ask, askNumber, notify } from './dialog.js';
-import { hasMessages, t as tr, translatePage } from '../i18n.js';
+import { t as tr, translatePage } from '../i18n.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────────
 let allPlayers = [];        // [{id, name}, ...] from /api/players
@@ -1074,10 +1074,13 @@ if ('serviceWorker' in navigator && !window.PyBallApp) {
         .catch(err => console.warn('SW registration failed:', err));
 }
 
-// The Players and Settings modules load their own tab when the hash names it.
+// The Players, Stats and Settings modules load their own tab when the hash names it.
 showTab(hashTab());
-if (hashTab() === 'history') loadHistory();
 translatePage();
 const settingsLoaded = loadSettings();
-// With no kept messages, the first screen waits for them.
-(hasMessages() ? Promise.resolve() : settingsLoaded).then(() => { renderHelpSlots(); bootstrap(); });
+// With no kept messages, what is drawn waits for them.
+ready().then(() => {
+    if (hashTab() === 'history') loadHistory();
+    renderHelpSlots();
+    bootstrap();
+});

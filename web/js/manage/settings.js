@@ -1,5 +1,5 @@
 import { get, put } from '../api.js';
-import { loadSettings } from '../dates.js';
+import { loadSettings, ready } from '../dates.js';
 import { t } from '../i18n.js';
 import { escHtml } from './views.js';
 
@@ -174,4 +174,4 @@ async function settle() {
 
 Object.assign(window, { loadConfig, saveConfig });
 
-if (location.hash === '#settings') loadConfig();
+if (location.hash === '#settings') ready().then(loadConfig);

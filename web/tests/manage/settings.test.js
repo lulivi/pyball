@@ -60,6 +60,28 @@ describe('settings', () => {
     });
 });
 
+describe('a first visit straight to a tab', () => {
+    it('draws it only once the messages arrive', async () => {
+        localStorage.clear();
+        loadPage('manage', '/manage#settings');
+        serveApi({ 'GET /api/config': CONFIG, 'GET /api/meetups/active': null });
+        // Hold the message files back, as a slow network would.
+        let release;
+        const held = new Promise(resolve => { release = resolve; });
+        const serve = window.fetch;
+        vi.stubGlobal('fetch', async (path, init) => {
+            if (path.startsWith('/lang/')) await held;
+            return serve(path, init);
+        });
+        await startPage('../js/manage/main.js', '../js/manage/settings.js');
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect($('#settings-form').textContent).toBe('');
+        release();
+        await vi.waitFor(() => expect($('[data-key=name]')).not.toBeNull());
+        expect($('#settings-form').textContent).not.toContain('manage.settings');
+    });
+});
+
 describe('a plugin with a schema', () => {
     const FORM = {
         fields: [

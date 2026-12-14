@@ -1,5 +1,5 @@
 import { get, post, patch, del } from '../api.js';
-import { language } from '../dates.js';
+import { language, ready } from '../dates.js';
 import { t } from '../i18n.js';
 import { ask, notify } from './dialog.js';
 import { escHtml, escAttr, buildHeadWithHelp, buildPlayerCard } from './views.js';
@@ -317,4 +317,4 @@ Object.assign(window, {
     selectField,
 });
 
-if (location.hash === '#players') loadPlayers();
+if (location.hash === '#players') ready().then(loadPlayers);
