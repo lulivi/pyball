@@ -66,8 +66,8 @@ el de la tabla; un archivo así también sustituye al de un plugin incluido.
 |---|---|
 | `key` | La clave en la tabla del plugin, con puntos para las de una subtabla |
 | `type` | `text`, `number` (entero), `numbers` (una lista de ellos), `boolean`, `time` (`HH:MM`), `weekday` (1 = lunes a 7) o `choice` |
-| `label` | El nombre del campo por locale o idioma; el locale del club elige uno, después su idioma, después `en` y por último la clave |
-| `choices` | Para `choice`: cada `value` que se escribe y su `label` |
+| `label` | El nombre del campo por locale o idioma; el locale del club elige uno, después su idioma, después `en` y por último la clave. Una entrada `manage.plugin.<name>.<key>` de las [tablas de mensajes de la web](../data-directory.es.md#tablas-de-mensajes-opcional) tiene preferencia, como en los plugins incluidos |
+| `choices` | Para `choice`: cada `value` que se escribe y su `label`, nombrado en las tablas de mensajes como `manage.plugin.<name>.<key>.<value>` |
 | `default` | Lo que toma el plugin si la clave no está, mostrado en el campo vacío y nunca escrito |
 | `required` | Si el formulario lo marca como obligatorio (por defecto `false`) |
 

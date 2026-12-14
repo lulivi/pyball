@@ -1,11 +1,11 @@
 {
   "fields": [
-    {"key": "weekday", "type": "weekday", "label": {"en": "Draw day", "es": "Día del sorteo"}},
-    {"key": "time", "type": "time", "label": {"en": "Draw time", "es": "Hora del sorteo"}},
-    {"key": "timezone", "type": "text", "label": {"en": "Time zone", "es": "Zona horaria"}, "default": "Europe/Madrid"},
-    {"key": "open_next_meetup", "type": "boolean", "label": {"en": "Open the next meetup when one ends", "es": "Abrir la siguiente convocatoria al terminar una"}, "default": false},
-    {"key": "team_algorithm", "type": "choice", "label": {"en": "Teams", "es": "Equipos"}, "choices": [{"value": "balanced", "label": {"en": "Balanced", "es": "Equilibrados"}}, {"value": "random", "label": {"en": "Random", "es": "Al azar"}}], "default": "balanced"},
-    {"key": "telegram.chat_id", "type": "number", "label": {"en": "Draw messages: chat ID", "es": "Mensajes del sorteo: ID del chat"}},
-    {"key": "telegram.message_thread_id", "type": "number", "label": {"en": "Draw messages: topic ID", "es": "Mensajes del sorteo: ID del tema"}}
+    {"key": "weekday", "type": "weekday"},
+    {"key": "time", "type": "time"},
+    {"key": "timezone", "type": "text", "default": "Europe/Madrid"},
+    {"key": "open_next_meetup", "type": "boolean", "default": false},
+    {"key": "team_algorithm", "type": "choice", "choices": [{"value": "balanced"}, {"value": "random"}], "default": "balanced"},
+    {"key": "telegram.chat_id", "type": "number"},
+    {"key": "telegram.message_thread_id", "type": "number"}
   ]
 }

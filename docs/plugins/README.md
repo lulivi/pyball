@@ -63,8 +63,8 @@ also replaces a bundled plugin's.
 |---|---|
 | `key` | The key in the plugin's table, dotted for a sub-table's |
 | `type` | `text`, `number` (whole), `numbers` (a list of them), `boolean`, `time` (`HH:MM`), `weekday` (1 = Monday to 7) or `choice` |
-| `label` | The field's name by locale or language; the club's locale picks one, then its language, then `en`, then the key |
-| `choices` | For `choice`: each `value` to write and its `label` |
+| `label` | The field's name by locale or language; the club's locale picks one, then its language, then `en`, then the key. A `manage.plugin.<name>.<key>` entry of the [web message tables](../data-directory.md#message-tables-optional) wins over it, as for the bundled plugins |
+| `choices` | For `choice`: each `value` to write and its `label`, named in the message tables as `manage.plugin.<name>.<key>.<value>` |
 | `default` | What the plugin takes when the key is unset, shown in the empty field and never written |
 | `required` | Whether the form marks it as required (default `false`) |
 

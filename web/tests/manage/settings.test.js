@@ -134,6 +134,22 @@ describe('a plugin with a schema', () => {
         });
     });
 
+    it('names a field from the page\'s messages before the schema', async () => {
+        const fields = [
+            { key: 'timezone', type: 'text', label: {}, required: false },
+            { key: 'team_algorithm', type: 'choice', label: {}, required: false,
+                choices: [{ value: 'random', label: {} }] },
+        ];
+        const config = { ...CONFIG, plugins: { siesta: '' }, forms: { siesta: { fields, values: {}, toml: '' } } };
+        serveApi({ 'GET /api/config': config, 'GET /api/players': [], 'GET /api/meetups/active': null });
+        await startPage('../js/manage/main.js', '../js/manage/settings.js');
+        click('.tab-btn', 'Ajustes');
+        await vi.waitFor(() => expect($('[data-form=siesta]')).not.toBeNull());
+        const text = $('[data-form=siesta]').textContent;
+        expect(text).toContain('Zona horaria');
+        expect(text).toContain('Al azar');
+    });
+
     it('hides the other keys when there are none, and still saves their tables', async () => {
         const requests = await openSettings({ ...FORM, toml: '[telegram]\n' });
         expect($('[data-form=tg] details').hidden).toBe(true);

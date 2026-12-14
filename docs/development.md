@@ -95,7 +95,8 @@ uses only the plugin API, like any other plugin. Each one:
   each route it calls, the fields it reads with their types, and the bodies it sends;
 - describes its settings in `settings.json`, its
   [settings schema](plugins/README.md#settings-schema), listed in `core/src/schema.rs`,
-  which builds it into the core;
+  which builds it into the core; its fields' names are `manage.plugin.<name>.<key>` in
+  `web/lang/`;
 - writes its messages from its own `lang/<locale>.json` tables (`en` and `es`), looked up by
   the club's `locale` from `GET /api/v1/settings`: the locale's file, then its language's,
   then English's, key by key, with the club's files of `data/plugins/<name>/lang/` laid over

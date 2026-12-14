@@ -66,7 +66,8 @@ pub struct Field {
     /// What the key holds.
     #[serde(rename = "type")]
     pub kind: Kind,
-    /// What the form calls it.
+    /// What the form calls it, unless the page's messages name it.
+    #[serde(default)]
     pub label: Label,
     /// The values of a `choice`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -105,7 +106,8 @@ pub enum Kind {
 pub struct Choice {
     /// What is written to `config.toml`.
     pub value: Value,
-    /// What the form calls it.
+    /// What the form calls it, unless the page's messages name it.
+    #[serde(default)]
     pub label: Label,
 }
 
@@ -258,7 +260,6 @@ mod tests {
             let schema: Schema = serde_json::from_str(text).unwrap();
             for field in schema.fields {
                 assert!(editable(&field.key), "{name}: {}", field.key);
-                assert!(field.label.contains_key("en") && field.label.contains_key("es"));
             }
         }
     }

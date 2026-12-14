@@ -1,6 +1,6 @@
 import { get, put } from '../api.js';
 import { loadSettings, ready } from '../dates.js';
-import { t } from '../i18n.js';
+import { has, t } from '../i18n.js';
 import { escHtml } from './views.js';
 
 const COLORS = ['white', 'black', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'brown'];
@@ -82,9 +82,15 @@ function textarea(name, source) {
 // The form of the plugin `name` from its schema's `fields`, the `values` set and the `toml`
 // of its other keys, labelled for `locale`.
 function buildPluginForm(name, { fields, values, toml }, locale) {
-    const text = (label, fallback) => label[locale] ?? label[locale.split('_')[0]] ?? label.en ?? fallback;
+    // The page's messages name the bundled plugins' fields and any a club names; the schema
+    // names the rest.
+    const text = (id, label, fallback) => {
+        const message = `manage.plugin.${name}.${id}`;
+        if (has(message)) return t(message);
+        return label[locale] ?? label[locale.split('_')[0]] ?? label.en ?? fallback;
+    };
     const rows = fields.map(field => {
-        const label = text(field.label, field.key);
+        const label = text(field.key, field.label, field.key);
         return `<label class="field">${escHtml(label)}${field.required ? ` <em>${t('manage.settings.required')}</em>` : ''}
           ${buildInput(field, values[field.key], label, text)}</label>`;
     }).join('');
@@ -102,7 +108,7 @@ function buildInput({ key, type, choices, default: unset }, value, label, text) 
     const options = {
         boolean: () => [true, false].map(on => [on, t(on ? 'common.yes' : 'common.no')]),
         weekday: () => [1, 2, 3, 4, 5, 6, 7].map(d => [d, t(`manage.settings.day.${d}`)]),
-        choice: () => choices.map(c => [c.value, text(c.label, String(c.value))]),
+        choice: () => choices.map(c => [c.value, text(`${key}.${c.value}`, c.label, String(c.value))]),
     }[type];
     if (options) {
         const set = type === 'weekday' && value !== undefined ? Number(value) : value;

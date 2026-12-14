@@ -102,7 +102,8 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
   cuerpos que envía;
 - describe sus ajustes en `settings.json`, su
   [esquema de ajustes](plugins/README.es.md#esquema-de-ajustes), listado en
-  `core/src/schema.rs`, que lo incluye en el núcleo;
+  `core/src/schema.rs`, que lo incluye en el núcleo; los nombres de sus campos son
+  `manage.plugin.<name>.<key>` en `web/lang/`;
 - escribe sus mensajes desde sus propias tablas `lang/<locale>.json` (`en` y `es`), que
   busca por el `locale` del club de `GET /api/v1/settings`: el archivo del locale, luego el
   de su idioma, luego el inglés, clave a clave, avisando una vez al arrancar si el locale
