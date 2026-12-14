@@ -21,11 +21,19 @@ function nameLink(section, id, name) {
       onclick="toggleStatsCard(this.dataset.section, this.dataset.pid, this.dataset.name)">${escHtml(name)}</button>`;
 }
 
+// The sections drawn side by side, too narrow for a card: theirs opens under the pair.
+const HALVES = ['scorers', 'assisters'];
+
+// The card of the open player, with its close button.
+function openCard(section) {
+    const close = 'toggleStatsCard(this.dataset.section, this.dataset.pid)';
+    return buildPlayerCard(data, card.id, card.name, close, section);
+}
+
 // A row of `section` with `cells`, or the card of the player open in it, in its place.
 function row(section, ids, cols, cells) {
-    if (card && card.section === section && ids.includes(card.id)) {
-        const close = 'toggleStatsCard(this.dataset.section, this.dataset.pid)';
-        return `<tr><td colspan="${cols}">${buildPlayerCard(data, card.id, card.name, close, section)}</td></tr>`;
+    if (card && card.section === section && !HALVES.includes(section) && ids.includes(card.id)) {
+        return `<tr><td colspan="${cols}">${openCard(section)}</td></tr>`;
     }
     return `<tr>${cells}</tr>`;
 }
@@ -83,8 +91,11 @@ function render() {
     el.innerHTML = `${head}
       <select class="search-box" id="stats-season" onchange="pickStatsSeason(this.value)">${options.join('')}</select>
       ${buildSection('manage.stats.standings', buildStandings(stats.players))}
-      ${buildSection('manage.stats.scorers', buildRanking('scorers', stats.players, 'goals', 'goals_rank_delta'))}
-      ${buildSection('manage.stats.assisters', buildRanking('assisters', stats.players, 'assists', 'assists_rank_delta'))}
+      <div class="stats-halves">
+        <div>${buildSection('manage.stats.scorers', buildRanking('scorers', stats.players, 'goals', 'goals_rank_delta'))}</div>
+        <div>${buildSection('manage.stats.assisters', buildRanking('assisters', stats.players, 'assists', 'assists_rank_delta'))}</div>
+      </div>
+      ${card && HALVES.includes(card.section) ? openCard(card.section) : ''}
       ${buildSection('manage.stats.chemistry', buildPairs('chemistry', stats.chemistry, 'scorer', 'assistant'))}
       ${buildSection('manage.stats.winning_pairs', buildPairs('winning_pairs', stats.winning_pairs, 'player_a', 'player_b'))}`;
 }

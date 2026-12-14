@@ -670,6 +670,20 @@ describe('estadísticas tab', () => {
         expect($('button.link[data-section="standings"][data-name="Bea"]')).not.toBeNull();
     });
 
+    it('draws the scorers and assisters side by side, and opens their card under the pair', async () => {
+        await open({ 'GET /api/stats': REPLY });
+        click('.tab-btn', 'Estadísticas');
+        await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
+        const halves = [...document.querySelectorAll('.stats-halves > div')];
+        expect(halves.map(h => h.querySelector('.step-label').textContent)).toEqual(['Máximos goleadores', 'Máximos asistentes']);
+        click('.stats-halves button.link', 'Ana');
+        expect($('.stats-halves button.link[data-name="Ana"]')).not.toBeNull();
+        expect($('.stats-halves .edit-panel')).toBeNull();
+        expect($('.stats-halves + .edit-panel .chip-primary').textContent).toBe('Ana');
+        click('.stats-halves + .edit-panel button', 'Cerrar');
+        expect($('.edit-panel')).toBeNull();
+    });
+
     it('says so when no meetup has finished, and has its help panel', async () => {
         await open({ 'GET /api/stats': { seasons: [], season: null, season_stats: SEASON, all_time: ALL_TIME } });
         click('.tab-btn', 'Estadísticas');
