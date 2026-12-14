@@ -18,6 +18,9 @@ Cada paso de Actual y la cabecera de cada otra pestaña tienen un botón "?": ab
 explicación de esa pantalla y sus términos, y termina con un enlace a su sección de estas
 docs.
 
+Lo que la página pregunta o avisa se muestra en un diálogo propio. Antes de una acción que
+no se puede deshacer, su botón rojo la nombra y "Volver" lo deja todo como está.
+
 ### Jugadores
 
 La base de datos de jugadores: buscar, añadir, editar o quitar un jugador. "📋 Añadir
@@ -63,8 +66,11 @@ servidor.
 
 Los **ajustes** editan `config.toml` desde la página: un formulario con las claves del club
 de `[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `team_colors`,
-`locale`, `display_date_format`, `meetup_capacity`) y, por cada plugin
-declarado, un cuadro de texto TOML con sus claves propias. Al guardar se comprueba el
+`locale`, `display_date_format`, `meetup_capacity`) y, por cada plugin declarado, sus
+claves propias: un formulario si tiene un
+[esquema de ajustes](plugins/README.es.md#esquema-de-ajustes), como los incluidos, con las
+claves que el formulario deja fuera, si las hay, como TOML en "Otras claves"; si no, un cuadro de texto
+TOML. Un campo vacío quita su clave. Al guardar se comprueba el
 resultado con el mismo lector que carga el archivo al arrancar, se reescribe `config.toml`
 conservando sus comentarios y se reinician el listener y los plugins con él; después la página se recarga. Un TOML
 inválido, o una clave que no es editable, se rechaza y no cambia nada. Una clave fijada por
@@ -81,7 +87,7 @@ página dice por qué.
 de `config.toml`: nunca un token, `base_url`, un puerto, una alerta, ni el `command` o los
 `scopes` de un plugin. Un comentario al principio lo avisa, y cada clave omitida queda como
 una línea comentada y en blanco (`# manage_token = ""`) en su tabla, para que nada arranque
-con ella. **Exportar con secretos** descarga `data/` y todo `config.toml`; pide
+con ella. **Exportar con secretos**, plegado debajo en "Avanzado", descarga `data/` y todo `config.toml`; pide
 confirmación antes, porque el archivo contiene tokens y comandos: trátalo como una
 contraseña. Sirve para restaurar un servidor entero a mano, no por importación.
 

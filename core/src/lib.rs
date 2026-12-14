@@ -33,6 +33,7 @@ pub mod messages;
 pub mod pages;
 pub mod players;
 pub mod plugins;
+pub mod schema;
 pub mod server;
 pub mod settings;
 pub mod stats;

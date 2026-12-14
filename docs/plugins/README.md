@@ -41,6 +41,40 @@ PyBall runs every declared plugin as a child process, from the workspace directo
 - **Shutdown:** PyBall sends `SIGTERM` to each plugin and, 10 s later, `SIGKILL` to any
   still running. On Windows it kills each plugin at once.
 
+## Settings schema
+
+A settings schema describes a plugin's keys of `[pyball.plugins.<name>]`, so `/manage` can
+show them as a form instead of TOML. Bundled plugins come with theirs. For your own, put
+`plugins/<name>.settings.json` in the workspace, `<name>` being the table's; such a file
+also replaces a bundled plugin's.
+
+```json
+{
+  "fields": [
+    { "key": "chat.id", "type": "number", "required": true,
+      "label": { "en": "Chat ID", "es": "ID del chat" } },
+    { "key": "tone", "type": "choice", "label": { "en": "Tone", "es": "Tono" },
+      "choices": [{ "value": "short", "label": { "en": "Short", "es": "Corto" } }] }
+  ]
+}
+```
+
+| Property | Meaning |
+|---|---|
+| `key` | The key in the plugin's table, dotted for a sub-table's |
+| `type` | `text`, `number` (whole), `numbers` (a list of them), `boolean`, `time` (`HH:MM`), `weekday` (1 = Monday to 7) or `choice` |
+| `label` | The field's name by locale or language; the club's locale picks one, then its language, then `en`, then the key. A `manage.plugin.<name>.<key>` entry of the [web message tables](../data-directory.md#message-tables-optional) wins over it, as for the bundled plugins |
+| `choices` | For `choice`: each `value` to write and its `label`, named in the message tables as `manage.plugin.<name>.<key>.<value>` |
+| `default` | What the plugin takes when the key is unset, shown in the empty field and never written |
+| `required` | Whether the form marks it as required (default `false`) |
+
+The schema only shapes the form: the plugin still checks its own values when it starts. A
+field left empty removes its key, so the plugin's default applies. A key the schema does not
+list, or whose value the field cannot show, stays editable as TOML; a key set to `""` shows as
+an empty field. `command`, `scopes` and
+tokens are never shown, even when listed. A file that is not a schema is logged as a warning
+and the plugin's keys show as TOML.
+
 ## The plugin API
 
 A plugin talks to PyBall only through `PYBALL_API_URL`, sending

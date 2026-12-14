@@ -33,6 +33,7 @@ use crate::api::{ApiError, ApiState};
 use crate::config::{
     Config, EDITABLE_CORE, count_tokens, env_name, first_token, plugin_key_editable, without_tokens,
 };
+use crate::schema::{self, Schema};
 
 /// Serializes saves, so each rereads the file the one before wrote.
 static SAVING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -54,7 +55,9 @@ async fn show(State(state): State<ApiState>) -> Result<Json<Value>, ApiError> {
     let text = tokio::fs::read_to_string(path(&state))
         .await
         .map_err(internal)?;
-    Ok(Json(view(&text, &process_env).map_err(internal)?))
+    Ok(Json(
+        view(&text, &process_env, &schemas(&state)).map_err(internal)?,
+    ))
 }
 
 /// Save the settings in the body and rewrite `config.toml`, refused untouched when the result
@@ -90,7 +93,12 @@ pub async fn store(state: &ApiState, body: &Value) -> Result<Value, ApiError> {
             }
         });
     }
-    view(&after, &process_env).map_err(internal)
+    view(&after, &process_env, &schemas(state)).map_err(internal)
+}
+
+/// The schema of each plugin, by name.
+fn schemas(state: &ApiState) -> impl Fn(&str) -> Option<Schema> {
+    |name| schema::load(&state.config.workspace, name)
 }
 
 /// What importing `imported`, the `config.toml` of a zip, would do to the current one: the
@@ -112,8 +120,13 @@ fn path(state: &ApiState) -> std::path::PathBuf {
 }
 
 /// The editable settings of `text`: each core key with its `value` in the file (`null` when
-/// unset), whether a variable `pinned` it and the `env` value that then applies, and each plugin's own keys as TOML.
-fn view(text: &str, env: &dyn Fn(&str) -> Option<String>) -> Result<Value, String> {
+/// unset), whether a variable `pinned` it and the `env` value that then applies, each
+/// plugin's own keys as TOML and, for those with a schema, their form.
+fn view(
+    text: &str,
+    env: &dyn Fn(&str) -> Option<String>,
+    schema: &dyn Fn(&str) -> Option<Schema>,
+) -> Result<Value, String> {
     let root: toml::Table = text.parse().map_err(|e| format!("{e}"))?;
     let pyball = root.get("pyball").and_then(toml::Value::as_table);
     let table = |name: &str| {
@@ -132,19 +145,23 @@ fn view(text: &str, env: &dyn Fn(&str) -> Option<String>) -> Result<Value, Strin
         })
         .collect();
     let mut plugins = Map::new();
+    let mut forms = Map::new();
     for (name, plugin) in table("plugins").into_iter().flatten() {
         let own = own_keys(plugin.as_table().unwrap_or(&toml::Table::new()));
+        if let Some(schema) = schema(name) {
+            forms.insert(name.clone(), schema.form(own.clone())?);
+        }
         plugins.insert(
             name.clone(),
             json!(toml::to_string(&own).map_err(|e| format!("{e}"))?),
         );
     }
-    Ok(json!({ "core": core, "plugins": plugins }))
+    Ok(json!({ "core": core, "plugins": plugins, "forms": forms }))
 }
 
 /// `text` with the settings in `body` applied: `{"core": {key: value | null}, "plugins":
-/// {name: toml}}`. A core key left out is left alone and `null` unsets it; a plugin's text
-/// replaces its own keys. Refused when it touches what is not editable, changes a pinned
+/// {name: toml | {"toml": toml, "values": {key: value}}}}`. A core key left out is left alone
+/// and `null` unsets it; a plugin's text, or its form's, replaces its own keys. Refused when it touches what is not editable, changes a pinned
 /// key, or does not load as the `config.toml` at `path`.
 fn edit(
     path: &std::path::Path,
@@ -212,7 +229,7 @@ fn edit(
             .and_then(|p| p.get_mut(name))
             .and_then(Item::as_table_mut)
             .ok_or_else(|| refuse("unknown_plugin", json!({ "plugin": name })))?;
-        let source = source.as_str().unwrap_or_default();
+        let source = plugin_text(name, source)?;
         let new: DocumentMut = source
             .parse()
             .map_err(|e| invalid(format!("{name}: {e}")))?;
@@ -272,6 +289,23 @@ fn edit(
     Config::from_text(path, &after, env)
         .map_err(|e| refuse("invalid_config", json!({ "detail": e.to_string() })))?;
     Ok(after)
+}
+
+/// The TOML a save gives the plugin `name`: the text itself, or a form's values joined with
+/// the text of the keys it does not show.
+fn plugin_text(name: &str, source: &Value) -> Result<String, ApiError> {
+    let refuse = |code, params| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code).with(params);
+    let form = match source {
+        Value::String(text) => return Ok(text.clone()),
+        other => other,
+    };
+    let (Some(rest), Some(values)) = (form["toml"].as_str(), form["values"].as_object()) else {
+        return Err(refuse("invalid_body", json!({})));
+    };
+    let rest = rest
+        .parse()
+        .map_err(|e| refuse("invalid_toml", json!({ "detail": format!("{name}: {e}") })))?;
+    schema::join(rest, values).map_err(|key| refuse("invalid_value", json!({ "key": key })))
 }
 
 /// The keys of a plugin's table that `/manage` edits: its own keys, without any token, at any
@@ -555,7 +589,7 @@ bot_token = "t"
         );
         let body = json!({ "core": { "name": "Club", "location": "Pista" } });
         assert!(edit(Path::new("config.toml"), TEXT, &body, &pinned).is_ok());
-        let shown = view(TEXT, &pinned).unwrap();
+        let shown = view(TEXT, &pinned, &|_| None).unwrap();
         assert_eq!(
             shown["core"]["name"],
             json!({ "value": "Club", "pinned": true, "env": "Env" })
@@ -565,7 +599,7 @@ bot_token = "t"
 
     #[test]
     fn the_view_lists_the_editable_keys_and_each_plugins_own() {
-        let shown = view(TEXT, &no_env).unwrap();
+        let shown = view(TEXT, &no_env, &|_| None).unwrap();
         assert_eq!(shown["core"]["default_week_day"]["value"], 3);
         assert_eq!(shown["core"]["meetup_capacity"]["value"], Value::Null);
         assert!(shown["core"].get("base_url").is_none());
@@ -637,7 +671,7 @@ chat = 1
 
     #[test]
     fn a_token_in_a_subtable_is_neither_shown_nor_editable_nor_lost() {
-        let shown = view(NESTED, &no_env).unwrap();
+        let shown = view(NESTED, &no_env, &|_| None).unwrap();
         assert!(!shown["plugins"]["tg"].as_str().unwrap().contains("secret"));
         let path = Path::new("config.toml");
         let edit_tg =

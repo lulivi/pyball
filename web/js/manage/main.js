@@ -7,8 +7,9 @@ import {
     buildMeetupHeader, buildRosterText,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildHeadWithHelp,
 } from './views.js';
-import { formatDate, loadSettings } from '../dates.js';
-import { hasMessages, t as tr, translatePage } from '../i18n.js';
+import { formatDate, loadSettings, ready } from '../dates.js';
+import { ask, askNumber, notify } from './dialog.js';
+import { t as tr, translatePage } from '../i18n.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────────
 let allPlayers = [];        // [{id, name}, ...] from /api/players
@@ -72,7 +73,7 @@ async function createNextMeetup() {
     try {
         data = await post('/api/meetups/next', {});
     } catch (err) {
-        alert(tr('common.error', { message: err.message }));
+        notify(tr('common.error', { message: err.message }));
         return;
     }
     activeMatchData = data;
@@ -92,11 +93,11 @@ async function confirmManualCreate() {
     const time = document.getElementById('create-time-input').value;
     const location = document.getElementById('create-location-input').value.trim();
     if (!date || !time || !location) {
-        alert(tr('manage.meetup.fill_all'));
+        notify(tr('manage.meetup.fill_all'));
         return;
     }
     if (!_isValidTime24h(time)) {
-        alert(tr('manage.meetup.time_invalid'));
+        notify(tr('manage.meetup.time_invalid'));
         return;
     }
     const iso = `${date}T${time}`;
@@ -105,7 +106,7 @@ async function confirmManualCreate() {
         created = await post('/api/meetups', { date: iso, player_ids: [] });
         created = await patch(_meetupPath(created.date), { location });
     } catch (err) {
-        alert(tr('common.error', { message: err.message }));
+        notify(tr('common.error', { message: err.message }));
         return;
     }
     activeMatchData = created;
@@ -123,7 +124,7 @@ function togglePasteFlow() {
 // ── STEP 1 → 2: PARSE CALLUP ─────────────────────────────────────────────────
 async function parseCallup() {
     const text = document.getElementById('callup-input').value.trim();
-    if (!text) { alert(tr('manage.callup.paste_first')); return; }
+    if (!text) { notify(tr('manage.callup.paste_first')); return; }
     try {
         const [playersRes, parseRes] = await Promise.all([
             get('/api/players'),
@@ -140,7 +141,7 @@ async function parseCallup() {
         expandedIdx = null;
         showStep('review');
         renderChips();
-    } catch (e) { alert(tr('manage.callup.parse_error', { message: e.message })); }
+    } catch (e) { notify(tr('manage.callup.parse_error', { message: e.message })); }
 }
 
 // ── CHIP RENDERING ────────────────────────────────────────────────────────────
@@ -199,20 +200,20 @@ function closePanel() { expandedIdx = null; renderChips(); }
 async function generateTeams() {
     const confirmed = parsedPlayers.filter(p => !p.excluded && p.player_id);
     if (confirmed.length < 2) {
-        alert(tr('manage.teams.need_two'));
+        notify(tr('manage.teams.need_two'));
         return;
     }
     const unresolved = parsedPlayers.filter(p => !p.excluded && !p.player_id);
     if (unresolved.length > 0) {
         const names = unresolved.map(p => p.raw).join(', ');
-        if (!confirm(tr('manage.teams.unresolved', { count: unresolved.length, names }))) return;
+        if (!await ask(tr('manage.teams.unresolved', { count: unresolved.length, names }), 'common.continue', 'green')) return;
     }
 
     let data;
     try {
         data = await post('/api/meetups', { date: lastParsedDate, player_ids: confirmed.map(p => p.player_id) });
     } catch (err) {
-        alert(tr('common.error', { message: err.message }));
+        notify(tr('common.error', { message: err.message }));
         return;
     }
     activeMatchData = data;
@@ -242,7 +243,7 @@ function renderState1(data) {
 
 async function createOrRegenerateTeams(teamCount, btn) {
     if (activeMatchData?.teams
-        && !confirm(tr('manage.teams.regenerate_confirm'))) return;
+        && !await ask(tr('manage.teams.regenerate_confirm'), 'manage.teams.regenerate')) return;
     const buttons = document.querySelectorAll('.gen-btn');
     const originalLabels = Array.from(buttons).map(b => b.textContent);
     buttons.forEach(b => { b.disabled = true; });
@@ -250,23 +251,23 @@ async function createOrRegenerateTeams(teamCount, btn) {
     try {
         activeMatchData = await _callGenerateTeams(teamCount);
         if (!activeMatchData.teams) {
-            alert(tr('common.error', { message: tr('manage.teams.none_returned') }));
+            notify(tr('common.error', { message: tr('manage.teams.none_returned') }));
             buttons.forEach((b, i) => { b.disabled = false; b.textContent = originalLabels[i]; });
             return;
         }
         renderState2(activeMatchData);
     } catch (e) {
-        alert(tr('common.error', { message: e.message }));
+        notify(tr('common.error', { message: e.message }));
         buttons.forEach((b, i) => { b.disabled = false; b.textContent = originalLabels[i]; });
     }
 }
 
 async function changeCapacity() {
-    const value = prompt(tr('manage.capacity.prompt'), activeMatchData.capacity);
+    const value = await askNumber(tr('manage.capacity.prompt'), activeMatchData.capacity);
     if (value === null) return;
     const capacity = Number(value);
     if (!Number.isInteger(capacity) || capacity < 2) {
-        alert(tr('manage.capacity.invalid'));
+        notify(tr('manage.capacity.invalid'));
         return;
     }
     await _updateActiveMeetup(() => patch(_meetupPath(activeMatchData.date), { capacity }));
@@ -295,11 +296,11 @@ async function saveDateLocationEdit() {
     const newTime = document.getElementById('edit-time-input').value;
     const newLocation = document.getElementById('edit-location-input').value.trim();
     if (!newDate || !newTime || !newLocation) {
-        alert(tr('manage.meetup.fill_all'));
+        notify(tr('manage.meetup.fill_all'));
         return;
     }
     if (!_isValidTime24h(newTime)) {
-        alert(tr('manage.meetup.time_invalid'));
+        notify(tr('manage.meetup.time_invalid'));
         return;
     }
     const newIso = `${newDate}T${newTime}`;
@@ -308,7 +309,7 @@ async function saveDateLocationEdit() {
         await patch(_meetupPath(activeMatchData.date), body);
         Object.assign(activeMatchData, body);
     } catch (err) {
-        alert(tr('common.error', { message: err.message }));
+        notify(tr('common.error', { message: err.message }));
         return;
     }
     dateLocationEditOpen = false;
@@ -369,11 +370,11 @@ function copyManageLink(url) {
 }
 
 async function destroyTeams() {
-    if (!confirm(tr('manage.teams.destroy_confirm'))) return;
+    if (!await ask(tr('manage.teams.destroy_confirm'), 'manage.teams.destroy')) return;
     try {
         activeMatchData = await del(`${_meetupPath(activeMatchData.date)}/teams`);
     } catch (err) {
-        alert(tr('common.error', { message: err.message }));
+        notify(tr('common.error', { message: err.message }));
         return;
     }
     _rerenderActiveState();
@@ -407,7 +408,7 @@ async function toggleEditPanel() {
                 .map(p => p.name);
             if (missing.length) {
                 editTeamLetters.forEach(letter => { editTeams[letter] = []; });
-                alert(tr('manage.edit.ids_missing', { names: missing.join(', ') }));
+                notify(tr('manage.edit.ids_missing', { names: missing.join(', ') }));
                 return;
             }
         }
@@ -420,7 +421,7 @@ async function toggleEditPanel() {
         try {
             allPlayers = await get('/api/players');
             open();
-        } catch (e) { alert(tr('manage.edit.players_error', { message: e.message })); }
+        } catch (e) { notify(tr('manage.edit.players_error', { message: e.message })); }
         return;
     }
     open();
@@ -535,7 +536,7 @@ async function saveTeams() {
     try {
         data = await put(`${_meetupPath(activeMatchData.date)}/teams`, body);
     } catch (err) {
-        alert(tr('common.error', { message: err.message }));
+        notify(tr('common.error', { message: err.message }));
         if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = tr('manage.edit.save_teams'); }
         return;
     }
@@ -551,11 +552,11 @@ async function saveRosterEdit() {
 }
 
 async function cancelMeetup() {
-    if (!confirm(tr('manage.cancel_confirm'))) return;
+    if (!await ask(tr('manage.cancel_confirm'), 'manage.cancel_match')) return;
     try {
         await del('/api/meetups/active');
     } catch (err) {
-        alert(tr('common.error', { message: err.message }));
+        notify(tr('common.error', { message: err.message }));
         return;
     }
     activeMatchData = null;
@@ -566,11 +567,11 @@ async function cancelMeetup() {
 }
 
 async function closeMeetup() {
-    if (!confirm(tr('manage.close_confirm'))) return;
+    if (!await ask(tr('manage.close_confirm'), 'manage.teams.close_triangular')) return;
     try {
         await post('/api/meetups/active/close');
     } catch (err) {
-        alert(tr('common.error', { message: err.message }));
+        notify(tr('common.error', { message: err.message }));
         return;
     }
     activeMatchData = null;
@@ -642,10 +643,10 @@ async function shareStats(btn, date, summaryText) {
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], text: summaryText || document.getElementById('summary-msg-' + date)?.textContent || '' });
         } else {
-            alert(tr('manage.share.unavailable'));
+            notify(tr('manage.share.unavailable'));
         }
     } catch (e) {
-        if (e.name !== 'AbortError') alert(tr('manage.share.error', { message: e.message }));
+        if (e.name !== 'AbortError') notify(tr('manage.share.error', { message: e.message }));
     } finally {
         if (btn) { btn.disabled = false; btn.textContent = tr('manage.detail.share'); }
     }
@@ -669,7 +670,7 @@ function showStep(name) {
 }
 
 function openEditMode(date) {
-    if (!date) { alert(tr('manage.date.select')); return; }
+    if (!date) { notify(tr('manage.date.select')); return; }
     window.location.href = '/match?edit=1&date=' + encodeURIComponent(date);
 }
 
@@ -782,7 +783,7 @@ async function _saveRoster(playerIds) {
     try {
         data = await post('/api/meetups', { date: activeMatchData.date, player_ids: playerIds });
     } catch (err) {
-        alert(tr('common.error', { message: err.message }));
+        notify(tr('common.error', { message: err.message }));
         if (err instanceof ApiError && err.status === 409) bootstrap();
         else renderState1(activeMatchData);
         return;
@@ -803,7 +804,7 @@ async function _updateActiveMeetup(send) {
     try {
         activeMatchData = await send();
     } catch (err) {
-        alert(tr('common.error', { message: err.message }));
+        notify(tr('common.error', { message: err.message }));
         return;
     }
     renderState1(activeMatchData);
@@ -995,7 +996,7 @@ async function _loadHistoryDetail(date) {
     }
 }
 
-function copyToClipboard(text, onDone = () => alert(tr('common.copied'))) {
+function copyToClipboard(text, onDone = () => notify(tr('common.copied'))) {
     if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(onDone);
         return;
@@ -1010,7 +1011,7 @@ function copyToClipboard(text, onDone = () => alert(tr('common.copied'))) {
         document.execCommand('copy');
         onDone();
     } catch (e) {
-        alert(tr('common.copy_failed'));
+        notify(tr('common.copy_failed'));
     }
     document.body.removeChild(ta);
 }
@@ -1073,10 +1074,13 @@ if ('serviceWorker' in navigator && !window.PyBallApp) {
         .catch(err => console.warn('SW registration failed:', err));
 }
 
-// The Players and Settings modules load their own tab when the hash names it.
+// The Players, Stats and Settings modules load their own tab when the hash names it.
 showTab(hashTab());
-if (hashTab() === 'history') loadHistory();
 translatePage();
 const settingsLoaded = loadSettings();
-// With no kept messages, the first screen waits for them.
-(hasMessages() ? Promise.resolve() : settingsLoaded).then(() => { renderHelpSlots(); bootstrap(); });
+// With no kept messages, what is drawn waits for them.
+ready().then(() => {
+    if (hashTab() === 'history') loadHistory();
+    renderHelpSlots();
+    bootstrap();
+});

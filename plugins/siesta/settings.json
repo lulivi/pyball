@@ -1,0 +1,11 @@
+{
+  "fields": [
+    {"key": "weekday", "type": "weekday"},
+    {"key": "time", "type": "time"},
+    {"key": "timezone", "type": "text", "default": "Europe/Madrid"},
+    {"key": "open_next_meetup", "type": "boolean", "default": false},
+    {"key": "team_algorithm", "type": "choice", "choices": [{"value": "balanced"}, {"value": "random"}], "default": "balanced"},
+    {"key": "telegram.chat_id", "type": "number"},
+    {"key": "telegram.message_thread_id", "type": "number"}
+  ]
+}

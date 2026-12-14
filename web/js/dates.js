@@ -2,13 +2,22 @@
 // month names in its locale's language, so a copied callup header pastes back.
 
 import { get } from './api.js';
-import { loadMessages } from './i18n.js';
+import { hasMessages, loadMessages } from './i18n.js';
 import { loadPersisted } from './store.js';
 
 const SETTINGS_KEY = 'pyball-settings';
 const DEFAULT_SETTINGS = { display_date_format: '%Y-%m-%d %H:%M', locale: 'C', languages: ['en'] };
 
 let settings = loadPersisted(SETTINGS_KEY) || DEFAULT_SETTINGS;
+
+// Settles once the first loadSettings ends, whether or not it could load anything.
+let firstLoaded;
+const firstLoad = new Promise(resolve => { firstLoaded = resolve; });
+
+// Resolves once a page can be drawn: at once with kept messages, else after the first load.
+export function ready() {
+    return hasMessages() ? Promise.resolve() : firstLoad;
+}
 
 // Fetch the club's settings and the messages of its locale, kept for offline use; never rejects, keeping the last ones.
 export async function loadSettings() {
@@ -17,6 +26,7 @@ export async function loadSettings() {
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
         await loadMessages(settings);
     } catch { /* offline or refused: keep the kept or default settings */ }
+    firstLoaded();
 }
 
 // The `YYYY-MM-DDTHH:MM` date `iso` in the club's format, its first letter in upper case,

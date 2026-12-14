@@ -93,6 +93,10 @@ uses only the plugin API, like any other plugin. Each one:
   to `/usr/local/bin/<name>`, so `command = ["<name>", ...]` finds it;
 - checks, in its `check` target, every call it makes against `plugins/openapi.json`:
   each route it calls, the fields it reads with their types, and the bodies it sends;
+- describes its settings in `settings.json`, its
+  [settings schema](plugins/README.md#settings-schema), listed in `core/src/schema.rs`,
+  which builds it into the core; its fields' names are `manage.plugin.<name>.<key>` in
+  `web/lang/`;
 - writes its messages from its own `lang/<locale>.json` tables (`en` and `es`), looked up by
   the club's `locale` from `GET /api/v1/settings`: the locale's file, then its language's,
   then English's, key by key, with the club's files of `data/plugins/<name>/lang/` laid over
@@ -249,7 +253,7 @@ timed out job fails the run.
 ## Android app
 
 `apps/android/` is a Kotlin app around the core: it runs the core as a program, shows
-`/manage` in a WebView and gives the pages what a WebView lacks (dialogs, the file picker,
+`/manage` in a WebView and gives the pages what a WebView lacks (the file picker,
 downloads, pull to reload and, through `window.PyBallApp`, sharing). On first launch it writes
 `config.toml` from the template with `listen_address = "127.0.0.1"`, port 8765 and a random
 `manage_token`.

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useMessages } from '../messages.js';
 import {
-    click, loadPage, reply, serveApi, startPage, stopPage, type,
+    answer, click, dialogText, loadPage, reply, serveApi, startPage, stopPage, type,
 } from '../page.js';
 
 const DATE = '2026-12-02T20:00';
@@ -40,9 +40,10 @@ beforeEach(() => {
     Object.defineProperty(navigator, 'clipboard', {
         configurable: true, value: { writeText: async text => { clipboard.push(text); } },
     });
-    vi.stubGlobal('alert', vi.fn());
-    vi.stubGlobal('confirm', vi.fn(() => true));
-    vi.stubGlobal('prompt', vi.fn());
+    // /manage asks and tells in its own dialog, never the browser's.
+    for (const name of ['alert', 'confirm', 'prompt']) {
+        vi.stubGlobal(name, () => { throw new Error(`native ${name}()`); });
+    }
 });
 
 afterEach(() => {
@@ -270,22 +271,19 @@ describe('paste a callup through review to teams', () => {
         });
         click('button', 'Pegar convocatoria');
         click('button', 'Reconocer jugadores');
-        expect(alert).toHaveBeenCalledWith('Pega la convocatoria primero.');
+        expect(dialogText()).toBe('Pega la convocatoria primero.');
+        await answer('Aceptar');
         $('#callup-input').value = 'texto';
         click('button', 'Reconocer jugadores');
         await vi.waitFor(() => expect($('.chip')).not.toBeNull());
 
-        confirm.mockReturnValue(false);
         click('button', 'Generar equipos equilibrados');
-        expect(confirm).toHaveBeenLastCalledWith(
-            'Hay 1 jugador(es) sin resolver: x.\n¿Continuar igualmente?',
-        );
+        expect(dialogText()).toBe('Hay 1 jugador(es) sin resolver: x.\n¿Continuar igualmente?');
+        await answer('Volver');
         click('.chip', 'Bea');
         click('.skip-link', 'No incluir');
         click('button', 'Generar equipos equilibrados');
-        expect(alert).toHaveBeenLastCalledWith(
-            'Necesitas al menos 2 jugadores reconocidos para generar equipos.',
-        );
+        expect(dialogText()).toBe('Necesitas al menos 2 jugadores reconocidos para generar equipos.');
         expect(requests.map(([route]) => route)).not.toContain('POST /api/meetups');
     });
 
@@ -301,7 +299,8 @@ describe('paste a callup through review to teams', () => {
         type('#create-time-input', '8pm');
         $('#create-location-input').value = 'Parque';
         click('button', 'Crear');
-        expect(alert).toHaveBeenCalledWith('Hora inválida. Usa formato 24h HH:MM (ej. 20:00).');
+        expect(dialogText()).toBe('Hora inválida. Usa formato 24h HH:MM (ej. 20:00).');
+        await answer('Aceptar');
         $('#create-date-input').value = '2026-12-09';
         $('#create-time-input').value = '21:00';
         click('button', 'Crear');
@@ -332,7 +331,8 @@ describe('active meetup', () => {
         await vi.waitFor(() => expect($('#edit-date-input')).not.toBeNull());
         $('#edit-location-input').value = '';
         click('button', 'Guardar');
-        expect(alert).toHaveBeenCalledWith('Completa fecha, hora y ubicación.');
+        expect(dialogText()).toBe('Completa fecha, hora y ubicación.');
+        await answer('Aceptar');
         $('#edit-date-input').value = '2026-12-03';
         $('#edit-time-input').value = '21:30';
         $('#edit-location-input').value = 'Pista 2';
@@ -373,10 +373,14 @@ describe('active meetup', () => {
             [`PATCH ${meetupPath(DATE)}`]: body => ({ ...ROSTER, capacity: body.capacity }),
             [`PUT ${meetupPath(DATE)}/substitute-search`]: { ...ROSTER, substituteSearch: true },
         });
-        prompt.mockReturnValueOnce('1').mockReturnValueOnce('12');
         click('button', 'Capacidad');
-        expect(alert).toHaveBeenCalledWith('La capacidad debe ser un número entero de al menos 2.');
+        $('dialog input').value = '1';
+        await answer('Guardar');
+        expect(dialogText()).toBe('La capacidad debe ser un número entero de al menos 2.');
+        await answer('Aceptar');
         click('button', 'Capacidad');
+        $('dialog input').value = '12';
+        await answer('Guardar');
         await vi.waitFor(() => expect(current()).toContain('Convocados: 4/12'));
         click('button', 'Buscar suplentes');
         await vi.waitFor(() => expect(current()).toContain('Buscando suplentes: 4/10'));
@@ -416,10 +420,11 @@ describe('active meetup', () => {
         const requests = await open({
             'GET /api/meetups/active': ROSTER, 'DELETE /api/meetups/active': {},
         });
-        confirm.mockReturnValueOnce(false);
         click('button', 'Cancelar partido');
+        await answer('Volver');
         expect(requests.map(([route]) => route)).not.toContain('DELETE /api/meetups/active');
         click('button', 'Cancelar partido');
+        await answer('Cancelar partido');
         await vi.waitFor(() => expect($('#step-paste')).not.toBeNull());
         expect(requests).toContainEqual(['DELETE /api/meetups/active', undefined]);
     });
@@ -430,6 +435,7 @@ describe('active meetup', () => {
             'POST /api/meetups/active/close': {},
         });
         click('button', 'Cerrar triangular');
+        await answer('Cerrar triangular');
         await vi.waitFor(() => expect($('#step-paste')).not.toBeNull());
         expect(requests.map(([route]) => route)).toContain('POST /api/meetups/active/close');
     });
@@ -440,6 +446,7 @@ describe('active meetup', () => {
             [`DELETE ${meetupPath(DATE)}/teams`]: ROSTER,
         });
         click('button', 'Destruir equipos');
+        await answer('Destruir equipos');
         await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());
 
         await open({ 'GET /api/meetups/active': {
@@ -547,7 +554,8 @@ describe('jugadores tab', () => {
         click('button', 'Nuevo jugador');
         click('#create-position .pill', 'Delantero');
         click('button', 'Crear');
-        expect(alert).toHaveBeenCalledWith('El nombre no puede estar vacío.');
+        expect(dialogText()).toBe('El nombre no puede estar vacío.');
+        await answer('Aceptar');
         $('#create-name').value = 'Carmen';
         click('button', 'Crear');
         await vi.waitFor(() => expect($('#player-count-label').textContent)
@@ -562,10 +570,11 @@ describe('jugadores tab', () => {
         click('button', 'Guardar');
         await vi.waitFor(() => expect(rows()).toContain('Bruno Suplente · — · 4/5 📊 ✏️ ✕'));
 
-        confirm.mockReturnValueOnce(false);
         $('.remove-btn[data-pid="p2"]').click();
-        expect(confirm).toHaveBeenCalledWith('¿Borrar a Ana? Esta acción no se puede deshacer.');
+        expect(dialogText()).toBe('¿Borrar a Ana? Esta acción no se puede deshacer.');
+        await answer('Volver');
         $('.remove-btn[data-pid="p2"]').click();
+        await answer('Borrar');
         await vi.waitFor(() => expect($('#player-count-label').textContent)
             .toBe('Jugadores (3)'));
     });
@@ -584,8 +593,8 @@ describe('jugadores tab', () => {
         click('button', 'Nuevo jugador');
         $('#create-name').value = 'Ana';
         click('button', 'Crear');
-        await vi.waitFor(() => expect(alert)
-            .toHaveBeenCalledWith('Error al crear jugador: Ya existe un jugador llamado "Ana".'));
+        await vi.waitFor(() => expect(dialogText())
+            .toBe('Error al crear jugador: Ya existe un jugador llamado "Ana".'));
     });
 });
 

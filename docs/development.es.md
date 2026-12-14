@@ -100,6 +100,10 @@ lenguaje, y usa solo la API de plugins, como cualquier otro plugin. Cada uno:
 - comprueba, en su objetivo `check`, cada llamada que hace contra
   `plugins/openapi.json`: cada ruta que llama, los campos que lee con sus tipos y los
   cuerpos que envía;
+- describe sus ajustes en `settings.json`, su
+  [esquema de ajustes](plugins/README.es.md#esquema-de-ajustes), listado en
+  `core/src/schema.rs`, que lo incluye en el núcleo; los nombres de sus campos son
+  `manage.plugin.<name>.<key>` en `web/lang/`;
 - escribe sus mensajes desde sus propias tablas `lang/<locale>.json` (`en` y `es`), que
   busca por el `locale` del club de `GET /api/v1/settings`: el archivo del locale, luego el
   de su idioma, luego el inglés, clave a clave, avisando una vez al arrancar si el locale
@@ -267,7 +271,7 @@ fallido o que agota su tiempo hace fallar la ejecución.
 ## App de Android
 
 `apps/android/` es una app en Kotlin alrededor del núcleo: lo ejecuta como un programa,
-muestra `/manage` en un WebView y da a las páginas lo que un WebView no tiene (diálogos, el
+muestra `/manage` en un WebView y da a las páginas lo que un WebView no tiene (el
 selector de archivos, las descargas, deslizar para recargar y, a través de `window.PyBallApp`, compartir). En el
 primer arranque escribe `config.toml` a partir de la plantilla con
 `listen_address = "127.0.0.1"`, el puerto 8765 y un `manage_token` aleatorio.

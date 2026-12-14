@@ -1,0 +1,7 @@
+{
+  "fields": [
+    {"key": "date_format", "type": "text", "default": "%Y-%m-%d %H:%M"},
+    {"key": "telegram.chat_id", "type": "number"},
+    {"key": "telegram.message_thread_id", "type": "number"}
+  ]
+}

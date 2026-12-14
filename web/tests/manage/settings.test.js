@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useMessages } from '../messages.js';
-import { click, loadPage, serveApi, startPage, stopPage } from '../page.js';
+import { answer, click, dialogText, loadPage, serveApi, startPage, stopPage } from '../page.js';
 
 const CONFIG = {
     core: {
@@ -60,6 +60,115 @@ describe('settings', () => {
     });
 });
 
+describe('a first visit straight to a tab', () => {
+    it('draws it only once the messages arrive', async () => {
+        localStorage.clear();
+        loadPage('manage', '/manage#settings');
+        serveApi({ 'GET /api/config': CONFIG, 'GET /api/meetups/active': null });
+        // Hold the message files back, as a slow network would.
+        let release;
+        const held = new Promise(resolve => { release = resolve; });
+        const serve = window.fetch;
+        vi.stubGlobal('fetch', async (path, init) => {
+            if (path.startsWith('/lang/')) await held;
+            return serve(path, init);
+        });
+        await startPage('../js/manage/main.js', '../js/manage/settings.js');
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect($('#settings-form').textContent).toBe('');
+        release();
+        await vi.waitFor(() => expect($('[data-key=name]')).not.toBeNull());
+        expect($('#settings-form').textContent).not.toContain('manage.settings');
+    });
+});
+
+describe('a plugin with a schema', () => {
+    const FORM = {
+        fields: [
+            { key: 'chat.id', type: 'number', label: { en: 'Chat', es: 'ID del <chat>' }, required: true },
+            { key: 'ids', type: 'numbers', label: { en: 'Admins' }, required: false },
+            { key: 'day', type: 'weekday', label: {}, required: false },
+            { key: 'on', type: 'boolean', label: {}, required: false, default: false },
+            { key: 'zone', type: 'text', label: {}, required: false, default: 'Europe/Madrid' },
+            { key: 'how', type: 'choice', label: {}, required: false,
+                choices: [{ value: 'a', label: { es: 'La A' } }] },
+            { key: 'time', type: 'time', label: {}, required: false },
+        ],
+        values: { 'chat.id': -1001234567890, ids: [1, '2'], day: '3', how: 'a', time: '10:00' },
+        toml: 'extra = 1\n',
+    };
+
+    async function openSettings(form = FORM) {
+        const config = { ...CONFIG, plugins: { tg: 'chat_id = 5\n' }, forms: { tg: form } };
+        config.core = { ...CONFIG.core, locale: { value: 'es_ES.UTF-8', pinned: false } };
+        const requests = serveApi({
+            'GET /api/config': config, 'PUT /api/config': config,
+            'GET /api/players': [], 'GET /api/meetups/active': null,
+        });
+        await startPage('../js/manage/main.js', '../js/manage/settings.js');
+        click('.tab-btn', 'Ajustes');
+        await vi.waitFor(() => expect($('[data-form=tg]')).not.toBeNull());
+        return requests;
+    }
+
+    const field = key => $(`[data-field="${key}"]`);
+
+    it('draws its fields and saves their values with the other keys', async () => {
+        const requests = await openSettings();
+        expect($('[data-form=tg]').textContent).toContain('ID del <chat> (obligatorio)');
+        expect($('[data-form=tg] details:not([open]) textarea').value).toBe('extra = 1\n');
+        expect(field('ids').value).toBe('1, 2');
+        expect(field('day').selectedOptions[0].textContent).toBe('Miércoles');
+        expect(field('how').selectedOptions[0].textContent).toBe('La A');
+        expect(field('on').value).toBe('');
+        expect(field('on').selectedOptions[0].textContent).toBe('Por defecto: No');
+        expect([field('zone').value, field('zone').placeholder]).toEqual(['', 'Europe/Madrid']);
+        field('on').value = 'false';
+        field('time').value = '';
+        click('#settings-form button', 'Guardar');
+        await flush();
+        const [, body] = requests.find(([route]) => route === 'PUT /api/config');
+        expect(body.plugins.tg).toEqual({
+            toml: 'extra = 1\n',
+            values: { 'chat.id': -1001234567890, ids: [1, 2], day: 3, on: false, how: 'a' },
+        });
+    });
+
+    it('names a field from the page\'s messages before the schema', async () => {
+        const fields = [
+            { key: 'timezone', type: 'text', label: {}, required: false },
+            { key: 'team_algorithm', type: 'choice', label: {}, required: false,
+                choices: [{ value: 'random', label: {} }] },
+        ];
+        const config = { ...CONFIG, plugins: { siesta: '' }, forms: { siesta: { fields, values: {}, toml: '' } } };
+        serveApi({ 'GET /api/config': config, 'GET /api/players': [], 'GET /api/meetups/active': null });
+        await startPage('../js/manage/main.js', '../js/manage/settings.js');
+        click('.tab-btn', 'Ajustes');
+        await vi.waitFor(() => expect($('[data-form=siesta]')).not.toBeNull());
+        const text = $('[data-form=siesta]').textContent;
+        expect(text).toContain('Zona horaria');
+        expect(text).toContain('Al azar');
+    });
+
+    it('hides the other keys when there are none, and still saves their tables', async () => {
+        const requests = await openSettings({ ...FORM, toml: '[telegram]\n' });
+        expect($('[data-form=tg] details').hidden).toBe(true);
+        click('#settings-form button', 'Guardar');
+        await flush();
+        const [, body] = requests.find(([route]) => route === 'PUT /api/config');
+        expect(body.plugins.tg.toml).toBe('[telegram]\n');
+    });
+
+    it('does not save a value it cannot read', async () => {
+        const requests = await openSettings();
+        field('ids').value = '1, ana';
+        click('#settings-form button', 'Guardar');
+        await flush();
+        expect($('#settings-result').textContent).toBe('Revisa el valor de "Admins".');
+        expect(requests.map(([route]) => route)).not.toContain('PUT /api/config');
+    });
+});
+
 describe('saving', () => {
     it('reloads the page once the server is back', async () => {
         const reload = vi.fn();
@@ -76,6 +185,28 @@ describe('saving', () => {
         $('[data-key=name]').value = 'Peña';
         click('#settings-form button', 'Guardar');
         await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 });
+    });
+});
+
+describe('export with secrets', () => {
+    it('downloads only once confirmed', async () => {
+        serveApi({ 'GET /api/players': [], 'GET /api/meetups/active': null });
+        await startPage('../js/manage/main.js', '../js/manage/backup.js');
+        const downloads = [];
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function follow() {
+            downloads.push(this.getAttribute('href'));
+        });
+        const link = $('a[href="/api/export/secrets"]');
+        expect(link.closest('details:not([open])').querySelector('summary').textContent).toBe('Avanzado');
+        const press = () => link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        expect(press()).toBe(false);
+        expect(dialogText()).toContain('tokens');
+        await answer('Volver');
+        expect(downloads).toEqual([]);
+        press();
+        await answer('Exportar con secretos');
+        expect(downloads).toEqual([`${window.location.origin}/api/export/secrets`]);
+        vi.restoreAllMocks();
     });
 });
 

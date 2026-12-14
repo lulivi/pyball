@@ -1,0 +1,11 @@
+{
+  "fields": [
+    {"key": "admins_ids", "type": "numbers", "required": true},
+    {"key": "regulars.meetups.chat_id", "type": "number", "required": true},
+    {"key": "regulars.meetups.message_thread_id", "type": "number"},
+    {"key": "regulars.stats.chat_id", "type": "number"},
+    {"key": "regulars.stats.message_thread_id", "type": "number"},
+    {"key": "substitutes.meetups.chat_id", "type": "number", "required": true},
+    {"key": "substitutes.meetups.message_thread_id", "type": "number"}
+  ]
+}

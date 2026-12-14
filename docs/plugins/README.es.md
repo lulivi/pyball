@@ -44,6 +44,40 @@ PyBall ejecuta cada plugin declarado como proceso hijo, desde el espacio de trab
 - **Apagado:** PyBall envía `SIGTERM` a cada plugin y, 10 s después, `SIGKILL` a los que
   sigan en marcha. En Windows mata cada plugin al momento.
 
+## Esquema de ajustes
+
+Un esquema de ajustes describe las claves de un plugin en `[pyball.plugins.<name>]`, para que
+`/manage` las muestre como un formulario en vez de TOML. Los plugins incluidos traen el suyo.
+Para uno propio, pon `plugins/<name>.settings.json` en el espacio de trabajo, siendo `<name>`
+el de la tabla; un archivo así también sustituye al de un plugin incluido.
+
+```json
+{
+  "fields": [
+    { "key": "chat.id", "type": "number", "required": true,
+      "label": { "en": "Chat ID", "es": "ID del chat" } },
+    { "key": "tone", "type": "choice", "label": { "en": "Tone", "es": "Tono" },
+      "choices": [{ "value": "short", "label": { "en": "Short", "es": "Corto" } }] }
+  ]
+}
+```
+
+| Propiedad | Significado |
+|---|---|
+| `key` | La clave en la tabla del plugin, con puntos para las de una subtabla |
+| `type` | `text`, `number` (entero), `numbers` (una lista de ellos), `boolean`, `time` (`HH:MM`), `weekday` (1 = lunes a 7) o `choice` |
+| `label` | El nombre del campo por locale o idioma; el locale del club elige uno, después su idioma, después `en` y por último la clave. Una entrada `manage.plugin.<name>.<key>` de las [tablas de mensajes de la web](../data-directory.es.md#tablas-de-mensajes-opcional) tiene preferencia, como en los plugins incluidos |
+| `choices` | Para `choice`: cada `value` que se escribe y su `label`, nombrado en las tablas de mensajes como `manage.plugin.<name>.<key>.<value>` |
+| `default` | Lo que toma el plugin si la clave no está, mostrado en el campo vacío y nunca escrito |
+| `required` | Si el formulario lo marca como obligatorio (por defecto `false`) |
+
+El esquema solo da forma al formulario: el plugin sigue comprobando sus valores al arrancar.
+Un campo vacío quita su clave, así que se aplica el valor por defecto del plugin. Una clave
+que el esquema no lista, o cuyo valor el campo no puede mostrar, se sigue editando como TOML;
+una clave a `""` se muestra como un campo vacío.
+`command`, `scopes` y los tokens nunca se muestran, aunque se listen. Un archivo que no es un
+esquema queda como aviso en el log y las claves del plugin se muestran como TOML.
+
 ## La API de plugins
 
 Un plugin habla con PyBall solo a través de `PYBALL_API_URL`, enviando

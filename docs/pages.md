@@ -17,6 +17,9 @@ Each step of Current and the header of every other tab has a "?" button: it open
 explanation of that screen and its terms, and ends with a link to its section of these
 docs.
 
+What the page asks or tells shows in a dialog of its own. Before an action that cannot be
+undone, its red button names it and "Go back" leaves everything as it is.
+
 ### Players
 
 The player database: search, add, edit, or remove a player. "📋 Add several" takes one
@@ -57,8 +60,10 @@ The club's settings, then backup and moving a club, with no shell access.
 
 **Settings** edit `config.toml` from the page: a form for the club's keys of
 `[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `team_colors`,
-`locale`, `display_date_format`, `meetup_capacity`) and, for each declared
-plugin, a TOML textbox with its own keys. Saving checks the result with the same loader
+`locale`, `display_date_format`, `meetup_capacity`) and, for each declared plugin, its
+own keys: a form when it has a [settings schema](plugins/README.md#settings-schema), as
+the bundled ones do, with any key the form leaves out as TOML under "Other keys"; else a
+TOML textbox. A field left empty removes its key. Saving checks the result with the same loader
 that reads the file at startup, rewrites `config.toml` with its comments kept and restarts the
 listener and the plugins with it; the page then reloads. Invalid TOML, or a key that is not editable, is refused
 and changes nothing. A key set by a `PYBALL_*` variable shows as read-only: change it there.
@@ -74,7 +79,7 @@ says why.
 never a token, `base_url`, a port, an alert, or a plugin's `command` or `scopes`. A comment on
 top says so, and each key left out stays as a blank commented line (`# manage_token = ""`)
 in its table, so nothing starts with it.
-**Export with secrets** downloads `data/` and the whole `config.toml`; it asks for
+**Export with secrets**, folded under "Advanced" below it, downloads `data/` and the whole `config.toml`; it asks for
 confirmation first, because the file holds tokens and commands: treat it like a password. It
 is for restoring a whole server by hand, not through import.
 
