@@ -30,13 +30,19 @@ function row(section, ids, cols, cells) {
     return `<tr>${cells}</tr>`;
 }
 
+const COLUMNS = ['manage.stats.played', 'manage.card.won', 'manage.card.drawn', 'manage.card.lost',
+    'manage.card.goals', 'manage.card.assists'];
+
+// The standings as the stats image draws them: rank, player with their rank change, the
+// record, goals and assists, and the points last and highlighted.
 function buildStandings(players) {
-    const rows = players.filter(p => p.matches_played > 0).map((p, i) => row('standings', [p.player_id], 5, `
-      <td>${i + 1}</td><td>${nameLink('standings', p.player_id, p.name)} ${trend(p.points_rank_delta)}</td>
-      <td>${p.points}</td><td>${p.matches_played}</td><td>${p.wins}-${p.draws}-${p.losses}</td>`));
-    return `<table class="stats-table"><tr><th></th><th>${t('manage.stats.player')}</th>
-      <th>${t('manage.stats.points')}</th><th>${t('manage.stats.played')}</th>
-      <th>${t('manage.stats.record')}</th></tr>${rows.join('')}</table>`;
+    const rows = players.filter(p => p.matches_played > 0).map((p, i) => row('standings', [p.player_id], 9, `
+      <td class="num">${i + 1}</td><td>${trend(p.points_rank_delta)} ${nameLink('standings', p.player_id, p.name)}</td>
+      ${[p.matches_played, p.wins, p.draws, p.losses, p.goals, p.assists].map(v => `<td class="num">${v}</td>`).join('')}
+      <td class="num pts">${p.points}</td>`));
+    const heads = COLUMNS.map(key => `<th class="num">${t(key)}</th>`).join('');
+    return `<table class="stats-table standings"><tr><th class="num">#</th><th>${t('manage.stats.player')}</th>
+      ${heads}<th class="num pts">${t('manage.stats.points')}</th></tr>${rows.join('')}</table>`;
 }
 
 // The players with a count above zero, most first, then by name as the stats image does.

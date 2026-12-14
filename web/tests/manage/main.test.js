@@ -617,8 +617,8 @@ describe('estadísticas tab', () => {
         await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
         expect([...$('#stats-season').options].map(o => o.textContent)).toEqual(['2026-27', '2025-26', 'Histórico']);
         expect($('#stats-season').value).toBe('2026');
-        expect(tables()[0]).toContain('1 Ana ▲ 6 3 2-0-1');
-        expect(tables()[0]).toContain('2 Bea ▼ 3 2 1-0-1');
+        expect(tables()[0]).toContain('1 ▲ Ana 3 2 0 1 3 0 6');
+        expect(tables()[0]).toContain('2 ▼ Bea 2 1 0 1 0 2 3');
         expect(tables()[1]).toBe('Ana 3');
         expect(tables()[2]).toBe('Bea 2');
         expect(tables()[3]).toBe('Ana + Bea 2');
@@ -628,7 +628,7 @@ describe('estadísticas tab', () => {
         await vi.waitFor(() => expect(tables()[0]).toContain('Carla'));
         $('#stats-season').value = 'alltime';
         $('#stats-season').dispatchEvent(new Event('change'));
-        expect(tables()[0]).toContain('1 Bea – 15 6 5-0-1');
+        expect(tables()[0]).toContain('1 – Bea 6 5 0 1 1 4 15');
         expect(requests.filter(([route]) => route.startsWith('GET /api/stats'))).toHaveLength(2);
     });
 
@@ -647,7 +647,7 @@ describe('estadísticas tab', () => {
         await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
         expect($('#player-list .edit-panel .chip-primary').textContent).toBe('Ana');
         expect(card('#player-list')).toEqual([
-            ' PJ G E P Goles Asist. Pts', '2026-27 3 2 0 1 3 0 6', 'Histórico 5 4 0 1 6 0 12',
+            ' PJ G E P Gol Ast Pts', '2026-27 3 2 0 1 3 0 6', 'Histórico 5 4 0 1 6 0 12',
         ]);
         expect($('#player-list .card-btn[data-name="Ana"]')).toBeNull();
         click('#player-list .edit-panel button', 'Cerrar');
