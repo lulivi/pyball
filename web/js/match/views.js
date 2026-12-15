@@ -9,71 +9,55 @@ function escHtml(s) {
         .replace(/"/g, '&quot;');
 }
 
-function renderPickerDropdown(eventIndex, field) {
-    const state = store.get();
-    const e = state.events[eventIndex];
-    const scorerTeam = e.is_own_goal ? (e.team === 'A' ? ctx.teamB : ctx.teamA) : (e.team === 'A' ? ctx.teamA : ctx.teamB);
-    const opts = field === 'scorer' ? scorerTeam : (e.team === 'A' ? ctx.teamA : ctx.teamB).filter(p => p !== e.scorer);
-
-    let html = `<div class="picker-dropdown" onclick="event.stopPropagation()">`;
-    opts.forEach(p => {
-        const sel = field === 'scorer' ? p === e.scorer : p === e.assistant;
-        html += `<div class="picker-item ${sel ? 'selected' : ''}" data-player="${escHtml(p)}" onclick="event.stopPropagation();updateEventPlayer(${eventIndex},'${field}',this.dataset.player)">${escHtml(p)}</div>`;
-    });
-
-    if (field === 'assistant') {
-        html += `<div class="picker-item no-assist ${e.assistant === null ? 'selected' : ''}" onclick="event.stopPropagation();clearAssist(${eventIndex})">${tr('match.no_assist')}</div>`;
-    }
-    html += `</div>`;
-    return html;
+// A labelled select of `players` that sets `field` of goal `i`, its value kept as a choice
+// when its player is no longer in the team. `none` is the label of choosing nobody.
+function renderGoalSelect(i, field, players, none) {
+    const value = store.get().events[i][field];
+    const names = !value || players.includes(value) ? players : [value, ...players];
+    const option = (name, label) => `<option value="${escHtml(name)}"${name === (value ?? '') ? ' selected' : ''}>${escHtml(label)}</option>`;
+    return `
+                    <label>${tr(`match.events.${field}`)}
+                        <select data-field="${field}" onchange="updateEventPlayer(${i}, '${field}', this.value)">
+                            ${names.map(name => option(name, name)).join('')}
+                            ${none ? option('', none) : ''}
+                        </select>
+                    </label>`;
 }
 
-function renderEventRow(e, i) {
-    const state = store.get();
-    const teamClass = e.team === 'A' ? 'team-a' : 'team-b';
-    const scorerOpen = state.editingEvent?.eventIndex === i && state.editingEvent?.field === 'scorer';
-
-    if (e.is_own_goal) {
-        const scorerChip = `
-                <button class="player-chip ${scorerOpen ? 'active' : ''}" onclick="event.stopPropagation();togglePicker(${i},'scorer')">
-                    <span class="truncate-text">${escHtml(e.scorer)}</span> <span class="chevron">${icon(scorerOpen ? 'chevron-up' : 'chevron-down', 16)}</span>
-                </button>`;
-        return `
-                <div class="event-log ${teamClass} ${scorerOpen ? 'editing' : ''}" onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:4px;">
-                    <span class="event-time" style="flex: 0 0 42px; text-align:center;">${escHtml(e.timestamp)}</span>
-                    <span style="flex: 1; min-width: 0; display: flex; justify-content: center;">${scorerChip}</span>
-                    <span style="flex: 1; min-width: 0; display: flex; justify-content: center;">
-                        <span class="own-goal-badge">${tr('match.own_goal_badge')}</span>
-                    </span>
-                    <button class="delete-btn icon-btn" style="flex: 0 0 44px;" aria-label="${escHtml(tr('common.delete'))}" onclick="event.stopPropagation();deleteEvent(${i})">${icon('trash-2')}</button>
-                    ${scorerOpen ? renderPickerDropdown(i, 'scorer') : ''}
-                </div>`;
-    }
-
-    const assistOpen = state.editingEvent?.eventIndex === i && state.editingEvent?.field === 'assistant';
-
-    const scorerChip = `
-            <button class="player-chip ${scorerOpen ? 'active' : ''}" onclick="event.stopPropagation();togglePicker(${i},'scorer')">
-                <span class="truncate-text">${escHtml(e.scorer)}</span> <span class="chevron">${icon(scorerOpen ? 'chevron-up' : 'chevron-down', 16)}</span>
-            </button>`;
-
-    const assistLabel = e.assistant ? e.assistant : tr('match.no_assist');
-    const assistChip = `
-            <button class="player-chip ${assistOpen ? 'active' : ''}" onclick="event.stopPropagation();togglePicker(${i},'assistant')">
-                <span class="truncate-text">${escHtml(assistLabel)}</span> <span class="chevron">${icon(assistOpen ? 'chevron-up' : 'chevron-down', 16)}</span>
-            </button>`;
-
+// What the ⋮ of goal `i` opens: its scorer and assistant to correct, and Delete.
+function renderGoalMenu(e, i) {
+    const team = e.team === 'A' ? ctx.teamA : ctx.teamB;
+    const otherTeam = e.team === 'A' ? ctx.teamB : ctx.teamA;
     return `
-            <div class="event-log ${teamClass} ${scorerOpen || assistOpen ? 'editing' : ''}" onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:4px;">
-                <span class="event-time" style="flex: 0 0 42px; text-align:center;">${escHtml(e.timestamp)}</span>
-                <span style="flex: 1; min-width: 0; display: flex; justify-content: center;">${scorerChip}</span>
-                <span style="flex: 1; min-width: 0; display: flex; justify-content: center;">${assistChip}</span>
-                <button class="delete-btn icon-btn" style="flex: 0 0 44px;" aria-label="${escHtml(tr('common.delete'))}" onclick="event.stopPropagation();deleteEvent(${i})">${icon('trash-2')}</button>
+                <div class="goal-menu" id="goal-menu-${i}">
+                    ${renderGoalSelect(i, 'scorer', e.is_own_goal ? otherTeam : team)}
+                    ${e.is_own_goal ? '' : renderGoalSelect(i, 'assistant', team.filter(p => p !== e.scorer), tr('match.no_assist'))}
+                    <button class="delete-btn" onclick="deleteEvent(${i})">${icon('trash-2')}${tr('common.delete')}</button>
+                </div>`;
+}
 
-                ${scorerOpen ? renderPickerDropdown(i, 'scorer') : ''}
-                ${assistOpen ? renderPickerDropdown(i, 'assistant') : ''}
-            </div>
-        `;
+// Goal `i` of the timeline. Its clicks stay in it: one anywhere else closes the ⋮ panel.
+function renderEventRow(e, i) {
+    const open = store.get().editingEvent === i;
+    let detail = tr('match.no_assist');
+    if (e.is_own_goal) {
+        detail = tr('match.events.own_goal', { team: escHtml(e.team === 'A' ? ctx.nameA : ctx.nameB) });
+    } else if (e.assistant) {
+        detail = tr('match.events.assisted', { name: escHtml(e.assistant) });
+    }
+    return `
+            <div class="event-log team-${e.team.toLowerCase()}" onclick="event.stopPropagation()">
+                <span class="event-time">${escHtml(e.timestamp)}</span>
+                <span class="event-team"></span>
+                <div class="event-text">
+                    <div class="event-scorer">${escHtml(e.scorer)}</div>
+                    <div class="event-detail${e.is_own_goal ? ' own-goal' : ''}">${detail}</div>
+                </div>
+                <button class="menu-btn icon-btn" aria-expanded="${open}" aria-controls="goal-menu-${i}"
+                    aria-label="${escHtml(tr('match.events.actions', { name: e.scorer }))}"
+                    onclick="toggleGoalMenu(${i})">${icon('ellipsis-vertical')}</button>
+                ${open ? renderGoalMenu(e, i) : ''}
+            </div>`;
 }
 
 // The − minutes + of a card, calling `action` with the change; fixed while `locked`.
@@ -257,14 +241,14 @@ function renderEventsTab() {
     const state = store.get();
     const eventsHtml = state.events.length > 0
         ? state.events.map((e, i) => renderEventRow(e, i)).join('')
-        : `<div class="event-log" style="color:var(--text-muted);justify-content:center;"><em>${tr('match.events.none')}</em></div>`;
+        : `<div class="no-events">${tr('match.events.none')}</div>`;
 
     const idleLabel = ctx.isEditMode ? tr('match.events.save_edit') : tr('match.events.save');
     const armedLabel = ctx.isEditMode
         ? tr('match.events.armed_edit')
         : tr('match.events.armed');
 
-    let btnLabel = idleLabel;
+    let btnLabel = icon('check') + idleLabel;
     let btnClass = 'save-btn';
     if (state.saving) {
         btnLabel = tr('match.events.sending');
@@ -280,17 +264,8 @@ function renderEventsTab() {
     return `
             <div class="events-tab">
                 ${ctx.isEditMode ? `<div class="edit-mode-banner">${tr('match.events.edit_banner')}</div>` : ''}
-                <div class="events-scroll">
-                    <div id="event-list">
-                        <div class="event-log" style="display:flex;align-items:center;gap:4px;padding:8px 4px;font-size:var(--fs-xs);color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">
-                            <span style="flex: 0 0 42px;"></span>
-                            <span style="flex: 1; text-align:center;">${tr('match.events.scorer')}</span>
-                            <span style="flex: 1; text-align:center;">${tr('match.events.assistant')}</span>
-                            <span style="flex: 0 0 44px;"></span>
-                        </div>
-                        ${eventsHtml}
-                    </div>
-                </div>
+                ${renderScoreboard(true)}
+                <div class="events-scroll" id="event-list">${eventsHtml}</div>
                 <div class="events-footer">
                     ${errorHtml}
                     <button id="save-btn" class="${btnClass}" onclick="requestSave()"${disabledAttr}>${btnLabel}</button>

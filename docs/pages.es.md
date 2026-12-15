@@ -171,9 +171,11 @@ fila.
 
 ### Resultados
 
-El registro cronológico de eventos del partido actual (edita o borra aquí un gol ya
-registrado), y la acción "CONFIRMAR Y GUARDAR PARTIDO" para cerrar el partido con su
-marcador.
+El marcador y, debajo, los goles del partido, el más reciente primero: la hora de cada uno,
+el color de su equipo, el goleador y el asistente, o "En propia" y el equipo para el que
+cuenta. El botón ⋮ de un gol abre sus acciones: corregir el goleador o el asistente, o
+borrarlo. "Terminar y guardar el partido" cierra el partido con su marcador; pide un segundo
+toque.
 
 ## Documentación relacionada
 

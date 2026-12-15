@@ -157,8 +157,10 @@ height there is, and from 8 players in a team the scoreboard takes a single row.
 
 ### Results
 
-The chronological event log for the current match (edit or delete a previously recorded goal here),
-and the "CONFIRM AND SAVE MATCH" action to close out the match with its score.
+The score, then the goals of the match, newest first: the time each was scored, its team's
+colour, the scorer and the assistant, or "Own goal" and the team it counts for. The ⋮ button
+of a goal opens its actions: correct the scorer or the assistant, or delete it.
+"Finish and save the match" closes out the match with its score; it asks for a second tap.
 
 ## Related documentation
 

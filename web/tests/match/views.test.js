@@ -111,41 +111,39 @@ describe('players tab', () => {
 describe('events tab', () => {
     it('says when there are no events yet', () => {
         show({ activeTab: 'events' });
-        expect($('#event-list').textContent).toContain('No hay eventos aún...');
-        expect($('#save-btn').textContent).toBe('CONFIRMAR Y GUARDAR PARTIDO');
+        expect($('#event-list').textContent).toBe('Aún no hay goles');
+        expect($('#save-btn').textContent).toBe('Terminar y guardar el partido');
+        expect(texts('.score-number')).toEqual(['0', '0']);
     });
 
-    it('lists goals with scorer and assistant, and own goals with a badge', () => {
-        show({ activeTab: 'events', events: [GOAL, OWN_GOAL] });
-        const rows = $$('.event-log.team-a');
-        expect(rows).toHaveLength(2);
-        expect(rows[0].querySelector('.event-time').textContent).toBe('20:05');
-        expect([...rows[0].querySelectorAll('.truncate-text')].map(el => el.textContent))
-            .toEqual(['Ana', 'Bea']);
-        expect(rows[1].querySelector('.own-goal-badge').textContent).toBe('En propia');
-        expect(rows[1].querySelector('.delete-btn').getAttribute('onclick'))
-            .toContain('deleteEvent(1)');
+    it('lists goals with their time, scorer and assistant, and whom an own goal counts for', () => {
+        show({ activeTab: 'events', events: [GOAL, OWN_GOAL, { ...GOAL, team: 'B', assistant: null }] });
+        expect($$('.event-log').map(row => row.className))
+            .toEqual(['event-log team-a', 'event-log team-a', 'event-log team-b']);
+        expect(texts('.event-time')).toEqual(['20:05', '20:09', '20:05']);
+        expect(texts('.event-scorer')).toEqual(['Ana', 'Dani', 'Ana']);
+        expect(texts('.event-detail'))
+            .toEqual(['Asiste Bea', 'En propia · cuenta para Red', 'Sin asistente']);
+        expect($('.goal-menu')).toBeNull();
     });
 
-    it('opens a scorer picker from the scoring team, the other one for an own goal', () => {
-        show({
-            activeTab: 'events', events: [GOAL, OWN_GOAL],
-            editingEvent: { eventIndex: 0, field: 'scorer' },
-        });
-        expect(texts('.picker-item')).toEqual(['Ana', 'Bea']);
-        expect($('.picker-item.selected').textContent).toBe('Ana');
-        show({ editingEvent: { eventIndex: 1, field: 'scorer' } });
-        expect(texts('.picker-item')).toEqual(['Carla', 'Dani']);
+    const options = field => texts(`select[data-field="${field}"] option`);
+    const chosen = field => $(`select[data-field="${field}"]`).value;
+
+    it('opens a goal to correct its scorer, assistant or none, or delete it', () => {
+        show({ activeTab: 'events', events: [{ ...GOAL, assistant: null }], editingEvent: 0 });
+        expect($('.menu-btn').getAttribute('aria-expanded')).toBe('true');
+        expect([options('scorer'), chosen('scorer')]).toEqual([['Ana', 'Bea'], 'Ana']);
+        expect([options('assistant'), chosen('assistant')]).toEqual([['Bea', 'Sin asistente'], '']);
+        expect($('.goal-menu .delete-btn').getAttribute('onclick')).toBe('deleteEvent(0)');
     });
 
-    it('opens an assistant picker without the scorer, plus no assistant', () => {
-        show({
-            activeTab: 'events', events: [{ ...GOAL, assistant: null }],
-            editingEvent: { eventIndex: 0, field: 'assistant' },
-        });
-        expect(texts('.picker-item')).toEqual(['Bea', 'Sin asistente']);
-        expect($('.picker-item.selected').textContent).toBe('Sin asistente');
-        expect($('.event-log.editing')).not.toBeNull();
+    it('offers the other team for an own goal, and keeps a scorer who left the team', () => {
+        show({ activeTab: 'events', events: [OWN_GOAL], editingEvent: 0 });
+        expect([options('scorer'), chosen('scorer')]).toEqual([['Carla', 'Dani'], 'Dani']);
+        expect($('select[data-field="assistant"]')).toBeNull();
+        show({ events: [{ ...GOAL, scorer: 'Zoe' }] });
+        expect([options('scorer'), chosen('scorer')]).toEqual([['Zoe', 'Ana', 'Bea'], 'Zoe']);
     });
 
     it('labels the save button by state and shows the last error', () => {
@@ -166,7 +164,7 @@ describe('events tab', () => {
         expect($('.edit-mode-banner')).not.toBeNull();
         expect($('#save-btn').textContent).toBe('Pulsa otra vez para guardar la corrección');
         show({ saveArmed: false });
-        expect($('#save-btn').textContent).toBe('GUARDAR CORRECCIÓN');
+        expect($('#save-btn').textContent).toBe('Guardar la corrección');
     });
 });
 

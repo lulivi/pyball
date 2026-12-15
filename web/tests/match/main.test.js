@@ -47,6 +47,13 @@ async function open(url, routes = {}) {
     return requests;
 }
 
+// Pick `name` in the select of `field` of the goal whose ⋮ panel is open.
+function choose(field, name) {
+    const select = $(`select[data-field="${field}"]`);
+    select.value = name;
+    select.dispatchEvent(new Event('change'));
+}
+
 function save(state, teams = ACTIVE) {
     localStorage.setItem(STATE_KEY, JSON.stringify(state));
     localStorage.setItem(TEAMS_KEY, JSON.stringify({ ...teams, meetupDate: teams.date }));
@@ -102,8 +109,8 @@ describe('a fresh match from the URL', () => {
         click('.player-btn', "D'Angelo");
         click('.player-btn', 'Say "hi"');
         click('.tab-btn', 'Resultados');
-        click('.player-chip', "D'Angelo");
-        click('.picker-item', 'Say "hi"');
+        click('.menu-btn');
+        choose('scorer', 'Say "hi"');
         expect(saved(STATE_KEY).events.map(e => [e.scorer, e.assistant]))
             .toEqual([['Say "hi"', null]]);
     });
@@ -120,24 +127,23 @@ describe('a fresh match from the URL', () => {
         click('.player-btn', 'Dani');
         click('.tab-btn', 'Resultados');
 
-        click('.event-log.team-b .player-chip', 'Carla');
-        expect(texts('.picker-item')).toEqual(['Carla', 'Dani']);
-        click('.picker-item', 'Dani');
+        click('.event-log.team-b .menu-btn');
+        choose('scorer', 'Dani');
         // The new scorer was the assistant: the goal loses its assistant.
-        expect(texts('.event-log.team-b .truncate-text')).toEqual(['Dani', 'Sin asistente']);
-        click('.event-log.team-a .player-chip', 'Bea');
-        click('.picker-item', 'Sin asistente');
-        expect(texts('.event-log.team-a .truncate-text')).toEqual(['Ana', 'Sin asistente']);
-        click('.event-log.team-b .player-chip', 'Dani');
+        expect(texts('.event-log.team-b .event-text > *')).toEqual(['Dani', 'Sin asistente']);
+        click('.event-log.team-a .menu-btn');
+        choose('assistant', '');
+        expect(texts('.event-log.team-a .event-text > *')).toEqual(['Ana', 'Sin asistente']);
         document.body.click();
-        expect($('.picker-dropdown')).toBeNull();
-        click('.event-log.team-b .delete-btn');
+        expect($('.goal-menu')).toBeNull();
+        click('.event-log.team-b .menu-btn');
+        click('.delete-btn');
         expect(document.querySelectorAll('.event-log.team-a, .event-log.team-b')).toHaveLength(1);
 
         click('#save-btn');
         expect($('#save-btn').textContent).toBe('Pulsa otra vez para guardar el partido');
         await vi.advanceTimersByTimeAsync(4000);
-        expect($('#save-btn').textContent).toBe('CONFIRMAR Y GUARDAR PARTIDO');
+        expect($('#save-btn').textContent).toBe('Terminar y guardar el partido');
         click('#save-btn');
         click('#save-btn');
         await flush();

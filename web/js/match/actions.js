@@ -116,27 +116,20 @@ export function deleteEvent(i) {
     store.set({ events, editingEvent: null });
 }
 
-export function togglePicker(eventIndex, field) {
-    const cur = store.get().editingEvent;
-    const already = cur !== null && cur.eventIndex === eventIndex && cur.field === field;
-    store.set({ editingEvent: already ? null : { eventIndex, field } });
+// Open the ⋮ panel of goal `i`, closing any other, or close it when it is open.
+export function toggleGoalMenu(i) {
+    store.set({ editingEvent: store.get().editingEvent === i ? null : i });
 }
 
-export function updateEventPlayer(eventIndex, field, playerName) {
-    const events = store.get().events.map((e, i) => {
-        if (i !== eventIndex) return e;
-        const updated = { ...e, [field]: playerName };
+// Set the `field`, scorer or assistant, of goal `i`; an empty name is no assistant.
+export function updateEventPlayer(i, field, playerName) {
+    const events = store.get().events.map((e, at) => {
+        if (at !== i) return e;
+        const updated = { ...e, [field]: playerName || null };
         if (field === 'scorer' && e.assistant === playerName) updated.assistant = null;
         return updated;
     });
-    store.set({ events, editingEvent: null });
-}
-
-export function clearAssist(eventIndex) {
-    const events = store.get().events.map(
-        (e, i) => (i === eventIndex ? { ...e, assistant: null } : e)
-    );
-    store.set({ events, editingEvent: null });
+    store.set({ events });
 }
 
 export function requestSave() {

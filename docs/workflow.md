@@ -132,7 +132,7 @@ Open `/match` on whatever device is scoring the game (phone, tablet). It automat
 shows the currently pending match — no manual setup, no QR code to scan.
 
 - Tap a player to register a goal, optionally picking an assist.
-- When the match is over, tap "CONFIRM AND SAVE MATCH" in the **Results** tab, then
+- When the match is over, tap "Finish and save the match" in the **Results** tab, then
   tap again to confirm.
 - If you rotate goalkeepers on a timer, the **Time** tab runs a repeating countdown
   (default 6 minutes) that sounds one long, flat beep and flashes at each interval — set

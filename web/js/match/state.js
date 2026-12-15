@@ -17,6 +17,7 @@ export const store = createStore({
     currentStep: 1,
     tempScorer: null,
     tempScorerTeam: null,
+    // The index in `events` of the goal whose ⋮ panel is open, or null.
     editingEvent: null,
     activeTab: 'players',
     saveArmed: false,
