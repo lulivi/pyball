@@ -2,6 +2,33 @@
 
 <!-- version list -->
 
+## v18.9.0 (2026-12-15)
+
+### Bug Fixes
+
+- **match**: Break a long word in a player's name instead of widening the column
+  ([#146](https://github.com/lulivi/pyball/pull/146),
+  [`91b7bed`](https://github.com/lulivi/pyball/commit/91b7bed0233d71145b0994952ff499526a7adaed))
+
+- **match**: Cut a player's name at two lines on their button
+  ([#146](https://github.com/lulivi/pyball/pull/146),
+  [`91b7bed`](https://github.com/lulivi/pyball/commit/91b7bed0233d71145b0994952ff499526a7adaed))
+
+- **web**: Keep the tab bar in place on Stats with long pair names
+  ([#146](https://github.com/lulivi/pyball/pull/146),
+  [`91b7bed`](https://github.com/lulivi/pyball/commit/91b7bed0233d71145b0994952ff499526a7adaed))
+
+### Features
+
+- **web**: Keep long player names on the screen and show colours in the team pickers
+  ([#146](https://github.com/lulivi/pyball/pull/146),
+  [`91b7bed`](https://github.com/lulivi/pyball/commit/91b7bed0233d71145b0994952ff499526a7adaed))
+
+- **web**: Show each team colour in its picker's options
+  ([#146](https://github.com/lulivi/pyball/pull/146),
+  [`91b7bed`](https://github.com/lulivi/pyball/commit/91b7bed0233d71145b0994952ff499526a7adaed))
+
+
 ## v18.8.0 (2026-12-15)
 
 ### Features
