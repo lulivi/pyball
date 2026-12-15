@@ -94,6 +94,10 @@ Aquí es donde eliges el formato del partido:
   funciona con 2 o 3 equipos), intercambiar las plantillas de dos equipos con los botones
   "A ↔ B", o cambiar la fecha y la ubicación del partido.
 
+Los equipos se ven como una tarjeta cada uno, en su color, con el portero marcado "POR";
+las tres de un triangular van una debajo de otra, y el equipo que descansa en la ronda en
+juego lleva "Espera". "Copiar" da los mismos equipos como texto para el chat.
+
 En cuanto se asignan los equipos, el primer partido ya está listo para seguir — no hace
 falta ningún paso extra de "arrancar".
 

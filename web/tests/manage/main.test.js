@@ -119,6 +119,24 @@ describe('bootstrap', () => {
         expect($('.load-warning')).toBeNull();
     });
 
+    it('shows a card per team with its goalkeeper, and tags the team waiting in a triangular', async () => {
+        const cards = () => [...document.querySelectorAll('.team-card')].map(card => [
+            card.querySelector('.team-card-head').textContent,
+            [...card.querySelectorAll('li')].map(li => li.textContent),
+        ]);
+        await open({ 'GET /api/meetups/active': { ...ROSTER, teams: TEAMS } });
+        expect(cards()).toEqual([['Red', ['Ana POR', 'Bea']], ['Blue', ['Carla', 'Dani POR']]]);
+        expect($('#team-cards').classList.contains('stacked')).toBe(false);
+        stopPage();
+        await open({
+            'GET /api/meetups/active': { ...ROSTER, teams: TRIANGULAR },
+            'GET /api/matches/active': { nameA: 'Red', nameB: 'Green' },
+        });
+        expect($('#team-cards').classList.contains('stacked')).toBe(true);
+        await vi.waitFor(() => expect($('.waiting-tag')).not.toBeNull());
+        expect(cards().map(([head]) => head)).toEqual(['Red', 'BlueEspera', 'Green']);
+    });
+
     it('shows the three steps: none done, signup, teams, triangular with results', async () => {
         const steps = () => [...document.querySelectorAll('.step')].map(el => el.className.replace('step ', ''));
         await open({});
@@ -271,7 +289,7 @@ describe('paste a callup through review to teams', () => {
         expect(current()).toContain('Convocados: 4/10');
 
         click('button', 'Crear 3 equipos');
-        await vi.waitFor(() => expect($('#teams-text')).not.toBeNull());
+        await vi.waitFor(() => expect($('#team-cards')).not.toBeNull());
         click('[onclick="copyTeams()"]');
         await vi.waitFor(() => expect(clipboard).toHaveLength(2));
         expect(clipboard[1]).toBe(`${HEADER}\n\n🔴 *Red*\n🧤 Ana\nBea\n\n`
@@ -431,7 +449,7 @@ describe('active meetup', () => {
         select.value = 'p1';
         select.dispatchEvent(new Event('change'));
         click('button', 'Guardar equipos');
-        await vi.waitFor(() => expect($('#teams-text')).not.toBeNull());
+        await vi.waitFor(() => expect($('#team-cards')).not.toBeNull());
         expect(requests.at(-1)).toEqual([`PUT ${meetupPath(DATE)}/teams`, {
             team_a_ids: ['p4', 'p1'], team_b_ids: ['p2', 'p3'],
             team_a_goalkeeper_id: 'p1', team_b_goalkeeper_id: null,

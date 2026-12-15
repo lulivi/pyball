@@ -86,6 +86,10 @@ This is where you choose the match format:
   from any team (the same panel works for 2 or 3 teams), swap two teams' squads with the
   "A ↔ B" buttons, or change the meetup's date and location.
 
+The teams show as one card each, in their colour, with the goalkeeper marked "GK"; a
+triangular's three cards stack, and the team sitting out the round being played reads
+"Waiting". "Copy" gives the same teams as chat text.
+
 As soon as teams are assigned, the first match is ready to track — no separate "start"
 step needed.
 

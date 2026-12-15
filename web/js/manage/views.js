@@ -113,6 +113,48 @@ function buildRosterText(data) {
     return roster ? `${header}\n\n${roster}` : header;
 }
 
+// The teams of meetup `data` as letters with their fields in the reply: 'A', 'B' and, in a
+// triangular, 'C'.
+function teamLetters(teams) {
+    return teams.teamC ? ['A', 'B', 'C'] : ['A', 'B'];
+}
+
+// The name of the goalkeeper of team `letter`, or null.
+function goalkeeperName(data, letter) {
+    const id = data.teams[`goalkeeper${letter}`];
+    return id ? data.players.find(p => p.id === id)?.name ?? null : null;
+}
+
+// The teams as the chat text Copy gives: the meetup header, then each team's emoji and name
+// over its players, the goalkeeper after 🧤.
+function buildTeamsText(data) {
+    const teams = data.teams;
+    const blocks = teamLetters(teams).map(letter => {
+        const keeper = goalkeeperName(data, letter);
+        const names = teams[`team${letter}`].map(name => name === keeper ? `🧤 ${name}` : name);
+        return `${teams[`emoji${letter}`]} *${teams[`name${letter}`]}*\n${names.join('\n')}`;
+    });
+    return `${buildMeetupHeader(data.date, data.location)}\n\n${blocks.join('\n\n')}`;
+}
+
+// A card per team, in its colour, with its players and the goalkeeper's badge: two side by
+// side, a triangular's three stacked.
+function buildTeamCards(data) {
+    const teams = data.teams;
+    const letters = teamLetters(teams);
+    const cards = letters.map(letter => {
+        const keeper = goalkeeperName(data, letter);
+        const name = teams[`name${letter}`];
+        const players = teams[`team${letter}`].map(player => `<li>${escHtml(player)}${player === keeper
+            ? ` <span class="gk-badge">${t('manage.teams.goalkeeper')}</span>` : ''}</li>`).join('');
+        return `<div class="team-card" data-name="${escHtml(name)}">
+          <div class="team-card-head"><span class="swatch" style="background:${escHtml(teams[`color${letter}`])}"></span>${escHtml(name)}</div>
+          <ul>${players}</ul>
+        </div>`;
+    }).join('');
+    return `<div id="team-cards" class="team-cards${letters.length === 3 ? ' stacked' : ''}">${cards}</div>`;
+}
+
 // The steps of the Current tab. `active` is 1, 2 or 3: the steps before it fold into one
 // ✓ line with their summary, the ones after it show only their title, greyed out.
 // `data` is the meetup, absent in step 1.
@@ -352,6 +394,6 @@ export {
     buildAddPlayerPanel, buildAddResults,
     buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
-    buildMeetupHeader, buildRosterText,
+    buildMeetupHeader, buildRosterText, buildTeamsText, buildTeamCards,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildFirstRun, buildHeadWithHelp,
 };

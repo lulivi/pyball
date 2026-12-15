@@ -4,7 +4,7 @@ import {
     buildAddPlayerPanel, buildAddResults,
     buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
-    buildMeetupHeader, buildRosterText,
+    buildRosterText, buildTeamsText, buildTeamCards,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildHeadWithHelp,
 } from './views.js';
 import { formatDate, loadSettings, ready } from '../dates.js';
@@ -329,22 +329,9 @@ function renderState2(data) {
         _renderEditMode(data);
         return;
     }
-    const nameById = {};
-    data.players.forEach(p => { nameById[p.id] = p.name; });
-    const markGoalkeeper = (names, goalkeeperId) => {
-        const goalkeeperName = goalkeeperId ? nameById[goalkeeperId] : null;
-        return names.map(name => name === goalkeeperName ? `🧤 ${name}` : name);
-    };
-    const blocks = [
-        `${teams.emojiA} *${teams.nameA}*\n${markGoalkeeper(teams.teamA, teams.goalkeeperA).join('\n')}`,
-        `${teams.emojiB} *${teams.nameB}*\n${markGoalkeeper(teams.teamB, teams.goalkeeperB).join('\n')}`,
-    ];
-    if (teams.teamC) blocks.push(`${teams.emojiC} *${teams.nameC}*\n${markGoalkeeper(teams.teamC, teams.goalkeeperC).join('\n')}`);
-    const header = buildMeetupHeader(data.date, data.location);
-    const teamsText = `${header}\n\n${blocks.join('\n\n')}`;
     const results = teams.hasRecordedResults;
     document.getElementById('tab-current').innerHTML = buildSteps(3, `
-    <div id="teams-text" class="teams-box">${escHtml(teamsText)}</div>
+    ${buildTeamCards(data)}
     ${teams.matchUrl ? `
       ${openLinkButton(tr('manage.teams.open_link'), teams.matchUrl)}
       ${copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl)}` : ''}
@@ -360,10 +347,25 @@ function renderState2(data) {
         !results && buildCancelTrigger(),
     ])}
   `, data);
+    if (teams.teamC) markWaitingTeam();
+}
+
+// Tag the team of a triangular that sits out the round being played; nothing when there is
+// no round to ask about.
+async function markWaitingTeam() {
+    let playing;
+    try {
+        playing = await get('/api/matches/active');
+    } catch {
+        return;
+    }
+    const waiting = document.querySelector(`.team-card:not([data-name="${CSS.escape(playing.nameA)}"]):not([data-name="${CSS.escape(playing.nameB)}"])`);
+    waiting?.querySelector('.team-card-head').insertAdjacentHTML('beforeend',
+        `<span class="waiting-tag">${tr('manage.teams.waiting')}</span>`);
 }
 
 function copyTeams() {
-    copyToClipboard(document.getElementById('teams-text').textContent);
+    copyToClipboard(buildTeamsText(activeMatchData));
 }
 
 function copyRosterText() {

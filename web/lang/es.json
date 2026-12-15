@@ -304,6 +304,8 @@
   "manage.teams.create3": "Crear 3 equipos",
   "manage.teams.creating": "Creando...",
   "manage.teams.destroy": "Destruir equipos",
+  "manage.teams.goalkeeper": "POR",
+  "manage.teams.waiting": "Espera",
   "manage.teams.destroy_confirm": "¿Seguro que quieres destruir los equipos? Se perderá la composición actual y el meetup volverá a estar abierto para apuntarse.",
   "manage.teams.in_play": "Partido en juego: hay resultados, ya no se pueden rehacer, destruir ni cancelar los equipos.",
   "manage.teams.need_two": "Necesitas al menos 2 jugadores reconocidos para generar equipos.",
