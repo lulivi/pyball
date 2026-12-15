@@ -44,7 +44,8 @@ the "Danger zone" at the bottom of the step. Empty if no meetup is active.
 
 ### History
 
-History of every closed meetup, newest first, each expandable into its summary — see
+History of every closed meetup, newest first, each row with its score, each expandable
+into its rounds and goals with the actions to share, copy or correct it — see
 [step 6](workflow.md#6-view-stats).
 
 ### Stats

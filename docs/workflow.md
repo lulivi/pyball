@@ -166,9 +166,13 @@ never needs this — it closes itself the moment its one match finishes.
 
 ## 6. View stats
 
-- **`/manage` → "History" tab:** a list of every closed meetup, newest first. Tap
-  one to expand its summary, ready to copy or share with the season stats image as of
-  that meetup, plus a link to correct a result if it was entered wrong. For a classic match, each team's roster shows every
+- **`/manage` → "History" tab:** a list of every closed meetup, newest first, each row
+  with its location, how many played and its score (a triangular's points per team). Tap
+  one to expand it: the score in team-colour tiles and the goals in order (time, team
+  colour, scorer · assistant). A triangular adds its standings on top and shows every
+  round. "Share image and text" shares the season stats image as of that meetup with its
+  chat summary; "Copy text", "Image" and "Correct", to fix a result entered wrong, sit
+  under it. In the chat summary of a classic match, each team's roster shows every
   player's goals/assists/own-goals, followed by a chronological events list under `*GOALS:*`.
   For a triangular, the summary opens with each team's roster (with session-wide
   per-player stats) and its win/draw/loss record for the session (e.g.
@@ -176,7 +180,7 @@ never needs this — it closes itself the moment its one match finishes.
   Telegram's post-match message uses this same format.
 - **`/manage` → "Stats" tab:** the season's standings, top scorers and assisters, chemistry
   pairs and winning pairs, with a picker for past seasons and for all time. Each player's record, goals and
-  assists show in the standings. It works with no Telegram bot. In "Players", the stats button
+  assists show in the standings. It works with no Telegram bot. In "Players", "Card" in the ⋮ menu
   of a player opens their card: the same numbers for each of the latest five seasons and for all time, to see how they
   evolve, with "All seasons" for the older ones.
 - **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) posts season or all-time stats as

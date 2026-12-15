@@ -148,7 +148,22 @@
 
   /* Expanded detail panel for a past meetup — nested under its row */
   .history-detail:empty { display: none; }
-  .history-detail { margin-left: 10px; padding-left: 10px; border-left: 2px solid var(--border); }
+  .history-detail { padding: var(--space-2) 0 var(--space-3); }
+  .history-row .history-result { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: bold; white-space: nowrap; }
+  .history-result .swatch { width: 10px; height: 10px; }
+  .team-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-bottom: var(--space-2); }
+  .team-tiles.three { grid-template-columns: repeat(3, 1fr); }
+  .team-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: var(--radius); padding: var(--space-2); border: 1px solid var(--border-strong); min-width: 0; }
+  .team-tile-name { font-size: var(--fs-meta); font-weight: 600; }
+  .team-tile-value { font-size: 1.6rem; font-weight: bold; line-height: 1.1; }
+  .team-tile-sub { font-size: var(--fs-xs); }
+  .round { margin-bottom: var(--space-3); }
+  .goal-timeline { list-style: none; font-size: var(--fs-body); margin-bottom: var(--space-2); }
+  .goal-timeline li { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; border-bottom: 1px solid var(--surface); }
+  .goal-time { font-family: ui-monospace, monospace; font-size: var(--fs-meta); color: var(--text-muted); min-width: 5ch; }
+  .goal-timeline .swatch { width: 10px; height: 10px; }
+  .action-row.wrap { flex-wrap: wrap; }
+  .action-row.wrap .btn { min-width: 30%; }
 
   .menu-btn { margin: -10px -6px -10px 0; background: transparent; border: none; border-radius: 50%; color: var(--text-muted); cursor: pointer; }
   .menu-btn[aria-expanded="true"] { color: var(--text); background: var(--surface-2); }

@@ -500,24 +500,33 @@ describe('active meetup', () => {
 });
 
 describe('convocatorias tab', () => {
-    it('lists closed meetups and expands one into its summary', async () => {
+    const COLORS = [
+        { name: 'Red', color: '#b91c1c', colorText: '#fff1f2' }, { name: 'Blue', color: '#1d4ed8', colorText: '#fff' },
+    ];
+    const closed = (date, location) => ({
+        date, location, players: 4, teams: COLORS,
+        rounds: [{ teams: [0, 1], score: [3, 2], goals: [] }],
+    });
+    const summary = date => `GET /api/matches/${encodeURIComponent(date)}/summary`;
+
+    it('lists closed meetups with their score and expands one into its result', async () => {
         await open({
-            'GET /api/meetups/closed': [
-                { date: DATE, location: 'Campo' }, { date: '2026-11-25T20:00', location: 'Pista' },
-            ],
-            [`GET /api/matches/${encodeURIComponent(DATE)}/summary`]: { message: 'Red 3 - 2 Blue' },
+            'GET /api/meetups/closed': [closed(DATE, 'Campo'), closed('2026-11-25T20:00', 'Pista')],
+            [summary(DATE)]: { message: 'Red 3 - 2 Blue' },
         });
         click('.tab-btn', 'Historial');
-        await vi.waitFor(() => expect(document.querySelectorAll('.edit-chip')).toHaveLength(2));
-        click('.edit-chip', '2026-12-02');
-        await vi.waitFor(() => expect($('.summary-box')).not.toBeNull());
-        expect($('.summary-box').textContent).toBe('Red 3 - 2 Blue');
+        await vi.waitFor(() => expect(document.querySelectorAll('.history-row')).toHaveLength(2));
+        expect($('.history-result').textContent).toBe('3 – 2');
+        click('.history-row', '2026-12-02');
+        expect($('.team-tiles').textContent.replace(/\s+/g, ' ').trim()).toBe('Red 3 Blue 2');
+        expect($('.history-row').getAttribute('aria-expanded')).toBe('true');
         click('button', 'Copiar texto');
         await vi.waitFor(() => expect(clipboard).toEqual(['Red 3 - 2 Blue']));
-        click('.edit-chip', '2026-11-25');
-        await vi.waitFor(() => expect($('.empty-state').textContent)
-            .toBe('Error al cargar el resumen.'));
-        expect($('.summary-box')).toBeNull();
+        click('.history-row', '2026-11-25');
+        expect($('#history-detail-2026-12-02T20\\:00').innerHTML).toBe('');
+        click('#history-detail-2026-11-25T20\\:00 button', 'Copiar texto');
+        await vi.waitFor(() => expect(dialogText()).toBe('Error al cargar el resumen.'));
+        expect(clipboard).toHaveLength(1);
     });
 
     it('shares the stats through the Android app when the page runs in it', async () => {
@@ -525,15 +534,14 @@ describe('convocatorias tab', () => {
         vi.stubGlobal('PyBallApp', { share });
         const url = `/api/matches/${encodeURIComponent(DATE)}`;
         await open({
-            'GET /api/meetups/closed': [{ date: DATE, location: 'Campo' }],
+            'GET /api/meetups/closed': [closed(DATE, 'Campo')],
             [`GET ${url}/summary`]: { message: 'Red 3 - 2 Blue' },
         });
         click('.tab-btn', 'Historial');
-        await vi.waitFor(() => expect($('.edit-chip')).not.toBeNull());
-        click('.edit-chip', '2026-12-02');
-        await vi.waitFor(() => expect($('.summary-box')).not.toBeNull());
-        click('.btn-secondary[onclick^="shareStats"]');
-        expect(share).toHaveBeenCalledWith(`${url}/stats.png`, 'Red 3 - 2 Blue');
+        await vi.waitFor(() => expect($('.history-row')).not.toBeNull());
+        click('.history-row', '2026-12-02');
+        click('.btn-primary[onclick^="shareStats"]');
+        await vi.waitFor(() => expect(share).toHaveBeenCalledWith(`${url}/stats.png`, 'Red 3 - 2 Blue'));
     });
 
     it('says when there is no history', async () => {

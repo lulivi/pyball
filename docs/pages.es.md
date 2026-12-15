@@ -47,8 +47,9 @@ peligro" al final del paso. Vacía si no hay ningún partido activo.
 
 ### Historial
 
-Historial de todos los partidos cerrados, del más reciente al más antiguo, cada uno
-desplegable en su resumen — ver [paso 6](workflow.es.md#6-ver-estadísticas).
+Historial de todos los partidos cerrados, del más reciente al más antiguo, cada fila con
+su marcador, cada una desplegable en sus rondas y goles con las acciones para compartirlo,
+copiarlo o corregirlo — ver [paso 6](workflow.es.md#6-ver-estadísticas).
 
 ### Estadísticas
 

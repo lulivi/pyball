@@ -31,6 +31,8 @@ let pasteFlowOpen = false;      // paste-a-callup textarea revealed?
 let dateLocationEditOpen = false; // date/location edit panel open?
 let editPanelOpen = false; // edit panel open? (hides the other buttons of state 1 / state 2)
 let expandedHistoryDate = null; // which History row is expanded, if any
+let historyItems = {};      // date -> the closed meetup of that History row
+let summaries = {};         // date -> the summary text of that closed meetup, once fetched
 
 // ── TAB SWITCHING ────────────────────────────────────────────────────────────
 const TABS = ['players', 'current', 'history', 'stats', 'settings'];
@@ -603,6 +605,7 @@ async function loadHistory() {
         el.innerHTML = `<div class="empty-state">${tr('manage.history.empty')}</div>`;
         return;
     }
+    historyItems = Object.fromEntries(history.map(item => [item.date, item]));
     el.innerHTML = history.map(item => buildMeetupRow(item, item.date === expandedHistoryDate)).join('');
     if (expandedHistoryDate) await _loadHistoryDetail(expandedHistoryDate);
 }
@@ -621,8 +624,23 @@ async function toggleHistoryRow(date) {
     if (opening) await _loadHistoryDetail(date);
 }
 
-function copySummary(date) {
-    copyToClipboard(document.getElementById('summary-msg-' + date).textContent);
+// Copy the chat text of a closed meetup's summary.
+async function copySummary(date) {
+    const text = await summaryOf(date);
+    if (text !== null) copyToClipboard(text);
+}
+
+// The summary text of the closed meetup on `date`, fetched once; null, told, on an error.
+async function summaryOf(date) {
+    if (!(date in summaries)) {
+        try {
+            summaries[date] = (await get(`/api/matches/${encodeURIComponent(date)}/summary`)).message;
+        } catch {
+            notify(tr('manage.history.summary_error'));
+            return null;
+        }
+    }
+    return summaries[date];
 }
 
 async function downloadStats(date) {
@@ -633,8 +651,10 @@ async function downloadStats(date) {
     a.click();
 }
 
-async function shareStats(btn, date, summaryText) {
+async function shareStats(btn, date) {
     const url = `/api/matches/${encodeURIComponent(date)}/stats.png`;
+    const summaryText = await summaryOf(date);
+    if (summaryText === null) return;
     // A WebView has no navigator.share: the Android app fetches the image and shares it.
     if (window.PyBallApp) {
         window.PyBallApp.share(url, summaryText);
@@ -648,7 +668,7 @@ async function shareStats(btn, date, summaryText) {
         const blob = await res.blob();
         const file = new File([blob], `stats-${date}.png`, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], text: summaryText || document.getElementById('summary-msg-' + date)?.textContent || '' });
+            await navigator.share({ files: [file], text: summaryText });
         } else {
             notify(tr('manage.share.unavailable'));
         }
@@ -984,22 +1004,23 @@ function _renderEditPanel() {
 function _setHistoryExpanded(date, expanded) {
     const arrow = document.getElementById('history-arrow-' + date);
     if (arrow) arrow.innerHTML = icon(expanded ? 'chevron-down' : 'chevron-right');
+    arrow?.parentElement.setAttribute('aria-expanded', expanded);
     if (!expanded) {
         const detail = document.getElementById('history-detail-' + date);
         if (detail) detail.innerHTML = '';
     }
 }
 
+// Draw the detail of the row on `date` and fetch its summary text, so that Copy and Share
+// have it when pressed.
 async function _loadHistoryDetail(date) {
     const container = document.getElementById('history-detail-' + date);
     if (!container) return;
-    container.innerHTML = `<div class="empty-state">${tr('common.loading')}</div>`;
+    container.innerHTML = buildMeetupDetail(historyItems[date]);
+    if (date in summaries) return;
     try {
-        const { message } = await get(`/api/matches/${encodeURIComponent(date)}/summary`);
-        container.innerHTML = buildMeetupDetail(date, message);
-    } catch {
-        container.innerHTML = `<div class="empty-state">${tr('manage.history.summary_error')}</div>`;
-    }
+        summaries[date] = (await get(`/api/matches/${encodeURIComponent(date)}/summary`)).message;
+    } catch { /* Copy and Share fetch it again, and tell */ }
 }
 
 function copyToClipboard(text, onDone = () => notify(tr('common.copied'))) {

@@ -217,31 +217,100 @@ function _buildFreshFlowHTML(playerCount = null) {
   `);
 }
 
-// One collapsed row in the Convocatorias list. `open` = detail panel expanded.
+// The wins, draws, losses and points of each team of a closed meetup, 3 a win and 1 a draw.
+function standings(item) {
+    const table = item.teams.map(() => ({ wins: 0, draws: 0, losses: 0, points: 0 }));
+    for (const { teams: [a, b], score: [goalsA, goalsB] } of item.rounds) {
+        if (goalsA === goalsB) {
+            for (const i of [a, b]) { table[i].draws++; table[i].points++; }
+            continue;
+        }
+        const [winner, loser] = goalsA > goalsB ? [a, b] : [b, a];
+        table[winner].wins++;
+        table[winner].points += 3;
+        table[loser].losses++;
+    }
+    return table;
+}
+
+// A team's tile in its colour, with `value` large under its name.
+function teamTile(team, value, sub = '') {
+    return `<div class="team-tile" style="background:${escHtml(team.color)};color:${escHtml(team.colorText)}">
+      <span class="team-tile-name">${escHtml(team.name)}</span>
+      <span class="team-tile-value">${escHtml(String(value))}</span>${sub ? `
+      <span class="team-tile-sub">${escHtml(sub)}</span>` : ''}
+    </div>`;
+}
+
+// A coloured dot for `team`, hidden from screen readers.
+function dot(team) {
+    return `<span class="swatch" style="background:${escHtml(team.color)}" aria-hidden="true"></span>`;
+}
+
+// What a collapsed row shows on its right: a classic's score, a triangular's points per
+// team, or nothing without a round played.
+function rowResult(item) {
+    if (!item.rounds.length) return '';
+    if (item.teams.length === 3) {
+        return standings(item).map((row, i) => `${dot(item.teams[i])}${row.points}`).join(' ');
+    }
+    const { teams: [a, b], score: [goalsA, goalsB] } = item.rounds[0];
+    return `${dot(item.teams[a])}${goalsA} – ${goalsB}${dot(item.teams[b])}`;
+}
+
+// One collapsed row of the History list: the date, the location and how many played, and
+// the result. `open` = detail panel expanded.
 function buildMeetupRow(item, open) {
+    const date = escHtml(item.date);
     return `
-    <button class="edit-chip" data-date="${escHtml(item.date)}"
+    <button class="edit-chip history-row" data-date="${date}" aria-expanded="${open}"
       onclick="toggleHistoryRow(this.dataset.date)">
       <div class="chip-text-col">
         <div class="chip-primary">${escHtml(formatDate(item.date))}</div>
-        <div class="cand-score">${escHtml(item.location)}</div>
+        <div class="cand-score">${escHtml([item.location, t('manage.history.players', { count: item.players })].filter(Boolean).join(' · '))}</div>
       </div>
-      <span id="history-arrow-${escHtml(item.date)}">${icon(open ? 'chevron-down' : 'chevron-right')}</span>
+      <span class="history-result">${rowResult(item)}</span>
+      <span id="history-arrow-${date}">${icon(open ? 'chevron-down' : 'chevron-right')}</span>
     </button>
-    <div class="history-detail" id="history-detail-${escHtml(item.date)}"></div>`;
+    <div class="history-detail" id="history-detail-${date}"></div>`;
 }
 
-// Detail panel for one expanded row — identical content to the old Resumen tab,
-// parameterised by date instead of always "the latest match".
-function buildMeetupDetail(date, message) {
+// A round's score tiles and its goals in order: time, team colour, scorer · assistant.
+function buildRound(item, round, label) {
+    const [a, b] = round.teams.map(i => item.teams[i]);
+    const goals = round.goals.map(goal => {
+        const team = goal.team === 'A' ? a : b;
+        const who = [goal.scorer, goal.assistant].filter(Boolean).map(escHtml).join(' · ');
+        const own = goal.is_own_goal ? ` <span class="cand-score">(${t('manage.history.own_goal')})</span>` : '';
+        return `<li><span class="goal-time">${escHtml(goal.timestamp)}</span>${dot(team)}<span>${who}${own}</span></li>`;
+    }).join('');
+    return `<section class="round">
+      ${label ? `<div class="step-label">${escHtml(label)}</div>` : ''}
+      <div class="team-tiles">${teamTile(a, round.score[0])}${teamTile(b, round.score[1])}</div>
+      ${goals ? `<ol class="goal-timeline">${goals}</ol>` : ''}
+    </section>`;
+}
+
+// The expanded detail of a closed meetup: a triangular's standings, then each round's
+// score and goals, and the actions: share the image and text first, then copy the text,
+// the image alone and correcting the result.
+function buildMeetupDetail(item) {
+    const date = escHtml(item.date);
+    const triangular = item.teams.length === 3;
+    const table = triangular ? `<div class="team-tiles three">${standings(item).map((row, i) =>
+        teamTile(item.teams[i], t('manage.history.points', { points: row.points }),
+            t('manage.history.record', row))).join('')}</div>` : '';
+    const rounds = item.rounds.map((round, i) =>
+        buildRound(item, round, triangular ? t('manage.history.round', { number: i + 1 }) : '')).join('');
     return `
-    <div class="summary-box" id="summary-msg-${escHtml(date)}">${escHtml(message)}</div>
-    <button class="btn btn-secondary" data-date="${escHtml(date)}" onclick="copySummary(this.dataset.date)">${t('manage.detail.copy')}</button>
-    <button class="btn btn-secondary" data-date="${escHtml(date)}" onclick="shareStats(this, this.dataset.date, document.getElementById('summary-msg-' + this.dataset.date).textContent)">${t('manage.detail.share')}</button>
-    <button class="btn btn-secondary" data-date="${escHtml(date)}" onclick="downloadStats(this.dataset.date)">${t('manage.detail.download')}</button>
-    <button class="btn-sm primary" data-date="${escHtml(date)}"
-      onclick="openEditMode(this.dataset.date)">${t('manage.detail.fix')}</button>
-    <hr class="divider">`;
+    ${table}
+    ${rounds || `<p class="data-help">${t('manage.history.no_result')}</p>`}
+    <button class="btn btn-primary" data-date="${date}" onclick="shareStats(this, this.dataset.date)">${t('manage.detail.share')}</button>
+    <div class="action-row wrap">
+      <button class="btn btn-secondary" data-date="${date}" onclick="copySummary(this.dataset.date)">${t('manage.detail.copy')}</button>
+      <button class="btn btn-secondary" data-date="${date}" onclick="downloadStats(this.dataset.date)">${t('manage.detail.download')}</button>
+      <button class="btn btn-secondary" data-date="${date}" onclick="openEditMode(this.dataset.date)">${t('manage.detail.fix')}</button>
+    </div>`;
 }
 
 // Date/location editor for "Convocatoria actual". `data` is activeMatchData

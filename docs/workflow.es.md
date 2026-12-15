@@ -177,10 +177,14 @@ clásico nunca necesita esto — se cierra solo en cuanto termina su único part
 ## 6. Ver estadísticas
 
 - **`/manage` → pestaña "Historial":** una lista de todos los partidos cerrados, del
-  más reciente al más antiguo. Toca uno para desplegar su resumen, listo para copiar o
-  compartir con la imagen de estadísticas de la temporada a fecha de ese partido, más un
-  enlace para corregir un resultado si se introdujo mal.
-  En un partido clásico, la convocatoria de cada equipo muestra los
+  más reciente al más antiguo, cada fila con su ubicación, cuántos jugaron y su marcador
+  (en un triangular, los puntos de cada equipo). Toca uno para desplegarlo: el marcador en
+  casillas del color de cada equipo y los goles en orden (minuto, color del equipo,
+  goleador · asistente). Un triangular añade arriba su clasificación y muestra cada ronda.
+  "Compartir imagen y texto" comparte la imagen de estadísticas de la temporada a fecha
+  de ese partido con su resumen para el chat; debajo quedan "Copiar texto", "Imagen" y
+  "Corregir", para arreglar un resultado mal introducido.
+  En el resumen para el chat de un partido clásico, la convocatoria de cada equipo muestra los
   goles/asistencias/goles en propia de cada jugador, seguida de una lista cronológica
   de eventos bajo `*GOLES:*`. En un triangular, el resumen empieza con la convocatoria
   de cada equipo (con estadísticas de cada jugador en toda la sesión) y su récord de
@@ -191,7 +195,7 @@ clásico nunca necesita esto — se cierra solo en cuanto termina su único part
   goleadores y asistentes, las conexiones letales y las parejas ganadoras, con un selector
   para temporadas pasadas y para todo el histórico. El registro, los goles y las
   asistencias de cada jugador salen en la clasificación. Funciona sin bot de Telegram. En
-  "Jugadores", el botón de estadísticas de un jugador abre su ficha: los mismos números de cada una de las últimas cinco temporadas y
+  "Jugadores", "Ficha" en el menú ⋮ de un jugador abre su ficha: los mismos números de cada una de las últimas cinco temporadas y
   de todo el histórico, para ver su evolución, con "Todas" para las más antiguas.
 - **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) publica las estadísticas de
   temporada o históricas como imagen. La clasificación ordena por puntos; a igualdad de
