@@ -425,6 +425,13 @@ function seasonLabel(year) {
     return `${year}-${String(year + 1).slice(2)}`;
 }
 
+// The fixed widths of a record's columns, played to points, shared by the standings and
+// the player card so that neither depends on the names.
+function statColumns() {
+    return ['2.2rem', '1.8rem', '1.8rem', '1.8rem', '2.4rem', '2.4rem', '2.4rem']
+        .map(width => `<col style="width:${width}">`).join('');
+}
+
 // The card of a player, a panel for the place of their row: a line for each of
 // `card.seasons`, `[year, scope]` pairs newest first, and for all time, with zeros for a
 // player with no finished match. A button runs `moreFn` to show the `card.hidden` older
@@ -434,7 +441,7 @@ function buildPlayerCard(card, id, name, closeFn, moreFn) {
     const num = (value, i, all) => `<td class="num${i === all.length - 1 ? ' pts' : ''}">${value ?? 0}</td>`;
     const line = (label, scope) => {
         const p = record(scope);
-        return `<tr><td>${escHtml(label)}</td>${[
+        return `<tr><td class="label">${escHtml(label)}</td>${[
             p.matches_played, p.wins, p.draws, p.losses, p.goals, p.assists, p.points,
         ].map(num).join('')}</tr>`;
     };
@@ -446,7 +453,7 @@ function buildPlayerCard(card, id, name, closeFn, moreFn) {
         : '';
     return `<div class="edit-panel">
       <div class="chip-primary">${escHtml(name)}</div>
-      <table class="stats-table card-table"><tr><th></th>${heads}</tr>
+      <table class="stats-table"><colgroup><col>${statColumns()}</colgroup><tr><th></th>${heads}</tr>
         ${card.seasons.map(([year, scope]) => line(seasonLabel(year), scope)).join('')}
         ${line(t('manage.stats.all_time'), card.all_time)}</table>
       <div class="edit-actions">
@@ -458,7 +465,7 @@ function buildPlayerCard(card, id, name, closeFn, moreFn) {
 }
 
 export {
-    seasonLabel, buildPlayerCard,
+    seasonLabel, statColumns, buildPlayerCard,
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
     buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,

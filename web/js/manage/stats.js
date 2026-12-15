@@ -1,7 +1,7 @@
 import { get } from '../api.js';
 import { ready } from '../dates.js';
 import { t } from '../i18n.js';
-import { escHtml, buildHeadWithHelp, seasonLabel } from './views.js';
+import { escHtml, buildHeadWithHelp, seasonLabel, statColumns } from './views.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────
 let data = null;          // the last /api/stats reply
@@ -26,9 +26,9 @@ function buildStandings(players) {
       ${[p.matches_played, p.wins, p.draws, p.losses, p.goals, p.assists].map(v => `<td class="num">${v}</td>`).join('')}
       <td class="num pts">${p.points}</td></tr>`);
     const heads = COLUMNS.map(key => `<th class="num">${t(key)}</th>`).join('');
-    // Fixed widths, so that the columns do not depend on the names.
-    const widths = ['1.8rem', '', '2.2rem', '1.8rem', '1.8rem', '1.8rem', '2.4rem', '2.4rem', '2.4rem'];
-    const cols = widths.map(w => `<col${w ? ` style="width:${w}"` : ''}>`).join('');
+    // The rank as wide as its digits; the record's columns as the player card has them.
+    const digits = String(rows.length).length;
+    const cols = `<col style="width:calc(${digits}ch + 8px)"><col>${statColumns()}`;
     return `<table class="stats-table standings"><colgroup>${cols}</colgroup><tr><th class="num">#</th><th>${t('manage.stats.player')}</th>
       ${heads}<th class="num pts">${t('manage.stats.points')}</th></tr>${rows.join('')}</table>`;
 }
