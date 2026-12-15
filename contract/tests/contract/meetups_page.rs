@@ -90,11 +90,58 @@ fn the_history_lists_closed_meetups_newest_first() {
     later["closed"] = json!(true);
     core.write_data("meetups/20261209T2000.json", &later);
     let reply = core.page("GET", "/api/meetups/closed", None);
+    let white = json!({ "name": "White", "color": "#e4e4e7", "colorText": "#27272a" });
+    let black = json!({ "name": "Black", "color": "#27272a", "colorText": "#e4e4e7" });
+    let goal = |n: u32, assistant: Option<u32>, team: &str, time: &str| {
+        json!({
+            "scorer": name(&core, n), "assistant": assistant.map(|a| name(&core, a)),
+            "team": team, "timestamp": time, "is_own_goal": false,
+        })
+    };
     assert_eq!(
         reply.json,
         json!([
-            { "date": "2026-12-09T20:00", "location": "Campo" },
-            { "date": CLOSED_DATE, "location": "Campo" },
+            {
+                "date": "2026-12-09T20:00", "location": "Campo", "players": 6,
+                "teams": [white, black], "rounds": [],
+            },
+            {
+                "date": CLOSED_DATE, "location": "Campo", "players": 10,
+                "teams": [white, black],
+                "rounds": [{
+                    "teams": [0, 1], "score": [2, 1],
+                    "goals": [
+                        goal(4, Some(5), "A", "20:10"), goal(8, None, "B", "20:25"),
+                        goal(5, None, "A", "20:40"),
+                    ],
+                }],
+            },
+        ])
+    );
+}
+
+#[test]
+fn the_history_lists_every_round_of_a_triangular() {
+    let core = Core::start();
+    let mut triangular = open_meetup(3, false);
+    triangular["closed"] = json!(true);
+    let result = |a: u32, b: u32| json!({ "score_a": a, "score_b": b, "events": [] });
+    triangular["matches"] = json!([
+        { "teams_playing": ["A", "B"], "result": result(1, 0) },
+        { "teams_playing": ["C", "A"], "result": result(2, 2) },
+        { "teams_playing": ["B", "C"], "result": null },
+    ]);
+    core.write_data("meetups/20261202T2000.json", &triangular);
+    let reply = core.page("GET", "/api/meetups/closed", None);
+    assert_eq!(reply.status, 200, "{reply:?}");
+    let first = &reply.json[0];
+    assert_eq!(first["teams"].as_array().unwrap().len(), 3);
+    assert_eq!(first["teams"][2]["name"], "Red");
+    assert_eq!(
+        first["rounds"],
+        json!([
+            { "teams": [0, 1], "score": [1, 0], "goals": [] },
+            { "teams": [2, 0], "score": [2, 2], "goals": [] },
         ])
     );
 }

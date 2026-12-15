@@ -2257,11 +2257,88 @@
           },
           "location": {
             "type": "string"
+          },
+          "players": {
+            "type": "integer",
+            "description": "How many players the meetup had"
+          },
+          "teams": {
+            "type": "array",
+            "description": "Its teams in the club colors, as the rounds index them",
+            "items": {
+              "$ref": "#/components/schemas/ClosedTeamOut"
+            }
+          },
+          "rounds": {
+            "type": "array",
+            "description": "Its rounds played, in order",
+            "items": {
+              "$ref": "#/components/schemas/RoundOut"
+            }
           }
         },
         "required": [
           "date",
-          "location"
+          "location",
+          "players",
+          "teams",
+          "rounds"
+        ],
+        "unevaluatedProperties": false
+      },
+      "ClosedTeamOut": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "colorText": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "color",
+          "colorText"
+        ],
+        "unevaluatedProperties": false
+      },
+      "RoundOut": {
+        "type": "object",
+        "properties": {
+          "teams": {
+            "type": "array",
+            "description": "The indexes in `teams` of its teams A and B",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "score": {
+            "type": "array",
+            "description": "The goals of A and B",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "goals": {
+            "type": "array",
+            "description": "Its goals in order; `team` is `A` or `B`",
+            "items": {
+              "$ref": "#/components/schemas/GoalOut"
+            }
+          }
+        },
+        "required": [
+          "teams",
+          "score",
+          "goals"
         ],
         "unevaluatedProperties": false
       },
