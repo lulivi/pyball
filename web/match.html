@@ -123,8 +123,9 @@
             cursor: pointer;
         }
 
+        /* Its --chars characters fit in one line, however long the scorer's name. */
         .instruction {
-            font-size: 1.1rem;
+            font-size: min(1.1rem, 165vw / var(--chars));
             font-weight: 600;
             line-height: 28px;
             color: var(--text-soft);
@@ -205,6 +206,7 @@
         @media (orientation: landscape) and (max-height: 500px) {
             .players-tab { display: grid; grid-template-columns: 2fr 3fr; grid-template-rows: auto auto 1fr; column-gap: var(--space-3); }
             .player-grid { grid-column: 2; grid-row: 1 / -1; }
+            .instruction { font-size: min(1.1rem, 65vw / var(--chars)); }
         }
 
         /* ── TABS: the view above, the bar at the bottom (css/tokens.css) ── */

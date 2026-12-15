@@ -205,6 +205,9 @@ function renderPlayersTab() {
     const { currentStep, tempScorer, tempScorerTeam } = store.get();
     const picking = currentStep === 2;
     const names = { A: escHtml(ctx.nameA), B: escHtml(ctx.nameB) };
+    const question = picking
+        ? tr('match.players.who_assisted', { name: tempScorer })
+        : tr('match.players.who_scored');
 
     const playerBtn = (p, team) => `<button class="player-btn btn-${team.toLowerCase()}" data-player="${escHtml(p)}" onclick="selectPlayer(this.dataset.player, '${team}')">${renderButtonName(p)}</button>`;
     // In the scorer's own place, so tapping the scorer twice records a goal with no assist.
@@ -226,9 +229,7 @@ function renderPlayersTab() {
             <div class="players-tab">
                 ${renderScoreboard(Math.max(ctx.teamA.length, ctx.teamB.length) >= COMPACT_FROM)}
                 ${renderLastGoal()}
-                <p class="instruction ${picking ? 'assist' : ''}">${picking
-                    ? tr('match.players.who_assisted', { name: escHtml(tempScorer) })
-                    : tr('match.players.who_scored')}</p>
+                <p class="instruction ${picking ? 'assist' : ''}" style="--chars:${question.length}">${escHtml(question)}</p>
                 <div class="player-grid">
                     <div class="team-col">${column('A', ctx.teamA)}</div>
                     <div class="team-col">${column('B', ctx.teamB)}</div>
