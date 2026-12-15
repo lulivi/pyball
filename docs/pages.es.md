@@ -37,10 +37,12 @@ La convocatoria activa, si existe, en tres pasos (crear, apuntarse, equipos y pa
 ([paso 1](workflow.es.md#1-crear-un-partido)), gestionar la convocatoria
 ([paso 2](workflow.es.md#2-gestionar-la-convocatoria)), incluidas su capacidad y la
 búsqueda de suplentes, generar o editar equipos
-([paso 3](workflow.es.md#3-generar-equipos)), destruir equipos,
-cancelar el partido, copiar o abrir el enlace del partido y — en un triangular —
-cerrar la sesión ([paso 5](workflow.es.md#5-cerrar-una-sesión-triangular)). Vacía si no
-hay ningún partido activo.
+([paso 3](workflow.es.md#3-generar-equipos)), y copiar o abrir el enlace del partido.
+Cada paso tiene un botón principal en azul: "Siguiente convocatoria", "Crear 2 equipos"
+y "Abrir partido". Las acciones que deshacen trabajo, destruir equipos, cancelar el
+partido y, en un triangular, cerrar la sesión
+([paso 5](workflow.es.md#5-cerrar-una-sesión-triangular)), están plegadas en la "Zona de
+peligro" al final del paso. Vacía si no hay ningún partido activo.
 
 ### Historial
 

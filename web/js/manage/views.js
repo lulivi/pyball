@@ -154,9 +154,9 @@ function _buildFreshFlowHTML(playerCount = null) {
     document.getElementById('tab-current').innerHTML = buildSteps(1, `
     <div id="step-paste">
       ${buildFirstRun(playerCount)}
-      <button class="btn btn-green" onclick="createNextMeetup()">${t('manage.fresh.next')}</button>
-      <button class="btn btn-blue" onclick="toggleManualCreate()">${t('manage.fresh.new')}</button>
-      <button class="btn btn-teal" onclick="togglePasteFlow()">${t('manage.fresh.paste')}</button>
+      <button class="btn btn-primary" onclick="createNextMeetup()">${t('manage.fresh.next')}</button>
+      <button class="btn btn-secondary" onclick="toggleManualCreate()">${t('manage.fresh.new')}</button>
+      <button class="btn btn-secondary" onclick="togglePasteFlow()">${t('manage.fresh.paste')}</button>
       <div id="manual-create-container"></div>
       <div id="paste-flow-container"></div>
     </div>
@@ -170,7 +170,7 @@ function _buildFreshFlowHTML(playerCount = null) {
         <span class="legend-chip excl">${t('manage.review.legend.excl')}</span>
       </div>
       <div id="chip-container"></div>
-      <button class="btn btn-green" onclick="generateTeams()">${t('manage.review.generate')}</button>
+      <button class="btn btn-primary" onclick="generateTeams()">${t('manage.review.generate')}</button>
     </div>
   `);
 }
@@ -194,10 +194,10 @@ function buildMeetupRow(item, open) {
 function buildMeetupDetail(date, message) {
     return `
     <div class="summary-box" id="summary-msg-${escHtml(date)}">${escHtml(message)}</div>
-    <button class="btn btn-teal" data-date="${escHtml(date)}" onclick="copySummary(this.dataset.date)">${t('manage.detail.copy')}</button>
-    <button class="btn btn-purple" data-date="${escHtml(date)}" onclick="shareStats(this, this.dataset.date, document.getElementById('summary-msg-' + this.dataset.date).textContent)">${t('manage.detail.share')}</button>
-    <button class="btn btn-purple" data-date="${escHtml(date)}" onclick="downloadStats(this.dataset.date)">${t('manage.detail.download')}</button>
-    <button class="btn-sm green" data-date="${escHtml(date)}"
+    <button class="btn btn-secondary" data-date="${escHtml(date)}" onclick="copySummary(this.dataset.date)">${t('manage.detail.copy')}</button>
+    <button class="btn btn-secondary" data-date="${escHtml(date)}" onclick="shareStats(this, this.dataset.date, document.getElementById('summary-msg-' + this.dataset.date).textContent)">${t('manage.detail.share')}</button>
+    <button class="btn btn-secondary" data-date="${escHtml(date)}" onclick="downloadStats(this.dataset.date)">${t('manage.detail.download')}</button>
+    <button class="btn-sm primary" data-date="${escHtml(date)}"
       onclick="openEditMode(this.dataset.date)">${t('manage.detail.fix')}</button>
     <hr class="divider">`;
 }
@@ -223,8 +223,8 @@ function buildDateLocationEditor(data, open) {
       <div class="field-label">${t('manage.form.location')}</div>
       <input class="search-box" id="edit-location-input" type="text" value="${escHtml(data.location || '')}">
       <div class="edit-actions">
-        <button class="btn-sm green" onclick="saveDateLocationEdit()">${t('common.save')}</button>
-        <button class="btn-sm gray" onclick="toggleDateLocationEdit()">${t('common.cancel')}</button>
+        <button class="btn-sm primary" onclick="saveDateLocationEdit()">${t('common.save')}</button>
+        <button class="btn-sm secondary" onclick="toggleDateLocationEdit()">${t('common.cancel')}</button>
       </div>
     </div>`;
 }
@@ -246,8 +246,8 @@ function buildManualCreatePanel(open) {
       <div class="field-label">${t('manage.form.location')}</div>
       <input class="search-box" id="create-location-input" type="text" placeholder="${t('manage.form.location_placeholder')}">
       <div class="edit-actions">
-        <button class="btn-sm green" onclick="confirmManualCreate()">${t('common.create')}</button>
-        <button class="btn-sm gray" onclick="toggleManualCreate()">${t('common.cancel')}</button>
+        <button class="btn-sm primary" onclick="confirmManualCreate()">${t('common.create')}</button>
+        <button class="btn-sm secondary" onclick="toggleManualCreate()">${t('common.cancel')}</button>
       </div>
     </div>`;
 }
@@ -276,24 +276,36 @@ function buildAddResults(results, opts) {
 }
 
 function buildCancelTrigger() {
-    return `<button class="cancel-match-btn" onclick="cancelMeetup()">${t('manage.cancel_match')}</button>`;
+    return `<button class="btn btn-danger" onclick="cancelMeetup()">${t('manage.cancel_match')}</button>`;
+}
+
+// The actions that undo a meetup's work, folded away under the step: empty without any.
+function buildDangerZone(buttons) {
+    const body = buttons.filter(Boolean).join('');
+    if (!body) return '';
+    return `<details class="danger-zone">
+      <summary>${t('manage.danger_zone')}${icon('chevron-down', 16)}</summary>
+      <div class="danger-zone-body">${body}</div>
+    </details>`;
 }
 
 function copyLinkButton(label, url) {
-    return `<button class="btn btn-teal" data-url="${escHtml(url)}" onclick="copyManageLink(this.dataset.url)">${escHtml(label)}</button>`;
+    return `<button class="btn btn-ghost" data-url="${escHtml(url)}" onclick="copyManageLink(this.dataset.url)">${escHtml(label)}</button>`;
 }
 
 function openLinkButton(label, url) {
-    return `<a class="btn btn-teal" href="${escHtml(url)}">${escHtml(label)}</a>`;
+    return `<a class="btn btn-primary" href="${escHtml(url)}">${escHtml(label)}</a>`;
 }
 
-// Create buttons, reading "Redo" once the meetup has teams.
+// Create buttons, 2 teams the primary one, reading "Redo" and both secondary once the
+// meetup has teams.
 function buildTeamButtonsRow(redo = false) {
     const key = redo ? 'redo' : 'create';
+    const two = redo ? 'btn-secondary' : 'btn-primary';
     return `
     <div class="action-row">
-      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(2, this)">${t(`manage.teams.${key}2`)}</button>
-      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(3, this)">${t(`manage.teams.${key}3`)}</button>
+      <button class="btn ${two} gen-btn" onclick="createOrRegenerateTeams(2, this)">${t(`manage.teams.${key}2`)}</button>
+      <button class="btn btn-secondary gen-btn" onclick="createOrRegenerateTeams(3, this)">${t(`manage.teams.${key}3`)}</button>
     </div>`;
 }
 
@@ -319,7 +331,7 @@ function buildPlayerCard(card, id, name, closeFn, moreFn) {
         'manage.card.goals', 'manage.card.assists', 'manage.stats.points']
         .map((key, i, all) => `<th class="num${i === all.length - 1 ? ' pts' : ''}">${t(key)}</th>`).join('');
     const more = card.hidden > 0
-        ? `<button class="btn-sm gray" data-pid="${escHtml(id)}" onclick="${moreFn}">${t('manage.card.more', { count: card.hidden })}</button>`
+        ? `<button class="btn-sm secondary" data-pid="${escHtml(id)}" onclick="${moreFn}">${t('manage.card.more', { count: card.hidden })}</button>`
         : '';
     return `<div class="edit-panel">
       <div class="chip-primary">${escHtml(name)}</div>
@@ -328,7 +340,7 @@ function buildPlayerCard(card, id, name, closeFn, moreFn) {
         ${line(t('manage.stats.all_time'), card.all_time)}</table>
       <div class="edit-actions">
         ${more}
-        <button class="btn-sm gray" data-pid="${escHtml(id)}"
+        <button class="btn-sm secondary" data-pid="${escHtml(id)}"
           onclick="${closeFn}">${t('manage.players.close')}</button>
       </div>
     </div>`;
@@ -338,7 +350,7 @@ export {
     seasonLabel, buildPlayerCard,
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
-    buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
+    buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
     buildMeetupHeader, buildRosterText,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildFirstRun, buildHeadWithHelp,

@@ -2,7 +2,7 @@ import { get, post, put, patch, del, ApiError } from '../api.js';
 import {
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
-    buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
+    buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
     buildMeetupHeader, buildRosterText,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildHeadWithHelp,
@@ -213,7 +213,7 @@ async function generateTeams() {
     const unresolved = parsedPlayers.filter(p => !p.excluded && !p.player_id);
     if (unresolved.length > 0) {
         const names = unresolved.map(p => p.raw).join(', ');
-        if (!await ask(tr('manage.teams.unresolved', { count: unresolved.length, names }), 'common.continue', 'green')) return;
+        if (!await ask(tr('manage.teams.unresolved', { count: unresolved.length, names }), 'common.continue', 'primary')) return;
     }
 
     let data;
@@ -239,12 +239,11 @@ function renderState1(data) {
       <div id="roster-text" class="summary-box">${escHtml(buildRosterText(data))}</div>
     </div>
     <div class="action-row">
-      <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
-      <button class="btn btn-teal" onclick="copyRosterText()">${tr('manage.roster.copy')}</button>
+      <button class="btn btn-secondary" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
+      <button class="btn btn-secondary" onclick="copyRosterText()">${tr('manage.roster.copy')}</button>
     </div>
     ${buildTeamButtonsRow()}
-    <hr class="divider">
-    ${buildCancelTrigger()}
+    ${buildDangerZone([buildCancelTrigger()])}
   `, data);
 }
 
@@ -346,21 +345,20 @@ function renderState2(data) {
     const results = teams.hasRecordedResults;
     document.getElementById('tab-current').innerHTML = buildSteps(3, `
     <div id="teams-text" class="teams-box">${escHtml(teamsText)}</div>
-    ${results ? '' : buildTeamButtonsRow(true)}
-    <div class="action-row">
-      <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
-      <button class="btn btn-teal" onclick="copyTeams()">${tr('manage.teams.copy')}</button>
-    </div>
-    ${teams.matchUrl ? `<div class="action-row">
-      ${copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl)}
+    ${teams.matchUrl ? `
       ${openLinkButton(tr('manage.teams.open_link'), teams.matchUrl)}
-    </div>` : ''}
-    ${teams.teamC ? `<button class="btn btn-amber" onclick="closeMeetup()">${tr('manage.teams.close_triangular')}</button>` : ''}
-    <hr class="divider">
-    ${results ? `<p class="regen-note">${tr('manage.teams.in_play')}</p>` : `
-    <button class="btn btn-amber" onclick="destroyTeams()">${tr('manage.teams.destroy')}</button>
-    ${buildCancelTrigger()}
-    <p class="regen-note">${tr('manage.teams.saved_note')}</p>`}
+      ${copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl)}` : ''}
+    <div class="action-row">
+      <button class="btn btn-secondary" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
+      <button class="btn ${teams.matchUrl ? 'btn-secondary' : 'btn-primary'}" onclick="copyTeams()">${tr('manage.teams.copy')}</button>
+    </div>
+    ${results ? '' : buildTeamButtonsRow(true)}
+    <p class="regen-note">${tr(results ? 'manage.teams.in_play' : 'manage.teams.saved_note')}</p>
+    ${buildDangerZone([
+        teams.teamC && `<button class="btn btn-danger" onclick="closeMeetup()">${tr('manage.teams.close_triangular')}</button>`,
+        !results && `<button class="btn btn-danger" onclick="destroyTeams()">${tr('manage.teams.destroy')}</button>`,
+        !results && buildCancelTrigger(),
+    ])}
   `, data);
 }
 
@@ -527,7 +525,7 @@ function renderReplaceSearchResults() {
 }
 
 async function saveTeams() {
-    const saveBtn = document.querySelector('#teams-edit-panel .btn-green');
+    const saveBtn = document.querySelector('#teams-edit-panel .btn-primary');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = tr('common.saving'); }
     const body = {
         team_a_ids: editTeams.A.map(p => p.id),
@@ -553,7 +551,7 @@ async function saveTeams() {
 }
 
 async function saveRosterEdit() {
-    const saveBtn = document.querySelector('#teams-edit-panel .btn-green');
+    const saveBtn = document.querySelector('#teams-edit-panel .btn-primary');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = tr('common.saving'); }
     await _saveRoster(editTeams.R.map(p => p.id));
 }
@@ -829,8 +827,8 @@ function _buildCapacityRow(data) {
     return `
     <div class="meetup-status">${icon('users', 16)} ${escHtml(statusText)}</div>
     <div class="action-row">
-      <button class="btn btn-gray" onclick="changeCapacity()">${tr('manage.capacity.button')}</button>
-      <button class="btn btn-blue" onclick="toggleSubstituteSearch()" ${full ? 'disabled' : ''}>${searchLabel}</button>
+      <button class="btn btn-secondary" onclick="changeCapacity()">${tr('manage.capacity.button')}</button>
+      <button class="btn btn-secondary" onclick="toggleSubstituteSearch()" ${full ? 'disabled' : ''}>${searchLabel}</button>
     </div>`;
 }
 
@@ -856,7 +854,7 @@ function _renderPasteContainer() {
     el.innerHTML = pasteFlowOpen ? `
     <div class="step-label" style="margin-top:12px;">${tr('manage.paste.label')}</div>
     <textarea id="callup-input" class="paste-area" placeholder="${tr('manage.paste.placeholder')}"></textarea>
-    <button class="btn btn-blue" onclick="parseCallup()">${tr('manage.paste.parse')}</button>` : '';
+    <button class="btn btn-primary" onclick="parseCallup()">${tr('manage.paste.parse')}</button>` : '';
 }
 
 // Edit-mode shell shared by state 1 and state 2: date badge + edit panel.
@@ -887,7 +885,7 @@ function _renderEditPanel() {
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
       ${editTeamLetters.slice(0, -1).map((letter, i) => {
           const other = editTeamLetters[i + 1];
-          return `<button class="btn-sm gray" style="flex:1;padding:5px 8px;font-size:var(--fs-meta);white-space:nowrap;"
+          return `<button class="btn-sm secondary" style="flex:1;padding:5px 8px;font-size:var(--fs-meta);white-space:nowrap;"
            onclick="swapEditTeams('${letter}','${other}')">${escHtml(nameByLetter[letter])} ↔ ${escHtml(nameByLetter[other])}</button>`;
       }).join('')}
     </div>`;
@@ -899,7 +897,7 @@ function _renderEditPanel() {
       onclick="startReplacePlayer('${escAttr(p.id)}','${team}')">${escHtml(p.name)}</span>`;
         const moveButtons = editTeamLetters
             .filter(letter => letter !== team)
-            .map(letter => `<button class="btn-sm gray" style="padding:3px 8px;font-size:var(--fs-body);"
+            .map(letter => `<button class="btn-sm secondary" style="padding:3px 8px;font-size:var(--fs-body);"
            onclick="moveToOtherTeam('${escAttr(p.id)}','${team}','${letter}')">→ ${escHtml(nameByLetter[letter])}</button>`)
             .join('');
         const removeBtn = `<button class="remove-btn icon-btn" aria-label="${escHtml(tr('manage.edit.remove'))}"
@@ -907,7 +905,7 @@ function _renderEditPanel() {
         return `<div class="edit-chip" style="${hl}">${nameBtn}${moveButtons}${removeBtn}</div>`;
     };
 
-    const addBtn = (team) => `<button class="btn-sm gray"
+    const addBtn = (team) => `<button class="btn-sm secondary"
     style="width:100%;margin-top:4px;padding:4px;font-size:var(--fs-meta);"
     onclick="toggleEditAdd('${team}')">${editAddOpenTeam === team ? tr('manage.edit.close') : tr('manage.edit.add')}</button>`;
 
@@ -945,9 +943,9 @@ function _renderEditPanel() {
     const saveLabel = isRoster ? tr('manage.edit.save_roster') : tr('manage.edit.save_teams');
     const saveFn = isRoster ? 'saveRosterEdit()' : 'saveTeams()';
     const saveBtn = tooUneven
-        ? `<button class="btn btn-green" style="margin-top:4px;opacity:0.5;cursor:not-allowed;"
+        ? `<button class="btn btn-primary" style="margin-top:4px;opacity:0.5;cursor:not-allowed;"
          disabled>${saveLabel}</button>`
-        : `<button class="btn btn-green" style="margin-top:4px;"
+        : `<button class="btn btn-primary" style="margin-top:4px;"
          onclick="${saveFn}">${saveLabel}</button>`;
 
     const teamBlock = (letter) => `
@@ -967,7 +965,7 @@ function _renderEditPanel() {
       ${teamsSection}
       ${addPanel}
       ${tooUneven ? `<div class="load-warning">${tr('manage.edit.uneven')}</div>` : ''}
-      <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.cancel_edit')}</button>
+      <button class="btn btn-secondary" onclick="toggleEditPanel()">${tr('manage.edit.cancel_edit')}</button>
       ${saveBtn}
     </div>
   `;

@@ -135,6 +135,11 @@ describe('bootstrap', () => {
         expect(steps()).toEqual(['done', 'done', 'active']);
         expect(current()).toContain('✓ 2. Apuntarse · 4/10');
         expect(current()).toContain('Rehacer con 2');
+        const danger = () => [...document.querySelectorAll('.danger-zone button')].map(b => b.textContent);
+        expect(danger()).toEqual(['Destruir equipos', 'Cancelar partido']);
+        expect($('.danger-zone').open).toBe(false);
+        expect([...document.querySelectorAll('#tab-current .btn-primary')].map(b => b.textContent))
+            .toEqual(['Abrir partido']);
         stopPage();
         await open({ 'GET /api/meetups/active': { ...ROSTER, teams: { ...TRIANGULAR, hasRecordedResults: true } } });
         expect(current()).toContain('Partido en juego');
@@ -267,7 +272,7 @@ describe('paste a callup through review to teams', () => {
 
         click('button', 'Crear 3 equipos');
         await vi.waitFor(() => expect($('#teams-text')).not.toBeNull());
-        click('button', 'Copiar');
+        click('[onclick="copyTeams()"]');
         await vi.waitFor(() => expect(clipboard).toHaveLength(2));
         expect(clipboard[1]).toBe(`${HEADER}\n\n🔴 *Red*\n🧤 Ana\nBea\n\n`
             + '🔵 *Blue*\nCarla\n🧤 Dani\n\n🟢 *Green*\nEva\nFran');
@@ -417,7 +422,7 @@ describe('active meetup', () => {
         // Ana, the Red goalkeeper, moves to Blue: Red loses its goalkeeper.
         click('.edit-chip button', '→ Blue');
         expect($('.load-warning').textContent).toContain('no pueden diferir en más de 1');
-        expect($('#teams-edit-panel .btn-green').disabled).toBe(true);
+        expect($('#teams-edit-panel .btn-primary').disabled).toBe(true);
         // Red, now Carla, Dani and Ana, keeps Blue's goalkeeper Dani and sends Carla back.
         click('button', 'Red ↔ Blue');
         expect($('select[data-team="A"]').value).toBe('p4');
@@ -509,7 +514,7 @@ describe('convocatorias tab', () => {
         await vi.waitFor(() => expect($('.edit-chip')).not.toBeNull());
         click('.edit-chip', '2026-12-02');
         await vi.waitFor(() => expect($('.summary-box')).not.toBeNull());
-        click('.btn-purple[onclick^="shareStats"]');
+        click('.btn-secondary[onclick^="shareStats"]');
         expect(share).toHaveBeenCalledWith(`${url}/stats.png`, 'Red 3 - 2 Blue');
     });
 

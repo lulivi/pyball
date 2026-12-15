@@ -35,9 +35,9 @@ function render() {
     document.getElementById('tab-players').innerHTML = `
     ${buildHeadWithHelp(`<span id="player-count-label">${t('manage.players.title', { count: players.length })}</span>`, 'players')}
     <div class="edit-actions" style="margin-bottom:8px;">
-      <button class="btn-sm gray" onclick="togglePlayerCreate()">
+      <button class="btn-sm secondary" onclick="togglePlayerCreate()">
         ${createOpen ? t('manage.players.close') : t('manage.players.new')}</button>
-      <button class="btn-sm gray" onclick="toggleBulkAdd()">
+      <button class="btn-sm secondary" onclick="toggleBulkAdd()">
         ${bulkOpen ? t('manage.players.close') : t('manage.players.bulk')}</button>
     </div>
     ${createPanel}
@@ -85,10 +85,10 @@ function buildRow(p) {
         <div class="chip-primary">${escHtml(p.name)}</div>
         <div class="cand-score">${groupLabel} · ${posLabel}${p.skill ? ` · ${p.skill}/5` : ''}</div>
       </div>
-      <button class="btn-sm gray card-btn icon-btn" data-pid="${escHtml(p.id)}"
+      <button class="btn-sm secondary card-btn icon-btn" data-pid="${escHtml(p.id)}"
         data-name="${escHtml(p.name)}" aria-label="${escHtml(t('manage.tab.stats'))}"
         onclick="togglePlayerCard(this.dataset.pid)">${icon('chart-column')}</button>
-      <button class="btn-sm gray edit-btn icon-btn" data-pid="${escHtml(p.id)}"
+      <button class="btn-sm secondary edit-btn icon-btn" data-pid="${escHtml(p.id)}"
         aria-label="${escHtml(t('manage.edit.button'))}"
         onclick="togglePlayerEdit(this.dataset.pid)">${icon('pencil')}</button>
       <button class="remove-btn icon-btn" data-pid="${escHtml(p.id)}" aria-label="${escHtml(t('common.delete'))}"
@@ -128,7 +128,7 @@ function buildCreatePanel() {
     return `
     <div class="edit-panel">
       ${buildFieldsForm('create', { group: 'substitute', position: '', skill: null })}
-      <button class="btn btn-green" style="margin-top:8px;" onclick="createPlayer()">${t('common.create')}</button>
+      <button class="btn btn-primary" style="margin-top:8px;" onclick="createPlayer()">${t('common.create')}</button>
     </div>`;
 }
 
@@ -136,7 +136,7 @@ function buildBulkPanel() {
     return `
     <div class="edit-panel">
       <textarea class="paste-area" id="bulk-names" placeholder="${t('manage.players.bulk_placeholder')}"></textarea>
-      <button class="btn btn-green" style="margin-top:8px;" onclick="addSeveralPlayers()">${t('manage.players.bulk_add')}</button>
+      <button class="btn btn-primary" style="margin-top:8px;" onclick="addSeveralPlayers()">${t('manage.players.bulk_add')}</button>
     </div>`;
 }
 
@@ -145,9 +145,9 @@ function buildEditRow(p) {
     <div class="edit-panel">
       ${buildFieldsForm('edit', p)}
       <div class="edit-actions" style="margin-top:8px;">
-        <button class="btn-sm green" data-pid="${escHtml(p.id)}"
+        <button class="btn-sm primary" data-pid="${escHtml(p.id)}"
           onclick="savePlayerEdit(this.dataset.pid)">${t('common.save')}</button>
-        <button class="btn-sm gray" onclick="togglePlayerEdit(null)">${t('common.cancel')}</button>
+        <button class="btn-sm secondary" onclick="togglePlayerEdit(null)">${t('common.cancel')}</button>
       </div>
     </div>`;
 }

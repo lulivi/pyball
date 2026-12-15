@@ -39,13 +39,13 @@ function show(message, buttons, { field, dismissed } = {}) {
 
 // Tell the manager `message`.
 export function notify(message) {
-    return show(message, [['common.ok', 'green', () => undefined]]);
+    return show(message, [['common.ok', 'primary', () => undefined]]);
 }
 
 // Ask `message`; true once the button labelled `action` is pressed, red unless `kind` says
 // otherwise, and false on "Go back".
-export function ask(message, action, kind = 'red') {
-    return show(message, [['common.back', 'gray', () => false], [action, kind, () => true]], { dismissed: false });
+export function ask(message, action, kind = 'danger') {
+    return show(message, [['common.back', 'secondary', () => false], [action, kind, () => true]], { dismissed: false });
 }
 
 // Ask `message` with a number field holding `value`; its text, or null on "Go back".
@@ -54,6 +54,6 @@ export function askNumber(message, value) {
     field.type = 'number';
     field.className = 'search-box';
     field.value = value;
-    return show(message, [['common.back', 'gray', () => null], ['common.save', 'green', () => field.value]],
+    return show(message, [['common.back', 'secondary', () => null], ['common.save', 'primary', () => field.value]],
         { field, dismissed: null });
 }

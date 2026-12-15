@@ -116,10 +116,11 @@ botones "✔ Unirse" / "✖ Salir" de Telegram desaparecen de los mensajes de ti
 suplentes, y cualquier búsqueda de suplentes abierta se cierra — ya nadie puede
 apuntarse ni bajarse una vez que hay equipos.
 
-En cuanto hay equipos, "Copiar link partido" (copia de un toque la URL de `/match`,
-con `match_token` incluido si está configurado) y, en un triangular, "Cerrar
-triangular" están siempre disponibles. Regenerar equipos pide confirmación, igual que
-"Cancelar partido" y "Destruir equipos". En cuanto se registra el primer
+En cuanto hay equipos, "Abrir partido" es el botón principal del paso, y "Copiar link
+partido" (copia de un toque la URL de `/match`, con `match_token` incluido si está
+configurado) queda debajo. "Destruir equipos", "Cancelar partido" y, en un triangular,
+"Cerrar triangular" están en la "Zona de peligro" plegada al final del paso, y cada uno
+pide confirmación, igual que regenerar equipos. En cuanto se registra el primer
 resultado, regenerar, cancelar y destruir desaparecen del todo. "Editar"
 (reasignar jugadores entre los equipos ya generados, o cambiar la fecha y la ubicación)
 sigue funcionando en todo momento.
@@ -162,8 +163,8 @@ tantas rondas como dure la sesión.
 Como un triangular no tiene un número fijo de rondas, un admin lo cierra explícitamente
 cuando se acaba el tiempo de la sesión:
 
-- **`/manage`:** el botón "Cerrar triangular" aparece en la pestaña
-  Actual siempre que el partido activo sea un triangular (está oculto en los partidos
+- **`/manage`:** el botón "Cerrar triangular" aparece en la Zona de peligro de la
+  pestaña Actual siempre que el partido activo sea un triangular (está oculto en los partidos
   clásicos, que no lo necesitan).
 
 Cerrar publica un resumen que cubre todas las rondas jugadas en la sesión. Un partido

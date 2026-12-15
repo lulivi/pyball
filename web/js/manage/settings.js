@@ -70,7 +70,7 @@ function buildForm({ core, plugins, forms = {} }) {
       <div class="field-row">${text('locale')}${text('display_date_format')}</div>
       ${text('meetup_capacity')}
       ${own ? `<div class="fold-sub">${t('manage.settings.plugins')}</div>${own}` : ''}
-      <button class="btn-sm green" onclick="saveConfig()">${t('common.save')}</button>
+      <button class="btn-sm primary" onclick="saveConfig()">${t('common.save')}</button>
       <p id="settings-result" class="data-help"></p>`;
 }
 

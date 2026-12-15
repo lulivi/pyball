@@ -107,11 +107,12 @@ The moment teams exist, signup closes automatically: Telegram's "✔ Join" /
 substitute search closes — nobody can join or leave the roster anymore once teams
 exist.
 
-Once teams exist, "Copy match link" (a one-click copy of the `/match` URL, with
-`match_token` embedded if configured) and, for a triangular, "Close triangular" are
-always available. Regenerating teams asks for confirmation, and so do "Cancel
-match" and "Destroy teams". As soon as the first match result is recorded,
-regenerating, cancelling and destroying disappear altogether. "Edit"
+Once teams exist, "Open match" is the step's main button, and "Copy match link" (a
+one-click copy of the `/match` URL, with `match_token` embedded if configured) sits
+under it. "Destroy teams", "Cancel match" and, for a triangular, "Close triangular"
+live in the folded "Danger zone" at the bottom of the step, and each asks for
+confirmation, as regenerating teams does. As soon as the first match result is
+recorded, regenerating, cancelling and destroying disappear altogether. "Edit"
 (reassigning players between the already-generated teams, or changing the date and
 location) keeps working throughout.
 
@@ -152,8 +153,8 @@ runs.
 Because a triangular has no fixed number of rounds, an admin closes it explicitly when
 the session's time is up:
 
-- **`/manage`:** the "Close triangular" button appears on the Current tab
-  whenever the active meetup is a triangular (it's hidden for classic matches, which
+- **`/manage`:** the "Close triangular" button appears in the Danger zone of the Current
+  tab whenever the active meetup is a triangular (it's hidden for classic matches, which
   don't need it).
 
 Closing posts a summary covering every round played in the session. A classic meetup
