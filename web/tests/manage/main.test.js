@@ -750,7 +750,7 @@ describe('estadísticas tab', () => {
         expect(tables()[0]).toContain('2 ▼ Bea 2 1 0 1 0 2 3');
         expect([...document.querySelectorAll('.standings tr.top')]).toHaveLength(2);
         expect(lists('.bar-list')).toEqual(['Ana 3', 'Bea 2']);
-        expect(lists('.pair-list')).toEqual(['AB Ana + Bea2', 'AB Ana + Bea3']);
+        expect(lists('.pair-list')).toEqual(['AB AnaBea2', 'AB AnaBea3']);
         expect(leaders()).toEqual(['Más puntos Ana 6', 'Máx. goleador Ana 3', 'Máx. asistente Bea 2']);
         click('.season-chip', '2025-26');
         await vi.waitFor(() => expect(tables()[0]).toContain('Carla'));

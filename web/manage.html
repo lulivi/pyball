@@ -218,17 +218,19 @@
   .leader-value { font-size: 1.4rem; font-weight: bold; color: var(--amber-text); }
   .bar-list, .pair-list { list-style: none; margin-bottom: var(--space-3); font-size: var(--fs-meta); }
   .bar-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--space-2); padding: var(--space-1) 0; }
-  .bar-name, .pair-names { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-name, .pair-names span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bar { grid-column: 1 / -1; height: 6px; border-radius: var(--radius-full); background: var(--primary); }
   .pair-list li { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; }
-  .pair-names { flex: 1; }
+  .pair-names { flex: 1; min-width: 0; }
+  .pair-names span { display: block; }
   .avatars { display: flex; flex: none; }
   .avatars span { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-xs); font-weight: bold; background: var(--surface-2); color: var(--text); border: 2px solid var(--bg); }
   .avatars span + span { margin-left: -8px; }
   .num { font-family: ui-monospace, monospace; }
   .stats-table .num { font-family: ui-monospace, monospace; text-align: right; min-width: 2ch; padding-left: var(--space-1); padding-right: var(--space-1); }
   .stats-table th { text-transform: uppercase; letter-spacing: 0.04em; }
-  .stats-halves { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); }
+  /* minmax(0, …) lets the halves shrink: a page wider than the screen moves the fixed tab bar. */
+  .stats-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); }
   .stats-table .pts { color: var(--amber-text); font-weight: bold; }
   .stats-table .label { white-space: nowrap; }
   .data-help { font-size: var(--fs-body); color: var(--text-muted); margin: 0 0 10px; }
