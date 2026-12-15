@@ -97,7 +97,7 @@ describe('the settings cards', () => {
         expect($('#settings-bar').hidden).toBe(true);
     });
 
-    it('steps the capacity from its default and paints each team color', async () => {
+    it('steps the capacity from its default and names each team color with its circle', async () => {
         await openSettings();
         expect($('[data-key=meetup_capacity]').value).toBe('');
         click('.stepper button', '');
@@ -106,12 +106,9 @@ describe('the settings cards', () => {
         click('[aria-label="Uno más"]');
         expect($('[data-key=meetup_capacity]').value).toBe('11');
         expect($('#settings-count').textContent).toBe('Sin guardar: 1');
-        const swatch = i => $(`[data-colors="${i}"]`).closest('label').querySelector('.swatch').style.backgroundColor;
-        expect(swatch(0)).toBe('rgb(185, 28, 28)');
-        expect(swatch(2)).toBe('transparent');
-        $('[data-colors="2"]').value = 'green';
-        $('[data-colors="2"]').dispatchEvent(new Event('change', { bubbles: true }));
-        expect(swatch(2)).toBe('rgb(22, 163, 74)');
+        const shown = i => $(`[data-colors="${i}"]`).selectedOptions[0].textContent;
+        expect(shown(0)).toBe('🔴 Rojo');
+        expect(shown(2)).toBe('Sin tercer color');
     });
 });
 

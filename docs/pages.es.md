@@ -74,7 +74,7 @@ servidor.
 Los **ajustes** editan `config.toml` desde la página, en tarjetas: "Club" (`name`),
 "Convocatoria por defecto" (`default_week_day`, `default_hour`, `location`, y
 `meetup_capacity` con botones − y +), "Colores de los equipos" (`team_colors`, un selector
-por equipo con una muestra de su color), "Idioma y fechas" (`locale`,
+por equipo con el círculo y el nombre de cada color), "Idioma y fechas" (`locale`,
 `display_date_format`) y "Plugins", una fila plegada por plugin declarado con sus claves
 propias: un formulario si tiene un
 [esquema de ajustes](plugins/README.es.md#esquema-de-ajustes), como los incluidos, con las

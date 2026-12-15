@@ -67,7 +67,7 @@ The club's settings, then backup and moving a club, with no shell access.
 
 **Settings** edit `config.toml` from the page, in cards: "Club" (`name`), "Default
 meetup" (`default_week_day`, `default_hour`, `location`, and `meetup_capacity` with − and +
-buttons), "Team colours" (`team_colors`, a picker per team with a swatch of its colour),
+buttons), "Team colours" (`team_colors`, a picker per team with each colour's circle and name),
 "Language and dates" (`locale`, `display_date_format`) and "Plugins", one folded row per
 declared plugin with its own keys: a form when it has a [settings schema](plugins/README.md#settings-schema), as
 the bundled ones do, with any key the form leaves out as TOML under "Other keys"; else a
