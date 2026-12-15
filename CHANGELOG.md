@@ -2,6 +2,46 @@
 
 <!-- version list -->
 
+## v18.8.0 (2026-12-15)
+
+### Features
+
+- **core**: Closed meetups list their players, teams and rounds
+  ([#143](https://github.com/lulivi/pyball/pull/143),
+  [`9ccc9e3`](https://github.com/lulivi/pyball/commit/9ccc9e3da8a8731f084286d324bc23731525f504))
+
+- **web**: A ⋮ menu and Undo on the rows of Players
+  ([#143](https://github.com/lulivi/pyball/pull/143),
+  [`9ccc9e3`](https://github.com/lulivi/pyball/commit/9ccc9e3da8a8731f084286d324bc23731525f504))
+
+- **web**: Button hierarchy, team cards and card layouts across the /manage tabs
+  ([#143](https://github.com/lulivi/pyball/pull/143),
+  [`9ccc9e3`](https://github.com/lulivi/pyball/commit/9ccc9e3da8a8731f084286d324bc23731525f504))
+
+- **web**: History rows with their score and a card per round
+  ([#143](https://github.com/lulivi/pyball/pull/143),
+  [`9ccc9e3`](https://github.com/lulivi/pyball/commit/9ccc9e3da8a8731f084286d324bc23731525f504))
+
+- **web**: One primary action per step and a danger zone on Current
+  ([#143](https://github.com/lulivi/pyball/pull/143),
+  [`9ccc9e3`](https://github.com/lulivi/pyball/commit/9ccc9e3da8a8731f084286d324bc23731525f504))
+
+- **web**: Season chips, leader cards and bar lists on Stats
+  ([#143](https://github.com/lulivi/pyball/pull/143),
+  [`9ccc9e3`](https://github.com/lulivi/pyball/commit/9ccc9e3da8a8731f084286d324bc23731525f504))
+
+- **web**: Settings as cards with an unsaved-changes bar
+  ([#143](https://github.com/lulivi/pyball/pull/143),
+  [`9ccc9e3`](https://github.com/lulivi/pyball/commit/9ccc9e3da8a8731f084286d324bc23731525f504))
+
+- **web**: Team cards in step 3 of Current ([#143](https://github.com/lulivi/pyball/pull/143),
+  [`9ccc9e3`](https://github.com/lulivi/pyball/commit/9ccc9e3da8a8731f084286d324bc23731525f504))
+
+- **web**: The player card takes the standings' columns
+  ([#143](https://github.com/lulivi/pyball/pull/143),
+  [`9ccc9e3`](https://github.com/lulivi/pyball/commit/9ccc9e3da8a8731f084286d324bc23731525f504))
+
+
 ## v18.7.0 (2026-12-14)
 
 ### Bug Fixes
