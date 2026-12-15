@@ -2,7 +2,7 @@ import { get, post, patch, del } from '../api.js';
 import { language, ready } from '../dates.js';
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
-import { ask, notify } from './dialog.js';
+import { notify, showUndo } from './dialog.js';
 import { escHtml, escAttr, buildHeadWithHelp, buildPlayerCard } from './views.js';
 
 // ── STATE ────────────────────────────────────────────────────────────────
@@ -15,6 +15,9 @@ let cardStats = null;      // the /api/stats reply of the open card: its all-tim
 let cardSeasons = {};      // season year -> the stats of that season, for the open card
 let cardAll = false;       // the open card shows every season, not just the latest ones
 let editingId = null;      // id of the row currently in edit mode, or null
+let menuId = null;         // id of the row whose ⋮ menu is open, or null
+let pending = null;        // the deleted player whose DELETE waits for its Undo to expire:
+                           // { player, timer, close }, or null
 let searchQuery = '';      // current search-box filter text
 
 // ── TAB: PLAYERS ──────────────────────────────────────────────────────
@@ -22,7 +25,8 @@ async function loadPlayers() {
     const el = document.getElementById('tab-players');
     el.innerHTML = `<div class="empty-state">${t('common.loading')}</div>`;
     try {
-        players = await get('/api/players');
+        // A player whose delete waits on its Undo stays hidden.
+        players = (await get('/api/players')).filter(p => p.id !== pending?.player.id);
     } catch (e) {
         el.innerHTML = `<div class="empty-state">${t('manage.players.load_error')}</div>`;
         return;
@@ -76,24 +80,35 @@ function filterPlayers() {
     renderList();
 }
 
+// A player's row: name and details, and one ⋮ button opening the card, edit and delete
+// actions under it.
 function buildRow(p) {
     const posLabel = p.position ? t(`position.${p.position}`) : '—';
     const groupLabel = t(`group.${p.group}`);
+    const open = menuId === p.id;
+    const pid = `data-pid="${escHtml(p.id)}"`;
+    const menu = open ? `<div class="row-menu" id="row-menu-${escHtml(p.id)}">
+        <button class="btn-sm secondary card-btn" ${pid} onclick="togglePlayerCard(this.dataset.pid)">${icon('chart-column', 16)} ${t('manage.players.card')}</button>
+        <button class="btn-sm secondary edit-btn" ${pid} onclick="togglePlayerEdit(this.dataset.pid)">${icon('pencil', 16)} ${t('manage.edit.button')}</button>
+        <button class="btn-sm danger remove-btn" ${pid} onclick="deletePlayerRow(this.dataset.pid)">${icon('trash-2', 16)} ${t('common.delete')}</button>
+      </div>` : '';
     return `
     <div class="edit-chip">
       <div class="chip-text-col">
         <div class="chip-primary">${escHtml(p.name)}</div>
         <div class="cand-score">${groupLabel} · ${posLabel}${p.skill ? ` · ${p.skill}/5` : ''}</div>
       </div>
-      <button class="btn-sm secondary card-btn icon-btn" data-pid="${escHtml(p.id)}"
-        data-name="${escHtml(p.name)}" aria-label="${escHtml(t('manage.tab.stats'))}"
-        onclick="togglePlayerCard(this.dataset.pid)">${icon('chart-column')}</button>
-      <button class="btn-sm secondary edit-btn icon-btn" data-pid="${escHtml(p.id)}"
-        aria-label="${escHtml(t('manage.edit.button'))}"
-        onclick="togglePlayerEdit(this.dataset.pid)">${icon('pencil')}</button>
-      <button class="remove-btn icon-btn" data-pid="${escHtml(p.id)}" aria-label="${escHtml(t('common.delete'))}"
-        onclick="deletePlayerRow(this.dataset.pid)">${icon('x')}</button>
+      <button class="menu-btn icon-btn" ${pid} aria-expanded="${open}" aria-controls="row-menu-${escHtml(p.id)}"
+        aria-label="${escHtml(t('manage.players.actions', { name: p.name }))}"
+        onclick="togglePlayerMenu(this.dataset.pid)">${icon('ellipsis-vertical')}</button>
+      ${menu}
     </div>`;
+}
+
+// Open the ⋮ menu of a row, closing any other, or close it when it is open.
+function togglePlayerMenu(id) {
+    menuId = menuId === id ? null : id;
+    renderList();
 }
 
 function buildFieldsForm(idPrefix, values) {
@@ -232,6 +247,7 @@ async function togglePlayerCard(id) {
         }
         cardId = id;
         editingId = null;
+        menuId = null;
     }
     renderList();
 }
@@ -252,6 +268,7 @@ async function showAllSeasons() {
 function togglePlayerEdit(id) {
     editingId = id;
     cardId = null;
+    menuId = null;
     renderList();
 }
 
@@ -290,19 +307,55 @@ async function savePlayerEdit(id) {
     renderList();
 }
 
-async function deletePlayerRow(id) {
+// How long the Undo of a delete stays offered before the player is deleted.
+const UNDO_MS = 6000;
+
+// Hide a player at once and offer Undo; the DELETE goes out only when the offer expires,
+// since a player created again would get a new id. A second delete sends the first.
+function deletePlayerRow(id) {
     const player = players.find(p => p.id === id);
     if (!player) return;
-    if (!await ask(t('manage.players.confirm_delete', { name: player.name }), 'common.delete')) return;
-    try {
-        await del(`/api/players/${id}`);
-    } catch (err) {
-        notify(t('manage.players.delete_error', { message: err.message }));
-        return;
-    }
+    sendPending();
     players = players.filter(p => p.id !== id);
+    menuId = null;
+    const close = showUndo(t('manage.players.deleted', { name: player.name }), undoDelete);
+    pending = { player, close, timer: setTimeout(sendPending, UNDO_MS) };
     renderList();
 }
+
+// Put the player whose delete is pending back in the list.
+function undoDelete() {
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pending.close();
+    players.push(pending.player);
+    pending = null;
+    renderList();
+}
+
+// Send the pending delete now; on a refusal the player comes back.
+async function sendPending() {
+    if (!pending) return;
+    const { player, timer, close } = pending;
+    pending = null;
+    clearTimeout(timer);
+    close();
+    try {
+        await del(`/api/players/${player.id}`);
+    } catch (err) {
+        players.push(player);
+        renderList();
+        notify(t('manage.players.delete_error', { message: err.message }));
+    }
+}
+
+// Leaving the page sends the pending delete, which keepalive lets outlive the page.
+addEventListener('pagehide', () => {
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    fetch(`/api/players/${pending.player.id}`, { method: 'DELETE', keepalive: true });
+    pending = null;
+});
 
 Object.assign(window, {
     loadPlayers,
@@ -315,6 +368,7 @@ Object.assign(window, {
     showAllSeasons,
     savePlayerEdit,
     deletePlayerRow,
+    togglePlayerMenu,
     filterPlayers,
     selectField,
 });

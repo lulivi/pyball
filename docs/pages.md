@@ -23,8 +23,10 @@ undone, its red button names it and "Go back" leaves everything as it is.
 ### Players
 
 The player database: search, add, edit, or remove a player. "Add several" takes one
-name per line and adds each as a regular, skipping the names already in the club. The stats button of a player opens their card in place of
-their row: matches played, wins, draws, losses, goals, assists and points, for each of the
+name per line and adds each as a regular, skipping the names already in the club. The ⋮
+button of a row opens its actions: "Card", "Edit" and "Delete". "Delete" hides the player
+at once and offers "Undo" for a few seconds; only then is the player deleted. "Card"
+opens the player's card in place of their row: matches played, wins, draws, losses, goals, assists and points, for each of the
 latest five seasons and for all time, one line each; "All seasons" adds the older ones.
 
 ### Current

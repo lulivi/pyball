@@ -603,6 +603,8 @@ describe('jugadores tab', () => {
         expect(requests.at(-1)).toEqual(['POST /api/players',
             { name: 'Carmen', group: 'substitute', position: 'delantero', skill: null }]);
 
+        $('.menu-btn[data-pid="p3"]').click();
+        expect($('.menu-btn[data-pid="p3"]').getAttribute('aria-expanded')).toBe('true');
         $('#player-list .edit-btn[data-pid="p3"]').click();
         click('#edit-group .pill', 'Suplente');
         click('#edit-position .pill', 'Ninguna');
@@ -610,13 +612,70 @@ describe('jugadores tab', () => {
         click('button', 'Guardar');
         await vi.waitFor(() => expect(rows()).toContain('Bruno Suplente · — · 4/5'));
 
-        $('.remove-btn[data-pid="p2"]').click();
-        expect(dialogText()).toBe('¿Borrar a Ana? Esta acción no se puede deshacer.');
-        await answer('Volver');
-        $('.remove-btn[data-pid="p2"]').click();
-        await answer('Borrar');
-        await vi.waitFor(() => expect($('#player-count-label').textContent)
-            .toBe('Jugadores (3)'));
+    });
+
+    describe('deleting', () => {
+        const deletes = requests => requests.filter(([route]) => route.startsWith('DELETE'));
+        const remove = id => {
+            $(`.menu-btn[data-pid="${id}"]`).click();
+            $(`.remove-btn[data-pid="${id}"]`).click();
+        };
+        const start = async routes => {
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            const requests = await open({ 'GET /api/players': SQUAD, ...routes });
+            click('.tab-btn', 'Jugadores');
+            await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
+            return requests;
+        };
+
+        it('hides the row at once and sends the delete when its Undo expires', async () => {
+            const requests = await start({ 'DELETE /api/players/p2': {} });
+            remove('p2');
+            expect(rows()).toEqual(['Bruno Titular · Defensa', 'Zoe Titular · Portero']);
+            expect($('#player-count-label').textContent).toBe('Jugadores (2)');
+            expect($('.toast').textContent).toBe('Borrado: AnaDeshacer');
+            expect(dialogText()).toBe('');
+            await vi.advanceTimersByTimeAsync(5900);
+            expect(deletes(requests)).toEqual([]);
+            await vi.advanceTimersByTimeAsync(200);
+            expect(deletes(requests)).toEqual([['DELETE /api/players/p2', undefined]]);
+            expect($('.toast')).toBeNull();
+        });
+
+        it('brings the player back on Undo and never sends the delete', async () => {
+            const requests = await start({ 'DELETE /api/players/p2': {} });
+            remove('p2');
+            click('.toast button', 'Deshacer');
+            expect(rows()).toContain('Ana Suplente · —');
+            expect($('.toast')).toBeNull();
+            await vi.advanceTimersByTimeAsync(10000);
+            expect(deletes(requests)).toEqual([]);
+        });
+
+        it('sends a pending delete at once when another player is deleted', async () => {
+            const requests = await start({ 'DELETE /api/players/p2': {}, 'DELETE /api/players/p3': {} });
+            remove('p2');
+            remove('p3');
+            await vi.waitFor(() => expect(deletes(requests)).toEqual([['DELETE /api/players/p2', undefined]]));
+            expect($('.toast').textContent).toBe('Borrado: BrunoDeshacer');
+        });
+
+        it('sends the pending delete when the page is left', async () => {
+            const requests = await start({ 'DELETE /api/players/p2': {} });
+            remove('p2');
+            window.dispatchEvent(new Event('pagehide'));
+            expect(deletes(requests)).toEqual([['DELETE /api/players/p2', undefined]]);
+            await vi.advanceTimersByTimeAsync(10000);
+            expect(deletes(requests)).toHaveLength(1);
+        });
+
+        it('brings the player back when the delete is refused', async () => {
+            await start({ 'DELETE /api/players/p2': () => { throw reply(500, { code: 'boom' }); } });
+            remove('p2');
+            await vi.advanceTimersByTimeAsync(6000);
+            await vi.waitFor(() => expect(dialogText()).not.toBe(''));
+            expect(rows()).toContain('Ana Suplente · —');
+        });
     });
 
     it('shows a load error and alerts on a refused change', async () => {
@@ -693,20 +752,23 @@ describe('estadísticas tab', () => {
             .map(row => [...row.cells].map(c => c.textContent.trim()).join(' '));
         click('.tab-btn', 'Jugadores');
         await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
-        click('#player-list .card-btn[data-name="Ana"]');
+        click('.menu-btn[data-pid="p1"]');
+        click('#player-list .card-btn[data-pid="p1"]');
         await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
         expect($('#player-list .edit-panel .chip-primary').textContent).toBe('Ana');
         expect(card('#player-list')).toEqual([
             ' PJ G E P Gol Ast Pts', '2026-27 3 2 0 1 3 0 6', '2025-26 2 1 0 1 1 1 3', 'Histórico 5 4 0 1 6 0 12',
         ]);
-        expect($('#player-list .card-btn[data-name="Ana"]')).toBeNull();
+        expect($('#player-list .menu-btn[data-pid="p1"]')).toBeNull();
         click('#player-list .edit-panel button', 'Cerrar');
         expect($('#player-list .edit-panel')).toBeNull();
-        click('#player-list .card-btn[data-name="Nuevo"]');
+        click('.menu-btn[data-pid="p9"]');
+        click('#player-list .card-btn[data-pid="p9"]');
         await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
         expect(card('#player-list').slice(1)).toEqual([
             '2026-27 0 0 0 0 0 0 0', '2025-26 0 0 0 0 0 0 0', 'Histórico 0 0 0 0 0 0 0',
         ]);
+        click('.menu-btn[data-pid="p1"]');
         click('#player-list .edit-btn[data-pid="p1"]');
         expect($('#player-list .stats-table')).toBeNull();
         expect(requests.filter(([route]) => route === 'GET /api/stats')).toHaveLength(2);
@@ -726,6 +788,7 @@ describe('estadísticas tab', () => {
             .map(row => row.cells[0].textContent).slice(1);
         click('.tab-btn', 'Jugadores');
         await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
+        click('.menu-btn');
         click('#player-list .card-btn');
         await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
         expect(labels()).toEqual(['2026-27', '2025-26', '2024-25', '2023-24', '2022-23', 'Histórico']);
