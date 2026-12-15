@@ -69,53 +69,80 @@ describe('players tab', () => {
         show({ activeTab: 'players', currentStep: 2, tempScorer: 'Carla', tempScorerTeam: 'B' });
         expect($('.instruction').textContent).toBe('Carla marcó — ¿quién asistió?');
         const [colA, colB] = $$('.team-col');
-        expect(colA.className).toBe('team-col waiting');
-        expect(colA.textContent).toContain('Propia puerta');
+        expect([...colA.querySelectorAll('button')].map(b => b.className))
+            .toEqual(['own-goal-btn', 'cancel-full-btn']);
+        expect(colA.querySelector('.own-goal-btn span').textContent).toBe('En propia de Carla');
+        expect(colA.querySelector('.own-goal-btn small').textContent).toBe('cuenta para Red');
         expect([...colB.querySelectorAll('.player-btn')].map(b => b.textContent))
             .toEqual(['Sin asistente', 'Dani']);
         expect(colB.querySelector('.player-btn').getAttribute('onclick'))
             .toBe('registerGoal(null)');
+    });
+
+    it('shows the last goal with Undo, but not while correcting a past result', () => {
+        show({ activeTab: 'players', events: [] });
+        expect($('.last-goal').textContent).toBe('Aún no hay goles');
+        show({ events: [GOAL, OWN_GOAL] });
+        expect($('.last-goal-time').textContent).toBe('20:05');
+        expect($('.last-goal-text').textContent).toBe('Gol de Ana, asiste Bea');
+        show({ events: [{ ...GOAL, assistant: null }] });
+        expect($('.last-goal-text').textContent).toBe('Gol de Ana');
+        show({ events: [OWN_GOAL, GOAL] });
+        expect($('.last-goal-text').textContent).toBe('En propia, Dani');
+        ctx.isEditMode = true;
+        show({});
+        expect($('.last-goal')).toBeNull();
+    });
+
+    it('makes room for 11 players a side: a one-row scoreboard and one name size for the fuller team', () => {
+        const eleven = ['Juan Carlos Fernández', 'MAXIMILIANO', ...'abcdefghi'];
+        Object.assign(ctx, { teamA: eleven, teamB: eleven.slice(0, 7) });
+        show({ activeTab: 'players' });
+        expect($('.scoreboard').className).toBe('scoreboard compact');
+        expect(texts('.team-col:first-child .player-btn')).toEqual(eleven);
+        expect($('.player-grid').getAttribute('style')).toBe('--players:11');
+        ctx.teamA = eleven.slice(0, 7);
+        show({});
+        expect($('.scoreboard').className).toBe('scoreboard');
     });
 });
 
 describe('events tab', () => {
     it('says when there are no events yet', () => {
         show({ activeTab: 'events' });
-        expect($('#event-list').textContent).toContain('No hay eventos aún...');
-        expect($('#save-btn').textContent).toBe('CONFIRMAR Y GUARDAR PARTIDO');
+        expect($('#event-list').textContent).toBe('Aún no hay goles');
+        expect($('#save-btn').textContent).toBe('Terminar y guardar el partido');
+        expect(texts('.score-number')).toEqual(['0', '0']);
     });
 
-    it('lists goals with scorer and assistant, and own goals with a badge', () => {
-        show({ activeTab: 'events', events: [GOAL, OWN_GOAL] });
-        const rows = $$('.event-log.team-a');
-        expect(rows).toHaveLength(2);
-        expect(rows[0].querySelector('.event-time').textContent).toBe('20:05');
-        expect([...rows[0].querySelectorAll('.truncate-text')].map(el => el.textContent))
-            .toEqual(['Ana', 'Bea']);
-        expect(rows[1].querySelector('.own-goal-badge').textContent).toBe('En propia');
-        expect(rows[1].querySelector('.delete-btn').getAttribute('onclick'))
-            .toContain('deleteEvent(1)');
+    it('lists goals with their time, scorer and assistant, and whom an own goal counts for', () => {
+        show({ activeTab: 'events', events: [GOAL, OWN_GOAL, { ...GOAL, team: 'B', assistant: null }] });
+        expect($$('.event-log').map(row => row.className))
+            .toEqual(['event-log team-a', 'event-log team-a', 'event-log team-b']);
+        expect(texts('.event-time')).toEqual(['20:05', '20:09', '20:05']);
+        expect(texts('.event-scorer')).toEqual(['Ana', 'Dani', 'Ana']);
+        expect(texts('.event-detail'))
+            .toEqual(['Asiste Bea', 'En propia · cuenta para Red', 'Sin asistente']);
+        expect($('.goal-menu')).toBeNull();
     });
 
-    it('opens a scorer picker from the scoring team, the other one for an own goal', () => {
-        show({
-            activeTab: 'events', events: [GOAL, OWN_GOAL],
-            editingEvent: { eventIndex: 0, field: 'scorer' },
-        });
-        expect(texts('.picker-item')).toEqual(['Ana', 'Bea']);
-        expect($('.picker-item.selected').textContent).toBe('Ana');
-        show({ editingEvent: { eventIndex: 1, field: 'scorer' } });
-        expect(texts('.picker-item')).toEqual(['Carla', 'Dani']);
+    const options = field => texts(`select[data-field="${field}"] option`);
+    const chosen = field => $(`select[data-field="${field}"]`).value;
+
+    it('opens a goal to correct its scorer, assistant or none, or delete it', () => {
+        show({ activeTab: 'events', events: [{ ...GOAL, assistant: null }], editingEvent: 0 });
+        expect($('.menu-btn').getAttribute('aria-expanded')).toBe('true');
+        expect([options('scorer'), chosen('scorer')]).toEqual([['Ana', 'Bea'], 'Ana']);
+        expect([options('assistant'), chosen('assistant')]).toEqual([['Bea', 'Sin asistente'], '']);
+        expect($('.goal-menu .delete-btn').getAttribute('onclick')).toBe('deleteEvent(0)');
     });
 
-    it('opens an assistant picker without the scorer, plus no assistant', () => {
-        show({
-            activeTab: 'events', events: [{ ...GOAL, assistant: null }],
-            editingEvent: { eventIndex: 0, field: 'assistant' },
-        });
-        expect(texts('.picker-item')).toEqual(['Bea', 'Sin asistente']);
-        expect($('.picker-item.selected').textContent).toBe('Sin asistente');
-        expect($('.event-log.editing')).not.toBeNull();
+    it('offers the other team for an own goal, and keeps a scorer who left the team', () => {
+        show({ activeTab: 'events', events: [OWN_GOAL], editingEvent: 0 });
+        expect([options('scorer'), chosen('scorer')]).toEqual([['Carla', 'Dani'], 'Dani']);
+        expect($('select[data-field="assistant"]')).toBeNull();
+        show({ events: [{ ...GOAL, scorer: 'Zoe' }] });
+        expect([options('scorer'), chosen('scorer')]).toEqual([['Zoe', 'Ana', 'Bea'], 'Zoe']);
     });
 
     it('labels the save button by state and shows the last error', () => {
@@ -136,17 +163,18 @@ describe('events tab', () => {
         expect($('.edit-mode-banner')).not.toBeNull();
         expect($('#save-btn').textContent).toBe('Pulsa otra vez para guardar la corrección');
         show({ saveArmed: false });
-        expect($('#save-btn').textContent).toBe('GUARDAR CORRECCIÓN');
+        expect($('#save-btn').textContent).toBe('Guardar la corrección');
     });
 });
 
 describe('timer tab', () => {
     it('sets the period and the end warning while stopped', () => {
         show({ activeTab: 'timer', timerMinutes: 7, hourWarnMinutes: 4 });
-        expect(texts('.timer-card-title')).toEqual(['Cronómetro', 'Aviso de fin de partido']);
+        expect(texts('.timer-card-title')).toEqual(['Cambio de portero', 'Aviso de fin de partido']);
         expect(texts('.timer-step-value')).toEqual(['7min', '4min']);
         expect($('.timer-btn-start')).not.toBeNull();
-        expect($('.hourwarn-btn-off').textContent).toBe('Activar aviso');
+        expect($('.switch').getAttribute('aria-checked')).toBe('false');
+        expect($('.hourwarn-next').textContent).toBe('Próximo: 20:56');
         expect($('.timer-pill')).toBeNull();
     });
 
@@ -157,7 +185,8 @@ describe('timer tab', () => {
         });
         expect($('#timer-countdown-value').textContent).toBe('4:30');
         expect($$('.timer-sound-btn')).toHaveLength(2);
-        expect($('.hourwarn-btn-on').textContent).toBe('Desactivar aviso');
+        expect($('.switch').getAttribute('aria-checked')).toBe('true');
+        expect($$('.hourwarn-card .timer-step').every(step => step.disabled)).toBe(true);
         show({ audioArmed: true });
         expect($('.timer-sound-btn')).toBeNull();
     });
@@ -191,14 +220,29 @@ describe('other screens', () => {
         expect([onKeep.mock.calls.length, onFresh.mock.calls.length]).toEqual([1, 1]);
     });
 
-    it('draws the idle screen: minute, countdown when running, and score', () => {
+    it('draws the idle screen: clock, keeper change when running, teams and score', () => {
         store.set({ events: [GOAL] });
         document.body.innerHTML = renderIdleScreen();
-        expect($('.idle-minute').textContent).toBe("17'");
-        expect($('.idle-countdown')).toBeNull();
+        expect($('.idle-clock').textContent).toBe('20:17');
+        expect($('.idle-minute').textContent).toBe('17');
+        expect($('.idle-keeper')).toBeNull();
+        expect(texts('.team-name')).toEqual(['Red', 'Blue']);
         expect(texts('.idle-goals')).toEqual(['1', '0']);
+        expect($('.idle-hint').textContent).toBe('Toca en cualquier sitio para volver');
         store.set({ timerRunning: true, timerStartedAt: NOW - 60000 });
         document.body.innerHTML = renderIdleScreen();
-        expect($('.idle-countdown').textContent).toBe('5:00');
+        expect($('.idle-keeper').textContent).toBe('Cambio de portero5:00');
+    });
+
+    it('moves the idle screen a few px every minute, within its padding', () => {
+        const places = [...Array(60).keys()].map(minute => {
+            vi.setSystemTime(new Date(2026, 11, 2, 20, minute));
+            document.body.innerHTML = renderIdleScreen();
+            return $('.idle-screen').style.transform;
+        });
+        expect(places.every((place, i) => i === 0 || place !== places[i - 1])).toBe(true);
+        expect(new Set(places).size).toBe(25);
+        const px = places.flatMap(place => place.match(/-?\d+/g).map(Number));
+        expect([Math.min(...px), Math.max(...px)]).toEqual([-6, 6]);
     });
 });

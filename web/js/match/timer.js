@@ -120,6 +120,17 @@ export function hourWarnFireAt(now, minutesBefore) {
     return remaining <= minutesBefore * 60000 ? nextHour : null;
 }
 
+// The epoch ms at which the end-of-match alert rings next, strictly after `now`.
+export function nextHourWarn(now, minutesBefore) {
+    const ring = Math.ceil((now + 1) / HOUR_MS) * HOUR_MS - minutesBefore * 60000;
+    return ring > now ? ring : ring + HOUR_MS;
+}
+
+// The clock time of `ms`, `20:05`.
+export function clockTime(ms) {
+    return new Date(ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+}
+
 // ── Zone 2 (private) — shared oscillator loop for playCue/playHourCue ──────
 
 function _playBlasts(blasts, hz, gain, trillDepth) {

@@ -4,7 +4,7 @@ import {
 import { post, put } from '../api.js';
 import { t as tr } from '../i18n.js';
 import { icon } from '../icons.js';
-import { startAudio, requestWakeLock, releaseWakeLock, clampMinutes } from './timer.js';
+import { startAudio, clampMinutes, clockTime, hourWarnFireAt } from './timer.js';
 
 let _saveArmTimer = null;
 
@@ -19,7 +19,6 @@ export function startTimer() {
     store.set({
         timerRunning: true, timerStartedAt: Date.now(), lastCycleFired: 0, audioArmed: true,
     });
-    requestWakeLock();
 }
 
 // Unlock audio from a user gesture after a reload re-locked it — wired to the
@@ -33,7 +32,6 @@ export function armAudio() {
 export function resetTimer() {
     if (!store.get().timerRunning) return;
     store.set({ timerRunning: false, timerStartedAt: null, lastCycleFired: 0 });
-    if (!store.get().hourWarnEnabled) releaseWakeLock();
 }
 
 export function setTimerMinutes(delta) {
@@ -45,12 +43,14 @@ export function toggleHourWarn() {
     const enabling = !store.get().hourWarnEnabled;
     if (enabling) {
         startAudio();
-        requestWakeLock();
-        store.set({ hourWarnEnabled: true, hourWarnLastFired: null, audioArmed: true });
+        store.set({
+            hourWarnEnabled: true, audioArmed: true,
+            // Turned on with the hour about to end, it waits for the next one.
+            hourWarnLastFired: hourWarnFireAt(Date.now(), store.get().hourWarnMinutes),
+        });
         return;
     }
     store.set({ hourWarnEnabled: false });
-    if (!store.get().timerRunning) releaseWakeLock();
 }
 
 export function setHourWarnMinutes(delta) {
@@ -99,33 +99,31 @@ export function cancelGoal() {
     store.set({ currentStep: 1, tempScorer: null, tempScorerTeam: null });
 }
 
+// Take back the last goal recorded; a scorer picked since stays picked.
+export function undoGoal() {
+    store.set({ events: store.get().events.slice(1) });
+}
+
 export function deleteEvent(i) {
     const events = [...store.get().events];
     events.splice(i, 1);
     store.set({ events, editingEvent: null });
 }
 
-export function togglePicker(eventIndex, field) {
-    const cur = store.get().editingEvent;
-    const already = cur !== null && cur.eventIndex === eventIndex && cur.field === field;
-    store.set({ editingEvent: already ? null : { eventIndex, field } });
+// Open the ⋮ panel of goal `i`, closing any other, or close it when it is open.
+export function toggleGoalMenu(i) {
+    store.set({ editingEvent: store.get().editingEvent === i ? null : i });
 }
 
-export function updateEventPlayer(eventIndex, field, playerName) {
-    const events = store.get().events.map((e, i) => {
-        if (i !== eventIndex) return e;
-        const updated = { ...e, [field]: playerName };
+// Set the `field`, scorer or assistant, of goal `i`; an empty name is no assistant.
+export function updateEventPlayer(i, field, playerName) {
+    const events = store.get().events.map((e, at) => {
+        if (at !== i) return e;
+        const updated = { ...e, [field]: playerName || null };
         if (field === 'scorer' && e.assistant === playerName) updated.assistant = null;
         return updated;
     });
-    store.set({ events, editingEvent: null });
-}
-
-export function clearAssist(eventIndex) {
-    const events = store.get().events.map(
-        (e, i) => (i === eventIndex ? { ...e, assistant: null } : e)
-    );
-    store.set({ events, editingEvent: null });
+    store.set({ events });
 }
 
 export function requestSave() {
@@ -216,5 +214,5 @@ function _errMsg(err) {
 }
 
 function _now() {
-    return new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    return clockTime(Date.now());
 }

@@ -121,39 +121,65 @@ aplica solo los ajustes editables, con las mismas comprobaciones que un guardado
 
 La página de marcador, abierta en el dispositivo que lleva el partido en directo.
 
-Tras 20 segundos sin tocarla, la página pasa a una pantalla de reposo: el minuto actual
-de la hora en grande (p. ej. `47'`), la cuenta atrás hasta el siguiente cambio de
-portero si el cronómetro está en marcha, y el marcador con el color de cada equipo.
-Toca en cualquier sitio para volver. Nunca aparece al corregir un resultado pasado.
+La pantalla sigue encendida mientras se muestra un partido, hasta guardar su última ronda.
+
+Tras 20 segundos sin tocarla, la página pasa a una pantalla de reposo, negra para ahorrar
+batería: la hora con los minutos en grande (las horas se ven atenuadas), la cuenta atrás
+del "Cambio de portero" si su cronómetro está en marcha, y el marcador sobre el color de
+cada equipo. Con el móvil en horizontal, el reloj queda entre los dos resultados. Todo se
+mueve unos píxeles cada minuto, para que nada se quede marcado en la pantalla. Toca en
+cualquier sitio para volver. Nunca aparece al corregir un resultado pasado.
 
 Bajo la fecha del partido, tres pestañas:
 
 ### Tiempo
 
-Una cuenta atrás para las peñas que rotan porteros por tiempo. Elige la duración del
-turno (1–15 minutos, 6 por defecto) y toca "Iniciar cronómetro": cuenta atrás, suena y
-la pantalla parpadea al llegar a cero, y vuelve a empezar sola para el siguiente turno —
-sin tener que tocar nada entre rotaciones. Un pequeño botón de altavoz junto a
-"Iniciar cronómetro" y "Activar aviso" reproduce el sonido de cada aviso para
-comprobar el volumen antes de empezar; desaparece una vez activados. El primer toque es
-además lo que habilita el sonido en el móvil, y el cronómetro mantiene la pantalla
-encendida mientras corre. Es local del dispositivo (no se comparte con otros `/match`)
-y sobrevive a recargar la página. Se oculta al corregir un resultado pasado. Mientras
-corre, una pequeña pastilla con la cuenta atrás aparece junto a la fecha del partido en
+Dos tarjetas:
+
+- **Cambio de portero**: una cuenta atrás para las peñas que rotan porteros por tiempo.
+  Elige la duración del turno (1–15 minutos, 6 por defecto) y toca "Iniciar cronómetro":
+  cuenta atrás, suena y la pantalla parpadea al llegar a cero, y vuelve a empezar sola para
+  el siguiente turno — sin tener que tocar nada entre rotaciones.
+- **Aviso de fin de partido**: un interruptor para un sonido unos minutos (1–15, 5 por
+  defecto) antes de cada hora en punto, con la hora a la que sonará ("Próximo: 20:55"). Si
+  se activa cuando a la hora ya le queda menos que eso, espera a la siguiente. Desactívalo
+  para cambiar sus minutos.
+
+El botón de altavoz de cada tarjeta reproduce su sonido para comprobar el volumen; el del
+cambio de portero se oculta mientras corre. El primer toque es además lo que habilita el
+sonido en el móvil. Los dos
+son locales del dispositivo (no se comparten con otros `/match`) y sobreviven a recargar la
+página. La pestaña se oculta al corregir un resultado pasado, y muestra el marcador arriba a
+la derecha. Mientras el cronómetro
+corre, una pequeña pastilla con la cuenta atrás aparece arriba a la derecha en
 las otras pestañas — tócala para volver aquí. Al recargar la página el navegador
 vuelve a bloquear el sonido; la pastilla muestra entonces un altavoz tachado hasta que cualquier toque
 lo reactiva.
 
 ### Jugadores
 
-El marcador y la cuadrícula para marcar: toca a un jugador para registrar un gol,
-opcionalmente eligiendo una asistencia — ver [paso 4](workflow.es.md#4-seguir-el-partido).
+El marcador, cada resultado sobre el color de su equipo, y la cuadrícula para marcar: toca
+a un jugador para registrar un gol y luego a quien le asistió — ver
+[paso 4](workflow.es.md#4-seguir-el-partido). El botón del goleador pasa a ser "Sin
+asistente", así que un doble toque en el goleador registra un gol sin asistencia. El lado
+del otro equipo ofrece "En propia de" el goleador, que cuenta para ese equipo, y
+"Cancelar".
+
+Entre el marcador y la cuadrícula, una franja muestra el último gol con un botón
+"Deshacer" que lo quita; la franja muestra entonces el gol anterior. Se oculta al corregir
+un resultado pasado.
+
+Todos los jugadores caben en la pantalla sin desplazarla: los botones y sus nombres se
+reparten la altura que hay, y desde 8 jugadores en un equipo el marcador ocupa una sola
+fila.
 
 ### Resultados
 
-El registro cronológico de eventos del partido actual (edita o borra aquí un gol ya
-registrado), y la acción "CONFIRMAR Y GUARDAR PARTIDO" para cerrar el partido con su
-marcador.
+El marcador y, debajo, los goles del partido, el más reciente primero: la hora de cada uno,
+el color de su equipo, el goleador y el asistente, o "En propia" y el equipo para el que
+cuenta. El botón ⋮ de un gol abre sus acciones: corregir el goleador o el asistente, o
+borrarlo. "Terminar y guardar el partido" cierra el partido con su marcador; pide un segundo
+toque.
 
 ## Documentación relacionada
 

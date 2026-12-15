@@ -111,36 +111,59 @@ the same checks as a save; **Import the data only** leaves `config.toml` as it i
 
 The scoreboard page, opened on whichever device is tracking the live match.
 
-After 20 seconds without a touch the page switches to an idle screen: the current
-minute of the hour in big digits (e.g. `47'`), the countdown to the next goalkeeper
-change if the rotation timer is running, and the score in each team's colour. Tap
-anywhere to go back. It never shows while editing a past result.
+The screen stays on while a match shows, until its last round is saved.
+
+After 20 seconds without a touch the page switches to an idle screen, black to save
+battery: the time with its minutes in big digits (the hour is dimmed), the "Keeper change"
+countdown if its timer is running, and the score on each team's colour. Held sideways, the
+clock sits between the two scores. Everything moves a few pixels each minute, so nothing
+burns into the screen. Tap anywhere to go back. It never shows while editing a past result.
 
 Below the match date, three tabs:
 
 ### Time
 
-A rotation countdown for clubs that swap goalkeepers on a timer. Pick a shift length
-(1–15 minutes, default 6) and tap "Start timer"; it counts down, plays a sound
-and flashes the screen at zero, then restarts on its own for the next shift — no need to
-touch it between rotations. A small speaker button next to "Start timer" and
-"Turn alert on" plays that alarm's sound so you can check the volume before starting;
-it disappears once they are active. The first tap is also what unlocks sound on mobile,
-and the timer keeps the screen awake while it runs. It is device-local (not shared with
-other `/match` devices) and survives a page reload. Hidden while editing a past result.
-While it runs, a small countdown pill sits next to the match date on the other tabs —
+Two cards:
+
+- **Keeper change**: a countdown for clubs that swap goalkeepers on a timer. Pick a shift
+  length (1–15 minutes, default 6) and tap "Start timer"; it counts down, plays a sound
+  and flashes the screen at zero, then restarts on its own for the next shift — no need to
+  touch it between rotations.
+- **End-of-match alert**: a switch for a sound some minutes (1–15, default 5) before every
+  clock hour, with the time it rings next ("Next: 20:55"). Turned on when the hour is
+  already that close to its end, it waits for the next one. Turn it off to change its
+  minutes.
+
+The speaker button of each card plays its sound, so you can check the volume; the keeper
+change hides it while it runs. The first tap is also what unlocks sound on mobile.
+Both are device-local (not shared with
+other `/match` devices) and survive a page reload. The tab is hidden while editing a past
+result, and shows the score at the top right.
+While it runs, a small countdown pill sits at the top right of the other tabs —
 tap it to jump back here. A page reload re-locks audio (a browser rule); the pill then
 shows a muted speaker until any tap re-enables the sound.
 
 ### Players
 
-The scoreboard plus the tap-to-score grid: tap a player to register a goal, optionally
-picking an assist — see [step 4](workflow.md#4-track-the-match).
+The scoreboard, each score on its team's colour, and the tap-to-score grid: tap a player
+to register a goal, then whoever assisted it — see
+[step 4](workflow.md#4-track-the-match). The scorer's own button turns into "No assist", so
+a double tap on the scorer records a goal with no assist. The other team's side offers
+"Own goal by" the scorer, which counts for that team, and "Cancel".
+
+Between the scoreboard and the grid, a strip shows the last goal with an "Undo" button that
+takes it back; the strip then shows the goal before it. It is hidden while editing a past
+result.
+
+Every player fits on the screen without scrolling: the buttons and their names share the
+height there is, and from 8 players in a team the scoreboard takes a single row.
 
 ### Results
 
-The chronological event log for the current match (edit or delete a previously recorded goal here),
-and the "CONFIRM AND SAVE MATCH" action to close out the match with its score.
+The score, then the goals of the match, newest first: the time each was scored, its team's
+colour, the scorer and the assistant, or "Own goal" and the team it counts for. The ⋮ button
+of a goal opens its actions: correct the scorer or the assistant, or delete it.
+"Finish and save the match" closes out the match with its score; it asks for a second tap.
 
 ## Related documentation
 

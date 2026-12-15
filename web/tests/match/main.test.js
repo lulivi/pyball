@@ -47,6 +47,13 @@ async function open(url, routes = {}) {
     return requests;
 }
 
+// Pick `name` in the select of `field` of the goal whose ⋮ panel is open.
+function choose(field, name) {
+    const select = $(`select[data-field="${field}"]`);
+    select.value = name;
+    select.dispatchEvent(new Event('change'));
+}
+
 function save(state, teams = ACTIVE) {
     localStorage.setItem(STATE_KEY, JSON.stringify(state));
     localStorage.setItem(TEAMS_KEY, JSON.stringify({ ...teams, meetupDate: teams.date }));
@@ -82,6 +89,18 @@ describe('a fresh match from the URL', () => {
             ]);
     });
 
+    it('undoes the last goal, then the one before, keeping a scorer being picked', async () => {
+        await open(FRESH_URL);
+        for (const name of ['Ana', 'Bea', 'Carla', 'Dani', 'Bea']) click('.player-btn', name);
+        expect(score()).toEqual(['1', '1']);
+        click('.undo-btn');
+        expect(score()).toEqual(['1', '0']);
+        expect($('.instruction').textContent).toBe('Bea marcó — ¿quién asistió?');
+        click('.undo-btn');
+        expect(saved(STATE_KEY).events).toEqual([]);
+        expect($('.undo-btn')).toBeNull();
+    });
+
     it('scores and corrects goals of players named with quotes and HTML', async () => {
         const names = ["D'Angelo", 'Say "hi"', '<b>Tom</b> & Co'];
         await open(`/match?date=${DATE}&teamA=${encodeURIComponent(names.slice(0, 2).join(','))}`
@@ -90,8 +109,8 @@ describe('a fresh match from the URL', () => {
         click('.player-btn', "D'Angelo");
         click('.player-btn', 'Say "hi"');
         click('.tab-btn', 'Resultados');
-        click('.player-chip', "D'Angelo");
-        click('.picker-item', 'Say "hi"');
+        click('.menu-btn');
+        choose('scorer', 'Say "hi"');
         expect(saved(STATE_KEY).events.map(e => [e.scorer, e.assistant]))
             .toEqual([['Say "hi"', null]]);
     });
@@ -108,24 +127,23 @@ describe('a fresh match from the URL', () => {
         click('.player-btn', 'Dani');
         click('.tab-btn', 'Resultados');
 
-        click('.event-log.team-b .player-chip', 'Carla');
-        expect(texts('.picker-item')).toEqual(['Carla', 'Dani']);
-        click('.picker-item', 'Dani');
+        click('.event-log.team-b .menu-btn');
+        choose('scorer', 'Dani');
         // The new scorer was the assistant: the goal loses its assistant.
-        expect(texts('.event-log.team-b .truncate-text')).toEqual(['Dani', 'Sin asistente']);
-        click('.event-log.team-a .player-chip', 'Bea');
-        click('.picker-item', 'Sin asistente');
-        expect(texts('.event-log.team-a .truncate-text')).toEqual(['Ana', 'Sin asistente']);
-        click('.event-log.team-b .player-chip', 'Dani');
+        expect(texts('.event-log.team-b .event-text > *')).toEqual(['Dani', 'Sin asistente']);
+        click('.event-log.team-a .menu-btn');
+        choose('assistant', '');
+        expect(texts('.event-log.team-a .event-text > *')).toEqual(['Ana', 'Sin asistente']);
         document.body.click();
-        expect($('.picker-dropdown')).toBeNull();
-        click('.event-log.team-b .delete-btn');
+        expect($('.goal-menu')).toBeNull();
+        click('.event-log.team-b .menu-btn');
+        click('.delete-btn');
         expect(document.querySelectorAll('.event-log.team-a, .event-log.team-b')).toHaveLength(1);
 
         click('#save-btn');
         expect($('#save-btn').textContent).toBe('Pulsa otra vez para guardar el partido');
         await vi.advanceTimersByTimeAsync(4000);
-        expect($('#save-btn').textContent).toBe('CONFIRMAR Y GUARDAR PARTIDO');
+        expect($('#save-btn').textContent).toBe('Terminar y guardar el partido');
         click('#save-btn');
         click('#save-btn');
         await flush();
@@ -320,17 +338,64 @@ describe('tab bar', () => {
     });
 });
 
+describe('screen wake lock', () => {
+    let locks;
+
+    beforeEach(() => {
+        locks = { held: 0 };
+        navigator.wakeLock = {
+            request: vi.fn(async () => {
+                locks.held += 1;
+                return { addEventListener() {}, release() { locks.held -= 1; } };
+            }),
+        };
+    });
+
+    afterEach(() => { delete navigator.wakeLock; });
+
+    it('holds it while the match shows, timer or not, until it is saved', async () => {
+        await open(FRESH_URL, { [`POST ${RESULT}`]: {} });
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(locks.held).toBe(1);
+        expect(navigator.wakeLock.request).toHaveBeenCalledTimes(1);
+        click('.tab-btn', 'Tiempo');
+        click('.timer-btn-start');
+        click('.timer-btn-reset');
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(locks.held).toBe(1);
+        click('.tab-btn', 'Resultados');
+        click('#save-btn');
+        click('#save-btn');
+        await vi.advanceTimersByTimeAsync(1000);
+        expect($('.success-banner')).not.toBeNull();
+        expect(locks.held).toBe(0);
+    });
+
+    it('leaves the screen alone with no match', async () => {
+        await open('/match');
+        await vi.advanceTimersByTimeAsync(2000);
+        expect($('.no-match')).not.toBeNull();
+        expect(navigator.wakeLock.request).not.toHaveBeenCalled();
+    });
+
+    it('leaves the screen alone while correcting a past match', async () => {
+        await open(`/match?edit=1&date=${encodeURIComponent(DATE)}`, {
+            [`GET /api/matches/${encodeURIComponent(DATE)}/events`]: { ...ACTIVE, events: [GOAL] },
+        });
+        await vi.advanceTimersByTimeAsync(2000);
+        expect($('.tab-bar')).not.toBeNull();
+        expect(navigator.wakeLock.request).not.toHaveBeenCalled();
+    });
+});
+
 describe('timers', () => {
     it('counts down, flashes on each period and resets', async () => {
         await open(FRESH_URL);
         click('.tab-btn', 'Tiempo');
-        click('.timer-step', '−');
-        click('.timer-step', '+');
-        click('.timer-step', '+');
+        for (const step of [0, 1, 1]) document.querySelectorAll('.timer-step')[step].click();
         expect(texts('.timer-step-value')[0]).toBe('7min');
         click('.timer-btn-start');
         expect($('#timer-countdown-value').textContent).toBe('7:00');
-        click('.timer-step', '+');
         await vi.advanceTimersByTimeAsync(2000);
         expect($('#timer-countdown-value').textContent).toBe('6:58');
 
@@ -352,8 +417,7 @@ describe('timers', () => {
         vi.setSystemTime(Date.UTC(2026, 11, 2, 20, 54));
         await open(FRESH_URL);
         click('.tab-btn', 'Tiempo');
-        click('.hourwarn-btn-off');
-        click('.timer-step', '+');
+        click('.switch');
         expect(texts('.timer-step-value')[1]).toBe('5min');
         await vi.advanceTimersByTimeAsync(59000);
         expect($('#timer-flash-overlay')).toBeNull();
@@ -362,8 +426,22 @@ describe('timers', () => {
         expect(saved(STATE_KEY).hourWarnLastFired).toBe(Date.UTC(2026, 11, 2, 21));
         await vi.advanceTimersByTimeAsync(2000);
         expect($('#timer-flash-overlay')).toBeNull();
-        click('.hourwarn-btn-on');
-        expect($('.hourwarn-btn-off')).not.toBeNull();
+        click('.switch');
+        expect($('.switch').getAttribute('aria-checked')).toBe('false');
+    });
+
+    it('waits for the next hour when the end warning is turned on within its minutes', async () => {
+        vi.setSystemTime(Date.UTC(2026, 11, 2, 20, 57));
+        await open(FRESH_URL);
+        click('.tab-btn', 'Tiempo');
+        click('.switch');
+        const next = $('#hourwarn-next-time').textContent;
+        expect(next.slice(-2)).toBe('55');
+        await vi.advanceTimersByTimeAsync(57 * 60000);
+        expect($('#timer-flash-overlay')).toBeNull();
+        await vi.advanceTimersByTimeAsync(60000);
+        expect($('#timer-flash-overlay')).not.toBeNull();
+        expect($('#hourwarn-next-time').textContent).not.toBe(next);
     });
 
     it('covers an idle page with the clock and score until tapped', async () => {
@@ -372,7 +450,7 @@ describe('timers', () => {
         click('.player-btn', 'Bea');
         await vi.advanceTimersByTimeAsync(20000);
         expect($('#idle-overlay .idle-minute').textContent)
-            .toBe(`${String(new Date().getMinutes()).padStart(2, '0')}'`);
+            .toBe(String(new Date().getMinutes()).padStart(2, '0'));
         expect(texts('#idle-overlay .idle-goals')).toEqual(['1', '0']);
         $('#idle-overlay').click();
         expect($('#idle-overlay')).toBeNull();

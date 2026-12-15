@@ -8,8 +8,8 @@ import {
 } from './state.js';
 import * as actions from './actions.js';
 import {
-    completedCycles, clampMinutes, playCue, requestWakeLock, startAudio,
-    remainingMs, formatCountdown, hourWarnFireAt, playHourCue,
+    completedCycles, clampMinutes, playCue, requestWakeLock, releaseWakeLock, startAudio,
+    remainingMs, formatCountdown, hourWarnFireAt, playHourCue, nextHourWarn, clockTime,
 } from './timer.js';
 import {
     renderApp, renderNoMatch, renderOffline, renderStaleMatchChoice, renderIdleScreen,
@@ -69,7 +69,6 @@ function adoptSaved(savedState, savedTeams) {
         editingEvent: null, saveArmed: false, saving: false, saveError: null,
     });
     if (store.get().timerRunning || store.get().hourWarnEnabled) {
-        requestWakeLock();
         // A reload re-locks audio; the next real tap anywhere unlocks it.
         // Use 'click' (not 'pointerdown') — Chromium/Brave on Android only
         // grants the audio unlock from click/pointerup, not pointerdown.
@@ -207,10 +206,10 @@ Object.assign(window, {
     registerGoal: actions.registerGoal,
     registerOwnGoal: actions.registerOwnGoal,
     cancelGoal: actions.cancelGoal,
+    undoGoal: actions.undoGoal,
     deleteEvent: actions.deleteEvent,
-    togglePicker: actions.togglePicker,
+    toggleGoalMenu: actions.toggleGoalMenu,
     updateEventPlayer: actions.updateEventPlayer,
-    clearAssist: actions.clearAssist,
     requestSave: actions.requestSave,
     startTimer: actions.startTimer,
     resetTimer: actions.resetTimer,
@@ -231,8 +230,8 @@ document.addEventListener('click', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
+    syncWakeLock();
     if (document.visibilityState === 'visible' && (store.get().timerRunning || store.get().hourWarnEnabled)) {
-        requestWakeLock();
         if (store.get().audioArmed) startAudio();
         renderApp();
     }
@@ -245,7 +244,15 @@ if ('serviceWorker' in navigator && !window.PyBallApp) {
         .catch(err => console.warn('SW registration failed:', err));
 }
 
+// Keep the screen on while a live match shows. Every tick calls it: the browser drops the
+// lock each time the page is hidden.
+function syncWakeLock() {
+    if (!isMatchShown()) releaseWakeLock();
+    else if (document.visibilityState === 'visible') requestWakeLock();
+}
+
 function timerTick() {
+    syncWakeLock();
     refreshIdle();
     const s = store.get();
     const now = Date.now();
@@ -258,6 +265,9 @@ function timerTick() {
             flashApp();
         }
     }
+
+    const next = document.getElementById('hourwarn-next-time');
+    if (next) next.textContent = clockTime(nextHourWarn(now, s.hourWarnMinutes));
 
     if (!s.timerRunning) return;
     const done = completedCycles(s.timerStartedAt, s.timerMinutes, now);

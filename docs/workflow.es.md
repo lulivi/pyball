@@ -142,7 +142,7 @@ automáticamente el partido pendiente actual — sin configuración manual, sin 
 que escanear.
 
 - Toca a un jugador para registrar un gol, opcionalmente eligiendo una asistencia.
-- Cuando termine, toca "CONFIRMAR Y GUARDAR PARTIDO" en la pestaña **Resultados** y
+- Cuando termine, toca "Terminar y guardar el partido" en la pestaña **Resultados** y
   vuelve a tocar para confirmar.
 - Si rotáis porteros por tiempo, la pestaña **Tiempo** lleva una cuenta atrás que se
   repite (6 minutos por defecto) y en cada intervalo suena un pitido largo y plano y

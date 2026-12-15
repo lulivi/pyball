@@ -10,9 +10,15 @@
     <link rel="stylesheet" href="/css/tokens.css">
     <style>
         /* The two teams' colours; js/match/state.js sets the club's over these. */
-        :root { --color-light: #e4e4e7; --color-light-text: #27272a; --color-dark: #27272a; --color-dark-text: #e4e4e7; }
+        :root {
+            --color-light: #e4e4e7; --color-light-text: #27272a; --color-dark: #27272a; --color-dark-text: #e4e4e7;
+            /* An edge that shows on a dark team's colour and fades into a light one's. */
+            --edge-light: color-mix(in srgb, var(--color-light-text) 35%, var(--color-light));
+            --edge-dark: color-mix(in srgb, var(--color-dark-text) 35%, var(--color-dark));
+        }
 
         *, *::before, *::after { box-sizing: border-box; }
+        button, select { font-family: inherit; }
 
         html, body {
             height: 100%;
@@ -23,221 +29,234 @@
             overflow-y: auto;
         }
 
-        .match-date {
-            text-align: center;
-            font-size: 1.25rem;
-            color: var(--text-muted);
-            padding: 2px 0 var(--space-2);
-            flex-shrink: 0;
-        }
-
-        .scoreboard {
-            background: var(--scoreboard);
-            border-radius: var(--radius-lg);
-            border: 1px solid var(--scoreboard-line);
-            padding: var(--space-2) var(--space-3);
+        .match-header {
             display: flex;
-            justify-content: space-evenly;
             align-items: center;
+            justify-content: space-between;
+            gap: var(--space-2);
+            min-height: 44px;
+            margin-bottom: var(--space-1);
             flex-shrink: 0;
-            margin-bottom: 6px;
+        }
+        .match-date { font-size: 1.1rem; font-weight: 600; }
+        .header-score { font-size: 1.4rem; font-weight: bold; font-variant-numeric: tabular-nums; }
+
+        /* ── SCOREBOARD ──────────────────────────────────── */
+        .scoreboard {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-2) var(--space-3) var(--space-3);
+            display: flex;
+            align-items: flex-end;
+            gap: var(--space-2);
+            flex-shrink: 0;
+            margin-bottom: var(--space-2);
         }
 
-        .team-score { display: flex; flex-direction: column; align-items: center; flex: 1; }
+        .team-score { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 
         .team-name {
-            font-size: clamp(0.95rem, 4vw, 1.15rem);
-            color: var(--text-soft);
-            margin-bottom: 2px;
+            font-size: 1rem;
+            font-weight: 600;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 100%;
             text-align: center;
         }
 
         .score-number {
-            font-size: clamp(4rem, 35vw, 8.5rem);
+            --tile: clamp(44px, 11vh, 88px);
+            height: var(--tile);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: calc(var(--tile) * 0.85);
             font-weight: bold;
+            font-variant-numeric: tabular-nums;
             line-height: 1;
+            border: 2px solid;
+            border-radius: var(--radius);
         }
 
-        .score-a { color: var(--color-light); }
-        .score-b { color: var(--color-dark); }
+        .score-a { background: var(--color-light); color: var(--color-light-text); border-color: var(--edge-light); }
+        .score-b { background: var(--color-dark); color: var(--color-dark-text); border-color: var(--edge-dark); }
 
-        .score-separator {
-            font-size: clamp(1.5rem, 7vw, 3rem);
+        .score-separator { font-size: 2rem; font-weight: bold; color: var(--text-muted); line-height: clamp(44px, 11vh, 88px); }
+
+        /* One row, each name beside its tile. */
+        .scoreboard.compact { align-items: center; padding: var(--space-1) var(--space-2); }
+        .compact .team-score { flex-direction: row; align-items: center; gap: var(--space-2); }
+        .compact .team-score:last-child { flex-direction: row-reverse; }
+        .compact .team-name { flex: 1; }
+        .compact .score-number { --tile: 40px; min-width: 56px; padding: 0 var(--space-1); }
+        .compact .score-separator { font-size: 1.2rem; line-height: 1; }
+
+        /* ── LAST GOAL ───────────────────────────────────── */
+        /* Its height never changes, so the players' buttons stay where they are. */
+        .last-goal {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            height: 48px;
+            padding: 0 2px 0 var(--space-3);
+            margin-bottom: var(--space-1);
+            flex-shrink: 0;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-muted);
+            font-size: var(--fs-body);
+        }
+        .last-goal.scored { background: var(--emerald-deep); border-color: var(--emerald-line); color: var(--text); }
+        .last-goal-time { font-weight: bold; font-variant-numeric: tabular-nums; }
+        .last-goal-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .undo-btn {
+            min-height: 44px;
+            padding: 0 14px;
+            flex-shrink: 0;
+            font-size: var(--fs-body);
             font-weight: bold;
-            color: var(--surface);
-            padding: 0 var(--space-2);
+            color: var(--text);
+            background: transparent;
+            border: 1px solid var(--green-line);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
         }
 
+        /* Its --chars characters fit in one line, however long the scorer's name. */
         .instruction {
-            font-size: clamp(1rem, 4.5vw, 1.2rem);
+            font-size: min(1.1rem, 165vw / var(--chars));
+            font-weight: 600;
+            line-height: 28px;
             color: var(--text-soft);
             text-align: center;
-            margin: 0 0 6px;
+            margin: 0 0 var(--space-1);
             flex-shrink: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .instruction.assist { color: var(--amber-text); }
 
-        .player-grid { display: flex; gap: var(--space-2); flex: 1; min-height: 0; }
+        /* ── PLAYERS ─────────────────────────────────────── */
+        .players-tab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
-        .team-col { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        /* The buttons share the height left over, however many players there are. */
+        .player-grid { --col-gap: clamp(3px, 0.8vh, 8px); container-type: size; display: flex; gap: var(--space-2); flex: 1; min-height: 0; }
 
-        .team-col.waiting {
-            align-items: center;
-            justify-content: center;
-            background: color-mix(in srgb, var(--surface) 40%, transparent);
-            border-radius: var(--radius-sm);
-            border: 1px dashed var(--border);
-        }
+        .team-col { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--col-gap); }
 
         .player-btn {
-            overflow-wrap: anywhere; /* a long word breaks instead of widening its column */
-            flex: 1;
+            flex: 1 1 0;
+            min-height: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: clamp(1.3rem, 6.5vw, 1.7rem);
             font-weight: bold;
-            color: var(--on-color);
-            border: none;
-            border-radius: var(--radius-sm);
+            border: 2px solid;
+            border-radius: var(--radius);
             cursor: pointer;
-            padding: 0;
-            min-height: 44px;
+            padding: 0 var(--space-1);
         }
 
-        /* Two lines of a name tell a player apart; the rest ends in an ellipsis. */
-        .player-btn-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+        /* One size for every name, smaller only when --players buttons in a column are too
+           low for it; a name wider than its button ends in "…". */
+        .player-btn-name {
+            font-size: clamp(13px, (100cqh / var(--players) - var(--col-gap) - 4px) / 1.3, 24px);
+            line-height: 1.3; /* with the padding, the tails of letters such as g and J are not cut */
+            padding: 0 0.15em;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
 
-        .btn-a { background: var(--color-light); color: var(--color-light-text); }
-        .btn-b { background: var(--color-dark); color: var(--color-dark-text); }
+        .btn-a { background: var(--color-light); color: var(--color-light-text); border-color: var(--edge-light); }
+        .btn-b { background: var(--color-dark); color: var(--color-dark-text); border-color: var(--edge-dark); }
+        .no-assist-btn { background: var(--surface); color: var(--text); border: 2px dashed var(--text-soft); }
+
+        .own-goal-btn, .cancel-full-btn {
+            min-height: 0;
+            border-radius: var(--radius);
+            font-size: 1.15rem;
+            font-weight: bold;
+            line-height: 1.2;
+            overflow-wrap: anywhere;
+            cursor: pointer;
+            padding: var(--space-1) var(--space-2);
+        }
+        .own-goal-btn {
+            flex: 2 1 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-1);
+            background: var(--rust-deep);
+            color: var(--amber-soft);
+            border: 2px solid var(--amber-line);
+        }
+        .own-goal-btn small { font-size: var(--fs-body); }
+        .cancel-full-btn { flex: 1 1 0; background: transparent; color: var(--red-text); border: 1px solid var(--red-line); }
+
+        /* A phone on its side: the score on the left, the players on the right. */
+        @media (orientation: landscape) and (max-height: 500px) {
+            .players-tab { display: grid; grid-template-columns: 2fr 3fr; grid-template-rows: auto auto 1fr; column-gap: var(--space-3); }
+            .player-grid { grid-column: 2; grid-row: 1 / -1; }
+            .instruction { font-size: min(1.1rem, 65vw / var(--chars)); }
+        }
 
         /* ── TABS: the view above, the bar at the bottom (css/tokens.css) ── */
         .tab-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
         .tab-bar { margin: var(--space-2) -12px 0; }
 
-
-
-
-        #event-list {
-            padding: 6px 10px;
-        }
-
+        /* ── RESULTS ─────────────────────────────────────── */
         .event-log {
-            font-size: 1.05rem;
-            color: var(--text);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-3);
+            min-height: 60px;
+            padding: var(--space-2) 0 var(--space-2) var(--space-3);
             border-bottom: 1px solid var(--border);
-            padding: var(--space-2) var(--space-1);
-            display: flex;
-            align-items: center;
-            min-height: 44px;
         }
+        .event-time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .event-team { width: 8px; height: 40px; border: 1px solid; border-radius: 3px; }
+        .team-a .event-team { background: var(--color-light); border-color: var(--edge-light); }
+        .team-b .event-team { background: var(--color-dark); border-color: var(--edge-dark); }
+        .event-text { flex: 1; min-width: 0; }
+        .event-scorer, .event-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .event-scorer { font-size: 1.05rem; font-weight: bold; }
+        .event-detail { font-size: var(--fs-body); color: var(--text-muted); }
+        .event-detail.own-goal { color: var(--amber-text); }
+        .menu-btn { background: transparent; border: none; border-radius: var(--radius); color: var(--text-muted); cursor: pointer; }
+        .menu-btn[aria-expanded="true"] { color: var(--text); background: var(--surface-2); }
 
-        .truncate-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            flex: 0 1 auto;
+        .goal-menu { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); padding-right: var(--space-3); }
+        .goal-menu label { flex: 1 1 120px; min-width: 0; font-size: var(--fs-meta); color: var(--text-muted); }
+        .goal-menu select {
+            display: block; width: 100%; min-height: 44px; margin-top: var(--space-1); padding: 0 var(--space-2);
+            color: var(--text); background: var(--bg);
+            border: 1px solid var(--border-strong); border-radius: var(--radius);
         }
-
-        .event-log:last-child { border-bottom: none; }
-
-        .event-log.team-a {
-            border-left: 4px solid var(--color-light);
-            background: color-mix(in srgb, var(--color-light) 14%, transparent);
-        }
-        .event-log.team-b {
-            border-left: 4px solid var(--color-dark);
-            background: color-mix(in srgb, var(--color-dark) 14%, transparent);
-        }
-
-        .event-time {
-            font-size: var(--fs-meta);
-            color: var(--text-muted);
-            flex-shrink: 0;
-        }
-
-        .player-chip {
-            display: flex; align-items: center; gap: 2px; justify-content: center;
-            background: var(--bg); border: 1px solid var(--border-strong);
-            border-radius: var(--radius-sm); padding: 6px var(--space-1);
-            font-size: 1rem; font-weight: 600; cursor: pointer;
-            color: var(--text); white-space: nowrap; width: 100%;
-            line-height: 1.4; box-sizing: border-box;
-        }
-        .player-chip.active { border-color: var(--color-dark-text); background: var(--color-dark); }
-        .player-chip .chevron {
-            display: flex;
-            color: var(--text-muted);
-            flex-shrink: 0;
-        }
-        .player-chip:hover { background: var(--surface); }
-
-        .cancel-full-btn {
-            background: var(--red-bright); flex: 1; height: 100%; width: 100%;
-            border: none; border-radius: var(--radius-sm); color: var(--on-color);
-            font-size: clamp(1.3rem, 6.5vw, 1.7rem); font-weight: bold; cursor: pointer;
-            padding: 0; min-height: 44px;
-        }
-        .cancel-full-btn:hover { background: var(--red-bright-hover); }
-        .cancel-split-col {
-            display: flex;
-            flex-direction: column;
-            gap: var(--space-1);
-            width: 100%;
-            height: 100%;
-        }
-        .own-goal-btn {
-            flex: 1; width: 100%; border: none; border-radius: var(--radius-sm);
-            font-size: clamp(1.3rem, 6.5vw, 1.7rem); font-weight: bold; line-height: 1.2;
-            cursor: pointer; padding: var(--space-1) 0; min-height: 44px;
-        }
-        .own-goal-badge {
-            background: color-mix(in srgb, var(--red-line) 15%, transparent);
-            border: 1px solid var(--red-line);
-            border-radius: var(--radius-sm);
-            padding: var(--space-1) var(--space-2);
-            font-size: var(--fs-meta);
-            color: var(--red-text);
-            white-space: nowrap;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
         .delete-btn {
-            background: transparent; border: none; color: var(--red-line);
-            cursor: pointer; flex-shrink: 0; padding: 0;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            min-height: 44px; padding: 0 var(--space-3); margin-left: auto;
+            font-size: var(--fs-body); font-weight: bold;
+            color: var(--red-text); background: transparent;
+            border: 1px solid var(--red-line); border-radius: var(--radius); cursor: pointer;
         }
-        .delete-btn:hover { background: color-mix(in srgb, var(--red-line) 10%, transparent); border-radius: var(--radius-sm); }
-
-        .event-log.editing { flex-wrap: wrap; align-items: flex-start; }
-
-        .picker-dropdown {
-            background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius);
-            padding: var(--space-1); margin-top: var(--space-1);
-            max-height: 180px; overflow-y: auto;
-            width: 100%;
-            box-shadow: 0 4px 16px var(--shadow);
-        }
-        .picker-item {
-            padding: 6px 10px; border-radius: var(--radius-sm); font-size: 1rem;
-            cursor: pointer; color: var(--text);
-        }
-        .picker-item:active { background: var(--surface-2); }
-        .picker-item.selected { background: var(--blue-strong); }
-        .picker-item.no-assist { color: var(--amber-text); }
+        .no-events { padding: var(--space-6); text-align: center; color: var(--text-muted); }
 
         .save-btn {
-            display: block;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-2);
             width: 100%;
-            padding: 14px;
+            min-height: 56px;
+            padding: var(--space-2) var(--space-3);
             font-size: 1.2rem;
             font-weight: bold;
             color: var(--on-color);
@@ -289,58 +308,91 @@
         .timer-tab {
             flex: 1;
             min-height: 0;
+            overflow-y: auto;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: var(--space-4);
+            gap: var(--space-3);
         }
 
+        .timer-card {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-4);
+            flex-shrink: 0;
+            padding: var(--space-4);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+        }
+
+        .timer-card-title { display: flex; align-items: center; gap: var(--space-2); font-size: 1.05rem; font-weight: bold; }
+        .timer-card-title .icon { color: var(--amber-text); }
+        .hourwarn-card .timer-card-title .icon { color: var(--link); }
+
         .timer-countdown, .timer-step-value {
-            font-size: clamp(3rem, 18vw, 5rem);
+            font-size: clamp(3rem, 22vw, 6rem);
             font-weight: bold;
             line-height: 1;
             font-variant-numeric: tabular-nums;
             text-align: center;
         }
 
-        .timer-stepper {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: clamp(var(--space-2), 4vw, var(--space-6));
-            width: 100%;
-        }
+        .timer-stepper { display: flex; align-items: center; justify-content: center; gap: var(--space-4); }
+        .timer-step-value { min-width: 2.1em; }
+        .timer-step-value small { font-size: 1.2rem; font-weight: normal; color: var(--text-muted); margin-left: 6px; }
 
         .timer-step {
             flex-shrink: 0;
-            width: clamp(48px, 13vw, 64px);
-            height: clamp(48px, 13vw, 64px);
-            font-size: clamp(1.6rem, 6vw, 2.2rem);
-            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 56px;
+            height: 56px;
             color: var(--text); background: var(--surface-2);
-            border: none; border-radius: var(--radius-lg); cursor: pointer;
+            border: 1px solid var(--border-strong); border-radius: var(--radius-lg); cursor: pointer;
         }
-
-        .timer-step-value small {
-            font-size: clamp(0.9rem, 4.5vw, 1.5rem);
-            color: var(--text-muted);
-            margin-left: 6px;
-        }
+        .timer-step:disabled { opacity: 0.4; cursor: not-allowed; }
 
         .timer-btn {
-            width: 100%; max-width: 320px;
-            padding: var(--space-4);
-            font-size: 1.2rem; font-weight: bold;
+            display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+            min-height: 56px;
+            padding: 0 var(--space-4);
+            font-size: 1.15rem; font-weight: bold;
             color: var(--on-color); border: none; border-radius: var(--radius); cursor: pointer;
         }
-        .timer-btn-start { background: var(--green); }
         .timer-btn-reset { background: var(--amber); }
         .timer-sound-btn { background: var(--sky-strong); }
-        /* Main action ~4/5, test-sound ~1/5. flex-basis 0 overrides .timer-btn's width:100%. */
-        .timer-btn-row { display: flex; gap: var(--space-2); width: 100%; max-width: 320px; }
-        .timer-btn-row .timer-btn { flex: 4 1 0; min-width: 0; }
-        .timer-btn-row .timer-test-btn { flex: 1 1 0; padding: var(--space-4) 0; background: var(--surface-2); }
+        .timer-btn-row { display: flex; gap: var(--space-2); }
+        .timer-btn-start { flex: 1; min-width: 0; background: var(--green); }
+        .timer-test-btn { flex: 0 0 56px; padding: 0; background: var(--surface-2); border: 1px solid var(--border-strong); }
+
+        /* The alert's minutes and switch, smaller than the keeper change above. */
+        .hourwarn-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); color: var(--text-soft); }
+        .hourwarn-card .timer-stepper { gap: var(--space-1); flex-shrink: 0; }
+        .hourwarn-card .timer-step { width: 44px; height: 44px; }
+        .hourwarn-card .timer-step-value { font-size: 1.4rem; min-width: 3.2em; }
+        .hourwarn-card .timer-step-value small { font-size: var(--fs-meta); margin-left: 3px; }
+        .hourwarn-next { font-size: var(--fs-body); color: var(--text-muted); }
+
+        .switch {
+            flex: 1;
+            display: flex; align-items: center; justify-content: space-between;
+            min-height: 56px;
+            padding: 0 var(--space-4);
+            font-size: 1rem; font-weight: bold;
+            color: var(--text); background: transparent;
+            border: 1px solid var(--border-strong); border-radius: var(--radius); cursor: pointer;
+        }
+        .switch-track { width: 48px; height: 28px; padding: 3px; border-radius: var(--radius-full); background: var(--border-strong); }
+        .switch-track::before { content: ''; display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--text); }
+        .switch[aria-checked="true"] .switch-track { background: var(--green); }
+        .switch[aria-checked="true"] .switch-track::before { margin-left: 20px; }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            .timer-tab { flex-direction: row; align-items: flex-start; }
+            .timer-card { flex: 1; min-width: 0; gap: var(--space-2); padding: var(--space-3); }
+            .timer-countdown, .timer-step-value { font-size: 4rem; }
+        }
 
         /* Added to <body> by flashApp() only while flashing, then removed —
            no permanent top layer to leave compositing ghosts on reload. */
@@ -362,14 +414,8 @@
             position: fixed;
             inset: 0;
             z-index: 9000;
-            background: var(--bg);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 3vh;
-            padding: 0 4vw;
-            box-sizing: border-box;
+            background: #000; /* an OLED screen turns black pixels off */
+            padding: 16px; /* more than idleShift moves the screen */
             cursor: pointer;
             font-weight: bold;
             font-variant-numeric: tabular-nums;
@@ -378,29 +424,60 @@
         }
         /* Children are rebuilt every second; keep the click target on the stable overlay. */
         #idle-overlay * { pointer-events: none; }
-        /* Sized to fill the width on portrait phones; the vh caps keep the three rows
-           (~37 + 12 + 34 vh plus gaps; digits have little built-in leading) inside short landscape screens. */
-        .idle-minute { font-size: min(58vw, 46vh); line-height: 0.8; }
-        .idle-countdown { display: flex; align-items: center; gap: 0.15em; font-size: min(26vw, 12vh); line-height: 1; color: var(--amber-soft); }
-        .idle-score { display: flex; gap: 4vw; }
+        .idle-screen {
+            height: 100%;
+            display: grid;
+            grid-template: "clock clock" 2fr "keeper keeper" 1fr "a b" 2fr "hint hint" auto / 1fr 1fr;
+            gap: 1vh 14px;
+            align-items: center;
+            justify-items: center;
+        }
+        .idle-clock { grid-area: clock; font-size: min(50vw, 32vh); line-height: 1; white-space: nowrap; }
+        .idle-hour { font-size: 0.38em; color: var(--text-muted); opacity: 0.7; }
+        .idle-keeper {
+            grid-area: keeper;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 24px;
+            color: var(--amber-soft);
+            border: 2px solid var(--amber);
+            border-radius: var(--radius-full);
+        }
+        .idle-countdown { font-size: min(13vw, 8vh); line-height: 1.1; }
+        .idle-team { width: 100%; min-width: 0; }
+        .idle-team-a { grid-area: a; }
+        .idle-team-b { grid-area: b; }
         .idle-goals {
-            min-width: 1.2em;
-            padding: 0 0.1em;
-            text-align: center;
-            font-size: min(30vw, 34vh);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: min(44vw, 26vh);
+            margin-top: var(--space-2);
+            font-size: min(34vw, 23vh);
             line-height: 1;
-            border: 3px solid var(--border);
+            border-width: 3px;
+            border-style: solid;
             border-radius: var(--radius-lg);
         }
-        .idle-goals-a { background: var(--color-light); color: var(--color-light-text); }
-        .idle-goals-b { background: var(--color-dark); color: var(--color-dark-text); }
+        .idle-hint { grid-area: hint; font-size: var(--fs-body); font-weight: normal; color: var(--text-muted); }
+
+        /* On its side, the clock goes between the two scores. */
+        @media (orientation: landscape) {
+            .idle-screen { grid-template: "a clock b" 1fr "a keeper b" auto "a hint b" 1fr / 1fr 1fr 1fr; }
+            .idle-clock { font-size: min(18vw, 44vh); align-self: end; }
+            .idle-hint { align-self: start; padding-top: var(--space-3); }
+            .idle-keeper-label { display: none; }
+            .idle-countdown { font-size: min(7vw, 14vh); }
+            .idle-goals { height: 62vh; font-size: min(22vw, 54vh); }
+        }
 
         .timer-pill {
             display: inline-flex;
             align-items: center;
             gap: var(--space-1);
-            margin-left: var(--space-2);
-            padding: 2px 10px;
+            min-height: 44px;
+            padding: 2px 14px;
             font-size: var(--fs-body);
             font-weight: bold;
             font-variant-numeric: tabular-nums;
@@ -409,7 +486,6 @@
             border: none;
             border-radius: var(--radius-full);
             cursor: pointer;
-            vertical-align: middle;
         }
 
         .timer-pill-muted {
@@ -418,31 +494,6 @@
             animation: timer-pill-pulse 1.4s ease-in-out infinite;
         }
         @keyframes timer-pill-pulse { 50% { opacity: 0.55; } }
-
-        .timer-card {
-            width: 100%;
-            max-width: 320px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 14px;
-            padding: var(--space-4);
-            background: var(--surface);
-            border-radius: var(--radius-lg);
-            box-sizing: border-box;
-        }
-
-        .timer-card-title {
-            font-size: var(--fs-meta);
-            font-weight: bold;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--text-muted);
-            text-align: center;
-        }
-
-        .hourwarn-btn-off { background: var(--indigo); }
-        .hourwarn-btn-on { background: var(--rust); }
 
         /* ── NO MATCH / SUCCESS ──────────────────────────── */
         .no-match {
