@@ -722,6 +722,19 @@ describe('estadísticas tab', () => {
     // Each table as its rows, the cells of a row joined by a space.
     const tables = () => [...document.querySelectorAll('#tab-stats .stats-table')].map(table =>
         [...table.rows].map(row => [...row.cells].map(c => c.textContent.trim()).join(' ').trim()).join('|'));
+    const text = el => el.textContent.replace(/\s+/g, ' ').trim();
+    const chips = () => [...document.querySelectorAll('.season-chip')].map(text);
+    const pressed = () => text($('.season-chip[aria-pressed="true"]'));
+    const lists = selector => [...document.querySelectorAll(`${selector} li`)].map(text);
+    const leaders = () => [...document.querySelectorAll('.leader-card')].map(text);
+
+    it('names a tie on a leader card by its count', async () => {
+        const tied = scope('season', [line('p1', 'Ana', 2, 3, 0, null), line('p2', 'Bea', 2, 3, 0, null), line('p3', 'Carla', 2, 1, 0, null)]);
+        await open({ 'GET /api/stats': { ...REPLY, season_stats: tied } });
+        click('.tab-btn', 'Estadísticas');
+        await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
+        expect(leaders()).toEqual(['Más puntos Ana +2 6', 'Máx. goleador Ana +1 3']);
+    });
 
     it('shows the season and, on pick, a past season or all time, with no request for all time', async () => {
         const past = scope('season', [line('p3', 'Carla', 1, 1, 1, null)]);
@@ -731,19 +744,18 @@ describe('estadísticas tab', () => {
         });
         click('.tab-btn', 'Estadísticas');
         await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
-        expect([...$('#stats-season').options].map(o => o.textContent)).toEqual(['2026-27', '2025-26', 'Histórico']);
-        expect($('#stats-season').value).toBe('2026');
+        expect(chips()).toEqual(['2026-27', '2025-26', 'Histórico']);
+        expect(pressed()).toBe('2026-27');
         expect(tables()[0]).toContain('1 ▲ Ana 3 2 0 1 3 0 6');
         expect(tables()[0]).toContain('2 ▼ Bea 2 1 0 1 0 2 3');
-        expect(tables()[1]).toBe('Ana 3');
-        expect(tables()[2]).toBe('Bea 2');
-        expect(tables()[3]).toBe('Ana + Bea 2');
-        expect(tables()[4]).toBe('Ana + Bea 3');
-        $('#stats-season').value = '2025';
-        $('#stats-season').dispatchEvent(new Event('change'));
+        expect([...document.querySelectorAll('.standings tr.top')]).toHaveLength(2);
+        expect(lists('.bar-list')).toEqual(['Ana 3', 'Bea 2']);
+        expect(lists('.pair-list')).toEqual(['AB Ana + Bea2', 'AB Ana + Bea3']);
+        expect(leaders()).toEqual(['Más puntos Ana 6', 'Máx. goleador Ana 3', 'Máx. asistente Bea 2']);
+        click('.season-chip', '2025-26');
         await vi.waitFor(() => expect(tables()[0]).toContain('Carla'));
-        $('#stats-season').value = 'alltime';
-        $('#stats-season').dispatchEvent(new Event('change'));
+        expect(pressed()).toBe('2025-26');
+        click('.season-chip', 'Histórico');
         expect(tables()[0]).toContain('1 – Bea 6 5 0 1 1 4 15');
         expect(requests.filter(([route]) => route.startsWith('GET /api/stats'))).toHaveLength(2);
     });
@@ -811,9 +823,9 @@ describe('estadísticas tab', () => {
         await open({ 'GET /api/stats': REPLY });
         click('.tab-btn', 'Estadísticas');
         await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
-        const halves = [...document.querySelectorAll('.stats-halves > div')];
+        const halves = [...document.querySelectorAll('.stats-halves > div')].slice(0, 2);
         expect(halves.map(h => h.querySelector('.step-label').textContent)).toEqual(['Máximos goleadores', 'Máximos asistentes']);
-        expect($('#tab-stats button:not(.help-btn)')).toBeNull();
+        expect($('#tab-stats button:not(.help-btn):not(.season-chip)')).toBeNull();
     });
 
     it('says so when no meetup has finished, and has its help panel', async () => {

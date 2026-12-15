@@ -55,10 +55,13 @@ copiarlo o corregirlo — ver [paso 6](workflow.es.md#6-ver-estadísticas).
 
 La clasificación, los máximos goleadores y asistentes, las conexiones letales y las parejas
 ganadoras de una temporada o de todo el histórico, con el cambio de posición desde la
-convocatoria anterior, a partir de las convocatorias terminadas. Un selector lista las
-temporadas con convocatorias terminadas, de la más reciente a la más antigua, y luego
+convocatoria anterior, a partir de las convocatorias terminadas. Una fila de botones lista
+las temporadas con convocatorias terminadas, de la más reciente a la más antigua, y luego
 "Histórico"; se abre en la temporada actual, o en la más reciente con convocatorias
-terminadas. Los números son los de la imagen de estadísticas y los de `/meetup_stats` de
+terminadas. Tres tarjetas nombran a los líderes en puntos, goles y asistencias, con "+N"
+cuando N jugadores más comparten el primer puesto. La clasificación resalta a los tres
+primeros; goleadores y asistentes se muestran como barras, y las parejas con las iniciales
+de cada jugador. Los números son los de la imagen de estadísticas y los de `/meetup_stats` de
 Telegram. Los partidos jugados, victorias, empates, derrotas, goles, asistencias y puntos de cada
 jugador salen en la clasificación, de la temporada o de todo el histórico. No necesita un
 bot de Telegram.

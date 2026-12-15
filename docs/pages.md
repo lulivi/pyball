@@ -51,9 +51,12 @@ into its rounds and goals with the actions to share, copy or correct it — see
 ### Stats
 
 The standings, top scorers and assisters, chemistry pairs and winning pairs of a season or of
-all time, with the rank change since the meetup before, from the finished meetups. A picker
-lists the seasons that have finished meetups, newest first, then "All time"; it opens on the
-current season, or the newest one with finished meetups. The numbers are those of the stats
+all time, with the rank change since the meetup before, from the finished meetups. A row of
+chips lists the seasons that have finished meetups, newest first, then "All time"; it opens
+on the current season, or the newest one with finished meetups. Three cards name the
+leaders in points, goals and assists, with "+N" when N more players share the lead. The
+standings tint the top three; scorers and assisters show as bars, and the pairs with each
+player's initials. The numbers are those of the stats
 image and of Telegram's `/meetup_stats`. Each player's matches played, wins, draws, losses, goals,
 assists and points show in the standings, for the season or for all time. It needs no
 Telegram bot.

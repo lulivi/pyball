@@ -179,7 +179,7 @@ never needs this — it closes itself the moment its one match finishes.
   `⚪ White (1W 1D 0L)`), then each round shows just its score and its own events list.
   Telegram's post-match message uses this same format.
 - **`/manage` → "Stats" tab:** the season's standings, top scorers and assisters, chemistry
-  pairs and winning pairs, with a picker for past seasons and for all time. Each player's record, goals and
+  pairs and winning pairs, with chips for past seasons and for all time. Each player's record, goals and
   assists show in the standings. It works with no Telegram bot. In "Players", "Card" in the ⋮ menu
   of a player opens their card: the same numbers for each of the latest five seasons and for all time, to see how they
   evolve, with "All seasons" for the older ones.
