@@ -53,12 +53,12 @@ function initials(name) {
     return name.split(/\s+/).slice(0, 2).map(word => [...word][0] ?? '').join('').toUpperCase();
 }
 
-// Each pair with both players' initials, their names and its count.
+// Each pair with both players' initials, their names, one per line, and its count.
 function buildPairs(pairs, a, b) {
     const rows = pairs.map(p => {
         const [first, second] = [p[`${a}_name`], p[`${b}_name`]];
         return `<li><span class="avatars" aria-hidden="true"><span>${escHtml(initials(first))}</span><span>${escHtml(initials(second))}</span></span>
-          <span class="pair-names">${escHtml(first)} + ${escHtml(second)}</span><span class="num">${p.count}</span></li>`;
+          <span class="pair-names"><span>${escHtml(first)}</span><span>${escHtml(second)}</span></span><span class="num">${p.count}</span></li>`;
     });
     return `<ol class="pair-list">${rows.join('')}</ol>`;
 }

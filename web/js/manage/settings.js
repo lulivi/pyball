@@ -4,10 +4,10 @@ import { has, t } from '../i18n.js';
 import { icon } from '../icons.js';
 import { escHtml } from './views.js';
 
-// Each team color and its background, as the core's COLOR_PALETTE draws them.
+// Each team color and its emoji, as in the core's COLOR_PALETTE.
 const COLORS = {
-    white: '#e4e4e7', black: '#27272a', red: '#b91c1c', orange: '#ea580c', yellow: '#fbbf24',
-    green: '#16a34a', blue: '#1d4ed8', purple: '#7e22ce', brown: '#92400e',
+    white: '⚪', black: '⚫', red: '🔴', orange: '🟠', yellow: '🟡',
+    green: '🟢', blue: '🔵', purple: '🟣', brown: '🟤',
 };
 // The form's inputs that save something, each counted once when it changes.
 const SAVED = '[data-key], [data-colors], [data-plugin], [data-field]';
@@ -41,12 +41,9 @@ function render() {
     update();
 }
 
-// Paint each color's swatch and show the bar with how many fields changed, if any.
+// Show the bar with how many fields changed, if any.
 function update() {
     const form = document.getElementById('settings-form');
-    form.querySelectorAll('[data-colors]').forEach(el => {
-        el.previousElementSibling.previousElementSibling.style.backgroundColor = COLORS[el.value] ?? 'transparent';
-    });
     const count = [...form.querySelectorAll(SAVED)].filter(el => el.value !== el.dataset.initial).length;
     const bar = document.getElementById('settings-bar');
     bar.hidden = count === 0 && !document.getElementById('settings-result').textContent;
@@ -106,11 +103,10 @@ function buildForm({ core, plugins, forms = {} }) {
     const days = [1, 2, 3, 4, 5, 6, 7].map(d => `<option value="${d}"${
         Number(shown('default_week_day')) === d ? ' selected' : ''}>${t(`manage.settings.day.${d}`)}</option>`);
     const picked = colors(shown('team_colors'));
-    const colorRows = [0, 1, 2].map(i => `<label class="color-row"><span class="swatch" aria-hidden="true"></span>
-      <span>${t('manage.settings.team', { number: i + 1 })}</span>
+    const colorRows = [0, 1, 2].map(i => `<label class="color-row"><span>${t('manage.settings.team', { number: i + 1 })}</span>
       <select class="search-box" data-colors="${i}"${lock('team_colors')}>
-      ${i === 2 ? `<option value="">${t('manage.settings.no_color')}</option>` : ''}${Object.keys(COLORS).map(c =>
-        `<option value="${c}"${picked[i] === c ? ' selected' : ''}>${t(`manage.settings.color.${c}`)}</option>`).join('')}
+      ${i === 2 ? `<option value="">${t('manage.settings.no_color')}</option>` : ''}${Object.entries(COLORS).map(([c, emoji]) =>
+        `<option value="${c}"${picked[i] === c ? ' selected' : ''}>${emoji} ${t(`manage.settings.color.${c}`)}</option>`).join('')}
       </select></label>`).join('');
     const locale = String(shown('locale') ?? '').replace(/[.@].*$/, '');
     const own = Object.entries(plugins).map(([name, source]) => `<details class="fold plugin-row">
