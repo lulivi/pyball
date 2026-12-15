@@ -121,10 +121,14 @@ aplica solo los ajustes editables, con las mismas comprobaciones que un guardado
 
 La página de marcador, abierta en el dispositivo que lleva el partido en directo.
 
-Tras 20 segundos sin tocarla, la página pasa a una pantalla de reposo: el minuto actual
-de la hora en grande (p. ej. `47'`), la cuenta atrás hasta el siguiente cambio de
-portero si el cronómetro está en marcha, y el marcador con el color de cada equipo.
-Toca en cualquier sitio para volver. Nunca aparece al corregir un resultado pasado.
+La pantalla sigue encendida mientras se muestra un partido, hasta guardar su última ronda.
+
+Tras 20 segundos sin tocarla, la página pasa a una pantalla de reposo, negra para ahorrar
+batería: la hora con los minutos en grande (las horas se ven atenuadas), la cuenta atrás
+del "Cambio de portero" si su cronómetro está en marcha, y el marcador sobre el color de
+cada equipo. Con el móvil en horizontal, el reloj queda entre los dos resultados. Todo se
+mueve unos píxeles cada minuto, para que nada se quede marcado en la pantalla. Toca en
+cualquier sitio para volver. Nunca aparece al corregir un resultado pasado.
 
 Bajo la fecha del partido, tres pestañas:
 
@@ -143,7 +147,7 @@ Dos tarjetas:
 
 El botón de altavoz de cada tarjeta reproduce su sonido para comprobar el volumen; el del
 cambio de portero se oculta mientras corre. El primer toque es además lo que habilita el
-sonido en el móvil, y el cronómetro mantiene la pantalla encendida mientras corre. Los dos
+sonido en el móvil. Los dos
 son locales del dispositivo (no se comparten con otros `/match`) y sobreviven a recargar la
 página. La pestaña se oculta al corregir un resultado pasado, y muestra el marcador arriba a
 la derecha. Mientras el cronómetro

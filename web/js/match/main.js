@@ -8,7 +8,7 @@ import {
 } from './state.js';
 import * as actions from './actions.js';
 import {
-    completedCycles, clampMinutes, playCue, requestWakeLock, startAudio,
+    completedCycles, clampMinutes, playCue, requestWakeLock, releaseWakeLock, startAudio,
     remainingMs, formatCountdown, hourWarnFireAt, playHourCue, nextHourWarn, clockTime,
 } from './timer.js';
 import {
@@ -69,7 +69,6 @@ function adoptSaved(savedState, savedTeams) {
         editingEvent: null, saveArmed: false, saving: false, saveError: null,
     });
     if (store.get().timerRunning || store.get().hourWarnEnabled) {
-        requestWakeLock();
         // A reload re-locks audio; the next real tap anywhere unlocks it.
         // Use 'click' (not 'pointerdown') — Chromium/Brave on Android only
         // grants the audio unlock from click/pointerup, not pointerdown.
@@ -231,8 +230,8 @@ document.addEventListener('click', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
+    syncWakeLock();
     if (document.visibilityState === 'visible' && (store.get().timerRunning || store.get().hourWarnEnabled)) {
-        requestWakeLock();
         if (store.get().audioArmed) startAudio();
         renderApp();
     }
@@ -245,7 +244,15 @@ if ('serviceWorker' in navigator && !window.PyBallApp) {
         .catch(err => console.warn('SW registration failed:', err));
 }
 
+// Keep the screen on while a live match shows. Every tick calls it: the browser drops the
+// lock each time the page is hidden.
+function syncWakeLock() {
+    if (!isMatchShown()) releaseWakeLock();
+    else if (document.visibilityState === 'visible') requestWakeLock();
+}
+
 function timerTick() {
+    syncWakeLock();
     refreshIdle();
     const s = store.get();
     const now = Date.now();

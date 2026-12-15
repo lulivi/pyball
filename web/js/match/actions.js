@@ -4,9 +4,7 @@ import {
 import { post, put } from '../api.js';
 import { t as tr } from '../i18n.js';
 import { icon } from '../icons.js';
-import {
-    startAudio, requestWakeLock, releaseWakeLock, clampMinutes, clockTime, hourWarnFireAt,
-} from './timer.js';
+import { startAudio, clampMinutes, clockTime, hourWarnFireAt } from './timer.js';
 
 let _saveArmTimer = null;
 
@@ -21,7 +19,6 @@ export function startTimer() {
     store.set({
         timerRunning: true, timerStartedAt: Date.now(), lastCycleFired: 0, audioArmed: true,
     });
-    requestWakeLock();
 }
 
 // Unlock audio from a user gesture after a reload re-locked it — wired to the
@@ -35,7 +32,6 @@ export function armAudio() {
 export function resetTimer() {
     if (!store.get().timerRunning) return;
     store.set({ timerRunning: false, timerStartedAt: null, lastCycleFired: 0 });
-    if (!store.get().hourWarnEnabled) releaseWakeLock();
 }
 
 export function setTimerMinutes(delta) {
@@ -47,7 +43,6 @@ export function toggleHourWarn() {
     const enabling = !store.get().hourWarnEnabled;
     if (enabling) {
         startAudio();
-        requestWakeLock();
         store.set({
             hourWarnEnabled: true, audioArmed: true,
             // Turned on with the hour about to end, it waits for the next one.
@@ -56,7 +51,6 @@ export function toggleHourWarn() {
         return;
     }
     store.set({ hourWarnEnabled: false });
-    if (!store.get().timerRunning) releaseWakeLock();
 }
 
 export function setHourWarnMinutes(delta) {

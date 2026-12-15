@@ -306,21 +306,34 @@ function renderStaleMatchChoice(oldDateLabel, onKeep, onFresh) {
     document.getElementById('stale-fresh').addEventListener('click', onFresh, { once: true });
 }
 
-// Content of the idle overlay (see main.js): current wall-clock minute, the
-// rotation countdown when the timer runs, and the score in team colours.
+// How far the idle screen sits from its centre at `minute`, in px: a few steps that change
+// every minute, so no pixel of an OLED screen stays lit for a whole match.
+function idleShift(minute) {
+    return [(minute % 5 - 2) * 3, (Math.floor(minute / 5) % 5 - 2) * 3];
+}
+
+// Content of the idle overlay (see main.js): the clock, its hour dimmed so the minute is not
+// read as the match's, the keeper change when its timer runs, and the score.
 function renderIdleScreen() {
-    const state = store.get();
-    const now = new Date();
-    const minute = String(now.getMinutes()).padStart(2, '0');
-    const countdown = state.timerRunning
-        ? `<div class="idle-countdown">${icon('timer', '0.8em')}${formatCountdown(remainingMs(state.timerStartedAt, state.timerMinutes, now.getTime()))}</div>`
+    const { timerRunning, timerStartedAt, timerMinutes } = store.get();
+    const now = Date.now();
+    const [hour, minute] = clockTime(now).split(':');
+    const [x, y] = idleShift(Number(minute));
+    const keeper = timerRunning
+        ? `<div class="idle-keeper">${icon('repeat', '1.6em')}<span class="idle-keeper-label">${tr('match.timer.title')}</span><span class="idle-countdown">${formatCountdown(remainingMs(timerStartedAt, timerMinutes, now))}</span></div>`
         : '';
+    const team = (id, name) => `
+            <div class="idle-team idle-team-${id}">
+                <div class="team-name">${escHtml(name)}</div>
+                <div class="idle-goals score-${id}">${getGoals(id.toUpperCase())}</div>
+            </div>`;
     return `
-        <div class="idle-minute">${minute}'</div>
-        ${countdown}
-        <div class="idle-score">
-            <span class="idle-goals idle-goals-a">${getGoals('A')}</span>
-            <span class="idle-goals idle-goals-b">${getGoals('B')}</span>
+        <div class="idle-screen" style="transform:translate(${x}px, ${y}px)">
+            <div class="idle-clock"><span class="idle-hour">${hour}:</span><span class="idle-minute">${minute}</span></div>
+            ${keeper}
+            ${team('a', ctx.nameA)}
+            ${team('b', ctx.nameB)}
+            <div class="idle-hint">${tr('match.idle.hint')}</div>
         </div>`;
 }
 

@@ -338,6 +338,56 @@ describe('tab bar', () => {
     });
 });
 
+describe('screen wake lock', () => {
+    let locks;
+
+    beforeEach(() => {
+        locks = { held: 0 };
+        navigator.wakeLock = {
+            request: vi.fn(async () => {
+                locks.held += 1;
+                return { addEventListener() {}, release() { locks.held -= 1; } };
+            }),
+        };
+    });
+
+    afterEach(() => { delete navigator.wakeLock; });
+
+    it('holds it while the match shows, timer or not, until it is saved', async () => {
+        await open(FRESH_URL, { [`POST ${RESULT}`]: {} });
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(locks.held).toBe(1);
+        expect(navigator.wakeLock.request).toHaveBeenCalledTimes(1);
+        click('.tab-btn', 'Tiempo');
+        click('.timer-btn-start');
+        click('.timer-btn-reset');
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(locks.held).toBe(1);
+        click('.tab-btn', 'Resultados');
+        click('#save-btn');
+        click('#save-btn');
+        await vi.advanceTimersByTimeAsync(1000);
+        expect($('.success-banner')).not.toBeNull();
+        expect(locks.held).toBe(0);
+    });
+
+    it('leaves the screen alone with no match', async () => {
+        await open('/match');
+        await vi.advanceTimersByTimeAsync(2000);
+        expect($('.no-match')).not.toBeNull();
+        expect(navigator.wakeLock.request).not.toHaveBeenCalled();
+    });
+
+    it('leaves the screen alone while correcting a past match', async () => {
+        await open(`/match?edit=1&date=${encodeURIComponent(DATE)}`, {
+            [`GET /api/matches/${encodeURIComponent(DATE)}/events`]: { ...ACTIVE, events: [GOAL] },
+        });
+        await vi.advanceTimersByTimeAsync(2000);
+        expect($('.tab-bar')).not.toBeNull();
+        expect(navigator.wakeLock.request).not.toHaveBeenCalled();
+    });
+});
+
 describe('timers', () => {
     it('counts down, flashes on each period and resets', async () => {
         await open(FRESH_URL);
@@ -400,7 +450,7 @@ describe('timers', () => {
         click('.player-btn', 'Bea');
         await vi.advanceTimersByTimeAsync(20000);
         expect($('#idle-overlay .idle-minute').textContent)
-            .toBe(`${String(new Date().getMinutes()).padStart(2, '0')}'`);
+            .toBe(String(new Date().getMinutes()).padStart(2, '0'));
         expect(texts('#idle-overlay .idle-goals')).toEqual(['1', '0']);
         $('#idle-overlay').click();
         expect($('#idle-overlay')).toBeNull();

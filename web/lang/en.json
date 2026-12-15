@@ -360,6 +360,7 @@
   "match.hourwarn.next": "Next: {time}",
   "match.hourwarn.switch": "Alert",
   "match.hourwarn.title": "End-of-match alert",
+  "match.idle.hint": "Tap anywhere to go back",
   "match.last_goal.assisted": "Goal {scorer}, assist {assistant}",
   "match.last_goal.goal": "Goal {scorer}",
   "match.last_goal.none": "No goals yet",

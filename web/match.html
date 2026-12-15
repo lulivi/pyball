@@ -414,14 +414,8 @@
             position: fixed;
             inset: 0;
             z-index: 9000;
-            background: var(--bg);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 3vh;
-            padding: 0 4vw;
-            box-sizing: border-box;
+            background: #000; /* an OLED screen turns black pixels off */
+            padding: 16px; /* more than idleShift moves the screen */
             cursor: pointer;
             font-weight: bold;
             font-variant-numeric: tabular-nums;
@@ -430,22 +424,53 @@
         }
         /* Children are rebuilt every second; keep the click target on the stable overlay. */
         #idle-overlay * { pointer-events: none; }
-        /* Sized to fill the width on portrait phones; the vh caps keep the three rows
-           (~37 + 12 + 34 vh plus gaps; digits have little built-in leading) inside short landscape screens. */
-        .idle-minute { font-size: min(58vw, 46vh); line-height: 0.8; }
-        .idle-countdown { display: flex; align-items: center; gap: 0.15em; font-size: min(26vw, 12vh); line-height: 1; color: var(--amber-soft); }
-        .idle-score { display: flex; gap: 4vw; }
+        .idle-screen {
+            height: 100%;
+            display: grid;
+            grid-template: "clock clock" 2fr "keeper keeper" 1fr "a b" 2fr "hint hint" auto / 1fr 1fr;
+            gap: 1vh 14px;
+            align-items: center;
+            justify-items: center;
+        }
+        .idle-clock { grid-area: clock; font-size: min(50vw, 32vh); line-height: 1; white-space: nowrap; }
+        .idle-hour { font-size: 0.38em; color: var(--text-muted); opacity: 0.7; }
+        .idle-keeper {
+            grid-area: keeper;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 24px;
+            color: var(--amber-soft);
+            border: 2px solid var(--amber);
+            border-radius: var(--radius-full);
+        }
+        .idle-countdown { font-size: min(13vw, 8vh); line-height: 1.1; }
+        .idle-team { width: 100%; min-width: 0; }
+        .idle-team-a { grid-area: a; }
+        .idle-team-b { grid-area: b; }
         .idle-goals {
-            min-width: 1.2em;
-            padding: 0 0.1em;
-            text-align: center;
-            font-size: min(30vw, 34vh);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: min(44vw, 26vh);
+            margin-top: var(--space-2);
+            font-size: min(34vw, 23vh);
             line-height: 1;
-            border: 3px solid var(--border);
+            border-width: 3px;
+            border-style: solid;
             border-radius: var(--radius-lg);
         }
-        .idle-goals-a { background: var(--color-light); color: var(--color-light-text); }
-        .idle-goals-b { background: var(--color-dark); color: var(--color-dark-text); }
+        .idle-hint { grid-area: hint; font-size: var(--fs-body); font-weight: normal; color: var(--text-muted); }
+
+        /* On its side, the clock goes between the two scores. */
+        @media (orientation: landscape) {
+            .idle-screen { grid-template: "a clock b" 1fr "a keeper b" auto "a hint b" 1fr / 1fr 1fr 1fr; }
+            .idle-clock { font-size: min(18vw, 44vh); align-self: end; }
+            .idle-hint { align-self: start; padding-top: var(--space-3); }
+            .idle-keeper-label { display: none; }
+            .idle-countdown { font-size: min(7vw, 14vh); }
+            .idle-goals { height: 62vh; font-size: min(22vw, 54vh); }
+        }
 
         .timer-pill {
             display: inline-flex;

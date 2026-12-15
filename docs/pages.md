@@ -111,10 +111,13 @@ the same checks as a save; **Import the data only** leaves `config.toml` as it i
 
 The scoreboard page, opened on whichever device is tracking the live match.
 
-After 20 seconds without a touch the page switches to an idle screen: the current
-minute of the hour in big digits (e.g. `47'`), the countdown to the next goalkeeper
-change if the rotation timer is running, and the score in each team's colour. Tap
-anywhere to go back. It never shows while editing a past result.
+The screen stays on while a match shows, until its last round is saved.
+
+After 20 seconds without a touch the page switches to an idle screen, black to save
+battery: the time with its minutes in big digits (the hour is dimmed), the "Keeper change"
+countdown if its timer is running, and the score on each team's colour. Held sideways, the
+clock sits between the two scores. Everything moves a few pixels each minute, so nothing
+burns into the screen. Tap anywhere to go back. It never shows while editing a past result.
 
 Below the match date, three tabs:
 
@@ -132,8 +135,8 @@ Two cards:
   minutes.
 
 The speaker button of each card plays its sound, so you can check the volume; the keeper
-change hides it while it runs. The first tap is also what unlocks sound on mobile,
-and the timer keeps the screen awake while it runs. Both are device-local (not shared with
+change hides it while it runs. The first tap is also what unlocks sound on mobile.
+Both are device-local (not shared with
 other `/match` devices) and survive a page reload. The tab is hidden while editing a past
 result, and shows the score at the top right.
 While it runs, a small countdown pill sits at the top right of the other tabs —

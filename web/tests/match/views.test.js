@@ -221,14 +221,29 @@ describe('other screens', () => {
         expect([onKeep.mock.calls.length, onFresh.mock.calls.length]).toEqual([1, 1]);
     });
 
-    it('draws the idle screen: minute, countdown when running, and score', () => {
+    it('draws the idle screen: clock, keeper change when running, teams and score', () => {
         store.set({ events: [GOAL] });
         document.body.innerHTML = renderIdleScreen();
-        expect($('.idle-minute').textContent).toBe("17'");
-        expect($('.idle-countdown')).toBeNull();
+        expect($('.idle-clock').textContent).toBe('20:17');
+        expect($('.idle-minute').textContent).toBe('17');
+        expect($('.idle-keeper')).toBeNull();
+        expect(texts('.team-name')).toEqual(['Red', 'Blue']);
         expect(texts('.idle-goals')).toEqual(['1', '0']);
+        expect($('.idle-hint').textContent).toBe('Toca en cualquier sitio para volver');
         store.set({ timerRunning: true, timerStartedAt: NOW - 60000 });
         document.body.innerHTML = renderIdleScreen();
-        expect($('.idle-countdown').textContent).toBe('5:00');
+        expect($('.idle-keeper').textContent).toBe('Cambio de portero5:00');
+    });
+
+    it('moves the idle screen a few px every minute, within its padding', () => {
+        const places = [...Array(60).keys()].map(minute => {
+            vi.setSystemTime(new Date(2026, 11, 2, 20, minute));
+            document.body.innerHTML = renderIdleScreen();
+            return $('.idle-screen').style.transform;
+        });
+        expect(places.every((place, i) => i === 0 || place !== places[i - 1])).toBe(true);
+        expect(new Set(places).size).toBe(25);
+        const px = places.flatMap(place => place.match(/-?\d+/g).map(Number));
+        expect([Math.min(...px), Math.max(...px)]).toEqual([-6, 6]);
     });
 });
