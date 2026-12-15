@@ -202,7 +202,6 @@
   .diff-add { color: var(--green-text); background: color-mix(in srgb, var(--green-line) 14%, transparent); }
   .diff-del { color: var(--red-soft); background: color-mix(in srgb, var(--red-line) 14%, transparent); }
   .diff-ctx { color: var(--text-muted); }
-  .fold-sub { font-size: var(--fs-xs); font-weight: bold; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 18px 0 var(--space-2); border-top: 1px solid var(--border); padding-top: 14px; }
   .stats-table { table-layout: fixed; width: 100%; border-collapse: collapse; margin-bottom: var(--space-3); font-size: var(--fs-meta); }
   .stats-table th { color: var(--text-muted); font-size: var(--fs-xs); text-align: left; }
   .stats-table td, .stats-table th { padding: var(--space-1) 6px; border-bottom: 1px solid var(--surface); }
@@ -233,8 +232,28 @@
   .card-table th:first-child { width: 5.5rem; }
   .stats-table .pts { color: var(--amber-text); font-weight: bold; }
   .data-help { font-size: var(--fs-body); color: var(--text-muted); margin: 0 0 10px; }
-  a.btn-sm { display: inline-block; text-decoration: none; margin-bottom: 18px; }
-  #tab-settings input[type=file] { color: var(--text-muted); font-size: var(--fs-input); }
+  a.btn-sm { display: inline-flex; align-items: center; text-decoration: none; }
+  .card { background: var(--surface); border-radius: var(--radius); padding: var(--space-3) 14px; margin-bottom: var(--space-3); }
+  .card-title { font-size: var(--fs-meta); font-weight: bold; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--space-3); }
+  .card .search-box { background: var(--bg); }
+  .card .edit-actions { margin: 0 0 var(--space-3); }
+  .file-btn { display: inline-flex; align-items: center; position: relative; }
+  .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .pin-note { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-1); font-weight: normal; text-transform: none; letter-spacing: 0; color: var(--amber-text); }
+  .stepper { display: flex; align-items: center; gap: var(--space-2); margin-top: 5px; }
+  .stepper .search-box { margin: 0; text-align: center; width: 5em; }
+  .stepper .icon-btn { border-radius: var(--radius); }
+  .color-row { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); font-size: var(--fs-body); color: var(--text-soft); }
+  .color-row > span:nth-child(2) { flex: none; width: 6.5em; }
+  .color-row .search-box { margin: 0; }
+  .color-row .swatch { width: 24px; height: 24px; }
+  .plugin-row { background: var(--bg); margin-bottom: var(--space-2); }
+  .plugin-row > summary { text-transform: none; letter-spacing: 0; font-size: var(--fs-body); }
+  .settings-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); width: min(456px, calc(100vw - 24px)); z-index: 15; display: flex; align-items: center; gap: var(--space-2); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: var(--space-2) var(--space-3); box-shadow: 0 4px 16px var(--shadow); font-size: var(--fs-body); }
+  .settings-bar[hidden] { display: none; }
+  .settings-bar > span { flex: 1; }
+  #settings-count { white-space: nowrap; }
+  body:has(.settings-bar:not([hidden])) { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
   #import-result { font-size: var(--fs-body); color: var(--emerald-text); }
   .add-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; }
 </style>
@@ -269,28 +288,24 @@
 <!-- ── TAB: SETTINGS — the settings, then export and import (js/manage/settings.js, backup.js) ─── -->
 <div id="tab-settings" role="tabpanel" aria-labelledby="tab-btn-settings" class="tab-view">
 <div data-help="settings" data-title="manage.tab.settings"></div>
-<details class="fold">
-  <summary data-i18n="manage.settings.title">Club settings</summary>
-  <div class="fold-body"><div id="settings-form"></div></div>
-</details>
-<details class="fold">
-  <summary data-i18n="manage.data.title">Export and import</summary>
-  <div class="fold-body">
-  <div class="step-label" data-i18n="manage.data.export_title">Export</div>
+<div id="settings-form"></div>
+<section class="card">
+  <h2 class="card-title" data-i18n="manage.data.title">Backup</h2>
   <p class="data-help" data-i18n="manage.data.export_help">Download the players, meetups and plugin data, with the club's settings.</p>
-  <a class="btn-sm primary" href="/api/export" download data-i18n="manage.data.export">Export</a>
+  <div class="edit-actions">
+    <a class="btn-sm primary" href="/api/export" download data-i18n="manage.data.export">Export</a>
+    <label class="btn-sm secondary file-btn"><span data-i18n="manage.data.import">Import…</span>
+      <input type="file" id="import-file" accept=".zip,application/zip" onchange="importData(this)"></label>
+  </div>
+  <p class="data-help" data-i18n="manage.data.import_help">Replace all the data with the one in an exported zip. The current data is saved in data/backups first.</p>
+  <div id="import-review"></div>
+  <p id="import-result"></p>
   <details class="advanced">
     <summary data-i18n="manage.data.advanced">Advanced</summary>
     <p class="data-help" data-i18n="manage.data.secrets_help">The export with secrets also holds the tokens and commands of config.toml: treat it like a password. It restores a whole server by hand, never through import.</p>
     <a class="btn-sm danger" href="/api/export/secrets" download onclick="confirmSecrets(event)" data-i18n="manage.data.export_secrets">Export with secrets</a>
   </details>
-  <div class="step-label" style="margin-top:20px;" data-i18n="manage.data.import_title">Import</div>
-  <p class="data-help" data-i18n="manage.data.import_help">Replace all the data with the one in an exported zip. The current data is saved in data/backups first.</p>
-  <input type="file" id="import-file" accept=".zip,application/zip" onchange="importData(this)">
-  <div id="import-review"></div>
-  <p id="import-result"></p>
-  </div>
-</details>
+</section>
 </div>
 
 <!-- The kept messages (js/i18n.js) before the first paint: the modules run after it, and

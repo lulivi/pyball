@@ -65,15 +65,18 @@ Telegram bot.
 
 The club's settings, then backup and moving a club, with no shell access.
 
-**Settings** edit `config.toml` from the page: a form for the club's keys of
-`[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `team_colors`,
-`locale`, `display_date_format`, `meetup_capacity`) and, for each declared plugin, its
-own keys: a form when it has a [settings schema](plugins/README.md#settings-schema), as
+**Settings** edit `config.toml` from the page, in cards: "Club" (`name`), "Default
+meetup" (`default_week_day`, `default_hour`, `location`, and `meetup_capacity` with − and +
+buttons), "Team colours" (`team_colors`, a picker per team with a swatch of its colour),
+"Language and dates" (`locale`, `display_date_format`) and "Plugins", one folded row per
+declared plugin with its own keys: a form when it has a [settings schema](plugins/README.md#settings-schema), as
 the bundled ones do, with any key the form leaves out as TOML under "Other keys"; else a
-TOML textbox. A field left empty removes its key. Saving checks the result with the same loader
+TOML textbox. A field left empty removes its key. Once a field changes, a bar above the
+tab bar counts the unsaved changes, with "Discard" and "Save and restart". Saving checks the result with the same loader
 that reads the file at startup, rewrites `config.toml` with its comments kept and restarts the
 listener and the plugins with it; the page then reloads. Invalid TOML, or a key that is not editable, is refused
-and changes nothing. A key set by a `PYBALL_*` variable shows as read-only: change it there.
+and changes nothing. A key set by a `PYBALL_*` variable shows as read-only with a lock and the variable's
+name: change it there.
 Not editable from `/manage`, so set in `config.toml`: `base_url`, `api_port`, `listen_address`, `data_dir`,
 `icons_dir`, every token, the alert settings, and each plugin's `command`, `scopes` and
 tokens, since `command` would let whoever holds the token run programs on the server.
@@ -81,6 +84,7 @@ The server restarts right after answering; if that restart fails, the file is pu
 log says why. If `config.toml` cannot be written (a read-only mount, a file another user owns), the page
 says why.
 
+The "Backup" card holds export and import.
 **Export** downloads a `.zip` with `data/`
 (plugin state included, `data/backups/` left out) and the club's keys of `config.toml`:
 never a token, `base_url`, a port, an alert, or a plugin's `command` or `scopes`. A comment on

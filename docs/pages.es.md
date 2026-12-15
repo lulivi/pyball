@@ -71,17 +71,21 @@ bot de Telegram.
 Los ajustes del club, y después la copia de seguridad y el traslado del club, sin acceso al
 servidor.
 
-Los **ajustes** editan `config.toml` desde la página: un formulario con las claves del club
-de `[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `team_colors`,
-`locale`, `display_date_format`, `meetup_capacity`) y, por cada plugin declarado, sus
-claves propias: un formulario si tiene un
+Los **ajustes** editan `config.toml` desde la página, en tarjetas: "Club" (`name`),
+"Convocatoria por defecto" (`default_week_day`, `default_hour`, `location`, y
+`meetup_capacity` con botones − y +), "Colores de los equipos" (`team_colors`, un selector
+por equipo con una muestra de su color), "Idioma y fechas" (`locale`,
+`display_date_format`) y "Plugins", una fila plegada por plugin declarado con sus claves
+propias: un formulario si tiene un
 [esquema de ajustes](plugins/README.es.md#esquema-de-ajustes), como los incluidos, con las
 claves que el formulario deja fuera, si las hay, como TOML en "Otras claves"; si no, un cuadro de texto
-TOML. Un campo vacío quita su clave. Al guardar se comprueba el
+TOML. Un campo vacío quita su clave. En cuanto cambia un campo, una barra sobre las
+pestañas cuenta los cambios sin guardar, con "Descartar" y "Guardar y reiniciar". Al guardar se comprueba el
 resultado con el mismo lector que carga el archivo al arrancar, se reescribe `config.toml`
 conservando sus comentarios y se reinician el listener y los plugins con él; después la página se recarga. Un TOML
 inválido, o una clave que no es editable, se rechaza y no cambia nada. Una clave fijada por
-una variable `PYBALL_*` aparece de solo lectura: cámbiala allí. No se editan desde `/manage`,
+una variable `PYBALL_*` aparece de solo lectura con un candado y el nombre de la variable:
+cámbiala allí. No se editan desde `/manage`,
 así que van en `config.toml`: `base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, todos los
 tokens, los ajustes de alertas y el `command`, los `scopes` y los tokens de cada plugin,
 porque `command` permitiría ejecutar programas en el servidor a quien tenga el token. El servidor se reinicia justo después de responder; si ese reinicio falla, el archivo vuelve
@@ -89,6 +93,7 @@ al estado anterior y el log dice por qué. Si no
 se puede escribir `config.toml` (un montaje de solo lectura, un archivo de otro usuario), la
 página dice por qué.
 
+La tarjeta "Copia de seguridad" reúne exportar e importar.
 **Exportar** descarga un
 `.zip` con `data/` (con el estado de los plugins, sin `data/backups/`) y las claves del club
 de `config.toml`: nunca un token, `base_url`, un puerto, una alerta, ni el `command` o los
