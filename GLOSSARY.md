@@ -65,6 +65,12 @@ meetup, the latest by default.
 **Player card** (_ficha de jugador_): one player's record, matches played, wins, draws,
 losses, goals and assists, for a season and for all time.
 
+**Keeper change** (_cambio de portero_): the moment a team swaps its goalkeeper, which
+`/match` can call at a fixed interval.
+
+**End-of-match alert** (_aviso de fin de partido_): the sound `/match` plays some minutes
+before every clock hour, when the booked pitch runs out.
+
 **Standings** (_clasificación_): players ranked by points, 3 a win and 1 a draw; ties go
 to fewer matches played, then name.
 

@@ -138,8 +138,8 @@ shows the currently pending match — no manual setup, no QR code to scan.
   (default 6 minutes) that sounds one long, flat beep and flashes at each interval — set
   it once when the match kicks off and swap keepers on the next dead ball whenever you
   hear it.
-- To get a heads-up before the pitch's booked hour runs out, turn on the alarm in the
-  same **Time** tab — it fires N minutes before every clock hour (5 by default,
+- To get a heads-up before the pitch's booked hour runs out, turn on the end-of-match
+  alert in the same **Time** tab — it fires N minutes before every clock hour (5 by default,
   adjustable 1–15) with a referee-style whistle ("pi · pi · piiiii"), clearly different
   from the rotation beep; both can run at the same time.
 

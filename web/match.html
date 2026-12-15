@@ -361,58 +361,91 @@
         .timer-tab {
             flex: 1;
             min-height: 0;
+            overflow-y: auto;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: var(--space-4);
+            gap: var(--space-3);
         }
 
+        .timer-card {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-4);
+            flex-shrink: 0;
+            padding: var(--space-4);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+        }
+
+        .timer-card-title { display: flex; align-items: center; gap: var(--space-2); font-size: 1.05rem; font-weight: bold; }
+        .timer-card-title .icon { color: var(--amber-text); }
+        .hourwarn-card .timer-card-title .icon { color: var(--link); }
+
         .timer-countdown, .timer-step-value {
-            font-size: clamp(3rem, 18vw, 5rem);
+            font-size: clamp(3rem, 22vw, 6rem);
             font-weight: bold;
             line-height: 1;
             font-variant-numeric: tabular-nums;
             text-align: center;
         }
 
-        .timer-stepper {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: clamp(var(--space-2), 4vw, var(--space-6));
-            width: 100%;
-        }
+        .timer-stepper { display: flex; align-items: center; justify-content: center; gap: var(--space-4); }
+        .timer-step-value { min-width: 2.1em; }
+        .timer-step-value small { font-size: 1.2rem; font-weight: normal; color: var(--text-muted); margin-left: 6px; }
 
         .timer-step {
             flex-shrink: 0;
-            width: clamp(48px, 13vw, 64px);
-            height: clamp(48px, 13vw, 64px);
-            font-size: clamp(1.6rem, 6vw, 2.2rem);
-            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 56px;
+            height: 56px;
             color: var(--text); background: var(--surface-2);
-            border: none; border-radius: var(--radius-lg); cursor: pointer;
+            border: 1px solid var(--border-strong); border-radius: var(--radius-lg); cursor: pointer;
         }
-
-        .timer-step-value small {
-            font-size: clamp(0.9rem, 4.5vw, 1.5rem);
-            color: var(--text-muted);
-            margin-left: 6px;
-        }
+        .timer-step:disabled { opacity: 0.4; cursor: not-allowed; }
 
         .timer-btn {
-            width: 100%; max-width: 320px;
-            padding: var(--space-4);
-            font-size: 1.2rem; font-weight: bold;
+            display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+            min-height: 56px;
+            padding: 0 var(--space-4);
+            font-size: 1.15rem; font-weight: bold;
             color: var(--on-color); border: none; border-radius: var(--radius); cursor: pointer;
         }
-        .timer-btn-start { background: var(--green); }
         .timer-btn-reset { background: var(--amber); }
         .timer-sound-btn { background: var(--sky-strong); }
-        /* Main action ~4/5, test-sound ~1/5. flex-basis 0 overrides .timer-btn's width:100%. */
-        .timer-btn-row { display: flex; gap: var(--space-2); width: 100%; max-width: 320px; }
-        .timer-btn-row .timer-btn { flex: 4 1 0; min-width: 0; }
-        .timer-btn-row .timer-test-btn { flex: 1 1 0; padding: var(--space-4) 0; background: var(--surface-2); }
+        .timer-btn-row { display: flex; gap: var(--space-2); }
+        .timer-btn-start { flex: 1; min-width: 0; background: var(--green); }
+        .timer-test-btn { flex: 0 0 56px; padding: 0; background: var(--surface-2); border: 1px solid var(--border-strong); }
+
+        /* The alert's minutes and switch, smaller than the keeper change above. */
+        .hourwarn-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); color: var(--text-soft); }
+        .hourwarn-card .timer-stepper { gap: var(--space-1); flex-shrink: 0; }
+        .hourwarn-card .timer-step { width: 44px; height: 44px; }
+        .hourwarn-card .timer-step-value { font-size: 1.4rem; min-width: 3.2em; }
+        .hourwarn-card .timer-step-value small { font-size: var(--fs-meta); margin-left: 3px; }
+        .hourwarn-next { font-size: var(--fs-body); color: var(--text-muted); }
+
+        .switch {
+            flex: 1;
+            display: flex; align-items: center; justify-content: space-between;
+            min-height: 56px;
+            padding: 0 var(--space-4);
+            font-size: 1rem; font-weight: bold;
+            color: var(--text); background: transparent;
+            border: 1px solid var(--border-strong); border-radius: var(--radius); cursor: pointer;
+        }
+        .switch-track { width: 48px; height: 28px; padding: 3px; border-radius: var(--radius-full); background: var(--border-strong); }
+        .switch-track::before { content: ''; display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--text); }
+        .switch[aria-checked="true"] .switch-track { background: var(--green); }
+        .switch[aria-checked="true"] .switch-track::before { margin-left: 20px; }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            .timer-tab { flex-direction: row; align-items: flex-start; }
+            .timer-card { flex: 1; min-width: 0; gap: var(--space-2); padding: var(--space-3); }
+            .timer-countdown, .timer-step-value { font-size: 4rem; }
+        }
 
         /* Added to <body> by flashApp() only while flashing, then removed —
            no permanent top layer to leave compositing ghosts on reload. */
@@ -489,31 +522,6 @@
             animation: timer-pill-pulse 1.4s ease-in-out infinite;
         }
         @keyframes timer-pill-pulse { 50% { opacity: 0.55; } }
-
-        .timer-card {
-            width: 100%;
-            max-width: 320px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 14px;
-            padding: var(--space-4);
-            background: var(--surface);
-            border-radius: var(--radius-lg);
-            box-sizing: border-box;
-        }
-
-        .timer-card-title {
-            font-size: var(--fs-meta);
-            font-weight: bold;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--text-muted);
-            text-align: center;
-        }
-
-        .hourwarn-btn-off { background: var(--indigo); }
-        .hourwarn-btn-on { background: var(--rust); }
 
         /* ── NO MATCH / SUCCESS ──────────────────────────── */
         .no-match {

@@ -130,15 +130,23 @@ Bajo la fecha del partido, tres pestañas:
 
 ### Tiempo
 
-Una cuenta atrás para las peñas que rotan porteros por tiempo. Elige la duración del
-turno (1–15 minutos, 6 por defecto) y toca "Iniciar cronómetro": cuenta atrás, suena y
-la pantalla parpadea al llegar a cero, y vuelve a empezar sola para el siguiente turno —
-sin tener que tocar nada entre rotaciones. Un pequeño botón de altavoz junto a
-"Iniciar cronómetro" y "Activar aviso" reproduce el sonido de cada aviso para
-comprobar el volumen antes de empezar; desaparece una vez activados. El primer toque es
-además lo que habilita el sonido en el móvil, y el cronómetro mantiene la pantalla
-encendida mientras corre. Es local del dispositivo (no se comparte con otros `/match`)
-y sobrevive a recargar la página. Se oculta al corregir un resultado pasado. Mientras
+Dos tarjetas:
+
+- **Cambio de portero**: una cuenta atrás para las peñas que rotan porteros por tiempo.
+  Elige la duración del turno (1–15 minutos, 6 por defecto) y toca "Iniciar cronómetro":
+  cuenta atrás, suena y la pantalla parpadea al llegar a cero, y vuelve a empezar sola para
+  el siguiente turno — sin tener que tocar nada entre rotaciones.
+- **Aviso de fin de partido**: un interruptor para un sonido unos minutos (1–15, 5 por
+  defecto) antes de cada hora en punto, con la hora a la que sonará ("Próximo: 20:55"). Si
+  se activa cuando a la hora ya le queda menos que eso, espera a la siguiente. Desactívalo
+  para cambiar sus minutos.
+
+El botón de altavoz de cada tarjeta reproduce su sonido para comprobar el volumen; el del
+cambio de portero se oculta mientras corre. El primer toque es además lo que habilita el
+sonido en el móvil, y el cronómetro mantiene la pantalla encendida mientras corre. Los dos
+son locales del dispositivo (no se comparten con otros `/match`) y sobreviven a recargar la
+página. La pestaña se oculta al corregir un resultado pasado, y muestra el marcador arriba a
+la derecha. Mientras el cronómetro
 corre, una pequeña pastilla con la cuenta atrás aparece arriba a la derecha en
 las otras pestañas — tócala para volver aquí. Al recargar la página el navegador
 vuelve a bloquear el sonido; la pastilla muestra entonces un altavoz tachado hasta que cualquier toque

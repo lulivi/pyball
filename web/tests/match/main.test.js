@@ -336,13 +336,10 @@ describe('timers', () => {
     it('counts down, flashes on each period and resets', async () => {
         await open(FRESH_URL);
         click('.tab-btn', 'Tiempo');
-        click('.timer-step', '−');
-        click('.timer-step', '+');
-        click('.timer-step', '+');
+        for (const step of [0, 1, 1]) document.querySelectorAll('.timer-step')[step].click();
         expect(texts('.timer-step-value')[0]).toBe('7min');
         click('.timer-btn-start');
         expect($('#timer-countdown-value').textContent).toBe('7:00');
-        click('.timer-step', '+');
         await vi.advanceTimersByTimeAsync(2000);
         expect($('#timer-countdown-value').textContent).toBe('6:58');
 
@@ -364,8 +361,7 @@ describe('timers', () => {
         vi.setSystemTime(Date.UTC(2026, 11, 2, 20, 54));
         await open(FRESH_URL);
         click('.tab-btn', 'Tiempo');
-        click('.hourwarn-btn-off');
-        click('.timer-step', '+');
+        click('.switch');
         expect(texts('.timer-step-value')[1]).toBe('5min');
         await vi.advanceTimersByTimeAsync(59000);
         expect($('#timer-flash-overlay')).toBeNull();
@@ -374,8 +370,22 @@ describe('timers', () => {
         expect(saved(STATE_KEY).hourWarnLastFired).toBe(Date.UTC(2026, 11, 2, 21));
         await vi.advanceTimersByTimeAsync(2000);
         expect($('#timer-flash-overlay')).toBeNull();
-        click('.hourwarn-btn-on');
-        expect($('.hourwarn-btn-off')).not.toBeNull();
+        click('.switch');
+        expect($('.switch').getAttribute('aria-checked')).toBe('false');
+    });
+
+    it('waits for the next hour when the end warning is turned on within its minutes', async () => {
+        vi.setSystemTime(Date.UTC(2026, 11, 2, 20, 57));
+        await open(FRESH_URL);
+        click('.tab-btn', 'Tiempo');
+        click('.switch');
+        const next = $('#hourwarn-next-time').textContent;
+        expect(next.slice(-2)).toBe('55');
+        await vi.advanceTimersByTimeAsync(57 * 60000);
+        expect($('#timer-flash-overlay')).toBeNull();
+        await vi.advanceTimersByTimeAsync(60000);
+        expect($('#timer-flash-overlay')).not.toBeNull();
+        expect($('#hourwarn-next-time').textContent).not.toBe(next);
     });
 
     it('covers an idle page with the clock and score until tapped', async () => {

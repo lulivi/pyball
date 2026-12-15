@@ -4,7 +4,9 @@ import {
 import { post, put } from '../api.js';
 import { t as tr } from '../i18n.js';
 import { icon } from '../icons.js';
-import { startAudio, requestWakeLock, releaseWakeLock, clampMinutes } from './timer.js';
+import {
+    startAudio, requestWakeLock, releaseWakeLock, clampMinutes, clockTime, hourWarnFireAt,
+} from './timer.js';
 
 let _saveArmTimer = null;
 
@@ -46,7 +48,11 @@ export function toggleHourWarn() {
     if (enabling) {
         startAudio();
         requestWakeLock();
-        store.set({ hourWarnEnabled: true, hourWarnLastFired: null, audioArmed: true });
+        store.set({
+            hourWarnEnabled: true, audioArmed: true,
+            // Turned on with the hour about to end, it waits for the next one.
+            hourWarnLastFired: hourWarnFireAt(Date.now(), store.get().hourWarnMinutes),
+        });
         return;
     }
     store.set({ hourWarnEnabled: false });
@@ -221,5 +227,5 @@ function _errMsg(err) {
 }
 
 function _now() {
-    return new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    return clockTime(Date.now());
 }

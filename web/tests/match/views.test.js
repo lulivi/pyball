@@ -173,10 +173,11 @@ describe('events tab', () => {
 describe('timer tab', () => {
     it('sets the period and the end warning while stopped', () => {
         show({ activeTab: 'timer', timerMinutes: 7, hourWarnMinutes: 4 });
-        expect(texts('.timer-card-title')).toEqual(['Cronómetro', 'Aviso de fin de partido']);
+        expect(texts('.timer-card-title')).toEqual(['Cambio de portero', 'Aviso de fin de partido']);
         expect(texts('.timer-step-value')).toEqual(['7min', '4min']);
         expect($('.timer-btn-start')).not.toBeNull();
-        expect($('.hourwarn-btn-off').textContent).toBe('Activar aviso');
+        expect($('.switch').getAttribute('aria-checked')).toBe('false');
+        expect($('.hourwarn-next').textContent).toBe('Próximo: 20:56');
         expect($('.timer-pill')).toBeNull();
     });
 
@@ -187,7 +188,8 @@ describe('timer tab', () => {
         });
         expect($('#timer-countdown-value').textContent).toBe('4:30');
         expect($$('.timer-sound-btn')).toHaveLength(2);
-        expect($('.hourwarn-btn-on').textContent).toBe('Desactivar aviso');
+        expect($('.switch').getAttribute('aria-checked')).toBe('true');
+        expect($$('.hourwarn-card .timer-step').every(step => step.disabled)).toBe(true);
         show({ audioArmed: true });
         expect($('.timer-sound-btn')).toBeNull();
     });

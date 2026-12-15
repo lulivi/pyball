@@ -9,7 +9,7 @@ import {
 import * as actions from './actions.js';
 import {
     completedCycles, clampMinutes, playCue, requestWakeLock, startAudio,
-    remainingMs, formatCountdown, hourWarnFireAt, playHourCue,
+    remainingMs, formatCountdown, hourWarnFireAt, playHourCue, nextHourWarn, clockTime,
 } from './timer.js';
 import {
     renderApp, renderNoMatch, renderOffline, renderStaleMatchChoice, renderIdleScreen,
@@ -259,6 +259,9 @@ function timerTick() {
             flashApp();
         }
     }
+
+    const next = document.getElementById('hourwarn-next-time');
+    if (next) next.textContent = clockTime(nextHourWarn(now, s.hourWarnMinutes));
 
     if (!s.timerRunning) return;
     const done = completedCycles(s.timerStartedAt, s.timerMinutes, now);

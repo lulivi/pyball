@@ -1,5 +1,5 @@
 import { ctx, store, getGoals } from './state.js';
-import { remainingMs, formatCountdown } from './timer.js';
+import { remainingMs, formatCountdown, nextHourWarn, clockTime } from './timer.js';
 import { formatDate } from '../dates.js';
 import { t as tr } from '../i18n.js';
 import { icon } from '../icons.js';
@@ -76,74 +76,73 @@ function renderEventRow(e, i) {
         `;
 }
 
-function renderHourWarnSection(state) {
-    if (state.hourWarnEnabled) {
-        const soundBtn = state.audioArmed
-            ? ''
-            : `<button class="timer-btn timer-sound-btn" onclick="armAudio();playHourCue()">${tr('match.sound.enable')}</button>`;
-        return `
-            <div class="timer-card">
-                <div class="timer-card-title">${tr('match.hourwarn.title')}</div>
-                <span class="timer-step-value">${state.hourWarnMinutes}<small>min</small></span>
-                ${soundBtn}
-                <button class="timer-btn hourwarn-btn-on" onclick="toggleHourWarn()">${tr('match.hourwarn.disable')}</button>
-            </div>
-        `;
-    }
+// The − minutes + of a card, calling `action` with the change; fixed while `locked`.
+function renderStepper(minutes, action, locked = false) {
+    const step = (delta, name, label) => `<button class="timer-step" aria-label="${tr(label)}"`
+        + `${locked ? ' disabled' : ''} onclick="${action}(${delta})">${icon(name, 24)}</button>`;
     return `
-        <div class="timer-card">
-            <div class="timer-card-title">${tr('match.hourwarn.title')}</div>
             <div class="timer-stepper">
-                <button class="timer-step" onclick="setHourWarnMinutes(-1)">−</button>
-                <span class="timer-step-value">${state.hourWarnMinutes}<small>min</small></span>
-                <button class="timer-step" onclick="setHourWarnMinutes(1)">+</button>
-            </div>
-            <div class="timer-btn-row">
-                <button class="timer-btn hourwarn-btn-off" onclick="toggleHourWarn()">${tr('match.hourwarn.enable')}</button>
-                <button class="timer-btn timer-test-btn" onclick="armAudio();playHourCue()" aria-label="${tr('match.sound.test')}">${icon('volume-2')}</button>
-            </div>
-        </div>
-    `;
+                ${step(-1, 'minus', 'match.timer.less')}
+                <span class="timer-step-value">${minutes}<small>min</small></span>
+                ${step(1, 'plus', 'match.timer.more')}
+            </div>`;
+}
+
+// The button that plays the sound of `cue`, a function on window.
+function renderTestSound(cue) {
+    return `<button class="timer-btn timer-test-btn" onclick="armAudio();${cue}()" aria-label="${tr('match.sound.test')}">${icon('volume-2', 24)}</button>`;
+}
+
+// The button that unlocks the sound after a reload locked it, '' while it is unlocked.
+function renderEnableSound(cue) {
+    if (store.get().audioArmed) return '';
+    return `<button class="timer-btn timer-sound-btn" onclick="armAudio();${cue}()">${tr('match.sound.enable')}</button>`;
+}
+
+function renderHourWarnCard() {
+    const { hourWarnEnabled, hourWarnMinutes } = store.get();
+    return `
+            <div class="timer-card hourwarn-card">
+                <div class="timer-card-title">${icon('bell')}${tr('match.hourwarn.title')}</div>
+                <div class="hourwarn-row">
+                    <span>${tr('match.hourwarn.minutes')}</span>
+                    ${renderStepper(hourWarnMinutes, 'setHourWarnMinutes', hourWarnEnabled)}
+                </div>
+                <div class="timer-btn-row">
+                    <button class="switch" role="switch" aria-checked="${hourWarnEnabled}" onclick="toggleHourWarn()">
+                        ${tr('match.hourwarn.switch')}<span class="switch-track"></span>
+                    </button>
+                    ${renderTestSound('playHourCue')}
+                </div>
+                ${hourWarnEnabled ? renderEnableSound('playHourCue') : ''}
+                <div class="hourwarn-next">${tr('match.hourwarn.next', {
+                    time: `<span id="hourwarn-next-time">${clockTime(nextHourWarn(Date.now(), hourWarnMinutes))}</span>`,
+                })}</div>
+            </div>`;
+}
+
+function renderKeeperCard() {
+    const { timerRunning, timerStartedAt, timerMinutes } = store.get();
+    const body = timerRunning
+        ? `
+                <div class="timer-countdown" id="timer-countdown-value">${formatCountdown(remainingMs(timerStartedAt, timerMinutes, Date.now()))}</div>
+                ${renderEnableSound('playCue')}
+                <button class="timer-btn timer-btn-reset" onclick="resetTimer()">${tr('match.timer.reset')}</button>`
+        : `
+                ${renderStepper(timerMinutes, 'setTimerMinutes')}
+                <div class="timer-btn-row">
+                    <button class="timer-btn timer-btn-start" onclick="startTimer()">${icon('play')}${tr('match.timer.start')}</button>
+                    ${renderTestSound('playCue')}
+                </div>`;
+    return `
+            <div class="timer-card">
+                <div class="timer-card-title">${icon('repeat')}${tr('match.timer.title')}</div>
+                ${body}
+            </div>`;
 }
 
 function renderTimerTab() {
-    const state = store.get();
-
-    if (state.timerRunning) {
-        const ms = remainingMs(state.timerStartedAt, state.timerMinutes, Date.now());
-        const soundBtn = state.audioArmed
-            ? ''
-            : `<button class="timer-btn timer-sound-btn" onclick="armAudio();playCue()">${tr('match.sound.enable')}</button>`;
-        return `
-            <div class="timer-tab">
-                <div class="timer-card">
-                    <div class="timer-card-title">${tr('match.timer.title')}</div>
-                    <div class="timer-countdown" id="timer-countdown-value">${formatCountdown(ms)}</div>
-                    ${soundBtn}
-                    <button class="timer-btn timer-btn-reset" onclick="resetTimer()">${tr('match.timer.reset')}</button>
-                </div>
-                ${renderHourWarnSection(state)}
-            </div>
-        `;
-    }
-
-    return `
-        <div class="timer-tab">
-            <div class="timer-card">
-                <div class="timer-card-title">${tr('match.timer.title')}</div>
-                <div class="timer-stepper">
-                    <button class="timer-step" onclick="setTimerMinutes(-1)">−</button>
-                    <span class="timer-step-value">${state.timerMinutes}<small>min</small></span>
-                    <button class="timer-step" onclick="setTimerMinutes(1)">+</button>
-                </div>
-                <div class="timer-btn-row">
-                    <button class="timer-btn timer-btn-start" onclick="startTimer()">${tr('match.timer.start')}</button>
-                    <button class="timer-btn timer-test-btn" onclick="armAudio();playCue()" aria-label="${tr('match.sound.test')}">${icon('volume-2')}</button>
-                </div>
-            </div>
-            ${renderHourWarnSection(state)}
-        </div>
-    `;
+    return `<div class="timer-tab">${renderKeeperCard()}${renderHourWarnCard()}</div>`;
 }
 
 // Small live countdown at the right of the header, on every tab except the timer

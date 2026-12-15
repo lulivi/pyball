@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-    clampMinutes, completedCycles, formatCountdown, hourWarnFireAt, periodMs, remainingMs,
+    clampMinutes, completedCycles, formatCountdown, hourWarnFireAt, nextHourWarn, periodMs,
+    remainingMs,
 } from '../../js/match/timer.js';
 
 const MIN = 60000;
@@ -43,6 +44,12 @@ describe('countdown arithmetic', () => {
         expect(hourWarnFireAt(10 * HOUR - 1, 5)).toBe(10 * HOUR);
         expect(hourWarnFireAt(10 * HOUR - 5 * MIN - 1, 5)).toBeNull();
         expect(hourWarnFireAt(10 * HOUR, 5)).toBeNull();
+    });
+
+    it('tells when the hour warning rings next, always later than now', () => {
+        const at = minutes => nextHourWarn(9 * HOUR + minutes * MIN, 5) - 9 * HOUR;
+        expect([0, 50, 54].map(at)).toEqual([55 * MIN, 55 * MIN, 55 * MIN]);
+        expect([55, 57].map(at)).toEqual([115 * MIN, 115 * MIN]);
     });
 });
 
