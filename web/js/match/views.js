@@ -188,30 +188,18 @@ function renderLastGoal() {
             </div>`;
 }
 
-// The longest name written on one line; a longer one takes two.
-const ONE_LINE_CHARS = 12;
-
-// The text of a player's button, with what its font size depends on: how many lines it
-// takes and how many characters the longest of them has.
-function renderButtonName(name) {
-    const lines = name.length > ONE_LINE_CHARS ? 2 : 1;
-    const chars = lines === 1
-        ? name.length
-        : Math.max(Math.ceil(name.length / 2), ...name.split(/\s+/).map(word => word.length));
-    return `<span class="player-btn-name" style="--lines:${lines};--chars:${Math.max(chars, 1)}">${escHtml(name)}</span>`;
-}
-
 function renderPlayersTab() {
     const { currentStep, tempScorer, tempScorerTeam } = store.get();
     const picking = currentStep === 2;
+    const most = Math.max(ctx.teamA.length, ctx.teamB.length);
     const names = { A: escHtml(ctx.nameA), B: escHtml(ctx.nameB) };
     const question = picking
         ? tr('match.players.who_assisted', { name: tempScorer })
         : tr('match.players.who_scored');
 
-    const playerBtn = (p, team) => `<button class="player-btn btn-${team.toLowerCase()}" data-player="${escHtml(p)}" onclick="selectPlayer(this.dataset.player, '${team}')">${renderButtonName(p)}</button>`;
+    const playerBtn = (p, team) => `<button class="player-btn btn-${team.toLowerCase()}" data-player="${escHtml(p)}" onclick="selectPlayer(this.dataset.player, '${team}')"><span class="player-btn-name">${escHtml(p)}</span></button>`;
     // In the scorer's own place, so tapping the scorer twice records a goal with no assist.
-    const noAssistBtn = `<button class="player-btn no-assist-btn" onclick="registerGoal(null)">${renderButtonName(tr('match.no_assist'))}</button>`;
+    const noAssistBtn = `<button class="player-btn no-assist-btn" onclick="registerGoal(null)"><span class="player-btn-name">${tr('match.no_assist')}</span></button>`;
     const otherSide = team => `
                 <button class="own-goal-btn" onclick="registerOwnGoal()">
                     ${icon('undo-2', 24)}
@@ -227,10 +215,10 @@ function renderPlayersTab() {
 
     return `
             <div class="players-tab">
-                ${renderScoreboard(Math.max(ctx.teamA.length, ctx.teamB.length) >= COMPACT_FROM)}
+                ${renderScoreboard(most >= COMPACT_FROM)}
                 ${renderLastGoal()}
                 <p class="instruction ${picking ? 'assist' : ''}" style="--chars:${question.length}">${escHtml(question)}</p>
-                <div class="player-grid">
+                <div class="player-grid" style="--players:${most}">
                     <div class="team-col">${column('A', ctx.teamA)}</div>
                     <div class="team-col">${column('B', ctx.teamB)}</div>
                 </div>

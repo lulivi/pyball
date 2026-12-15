@@ -143,12 +143,11 @@
         .players-tab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
         /* The buttons share the height left over, however many players there are. */
-        .player-grid { display: flex; gap: var(--space-2); flex: 1; min-height: 0; }
+        .player-grid { --col-gap: clamp(3px, 0.8vh, 8px); container-type: size; display: flex; gap: var(--space-2); flex: 1; min-height: 0; }
 
-        .team-col { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: clamp(3px, 0.8vh, 8px); }
+        .team-col { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--col-gap); }
 
         .player-btn {
-            container-type: size; /* the name's font follows the button's height and width */
             flex: 1 1 0;
             min-height: 0;
             display: flex;
@@ -161,17 +160,16 @@
             padding: 0 var(--space-1);
         }
 
-        /* As large as fits: --lines lines in the height, the longest of them, --chars
-           characters, in the width. */
+        /* One size for every name, smaller only when --players buttons in a column are too
+           low for it; a name wider than its button ends in "…". */
         .player-btn-name {
-            font-size: max(13px, min(clamp(20px, 3.2vh, 28px), 100cqh / (1.1 * var(--lines) + 0.3), 135cqw / var(--chars)));
-            line-height: 1.1;
-            padding: 0.15em; /* the tails of letters such as J and g are not cut */
-            overflow-wrap: anywhere; /* a long word breaks instead of widening its column */
-            display: -webkit-box;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: var(--lines);
+            font-size: clamp(13px, (100cqh / var(--players) - var(--col-gap) - 4px) / 1.4, 20px);
+            line-height: 1.4; /* with the padding, the tails of letters such as g and J are not cut */
+            padding: 0 0.15em;
+            min-width: 0;
             overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .btn-a { background: var(--color-light); color: var(--color-light-text); border-color: var(--edge-light); }

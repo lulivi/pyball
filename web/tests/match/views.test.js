@@ -94,14 +94,13 @@ describe('players tab', () => {
         expect($('.last-goal')).toBeNull();
     });
 
-    it('makes room for 11 players a side: a one-row scoreboard and names sized to fit', () => {
+    it('makes room for 11 players a side: a one-row scoreboard and one name size for the fuller team', () => {
         const eleven = ['Juan Carlos Fernández', 'MAXIMILIANO', ...'abcdefghi'];
         Object.assign(ctx, { teamA: eleven, teamB: eleven.slice(0, 7) });
         show({ activeTab: 'players' });
         expect($('.scoreboard').className).toBe('scoreboard compact');
         expect(texts('.team-col:first-child .player-btn')).toEqual(eleven);
-        expect($$('.player-btn-name').slice(0, 3).map(el => el.getAttribute('style')))
-            .toEqual(['--lines:2;--chars:11', '--lines:1;--chars:11', '--lines:1;--chars:1']);
+        expect($('.player-grid').getAttribute('style')).toBe('--players:11');
         ctx.teamA = eleven.slice(0, 7);
         show({});
         expect($('.scoreboard').className).toBe('scoreboard');
