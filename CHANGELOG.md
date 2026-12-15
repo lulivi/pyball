@@ -2,6 +2,44 @@
 
 <!-- version list -->
 
+## v18.10.0 (2026-12-15)
+
+### Bug Fixes
+
+- **match**: Bigger player names ([#147](https://github.com/lulivi/pyball/pull/147),
+  [`eec6203`](https://github.com/lulivi/pyball/commit/eec6203e542288b7e19eff5fc1e5cb38a0e864cd))
+
+- **match**: Keep the assist question whole for a scorer with a long name
+  ([#147](https://github.com/lulivi/pyball/pull/147),
+  [`eec6203`](https://github.com/lulivi/pyball/commit/eec6203e542288b7e19eff5fc1e5cb38a0e864cd))
+
+- **match**: One size for every player's name, cut short when it does not fit
+  ([#147](https://github.com/lulivi/pyball/pull/147),
+  [`eec6203`](https://github.com/lulivi/pyball/commit/eec6203e542288b7e19eff5fc1e5cb38a0e864cd))
+
+### Features
+
+- **match**: Black idle screen with the clock, and the screen kept on while a match shows
+  ([#147](https://github.com/lulivi/pyball/pull/147),
+  [`eec6203`](https://github.com/lulivi/pyball/commit/eec6203e542288b7e19eff5fc1e5cb38a0e864cd))
+
+- **match**: Keeper change and end-of-match alert cards on the Time tab
+  ([#147](https://github.com/lulivi/pyball/pull/147),
+  [`eec6203`](https://github.com/lulivi/pyball/commit/eec6203e542288b7e19eff5fc1e5cb38a0e864cd))
+
+- **match**: Results as a timeline with the score on top and a menu per goal
+  ([#147](https://github.com/lulivi/pyball/pull/147),
+  [`eec6203`](https://github.com/lulivi/pyball/commit/eec6203e542288b7e19eff5fc1e5cb38a0e864cd))
+
+- **match**: Scores on their team's colour, Undo for the last goal and player buttons that fit the
+  screen ([#147](https://github.com/lulivi/pyball/pull/147),
+  [`eec6203`](https://github.com/lulivi/pyball/commit/eec6203e542288b7e19eff5fc1e5cb38a0e864cd))
+
+- **web**: Dark scoreboard, Time and Results cards and an AMOLED idle screen on /match
+  ([#147](https://github.com/lulivi/pyball/pull/147),
+  [`eec6203`](https://github.com/lulivi/pyball/commit/eec6203e542288b7e19eff5fc1e5cb38a0e864cd))
+
+
 ## v18.9.0 (2026-12-15)
 
 ### Bug Fixes
