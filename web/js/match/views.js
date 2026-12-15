@@ -146,7 +146,7 @@ function renderTimerTab() {
     `;
 }
 
-// Small live countdown next to the match date, on every tab except the timer
+// Small live countdown at the right of the header, on every tab except the timer
 // tab itself (where the big countdown already shows it). The tick loop in
 // main.js refreshes #timer-pill-time in place each second. When audio is still
 // locked (e.g. right after a reload) the pill shows a muted speaker and a tap on it — or
@@ -154,7 +154,6 @@ function renderTimerTab() {
 function renderTimerPill() {
     const state = store.get();
     if (!state.timerRunning) return '';
-    if (state.activeTab === 'timer' && !ctx.isEditMode) return '';
     const ms = remainingMs(state.timerStartedAt, state.timerMinutes, Date.now());
     const muted = !state.audioArmed;
     const cls = muted ? 'timer-pill timer-pill-muted' : 'timer-pill';
@@ -162,63 +161,95 @@ function renderTimerPill() {
         ? `${icon('volume-x', 16)}<span class="sr-only">${tr('match.sound.muted')} </span>`
         : icon('timer', 16);
     const tap = muted ? "armAudio();playCue();setTab('timer')" : "setTab('timer')";
-    return ` <button class="${cls}" onclick="${tap}">`
+    return `<button class="${cls}" onclick="${tap}">`
         + `${mark}<span id="timer-pill-time">${formatCountdown(ms)}</span></button>`;
 }
 
-function renderPlayersTab() {
-    const state = store.get();
-    const { currentStep, tempScorer, tempScorerTeam } = state;
-    const instructionText = currentStep === 1
-        ? tr('match.players.who_scored')
-        : tr('match.players.who_assisted', { name: escHtml(tempScorer) });
+// From this many players in a team, the scoreboard folds into one row to leave the height
+// to their buttons.
+const COMPACT_FROM = 8;
 
-    let colAHtml = '', colBHtml = '';
-    let colAClass = 'team-col', colBClass = 'team-col';
-
-    const btnHtml = (p, teamId) => `<button class="player-btn btn-${teamId.toLowerCase()}" data-player="${escHtml(p)}" onclick="selectPlayer(this.dataset.player, '${teamId}')"><span class="player-btn-name">${escHtml(p)}</span></button>`;
-    const noAssistBtn = (scorerTeam) => {
-        const oppositeClass = scorerTeam === 'A' ? 'btn-b' : 'btn-a';
-        return `<button class="player-btn ${oppositeClass}" onclick="registerGoal(null)">${tr('match.no_assist')}</button>`;
-    };
-    const cancelBtn = (scorerTeam) => {
-        const btnClass = `own-goal-btn ${scorerTeam === 'A' ? 'btn-b' : 'btn-a'}`;
-        return `
-                <div class="cancel-split-col">
-                    <button class="cancel-full-btn" style="flex:1;height:auto;" onclick="cancelGoal()">${tr('match.players.cancel')}</button>
-                    <button class="${btnClass}" onclick="registerOwnGoal()">${tr('match.players.own_goal')}</button>
-                </div>`;
-    };
-
-    if (currentStep === 1) {
-        colAHtml = ctx.teamA.map(p => btnHtml(p, 'A')).join('');
-        colBHtml = ctx.teamB.map(p => btnHtml(p, 'B')).join('');
-    } else if (tempScorerTeam === 'A') {
-        colAHtml = ctx.teamA.map(p => p === tempScorer ? noAssistBtn('A') : btnHtml(p, 'A')).join('');
-        colBHtml = cancelBtn('A');
-        colBClass += ' waiting';
-    } else {
-        colBHtml = ctx.teamB.map(p => p === tempScorer ? noAssistBtn('B') : btnHtml(p, 'B')).join('');
-        colAHtml = cancelBtn('B');
-        colAClass += ' waiting';
-    }
-
+// Both teams' names and goals, in one row when `compact`.
+function renderScoreboard(compact) {
     return `
-            <div class="scoreboard">
+            <div class="scoreboard${compact ? ' compact' : ''}">
                 <div class="team-score">
                     <div class="team-name">${escHtml(ctx.nameA)}</div>
                     <div class="score-number score-a">${getGoals('A')}</div>
                 </div>
-                <div class="score-separator">–</div>
+                <div class="score-separator">:</div>
                 <div class="team-score">
                     <div class="team-name">${escHtml(ctx.nameB)}</div>
                     <div class="score-number score-b">${getGoals('B')}</div>
                 </div>
-            </div>
-            <p class="instruction ${currentStep === 2 ? 'assist' : ''}">${instructionText}</p>
-            <div class="player-grid">
-                <div class="${colAClass}">${colAHtml}</div>
-                <div class="${colBClass}">${colBHtml}</div>
+            </div>`;
+}
+
+// The newest goal with its Undo, or that there are none yet. Not while correcting a past
+// result, whose newest goal is not a slip just made.
+function renderLastGoal() {
+    if (ctx.isEditMode) return '';
+    const goal = store.get().events[0];
+    if (!goal) {
+        return `<div class="last-goal"><span class="last-goal-text">${tr('match.last_goal.none')}</span></div>`;
+    }
+    let key = 'match.last_goal.goal';
+    if (goal.is_own_goal) key = 'match.last_goal.own_goal';
+    else if (goal.assistant) key = 'match.last_goal.assisted';
+    const text = tr(key, { scorer: escHtml(goal.scorer), assistant: escHtml(goal.assistant) });
+    return `
+            <div class="last-goal scored">
+                <span class="last-goal-time">${escHtml(goal.timestamp)}</span>
+                <span class="last-goal-text">${text}</span>
+                <button class="undo-btn" onclick="undoGoal()">${tr('common.undo')}</button>
+            </div>`;
+}
+
+// The longest name written on one line; a longer one takes two.
+const ONE_LINE_CHARS = 12;
+
+// The text of a player's button, with what its font size depends on: how many lines it
+// takes and how many characters the longest of them has.
+function renderButtonName(name) {
+    const lines = name.length > ONE_LINE_CHARS ? 2 : 1;
+    const chars = lines === 1
+        ? name.length
+        : Math.max(Math.ceil(name.length / 2), ...name.split(/\s+/).map(word => word.length));
+    return `<span class="player-btn-name" style="--lines:${lines};--chars:${Math.max(chars, 1)}">${escHtml(name)}</span>`;
+}
+
+function renderPlayersTab() {
+    const { currentStep, tempScorer, tempScorerTeam } = store.get();
+    const picking = currentStep === 2;
+    const names = { A: escHtml(ctx.nameA), B: escHtml(ctx.nameB) };
+
+    const playerBtn = (p, team) => `<button class="player-btn btn-${team.toLowerCase()}" data-player="${escHtml(p)}" onclick="selectPlayer(this.dataset.player, '${team}')">${renderButtonName(p)}</button>`;
+    // In the scorer's own place, so tapping the scorer twice records a goal with no assist.
+    const noAssistBtn = `<button class="player-btn no-assist-btn" onclick="registerGoal(null)">${renderButtonName(tr('match.no_assist'))}</button>`;
+    const otherSide = team => `
+                <button class="own-goal-btn" onclick="registerOwnGoal()">
+                    ${icon('undo-2', 24)}
+                    <span>${tr('match.players.own_goal', { name: escHtml(tempScorer) })}</span>
+                    <small>${tr('match.players.counts_for', { team: names[team] })}</small>
+                </button>
+                <button class="cancel-full-btn" onclick="cancelGoal()">${tr('match.players.cancel')}</button>`;
+
+    const column = (team, players) => {
+        if (picking && team !== tempScorerTeam) return otherSide(team);
+        return players.map(p => (picking && p === tempScorer ? noAssistBtn : playerBtn(p, team))).join('');
+    };
+
+    return `
+            <div class="players-tab">
+                ${renderScoreboard(Math.max(ctx.teamA.length, ctx.teamB.length) >= COMPACT_FROM)}
+                ${renderLastGoal()}
+                <p class="instruction ${picking ? 'assist' : ''}">${picking
+                    ? tr('match.players.who_assisted', { name: escHtml(tempScorer) })
+                    : tr('match.players.who_scored')}</p>
+                <div class="player-grid">
+                    <div class="team-col">${column('A', ctx.teamA)}</div>
+                    <div class="team-col">${column('B', ctx.teamB)}</div>
+                </div>
             </div>
         `;
 }
@@ -332,7 +363,10 @@ function renderApp() {
     const prevScrollTop = document.querySelector('.events-scroll')?.scrollTop ?? 0;
     document.getElementById('app').innerHTML = `
             <div style="height:100vh;height:100svh;display:flex;flex-direction:column;padding:8px 12px 0;">
-                <div class="match-date">${formatDate(ctx.meetupDate)}${renderTimerPill()}</div>
+                <div class="match-header">
+                    <div class="match-date">${formatDate(ctx.meetupDate)}</div>
+                    ${state.activeTab === 'timer' ? `<div class="header-score">${getGoals('A')} : ${getGoals('B')}</div>` : renderTimerPill()}
+                </div>
                 <div class="tab-panel" id="match-panel" role="tabpanel">
                 ${state.activeTab === 'timer' && !ctx.isEditMode ? renderTimerTab() : ''}
                 ${state.activeTab === 'players' ? renderPlayersTab() : ''}

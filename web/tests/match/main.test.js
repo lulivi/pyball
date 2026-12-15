@@ -82,6 +82,18 @@ describe('a fresh match from the URL', () => {
             ]);
     });
 
+    it('undoes the last goal, then the one before, keeping a scorer being picked', async () => {
+        await open(FRESH_URL);
+        for (const name of ['Ana', 'Bea', 'Carla', 'Dani', 'Bea']) click('.player-btn', name);
+        expect(score()).toEqual(['1', '1']);
+        click('.undo-btn');
+        expect(score()).toEqual(['1', '0']);
+        expect($('.instruction').textContent).toBe('Bea marcó — ¿quién asistió?');
+        click('.undo-btn');
+        expect(saved(STATE_KEY).events).toEqual([]);
+        expect($('.undo-btn')).toBeNull();
+    });
+
     it('scores and corrects goals of players named with quotes and HTML', async () => {
         const names = ["D'Angelo", 'Say "hi"', '<b>Tom</b> & Co'];
         await open(`/match?date=${DATE}&teamA=${encodeURIComponent(names.slice(0, 2).join(','))}`

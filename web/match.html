@@ -10,9 +10,15 @@
     <link rel="stylesheet" href="/css/tokens.css">
     <style>
         /* The two teams' colours; js/match/state.js sets the club's over these. */
-        :root { --color-light: #e4e4e7; --color-light-text: #27272a; --color-dark: #27272a; --color-dark-text: #e4e4e7; }
+        :root {
+            --color-light: #e4e4e7; --color-light-text: #27272a; --color-dark: #27272a; --color-dark-text: #e4e4e7;
+            /* An edge that shows on a dark team's colour and fades into a light one's. */
+            --edge-light: color-mix(in srgb, var(--color-light-text) 35%, var(--color-light));
+            --edge-dark: color-mix(in srgb, var(--color-dark-text) 35%, var(--color-dark));
+        }
 
         *, *::before, *::after { box-sizing: border-box; }
+        button, select { font-family: inherit; }
 
         html, body {
             height: 100%;
@@ -23,98 +29,183 @@
             overflow-y: auto;
         }
 
-        .match-date {
-            text-align: center;
-            font-size: 1.25rem;
-            color: var(--text-muted);
-            padding: 2px 0 var(--space-2);
-            flex-shrink: 0;
-        }
-
-        .scoreboard {
-            background: var(--scoreboard);
-            border-radius: var(--radius-lg);
-            border: 1px solid var(--scoreboard-line);
-            padding: var(--space-2) var(--space-3);
+        .match-header {
             display: flex;
-            justify-content: space-evenly;
             align-items: center;
+            justify-content: space-between;
+            gap: var(--space-2);
+            min-height: 44px;
+            margin-bottom: var(--space-1);
             flex-shrink: 0;
-            margin-bottom: 6px;
+        }
+        .match-date { font-size: 1.1rem; font-weight: 600; }
+        .header-score { font-size: 1.4rem; font-weight: bold; font-variant-numeric: tabular-nums; }
+
+        /* ── SCOREBOARD ──────────────────────────────────── */
+        .scoreboard {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-2) var(--space-3) var(--space-3);
+            display: flex;
+            align-items: flex-end;
+            gap: var(--space-2);
+            flex-shrink: 0;
+            margin-bottom: var(--space-2);
         }
 
-        .team-score { display: flex; flex-direction: column; align-items: center; flex: 1; }
+        .team-score { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 
         .team-name {
-            font-size: clamp(0.95rem, 4vw, 1.15rem);
-            color: var(--text-soft);
-            margin-bottom: 2px;
+            font-size: 1rem;
+            font-weight: 600;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 100%;
             text-align: center;
         }
 
         .score-number {
-            font-size: clamp(4rem, 35vw, 8.5rem);
+            --tile: clamp(44px, 11vh, 88px);
+            height: var(--tile);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: calc(var(--tile) * 0.85);
             font-weight: bold;
+            font-variant-numeric: tabular-nums;
             line-height: 1;
+            border: 2px solid;
+            border-radius: var(--radius);
         }
 
-        .score-a { color: var(--color-light); }
-        .score-b { color: var(--color-dark); }
+        .score-a { background: var(--color-light); color: var(--color-light-text); border-color: var(--edge-light); }
+        .score-b { background: var(--color-dark); color: var(--color-dark-text); border-color: var(--edge-dark); }
 
-        .score-separator {
-            font-size: clamp(1.5rem, 7vw, 3rem);
+        .score-separator { font-size: 2rem; font-weight: bold; color: var(--text-muted); line-height: clamp(44px, 11vh, 88px); }
+
+        /* One row, each name beside its tile. */
+        .scoreboard.compact { align-items: center; padding: var(--space-1) var(--space-2); }
+        .compact .team-score { flex-direction: row; align-items: center; gap: var(--space-2); }
+        .compact .team-score:last-child { flex-direction: row-reverse; }
+        .compact .team-name { flex: 1; }
+        .compact .score-number { --tile: 40px; min-width: 56px; padding: 0 var(--space-1); }
+        .compact .score-separator { font-size: 1.2rem; line-height: 1; }
+
+        /* ── LAST GOAL ───────────────────────────────────── */
+        /* Its height never changes, so the players' buttons stay where they are. */
+        .last-goal {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            height: 48px;
+            padding: 0 2px 0 var(--space-3);
+            margin-bottom: var(--space-1);
+            flex-shrink: 0;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-muted);
+            font-size: var(--fs-body);
+        }
+        .last-goal.scored { background: var(--emerald-deep); border-color: var(--emerald-line); color: var(--text); }
+        .last-goal-time { font-weight: bold; font-variant-numeric: tabular-nums; }
+        .last-goal-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .undo-btn {
+            min-height: 44px;
+            padding: 0 14px;
+            flex-shrink: 0;
+            font-size: var(--fs-body);
             font-weight: bold;
-            color: var(--surface);
-            padding: 0 var(--space-2);
+            color: var(--text);
+            background: transparent;
+            border: 1px solid var(--green-line);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
         }
 
         .instruction {
-            font-size: clamp(1rem, 4.5vw, 1.2rem);
+            font-size: 1.1rem;
+            font-weight: 600;
+            line-height: 28px;
             color: var(--text-soft);
             text-align: center;
-            margin: 0 0 6px;
+            margin: 0 0 var(--space-1);
             flex-shrink: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .instruction.assist { color: var(--amber-text); }
 
+        /* ── PLAYERS ─────────────────────────────────────── */
+        .players-tab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+        /* The buttons share the height left over, however many players there are. */
         .player-grid { display: flex; gap: var(--space-2); flex: 1; min-height: 0; }
 
-        .team-col { flex: 1; display: flex; flex-direction: column; gap: 6px; }
-
-        .team-col.waiting {
-            align-items: center;
-            justify-content: center;
-            background: color-mix(in srgb, var(--surface) 40%, transparent);
-            border-radius: var(--radius-sm);
-            border: 1px dashed var(--border);
-        }
+        .team-col { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: clamp(3px, 0.8vh, 8px); }
 
         .player-btn {
-            overflow-wrap: anywhere; /* a long word breaks instead of widening its column */
-            flex: 1;
+            container-type: size; /* the name's font follows the button's height and width */
+            flex: 1 1 0;
+            min-height: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: clamp(1.3rem, 6.5vw, 1.7rem);
             font-weight: bold;
-            color: var(--on-color);
-            border: none;
-            border-radius: var(--radius-sm);
+            border: 2px solid;
+            border-radius: var(--radius);
             cursor: pointer;
-            padding: 0;
-            min-height: 44px;
+            padding: 0 var(--space-1);
         }
 
-        /* Two lines of a name tell a player apart; the rest ends in an ellipsis. */
-        .player-btn-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+        /* As large as fits: --lines lines in the height, the longest of them, --chars
+           characters, in the width. */
+        .player-btn-name {
+            font-size: max(13px, min(clamp(20px, 3.2vh, 28px), 100cqh / (1.1 * var(--lines) + 0.3), 135cqw / var(--chars)));
+            line-height: 1.1;
+            padding: 0.15em; /* the tails of letters such as J and g are not cut */
+            overflow-wrap: anywhere; /* a long word breaks instead of widening its column */
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: var(--lines);
+            overflow: hidden;
+        }
 
-        .btn-a { background: var(--color-light); color: var(--color-light-text); }
-        .btn-b { background: var(--color-dark); color: var(--color-dark-text); }
+        .btn-a { background: var(--color-light); color: var(--color-light-text); border-color: var(--edge-light); }
+        .btn-b { background: var(--color-dark); color: var(--color-dark-text); border-color: var(--edge-dark); }
+        .no-assist-btn { background: var(--surface); color: var(--text); border: 2px dashed var(--text-soft); }
+
+        .own-goal-btn, .cancel-full-btn {
+            min-height: 0;
+            border-radius: var(--radius);
+            font-size: 1.15rem;
+            font-weight: bold;
+            line-height: 1.2;
+            overflow-wrap: anywhere;
+            cursor: pointer;
+            padding: var(--space-1) var(--space-2);
+        }
+        .own-goal-btn {
+            flex: 2 1 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-1);
+            background: var(--rust-deep);
+            color: var(--amber-soft);
+            border: 2px solid var(--amber-line);
+        }
+        .own-goal-btn small { font-size: var(--fs-body); }
+        .cancel-full-btn { flex: 1 1 0; background: transparent; color: var(--red-text); border: 1px solid var(--red-line); }
+
+        /* A phone on its side: the score on the left, the players on the right. */
+        @media (orientation: landscape) and (max-height: 500px) {
+            .players-tab { display: grid; grid-template-columns: 2fr 3fr; grid-template-rows: auto auto 1fr; column-gap: var(--space-3); }
+            .player-grid { grid-column: 2; grid-row: 1 / -1; }
+        }
 
         /* ── TABS: the view above, the bar at the bottom (css/tokens.css) ── */
         .tab-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -177,25 +268,6 @@
         }
         .player-chip:hover { background: var(--surface); }
 
-        .cancel-full-btn {
-            background: var(--red-bright); flex: 1; height: 100%; width: 100%;
-            border: none; border-radius: var(--radius-sm); color: var(--on-color);
-            font-size: clamp(1.3rem, 6.5vw, 1.7rem); font-weight: bold; cursor: pointer;
-            padding: 0; min-height: 44px;
-        }
-        .cancel-full-btn:hover { background: var(--red-bright-hover); }
-        .cancel-split-col {
-            display: flex;
-            flex-direction: column;
-            gap: var(--space-1);
-            width: 100%;
-            height: 100%;
-        }
-        .own-goal-btn {
-            flex: 1; width: 100%; border: none; border-radius: var(--radius-sm);
-            font-size: clamp(1.3rem, 6.5vw, 1.7rem); font-weight: bold; line-height: 1.2;
-            cursor: pointer; padding: var(--space-1) 0; min-height: 44px;
-        }
         .own-goal-badge {
             background: color-mix(in srgb, var(--red-line) 15%, transparent);
             border: 1px solid var(--red-line);
@@ -399,8 +471,8 @@
             display: inline-flex;
             align-items: center;
             gap: var(--space-1);
-            margin-left: var(--space-2);
-            padding: 2px 10px;
+            min-height: 44px;
+            padding: 2px 14px;
             font-size: var(--fs-body);
             font-weight: bold;
             font-variant-numeric: tabular-nums;
@@ -409,7 +481,6 @@
             border: none;
             border-radius: var(--radius-full);
             cursor: pointer;
-            vertical-align: middle;
         }
 
         .timer-pill-muted {

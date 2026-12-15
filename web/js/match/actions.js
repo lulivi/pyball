@@ -99,6 +99,11 @@ export function cancelGoal() {
     store.set({ currentStep: 1, tempScorer: null, tempScorerTeam: null });
 }
 
+// Take back the last goal recorded; a scorer picked since stays picked.
+export function undoGoal() {
+    store.set({ events: store.get().events.slice(1) });
+}
+
 export function deleteEvent(i) {
     const events = [...store.get().events];
     events.splice(i, 1);

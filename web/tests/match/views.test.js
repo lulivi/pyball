@@ -69,12 +69,42 @@ describe('players tab', () => {
         show({ activeTab: 'players', currentStep: 2, tempScorer: 'Carla', tempScorerTeam: 'B' });
         expect($('.instruction').textContent).toBe('Carla marcó — ¿quién asistió?');
         const [colA, colB] = $$('.team-col');
-        expect(colA.className).toBe('team-col waiting');
-        expect(colA.textContent).toContain('Propia puerta');
+        expect([...colA.querySelectorAll('button')].map(b => b.className))
+            .toEqual(['own-goal-btn', 'cancel-full-btn']);
+        expect(colA.querySelector('.own-goal-btn span').textContent).toBe('En propia de Carla');
+        expect(colA.querySelector('.own-goal-btn small').textContent).toBe('cuenta para Red');
         expect([...colB.querySelectorAll('.player-btn')].map(b => b.textContent))
             .toEqual(['Sin asistente', 'Dani']);
         expect(colB.querySelector('.player-btn').getAttribute('onclick'))
             .toBe('registerGoal(null)');
+    });
+
+    it('shows the last goal with Undo, but not while correcting a past result', () => {
+        show({ activeTab: 'players', events: [] });
+        expect($('.last-goal').textContent).toBe('Aún no hay goles');
+        show({ events: [GOAL, OWN_GOAL] });
+        expect($('.last-goal-time').textContent).toBe('20:05');
+        expect($('.last-goal-text').textContent).toBe('Gol de Ana, asiste Bea');
+        show({ events: [{ ...GOAL, assistant: null }] });
+        expect($('.last-goal-text').textContent).toBe('Gol de Ana');
+        show({ events: [OWN_GOAL, GOAL] });
+        expect($('.last-goal-text').textContent).toBe('En propia, Dani');
+        ctx.isEditMode = true;
+        show({});
+        expect($('.last-goal')).toBeNull();
+    });
+
+    it('makes room for 11 players a side: a one-row scoreboard and names sized to fit', () => {
+        const eleven = ['Juan Carlos Fernández', 'MAXIMILIANO', ...'abcdefghi'];
+        Object.assign(ctx, { teamA: eleven, teamB: eleven.slice(0, 7) });
+        show({ activeTab: 'players' });
+        expect($('.scoreboard').className).toBe('scoreboard compact');
+        expect(texts('.team-col:first-child .player-btn')).toEqual(eleven);
+        expect($$('.player-btn-name').slice(0, 3).map(el => el.getAttribute('style')))
+            .toEqual(['--lines:2;--chars:11', '--lines:1;--chars:11', '--lines:1;--chars:1']);
+        ctx.teamA = eleven.slice(0, 7);
+        show({});
+        expect($('.scoreboard').className).toBe('scoreboard');
     });
 });
 

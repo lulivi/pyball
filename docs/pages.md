@@ -128,14 +128,24 @@ touch it between rotations. A small speaker button next to "Start timer" and
 it disappears once they are active. The first tap is also what unlocks sound on mobile,
 and the timer keeps the screen awake while it runs. It is device-local (not shared with
 other `/match` devices) and survives a page reload. Hidden while editing a past result.
-While it runs, a small countdown pill sits next to the match date on the other tabs —
+While it runs, a small countdown pill sits at the top right of the other tabs —
 tap it to jump back here. A page reload re-locks audio (a browser rule); the pill then
 shows a muted speaker until any tap re-enables the sound.
 
 ### Players
 
-The scoreboard plus the tap-to-score grid: tap a player to register a goal, optionally
-picking an assist — see [step 4](workflow.md#4-track-the-match).
+The scoreboard, each score on its team's colour, and the tap-to-score grid: tap a player
+to register a goal, then whoever assisted it — see
+[step 4](workflow.md#4-track-the-match). The scorer's own button turns into "No assist", so
+a double tap on the scorer records a goal with no assist. The other team's side offers
+"Own goal by" the scorer, which counts for that team, and "Cancel".
+
+Between the scoreboard and the grid, a strip shows the last goal with an "Undo" button that
+takes it back; the strip then shows the goal before it. It is hidden while editing a past
+result.
+
+Every player fits on the screen without scrolling: the buttons and their names share the
+height there is, and from 8 players in a team the scoreboard takes a single row.
 
 ### Results
 

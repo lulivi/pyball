@@ -139,15 +139,27 @@ comprobar el volumen antes de empezar; desaparece una vez activados. El primer t
 además lo que habilita el sonido en el móvil, y el cronómetro mantiene la pantalla
 encendida mientras corre. Es local del dispositivo (no se comparte con otros `/match`)
 y sobrevive a recargar la página. Se oculta al corregir un resultado pasado. Mientras
-corre, una pequeña pastilla con la cuenta atrás aparece junto a la fecha del partido en
+corre, una pequeña pastilla con la cuenta atrás aparece arriba a la derecha en
 las otras pestañas — tócala para volver aquí. Al recargar la página el navegador
 vuelve a bloquear el sonido; la pastilla muestra entonces un altavoz tachado hasta que cualquier toque
 lo reactiva.
 
 ### Jugadores
 
-El marcador y la cuadrícula para marcar: toca a un jugador para registrar un gol,
-opcionalmente eligiendo una asistencia — ver [paso 4](workflow.es.md#4-seguir-el-partido).
+El marcador, cada resultado sobre el color de su equipo, y la cuadrícula para marcar: toca
+a un jugador para registrar un gol y luego a quien le asistió — ver
+[paso 4](workflow.es.md#4-seguir-el-partido). El botón del goleador pasa a ser "Sin
+asistente", así que un doble toque en el goleador registra un gol sin asistencia. El lado
+del otro equipo ofrece "En propia de" el goleador, que cuenta para ese equipo, y
+"Cancelar".
+
+Entre el marcador y la cuadrícula, una franja muestra el último gol con un botón
+"Deshacer" que lo quita; la franja muestra entonces el gol anterior. Se oculta al corregir
+un resultado pasado.
+
+Todos los jugadores caben en la pantalla sin desplazarla: los botones y sus nombres se
+reparten la altura que hay, y desde 8 jugadores en un equipo el marcador ocupa una sola
+fila.
 
 ### Resultados
 

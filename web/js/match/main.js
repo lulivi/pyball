@@ -207,6 +207,7 @@ Object.assign(window, {
     registerGoal: actions.registerGoal,
     registerOwnGoal: actions.registerOwnGoal,
     cancelGoal: actions.cancelGoal,
+    undoGoal: actions.undoGoal,
     deleteEvent: actions.deleteEvent,
     togglePicker: actions.togglePicker,
     updateEventPlayer: actions.updateEventPlayer,
