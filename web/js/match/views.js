@@ -176,7 +176,7 @@ function renderPlayersTab() {
     let colAHtml = '', colBHtml = '';
     let colAClass = 'team-col', colBClass = 'team-col';
 
-    const btnHtml = (p, teamId) => `<button class="player-btn btn-${teamId.toLowerCase()}" data-player="${escHtml(p)}" onclick="selectPlayer(this.dataset.player, '${teamId}')">${escHtml(p)}</button>`;
+    const btnHtml = (p, teamId) => `<button class="player-btn btn-${teamId.toLowerCase()}" data-player="${escHtml(p)}" onclick="selectPlayer(this.dataset.player, '${teamId}')"><span class="player-btn-name">${escHtml(p)}</span></button>`;
     const noAssistBtn = (scorerTeam) => {
         const oppositeClass = scorerTeam === 'A' ? 'btn-b' : 'btn-a';
         return `<button class="player-btn ${oppositeClass}" onclick="registerGoal(null)">${tr('match.no_assist')}</button>`;

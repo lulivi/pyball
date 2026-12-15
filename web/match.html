@@ -110,6 +110,9 @@
             min-height: 44px;
         }
 
+        /* Two lines of a name tell a player apart; the rest ends in an ellipsis. */
+        .player-btn-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
         .btn-a { background: var(--color-light); color: var(--color-light-text); }
         .btn-b { background: var(--color-dark); color: var(--color-dark-text); }
 
