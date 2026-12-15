@@ -269,7 +269,7 @@ configurar nada. Descarga `pyball-<versión>-android.apk` de una
 desde ese origen. La app abre `/manage`.
 
 - Solo ese móvil accede: el servidor escucha en `127.0.0.1`. El enlace del partido copiado
-  solo funciona en el propio móvil; usa **Abrir link partido** para llevar el marcador ahí.
+  solo funciona en el propio móvil; usa **Abrir partido** para llevar el marcador ahí.
 - Funciona mientras la app esté en recientes, con una notificación, y se detiene al quitarla
   de recientes.
 - El idioma del club empieza siendo el del móvil (español o inglés). Cámbialo, como el resto

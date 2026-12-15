@@ -86,6 +86,10 @@ This is where you choose the match format:
   from any team (the same panel works for 2 or 3 teams), swap two teams' squads with the
   "A ↔ B" buttons, or change the meetup's date and location.
 
+The teams show as one card each, in their colour, with the goalkeeper marked "GK"; a
+triangular's three cards stack, and the team sitting out the round being played reads
+"Waiting". "Copy" gives the same teams as chat text.
+
 As soon as teams are assigned, the first match is ready to track — no separate "start"
 step needed.
 
@@ -107,11 +111,12 @@ The moment teams exist, signup closes automatically: Telegram's "✔ Join" /
 substitute search closes — nobody can join or leave the roster anymore once teams
 exist.
 
-Once teams exist, "Copy match link" (a one-click copy of the `/match` URL, with
-`match_token` embedded if configured) and, for a triangular, "Close triangular" are
-always available. Regenerating teams asks for confirmation, and so do "Cancel
-match" and "Destroy teams". As soon as the first match result is recorded,
-regenerating, cancelling and destroying disappear altogether. "Edit"
+Once teams exist, "Open match" is the step's main button, and "Copy match link" (a
+one-click copy of the `/match` URL, with `match_token` embedded if configured) sits
+under it. "Destroy teams", "Cancel match" and, for a triangular, "Close triangular"
+live in the folded "Danger zone" at the bottom of the step, and each asks for
+confirmation, as regenerating teams does. As soon as the first match result is
+recorded, regenerating, cancelling and destroying disappear altogether. "Edit"
 (reassigning players between the already-generated teams, or changing the date and
 location) keeps working throughout.
 
@@ -152,8 +157,8 @@ runs.
 Because a triangular has no fixed number of rounds, an admin closes it explicitly when
 the session's time is up:
 
-- **`/manage`:** the "Close triangular" button appears on the Current tab
-  whenever the active meetup is a triangular (it's hidden for classic matches, which
+- **`/manage`:** the "Close triangular" button appears in the Danger zone of the Current
+  tab whenever the active meetup is a triangular (it's hidden for classic matches, which
   don't need it).
 
 Closing posts a summary covering every round played in the session. A classic meetup
@@ -161,17 +166,21 @@ never needs this — it closes itself the moment its one match finishes.
 
 ## 6. View stats
 
-- **`/manage` → "History" tab:** a list of every closed meetup, newest first. Tap
-  one to expand its summary, ready to copy or share with the season stats image as of
-  that meetup, plus a link to correct a result if it was entered wrong. For a classic match, each team's roster shows every
+- **`/manage` → "History" tab:** a list of every closed meetup, newest first, each row
+  with its location, how many played and its score (a triangular's points per team). Tap
+  one to expand it: the score in team-colour tiles and the goals in order (time, team
+  colour, scorer · assistant). A triangular adds its standings on top and shows every
+  round. "Share image and text" shares the season stats image as of that meetup with its
+  chat summary; "Copy text", "Image" and "Correct", to fix a result entered wrong, sit
+  under it. In the chat summary of a classic match, each team's roster shows every
   player's goals/assists/own-goals, followed by a chronological events list under `*GOALS:*`.
   For a triangular, the summary opens with each team's roster (with session-wide
   per-player stats) and its win/draw/loss record for the session (e.g.
   `⚪ White (1W 1D 0L)`), then each round shows just its score and its own events list.
   Telegram's post-match message uses this same format.
 - **`/manage` → "Stats" tab:** the season's standings, top scorers and assisters, chemistry
-  pairs and winning pairs, with a picker for past seasons and for all time. Each player's record, goals and
-  assists show in the standings. It works with no Telegram bot. In "Players", the stats button
+  pairs and winning pairs, with chips for past seasons and for all time. Each player's record, goals and
+  assists show in the standings. It works with no Telegram bot. In "Players", "Card" in the ⋮ menu
   of a player opens their card: the same numbers for each of the latest five seasons and for all time, to see how they
   evolve, with "All seasons" for the older ones.
 - **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) posts season or all-time stats as

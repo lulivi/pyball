@@ -64,13 +64,59 @@ async fn active(State(state): State<ApiState>) -> Result<Json<Value>, ApiError> 
     active_reply(&state)
 }
 
-/// The closed meetups, newest first.
+/// The closed meetups, newest first, each with its player count, its teams in the club
+/// colors and its rounds played.
 async fn history(State(state): State<ApiState>) -> Result<Json<Value>, ApiError> {
+    let players = state.data.players()?;
+    let names: HashMap<Uuid, &str> = players.iter().map(|p| (p.id, p.name.as_str())).collect();
     let closed = state.data.meetups()?.into_iter().rev().filter(|m| m.closed);
-    let closed: Vec<Value> = closed
-        .map(|m| json!({ "date": minute(m.date.0), "location": m.location }))
-        .collect();
+    let closed: Vec<Value> = closed.map(|m| summarize(&state, &m, &names)).collect();
     Ok(Json(json!(closed)))
+}
+
+/// A closed `meetup` as the history lists it: its teams by index, and each round played
+/// with the indexes of its two teams, their score and its goals in order.
+fn summarize(state: &ApiState, meetup: &Meetup, names: &HashMap<Uuid, &str>) -> Value {
+    let config = &state.config;
+    let hex = config.team_hex();
+    let all = meetup.teams.as_deref().unwrap_or_default();
+    let teams: Vec<Value> = (0..all.len())
+        .map(|i| {
+            json!({
+                "name": capitalize(&config.messages.color(&config.team_colors[i])),
+                "color": hex[i].0, "colorText": hex[i].1,
+            })
+        })
+        .collect();
+    let name = |id: &Uuid| names.get(id).copied().unwrap_or(UNKNOWN_PLAYER);
+    let index = |team: &str| all.iter().position(|t| t.name == team).unwrap_or(0);
+    let rounds: Vec<Value> = meetup
+        .matches
+        .iter()
+        .filter_map(|game| game.result.as_ref().map(|result| (game, result)))
+        .map(|(game, result)| {
+            let goals: Vec<Value> = result
+                .events
+                .iter()
+                .map(|goal| {
+                    json!({
+                        "scorer": name(&goal.scorer_id),
+                        "assistant": goal.assistant_id.as_ref().map(name),
+                        "team": goal.team, "timestamp": goal.timestamp.0.format("%H:%M").to_string(),
+                        "is_own_goal": goal.is_own_goal,
+                    })
+                })
+                .collect();
+            json!({
+                "teams": game.teams_playing.each_ref().map(|t| index(t)),
+                "score": [result.score_a, result.score_b], "goals": goals,
+            })
+        })
+        .collect();
+    json!({
+        "date": minute(meetup.date.0), "location": meetup.location,
+        "players": meetup.players.len(), "teams": teams, "rounds": rounds,
+    })
 }
 
 /// Delete the active meetup, or 404/409 if none exists or it has a recorded result.

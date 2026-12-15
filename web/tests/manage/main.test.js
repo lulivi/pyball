@@ -119,6 +119,24 @@ describe('bootstrap', () => {
         expect($('.load-warning')).toBeNull();
     });
 
+    it('shows a card per team with its goalkeeper, and tags the team waiting in a triangular', async () => {
+        const cards = () => [...document.querySelectorAll('.team-card')].map(card => [
+            card.querySelector('.team-card-head').textContent,
+            [...card.querySelectorAll('li')].map(li => li.textContent),
+        ]);
+        await open({ 'GET /api/meetups/active': { ...ROSTER, teams: TEAMS } });
+        expect(cards()).toEqual([['Red', ['Ana POR', 'Bea']], ['Blue', ['Carla', 'Dani POR']]]);
+        expect($('#team-cards').classList.contains('stacked')).toBe(false);
+        stopPage();
+        await open({
+            'GET /api/meetups/active': { ...ROSTER, teams: TRIANGULAR },
+            'GET /api/matches/active': { nameA: 'Red', nameB: 'Green' },
+        });
+        expect($('#team-cards').classList.contains('stacked')).toBe(true);
+        await vi.waitFor(() => expect($('.waiting-tag')).not.toBeNull());
+        expect(cards().map(([head]) => head)).toEqual(['Red', 'BlueEspera', 'Green']);
+    });
+
     it('shows the three steps: none done, signup, teams, triangular with results', async () => {
         const steps = () => [...document.querySelectorAll('.step')].map(el => el.className.replace('step ', ''));
         await open({});
@@ -135,6 +153,11 @@ describe('bootstrap', () => {
         expect(steps()).toEqual(['done', 'done', 'active']);
         expect(current()).toContain('✓ 2. Apuntarse · 4/10');
         expect(current()).toContain('Rehacer con 2');
+        const danger = () => [...document.querySelectorAll('.danger-zone button')].map(b => b.textContent);
+        expect(danger()).toEqual(['Destruir equipos', 'Cancelar partido']);
+        expect($('.danger-zone').open).toBe(false);
+        expect([...document.querySelectorAll('#tab-current .btn-primary')].map(b => b.textContent))
+            .toEqual(['Abrir partido']);
         stopPage();
         await open({ 'GET /api/meetups/active': { ...ROSTER, teams: { ...TRIANGULAR, hasRecordedResults: true } } });
         expect(current()).toContain('Partido en juego');
@@ -266,8 +289,8 @@ describe('paste a callup through review to teams', () => {
         expect(current()).toContain('Convocados: 4/10');
 
         click('button', 'Crear 3 equipos');
-        await vi.waitFor(() => expect($('#teams-text')).not.toBeNull());
-        click('button', 'Copiar');
+        await vi.waitFor(() => expect($('#team-cards')).not.toBeNull());
+        click('[onclick="copyTeams()"]');
         await vi.waitFor(() => expect(clipboard).toHaveLength(2));
         expect(clipboard[1]).toBe(`${HEADER}\n\n🔴 *Red*\n🧤 Ana\nBea\n\n`
             + '🔵 *Blue*\nCarla\n🧤 Dani\n\n🟢 *Green*\nEva\nFran');
@@ -417,7 +440,7 @@ describe('active meetup', () => {
         // Ana, the Red goalkeeper, moves to Blue: Red loses its goalkeeper.
         click('.edit-chip button', '→ Blue');
         expect($('.load-warning').textContent).toContain('no pueden diferir en más de 1');
-        expect($('#teams-edit-panel .btn-green').disabled).toBe(true);
+        expect($('#teams-edit-panel .btn-primary').disabled).toBe(true);
         // Red, now Carla, Dani and Ana, keeps Blue's goalkeeper Dani and sends Carla back.
         click('button', 'Red ↔ Blue');
         expect($('select[data-team="A"]').value).toBe('p4');
@@ -426,7 +449,7 @@ describe('active meetup', () => {
         select.value = 'p1';
         select.dispatchEvent(new Event('change'));
         click('button', 'Guardar equipos');
-        await vi.waitFor(() => expect($('#teams-text')).not.toBeNull());
+        await vi.waitFor(() => expect($('#team-cards')).not.toBeNull());
         expect(requests.at(-1)).toEqual([`PUT ${meetupPath(DATE)}/teams`, {
             team_a_ids: ['p4', 'p1'], team_b_ids: ['p2', 'p3'],
             team_a_goalkeeper_id: 'p1', team_b_goalkeeper_id: null,
@@ -477,24 +500,33 @@ describe('active meetup', () => {
 });
 
 describe('convocatorias tab', () => {
-    it('lists closed meetups and expands one into its summary', async () => {
+    const COLORS = [
+        { name: 'Red', color: '#b91c1c', colorText: '#fff1f2' }, { name: 'Blue', color: '#1d4ed8', colorText: '#fff' },
+    ];
+    const closed = (date, location) => ({
+        date, location, players: 4, teams: COLORS,
+        rounds: [{ teams: [0, 1], score: [3, 2], goals: [] }],
+    });
+    const summary = date => `GET /api/matches/${encodeURIComponent(date)}/summary`;
+
+    it('lists closed meetups with their score and expands one into its result', async () => {
         await open({
-            'GET /api/meetups/closed': [
-                { date: DATE, location: 'Campo' }, { date: '2026-11-25T20:00', location: 'Pista' },
-            ],
-            [`GET /api/matches/${encodeURIComponent(DATE)}/summary`]: { message: 'Red 3 - 2 Blue' },
+            'GET /api/meetups/closed': [closed(DATE, 'Campo'), closed('2026-11-25T20:00', 'Pista')],
+            [summary(DATE)]: { message: 'Red 3 - 2 Blue' },
         });
         click('.tab-btn', 'Historial');
-        await vi.waitFor(() => expect(document.querySelectorAll('.edit-chip')).toHaveLength(2));
-        click('.edit-chip', '2026-12-02');
-        await vi.waitFor(() => expect($('.summary-box')).not.toBeNull());
-        expect($('.summary-box').textContent).toBe('Red 3 - 2 Blue');
+        await vi.waitFor(() => expect(document.querySelectorAll('.history-row')).toHaveLength(2));
+        expect($('.history-result').textContent).toBe('3 – 2');
+        click('.history-row', '2026-12-02');
+        expect($('.team-tiles').textContent.replace(/\s+/g, ' ').trim()).toBe('Red 3 Blue 2');
+        expect($('.history-row').getAttribute('aria-expanded')).toBe('true');
         click('button', 'Copiar texto');
         await vi.waitFor(() => expect(clipboard).toEqual(['Red 3 - 2 Blue']));
-        click('.edit-chip', '2026-11-25');
-        await vi.waitFor(() => expect($('.empty-state').textContent)
-            .toBe('Error al cargar el resumen.'));
-        expect($('.summary-box')).toBeNull();
+        click('.history-row', '2026-11-25');
+        expect($('#history-detail-2026-12-02T20\\:00').innerHTML).toBe('');
+        click('#history-detail-2026-11-25T20\\:00 button', 'Copiar texto');
+        await vi.waitFor(() => expect(dialogText()).toBe('Error al cargar el resumen.'));
+        expect(clipboard).toHaveLength(1);
     });
 
     it('shares the stats through the Android app when the page runs in it', async () => {
@@ -502,15 +534,14 @@ describe('convocatorias tab', () => {
         vi.stubGlobal('PyBallApp', { share });
         const url = `/api/matches/${encodeURIComponent(DATE)}`;
         await open({
-            'GET /api/meetups/closed': [{ date: DATE, location: 'Campo' }],
+            'GET /api/meetups/closed': [closed(DATE, 'Campo')],
             [`GET ${url}/summary`]: { message: 'Red 3 - 2 Blue' },
         });
         click('.tab-btn', 'Historial');
-        await vi.waitFor(() => expect($('.edit-chip')).not.toBeNull());
-        click('.edit-chip', '2026-12-02');
-        await vi.waitFor(() => expect($('.summary-box')).not.toBeNull());
-        click('.btn-purple[onclick^="shareStats"]');
-        expect(share).toHaveBeenCalledWith(`${url}/stats.png`, 'Red 3 - 2 Blue');
+        await vi.waitFor(() => expect($('.history-row')).not.toBeNull());
+        click('.history-row', '2026-12-02');
+        click('.btn-primary[onclick^="shareStats"]');
+        await vi.waitFor(() => expect(share).toHaveBeenCalledWith(`${url}/stats.png`, 'Red 3 - 2 Blue'));
     });
 
     it('says when there is no history', async () => {
@@ -580,6 +611,8 @@ describe('jugadores tab', () => {
         expect(requests.at(-1)).toEqual(['POST /api/players',
             { name: 'Carmen', group: 'substitute', position: 'delantero', skill: null }]);
 
+        $('.menu-btn[data-pid="p3"]').click();
+        expect($('.menu-btn[data-pid="p3"]').getAttribute('aria-expanded')).toBe('true');
         $('#player-list .edit-btn[data-pid="p3"]').click();
         click('#edit-group .pill', 'Suplente');
         click('#edit-position .pill', 'Ninguna');
@@ -587,13 +620,70 @@ describe('jugadores tab', () => {
         click('button', 'Guardar');
         await vi.waitFor(() => expect(rows()).toContain('Bruno Suplente · — · 4/5'));
 
-        $('.remove-btn[data-pid="p2"]').click();
-        expect(dialogText()).toBe('¿Borrar a Ana? Esta acción no se puede deshacer.');
-        await answer('Volver');
-        $('.remove-btn[data-pid="p2"]').click();
-        await answer('Borrar');
-        await vi.waitFor(() => expect($('#player-count-label').textContent)
-            .toBe('Jugadores (3)'));
+    });
+
+    describe('deleting', () => {
+        const deletes = requests => requests.filter(([route]) => route.startsWith('DELETE'));
+        const remove = id => {
+            $(`.menu-btn[data-pid="${id}"]`).click();
+            $(`.remove-btn[data-pid="${id}"]`).click();
+        };
+        const start = async routes => {
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            const requests = await open({ 'GET /api/players': SQUAD, ...routes });
+            click('.tab-btn', 'Jugadores');
+            await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
+            return requests;
+        };
+
+        it('hides the row at once and sends the delete when its Undo expires', async () => {
+            const requests = await start({ 'DELETE /api/players/p2': {} });
+            remove('p2');
+            expect(rows()).toEqual(['Bruno Titular · Defensa', 'Zoe Titular · Portero']);
+            expect($('#player-count-label').textContent).toBe('Jugadores (2)');
+            expect($('.toast').textContent).toBe('Borrado: AnaDeshacer');
+            expect(dialogText()).toBe('');
+            await vi.advanceTimersByTimeAsync(5900);
+            expect(deletes(requests)).toEqual([]);
+            await vi.advanceTimersByTimeAsync(200);
+            expect(deletes(requests)).toEqual([['DELETE /api/players/p2', undefined]]);
+            expect($('.toast')).toBeNull();
+        });
+
+        it('brings the player back on Undo and never sends the delete', async () => {
+            const requests = await start({ 'DELETE /api/players/p2': {} });
+            remove('p2');
+            click('.toast button', 'Deshacer');
+            expect(rows()).toContain('Ana Suplente · —');
+            expect($('.toast')).toBeNull();
+            await vi.advanceTimersByTimeAsync(10000);
+            expect(deletes(requests)).toEqual([]);
+        });
+
+        it('sends a pending delete at once when another player is deleted', async () => {
+            const requests = await start({ 'DELETE /api/players/p2': {}, 'DELETE /api/players/p3': {} });
+            remove('p2');
+            remove('p3');
+            await vi.waitFor(() => expect(deletes(requests)).toEqual([['DELETE /api/players/p2', undefined]]));
+            expect($('.toast').textContent).toBe('Borrado: BrunoDeshacer');
+        });
+
+        it('sends the pending delete when the page is left', async () => {
+            const requests = await start({ 'DELETE /api/players/p2': {} });
+            remove('p2');
+            window.dispatchEvent(new Event('pagehide'));
+            expect(deletes(requests)).toEqual([['DELETE /api/players/p2', undefined]]);
+            await vi.advanceTimersByTimeAsync(10000);
+            expect(deletes(requests)).toHaveLength(1);
+        });
+
+        it('brings the player back when the delete is refused', async () => {
+            await start({ 'DELETE /api/players/p2': () => { throw reply(500, { code: 'boom' }); } });
+            remove('p2');
+            await vi.advanceTimersByTimeAsync(6000);
+            await vi.waitFor(() => expect(dialogText()).not.toBe(''));
+            expect(rows()).toContain('Ana Suplente · —');
+        });
     });
 
     it('shows a load error and alerts on a refused change', async () => {
@@ -632,6 +722,19 @@ describe('estadísticas tab', () => {
     // Each table as its rows, the cells of a row joined by a space.
     const tables = () => [...document.querySelectorAll('#tab-stats .stats-table')].map(table =>
         [...table.rows].map(row => [...row.cells].map(c => c.textContent.trim()).join(' ').trim()).join('|'));
+    const text = el => el.textContent.replace(/\s+/g, ' ').trim();
+    const chips = () => [...document.querySelectorAll('.season-chip')].map(text);
+    const pressed = () => text($('.season-chip[aria-pressed="true"]'));
+    const lists = selector => [...document.querySelectorAll(`${selector} li`)].map(text);
+    const leaders = () => [...document.querySelectorAll('.leader-card')].map(text);
+
+    it('names a tie on a leader card by its count', async () => {
+        const tied = scope('season', [line('p1', 'Ana', 2, 3, 0, null), line('p2', 'Bea', 2, 3, 0, null), line('p3', 'Carla', 2, 1, 0, null)]);
+        await open({ 'GET /api/stats': { ...REPLY, season_stats: tied } });
+        click('.tab-btn', 'Estadísticas');
+        await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
+        expect(leaders()).toEqual(['Más puntos Ana +2 6', 'Máx. goleador Ana +1 3']);
+    });
 
     it('shows the season and, on pick, a past season or all time, with no request for all time', async () => {
         const past = scope('season', [line('p3', 'Carla', 1, 1, 1, null)]);
@@ -641,19 +744,18 @@ describe('estadísticas tab', () => {
         });
         click('.tab-btn', 'Estadísticas');
         await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
-        expect([...$('#stats-season').options].map(o => o.textContent)).toEqual(['2026-27', '2025-26', 'Histórico']);
-        expect($('#stats-season').value).toBe('2026');
+        expect(chips()).toEqual(['2026-27', '2025-26', 'Histórico']);
+        expect(pressed()).toBe('2026-27');
         expect(tables()[0]).toContain('1 ▲ Ana 3 2 0 1 3 0 6');
         expect(tables()[0]).toContain('2 ▼ Bea 2 1 0 1 0 2 3');
-        expect(tables()[1]).toBe('Ana 3');
-        expect(tables()[2]).toBe('Bea 2');
-        expect(tables()[3]).toBe('Ana + Bea 2');
-        expect(tables()[4]).toBe('Ana + Bea 3');
-        $('#stats-season').value = '2025';
-        $('#stats-season').dispatchEvent(new Event('change'));
+        expect([...document.querySelectorAll('.standings tr.top')]).toHaveLength(2);
+        expect(lists('.bar-list')).toEqual(['Ana 3', 'Bea 2']);
+        expect(lists('.pair-list')).toEqual(['AB Ana + Bea2', 'AB Ana + Bea3']);
+        expect(leaders()).toEqual(['Más puntos Ana 6', 'Máx. goleador Ana 3', 'Máx. asistente Bea 2']);
+        click('.season-chip', '2025-26');
         await vi.waitFor(() => expect(tables()[0]).toContain('Carla'));
-        $('#stats-season').value = 'alltime';
-        $('#stats-season').dispatchEvent(new Event('change'));
+        expect(pressed()).toBe('2025-26');
+        click('.season-chip', 'Histórico');
         expect(tables()[0]).toContain('1 – Bea 6 5 0 1 1 4 15');
         expect(requests.filter(([route]) => route.startsWith('GET /api/stats'))).toHaveLength(2);
     });
@@ -670,20 +772,23 @@ describe('estadísticas tab', () => {
             .map(row => [...row.cells].map(c => c.textContent.trim()).join(' '));
         click('.tab-btn', 'Jugadores');
         await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
-        click('#player-list .card-btn[data-name="Ana"]');
+        click('.menu-btn[data-pid="p1"]');
+        click('#player-list .card-btn[data-pid="p1"]');
         await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
         expect($('#player-list .edit-panel .chip-primary').textContent).toBe('Ana');
         expect(card('#player-list')).toEqual([
             ' PJ G E P Gol Ast Pts', '2026-27 3 2 0 1 3 0 6', '2025-26 2 1 0 1 1 1 3', 'Histórico 5 4 0 1 6 0 12',
         ]);
-        expect($('#player-list .card-btn[data-name="Ana"]')).toBeNull();
+        expect($('#player-list .menu-btn[data-pid="p1"]')).toBeNull();
         click('#player-list .edit-panel button', 'Cerrar');
         expect($('#player-list .edit-panel')).toBeNull();
-        click('#player-list .card-btn[data-name="Nuevo"]');
+        click('.menu-btn[data-pid="p9"]');
+        click('#player-list .card-btn[data-pid="p9"]');
         await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
         expect(card('#player-list').slice(1)).toEqual([
             '2026-27 0 0 0 0 0 0 0', '2025-26 0 0 0 0 0 0 0', 'Histórico 0 0 0 0 0 0 0',
         ]);
+        click('.menu-btn[data-pid="p1"]');
         click('#player-list .edit-btn[data-pid="p1"]');
         expect($('#player-list .stats-table')).toBeNull();
         expect(requests.filter(([route]) => route === 'GET /api/stats')).toHaveLength(2);
@@ -703,6 +808,7 @@ describe('estadísticas tab', () => {
             .map(row => row.cells[0].textContent).slice(1);
         click('.tab-btn', 'Jugadores');
         await vi.waitFor(() => expect($('#player-list')).not.toBeNull());
+        click('.menu-btn');
         click('#player-list .card-btn');
         await vi.waitFor(() => expect($('#player-list .edit-panel')).not.toBeNull());
         expect(labels()).toEqual(['2026-27', '2025-26', '2024-25', '2023-24', '2022-23', 'Histórico']);
@@ -717,9 +823,9 @@ describe('estadísticas tab', () => {
         await open({ 'GET /api/stats': REPLY });
         click('.tab-btn', 'Estadísticas');
         await vi.waitFor(() => expect($('#stats-season')).not.toBeNull());
-        const halves = [...document.querySelectorAll('.stats-halves > div')];
+        const halves = [...document.querySelectorAll('.stats-halves > div')].slice(0, 2);
         expect(halves.map(h => h.querySelector('.step-label').textContent)).toEqual(['Máximos goleadores', 'Máximos asistentes']);
-        expect($('#tab-stats button:not(.help-btn)')).toBeNull();
+        expect($('#tab-stats button:not(.help-btn):not(.season-chip)')).toBeNull();
     });
 
     it('says so when no meetup has finished, and has its help panel', async () => {

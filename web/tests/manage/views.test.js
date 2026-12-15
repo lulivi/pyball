@@ -95,18 +95,58 @@ describe('callup review chips', () => {
 });
 
 describe('meetup rows and editors', () => {
-    it('renders a history row, arrow by open state, and its detail', () => {
-        const item = { date: '2026-12-02T20:00', location: 'Campo' };
-        const row = render(buildMeetupRow(item, false));
-        expect(row.querySelector('.chip-primary').textContent).toBe('2026-12-02 20:00');
-        expect(row.querySelector('.cand-score').textContent).toBe('Campo');
-        expect(row.querySelector('#history-arrow-2026-12-02T20\\:00').innerHTML).toBe(render(icon('chevron-right')).innerHTML);
-        expect(render(buildMeetupRow(item, true)).innerHTML).toContain(render(icon('chevron-down')).innerHTML);
+    const WHITE = { name: 'White', color: '#e4e4e7', colorText: '#27272a' };
+    const BLACK = { name: 'Black', color: '#27272a', colorText: '#e4e4e7' };
+    const RED = { name: 'Red', color: '#b91c1c', colorText: '#fff1f2' };
+    const goal = (scorer, assistant, team, timestamp, is_own_goal = false) => ({ scorer, assistant, team, timestamp, is_own_goal });
+    const CLASSIC = {
+        date: '2026-12-02T20:00', location: 'Campo', players: 10, teams: [WHITE, BLACK],
+        rounds: [{ teams: [0, 1], score: [2, 1], goals: [
+            goal('Ana', 'Bea', 'A', '20:10'), goal('Carla', null, 'A', '20:25', true), goal('Dani', null, 'A', '20:40'),
+        ] }],
+    };
+    const tiles = el => [...el.querySelectorAll('.team-tile')].map(tile => tile.textContent.replace(/\s+/g, ' ').trim());
 
-        const detail = render(buildMeetupDetail(item.date, 'A 2 - 1 B <ok>'));
-        expect(detail.querySelector('.summary-box').textContent).toBe('A 2 - 1 B <ok>');
-        expect([...detail.querySelectorAll('button')].map(b => b.dataset.date))
-            .toEqual(Array(4).fill(item.date));
+    it('renders a history row with its score, arrow by open state', () => {
+        const row = render(buildMeetupRow(CLASSIC, false));
+        expect(row.querySelector('.chip-primary').textContent).toBe('2026-12-02 20:00');
+        expect(row.querySelector('.cand-score').textContent).toBe('Campo · Jugadores: 10');
+        expect(row.querySelector('.history-result').textContent).toBe('2 – 1');
+        expect(row.querySelector('button').getAttribute('aria-expanded')).toBe('false');
+        expect(row.querySelector('#history-arrow-2026-12-02T20\\:00').innerHTML).toBe(render(icon('chevron-right')).innerHTML);
+        expect(render(buildMeetupRow(CLASSIC, true)).innerHTML).toContain(render(icon('chevron-down')).innerHTML);
+        expect(render(buildMeetupRow({ ...CLASSIC, rounds: [] }, false)).querySelector('.history-result').textContent).toBe('');
+    });
+
+    it('details a classic: its score tiles, goals in order and actions, share first', () => {
+        const detail = render(buildMeetupDetail(CLASSIC));
+        expect(tiles(detail)).toEqual(['White 2', 'Black 1']);
+        expect([...detail.querySelectorAll('.goal-timeline li')].map(li => li.textContent))
+            .toEqual(['20:10Ana · Bea', '20:25Carla (en propia)', '20:40Dani']);
+        expect(detail.querySelector('.step-label')).toBeNull();
+        const buttons = [...detail.querySelectorAll('button')];
+        expect(buttons.map(b => b.textContent))
+            .toEqual(['Compartir imagen y texto', 'Copiar texto', 'Imagen', 'Corregir']);
+        expect(buttons[0].classList.contains('btn-primary')).toBe(true);
+        expect(buttons.map(b => b.dataset.date)).toEqual(Array(4).fill(CLASSIC.date));
+    });
+
+    it('details a triangular: its standings, then every round', () => {
+        const item = {
+            ...CLASSIC, teams: [WHITE, BLACK, RED],
+            rounds: [
+                { teams: [0, 1], score: [1, 0], goals: [] },
+                { teams: [2, 0], score: [2, 2], goals: [] },
+                { teams: [1, 2], score: [0, 3], goals: [] },
+            ],
+        };
+        const detail = render(buildMeetupDetail(item));
+        expect(tiles(detail.querySelector('.team-tiles.three')))
+            .toEqual(['White 4 pts 1V 1E 0D', 'Black 0 pts 0V 0E 2D', 'Red 4 pts 1V 1E 0D']);
+        expect([...detail.querySelectorAll('.round .step-label')].map(el => el.textContent))
+            .toEqual(['Ronda 1', 'Ronda 2', 'Ronda 3']);
+        expect(tiles(detail.querySelectorAll('.round')[1])).toEqual(['Red 2', 'White 2']);
+        expect(render(buildMeetupRow(item, false)).querySelector('.history-result').textContent).toBe('4 0 4');
     });
 
     it('shows the date badge closed and the date, time and location fields open', () => {

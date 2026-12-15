@@ -8,6 +8,9 @@ players signed up for it and, once made, its teams.
 **Active meetup**: the latest meetup that is not closed yet, the one acted on when no
 other meetup is named.
 
+**Round** (_ronda_): one match between two of a meetup's teams. A classic meetup has one
+round; a triangular has several, the third team waiting each time.
+
 **Signup**: the time during which players may join or leave a meetup, open until its teams
 are made.
 

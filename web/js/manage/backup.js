@@ -93,9 +93,9 @@ function buildReview(name, { apply, before, ignored }) {
       ${changes.length ? diff(changes) : `<p class="data-help">${t('manage.import.nothing')}</p>`}
       ${left.length ? `<p class="data-help">${t('manage.import.ignored_title')}</p>${list(left)}` : ''}
       <div class="edit-actions">
-        ${changes.length ? `<button class="btn-sm red" onclick="confirmImport(true)">${t('manage.import.with_config')}</button>` : ''}
-        <button class="btn-sm green" onclick="confirmImport(false)">${t('manage.import.data_only')}</button>
-        <button class="btn-sm gray" onclick="cancelImport()">${t('common.cancel')}</button>
+        ${changes.length ? `<button class="btn-sm danger" onclick="confirmImport(true)">${t('manage.import.with_config')}</button>` : ''}
+        <button class="btn-sm primary" onclick="confirmImport(false)">${t('manage.import.data_only')}</button>
+        <button class="btn-sm secondary" onclick="cancelImport()">${t('common.cancel')}</button>
       </div>`;
 }
 

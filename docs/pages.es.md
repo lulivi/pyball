@@ -25,8 +25,9 @@ no se puede deshacer, su botón rojo la nombra y "Volver" lo deja todo como est�
 
 La base de datos de jugadores: buscar, añadir, editar o quitar un jugador. "Añadir
 varios" toma un nombre por línea y añade cada uno como titular, omitiendo los nombres que
-ya están en el club. El botón de estadísticas de un jugador abre su ficha en lugar de
-su fila: partidos jugados, victorias, empates, derrotas, goles, asistencias y puntos, de cada
+ya están en el club. El botón ⋮ de una fila abre sus acciones: "Ficha", "Editar" y
+"Borrar". "Borrar" oculta al jugador al momento y ofrece "Deshacer" unos segundos; solo
+entonces se borra. "Ficha" abre la ficha del jugador en lugar de su fila: partidos jugados, victorias, empates, derrotas, goles, asistencias y puntos, de cada
 una de las últimas cinco temporadas y de todo el histórico, una línea cada uno; "Todas"
 añade las más antiguas.
 
@@ -37,24 +38,30 @@ La convocatoria activa, si existe, en tres pasos (crear, apuntarse, equipos y pa
 ([paso 1](workflow.es.md#1-crear-un-partido)), gestionar la convocatoria
 ([paso 2](workflow.es.md#2-gestionar-la-convocatoria)), incluidas su capacidad y la
 búsqueda de suplentes, generar o editar equipos
-([paso 3](workflow.es.md#3-generar-equipos)), destruir equipos,
-cancelar el partido, copiar o abrir el enlace del partido y — en un triangular —
-cerrar la sesión ([paso 5](workflow.es.md#5-cerrar-una-sesión-triangular)). Vacía si no
-hay ningún partido activo.
+([paso 3](workflow.es.md#3-generar-equipos)), y copiar o abrir el enlace del partido.
+Cada paso tiene un botón principal en azul: "Siguiente convocatoria", "Crear 2 equipos"
+y "Abrir partido". Las acciones que deshacen trabajo, destruir equipos, cancelar el
+partido y, en un triangular, cerrar la sesión
+([paso 5](workflow.es.md#5-cerrar-una-sesión-triangular)), están plegadas en la "Zona de
+peligro" al final del paso. Vacía si no hay ningún partido activo.
 
 ### Historial
 
-Historial de todos los partidos cerrados, del más reciente al más antiguo, cada uno
-desplegable en su resumen — ver [paso 6](workflow.es.md#6-ver-estadísticas).
+Historial de todos los partidos cerrados, del más reciente al más antiguo, cada fila con
+su marcador, cada una desplegable en sus rondas y goles con las acciones para compartirlo,
+copiarlo o corregirlo — ver [paso 6](workflow.es.md#6-ver-estadísticas).
 
 ### Estadísticas
 
 La clasificación, los máximos goleadores y asistentes, las conexiones letales y las parejas
 ganadoras de una temporada o de todo el histórico, con el cambio de posición desde la
-convocatoria anterior, a partir de las convocatorias terminadas. Un selector lista las
-temporadas con convocatorias terminadas, de la más reciente a la más antigua, y luego
+convocatoria anterior, a partir de las convocatorias terminadas. Una fila de botones lista
+las temporadas con convocatorias terminadas, de la más reciente a la más antigua, y luego
 "Histórico"; se abre en la temporada actual, o en la más reciente con convocatorias
-terminadas. Los números son los de la imagen de estadísticas y los de `/meetup_stats` de
+terminadas. Tres tarjetas nombran a los líderes en puntos, goles y asistencias, con "+N"
+cuando N jugadores más comparten el primer puesto. La clasificación resalta a los tres
+primeros; goleadores y asistentes se muestran como barras, y las parejas con las iniciales
+de cada jugador. Los números son los de la imagen de estadísticas y los de `/meetup_stats` de
 Telegram. Los partidos jugados, victorias, empates, derrotas, goles, asistencias y puntos de cada
 jugador salen en la clasificación, de la temporada o de todo el histórico. No necesita un
 bot de Telegram.
@@ -64,17 +71,21 @@ bot de Telegram.
 Los ajustes del club, y después la copia de seguridad y el traslado del club, sin acceso al
 servidor.
 
-Los **ajustes** editan `config.toml` desde la página: un formulario con las claves del club
-de `[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `team_colors`,
-`locale`, `display_date_format`, `meetup_capacity`) y, por cada plugin declarado, sus
-claves propias: un formulario si tiene un
+Los **ajustes** editan `config.toml` desde la página, en tarjetas: "Club" (`name`),
+"Convocatoria por defecto" (`default_week_day`, `default_hour`, `location`, y
+`meetup_capacity` con botones − y +), "Colores de los equipos" (`team_colors`, un selector
+por equipo con una muestra de su color), "Idioma y fechas" (`locale`,
+`display_date_format`) y "Plugins", una fila plegada por plugin declarado con sus claves
+propias: un formulario si tiene un
 [esquema de ajustes](plugins/README.es.md#esquema-de-ajustes), como los incluidos, con las
 claves que el formulario deja fuera, si las hay, como TOML en "Otras claves"; si no, un cuadro de texto
-TOML. Un campo vacío quita su clave. Al guardar se comprueba el
+TOML. Un campo vacío quita su clave. En cuanto cambia un campo, una barra sobre las
+pestañas cuenta los cambios sin guardar, con "Descartar" y "Guardar y reiniciar". Al guardar se comprueba el
 resultado con el mismo lector que carga el archivo al arrancar, se reescribe `config.toml`
 conservando sus comentarios y se reinician el listener y los plugins con él; después la página se recarga. Un TOML
 inválido, o una clave que no es editable, se rechaza y no cambia nada. Una clave fijada por
-una variable `PYBALL_*` aparece de solo lectura: cámbiala allí. No se editan desde `/manage`,
+una variable `PYBALL_*` aparece de solo lectura con un candado y el nombre de la variable:
+cámbiala allí. No se editan desde `/manage`,
 así que van en `config.toml`: `base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, todos los
 tokens, los ajustes de alertas y el `command`, los `scopes` y los tokens de cada plugin,
 porque `command` permitiría ejecutar programas en el servidor a quien tenga el token. El servidor se reinicia justo después de responder; si ese reinicio falla, el archivo vuelve
@@ -82,6 +93,7 @@ al estado anterior y el log dice por qué. Si no
 se puede escribir `config.toml` (un montaje de solo lectura, un archivo de otro usuario), la
 página dice por qué.
 
+La tarjeta "Copia de seguridad" reúne exportar e importar.
 **Exportar** descarga un
 `.zip` con `data/` (con el estado de los plugins, sin `data/backups/`) y las claves del club
 de `config.toml`: nunca un token, `base_url`, un puerto, una alerta, ni el `command` o los

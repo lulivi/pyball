@@ -94,6 +94,10 @@ Aquí es donde eliges el formato del partido:
   funciona con 2 o 3 equipos), intercambiar las plantillas de dos equipos con los botones
   "A ↔ B", o cambiar la fecha y la ubicación del partido.
 
+Los equipos se ven como una tarjeta cada uno, en su color, con el portero marcado "POR";
+las tres de un triangular van una debajo de otra, y el equipo que descansa en la ronda en
+juego lleva "Espera". "Copiar" da los mismos equipos como texto para el chat.
+
 En cuanto se asignan los equipos, el primer partido ya está listo para seguir — no hace
 falta ningún paso extra de "arrancar".
 
@@ -116,10 +120,11 @@ botones "✔ Unirse" / "✖ Salir" de Telegram desaparecen de los mensajes de ti
 suplentes, y cualquier búsqueda de suplentes abierta se cierra — ya nadie puede
 apuntarse ni bajarse una vez que hay equipos.
 
-En cuanto hay equipos, "Copiar link partido" (copia de un toque la URL de `/match`,
-con `match_token` incluido si está configurado) y, en un triangular, "Cerrar
-triangular" están siempre disponibles. Regenerar equipos pide confirmación, igual que
-"Cancelar partido" y "Destruir equipos". En cuanto se registra el primer
+En cuanto hay equipos, "Abrir partido" es el botón principal del paso, y "Copiar link
+partido" (copia de un toque la URL de `/match`, con `match_token` incluido si está
+configurado) queda debajo. "Destruir equipos", "Cancelar partido" y, en un triangular,
+"Cerrar triangular" están en la "Zona de peligro" plegada al final del paso, y cada uno
+pide confirmación, igual que regenerar equipos. En cuanto se registra el primer
 resultado, regenerar, cancelar y destruir desaparecen del todo. "Editar"
 (reasignar jugadores entre los equipos ya generados, o cambiar la fecha y la ubicación)
 sigue funcionando en todo momento.
@@ -162,8 +167,8 @@ tantas rondas como dure la sesión.
 Como un triangular no tiene un número fijo de rondas, un admin lo cierra explícitamente
 cuando se acaba el tiempo de la sesión:
 
-- **`/manage`:** el botón "Cerrar triangular" aparece en la pestaña
-  Actual siempre que el partido activo sea un triangular (está oculto en los partidos
+- **`/manage`:** el botón "Cerrar triangular" aparece en la Zona de peligro de la
+  pestaña Actual siempre que el partido activo sea un triangular (está oculto en los partidos
   clásicos, que no lo necesitan).
 
 Cerrar publica un resumen que cubre todas las rondas jugadas en la sesión. Un partido
@@ -172,10 +177,14 @@ clásico nunca necesita esto — se cierra solo en cuanto termina su único part
 ## 6. Ver estadísticas
 
 - **`/manage` → pestaña "Historial":** una lista de todos los partidos cerrados, del
-  más reciente al más antiguo. Toca uno para desplegar su resumen, listo para copiar o
-  compartir con la imagen de estadísticas de la temporada a fecha de ese partido, más un
-  enlace para corregir un resultado si se introdujo mal.
-  En un partido clásico, la convocatoria de cada equipo muestra los
+  más reciente al más antiguo, cada fila con su ubicación, cuántos jugaron y su marcador
+  (en un triangular, los puntos de cada equipo). Toca uno para desplegarlo: el marcador en
+  casillas del color de cada equipo y los goles en orden (minuto, color del equipo,
+  goleador · asistente). Un triangular añade arriba su clasificación y muestra cada ronda.
+  "Compartir imagen y texto" comparte la imagen de estadísticas de la temporada a fecha
+  de ese partido con su resumen para el chat; debajo quedan "Copiar texto", "Imagen" y
+  "Corregir", para arreglar un resultado mal introducido.
+  En el resumen para el chat de un partido clásico, la convocatoria de cada equipo muestra los
   goles/asistencias/goles en propia de cada jugador, seguida de una lista cronológica
   de eventos bajo `*GOLES:*`. En un triangular, el resumen empieza con la convocatoria
   de cada equipo (con estadísticas de cada jugador en toda la sesión) y su récord de
@@ -183,10 +192,10 @@ clásico nunca necesita esto — se cierra solo en cuanto termina su único part
   solo su marcador y su propia lista de eventos. El mensaje de Telegram al terminar un
   partido usa este mismo formato.
 - **`/manage` → pestaña "Estadísticas":** la clasificación de la temporada, los máximos
-  goleadores y asistentes, las conexiones letales y las parejas ganadoras, con un selector
+  goleadores y asistentes, las conexiones letales y las parejas ganadoras, con botones
   para temporadas pasadas y para todo el histórico. El registro, los goles y las
   asistencias de cada jugador salen en la clasificación. Funciona sin bot de Telegram. En
-  "Jugadores", el botón de estadísticas de un jugador abre su ficha: los mismos números de cada una de las últimas cinco temporadas y
+  "Jugadores", "Ficha" en el menú ⋮ de un jugador abre su ficha: los mismos números de cada una de las últimas cinco temporadas y
   de todo el histórico, para ver su evolución, con "Todas" para las más antiguas.
 - **Telegram:** `/meetup_stats [season|alltime]` (`temporada`, `historico`) publica las estadísticas de
   temporada o históricas como imagen. La clasificación ordena por puntos; a igualdad de

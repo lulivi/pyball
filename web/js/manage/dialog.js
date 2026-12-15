@@ -39,13 +39,13 @@ function show(message, buttons, { field, dismissed } = {}) {
 
 // Tell the manager `message`.
 export function notify(message) {
-    return show(message, [['common.ok', 'green', () => undefined]]);
+    return show(message, [['common.ok', 'primary', () => undefined]]);
 }
 
 // Ask `message`; true once the button labelled `action` is pressed, red unless `kind` says
 // otherwise, and false on "Go back".
-export function ask(message, action, kind = 'red') {
-    return show(message, [['common.back', 'gray', () => false], [action, kind, () => true]], { dismissed: false });
+export function ask(message, action, kind = 'danger') {
+    return show(message, [['common.back', 'secondary', () => false], [action, kind, () => true]], { dismissed: false });
 }
 
 // Ask `message` with a number field holding `value`; its text, or null on "Go back".
@@ -54,6 +54,24 @@ export function askNumber(message, value) {
     field.type = 'number';
     field.className = 'search-box';
     field.value = value;
-    return show(message, [['common.back', 'gray', () => null], ['common.save', 'green', () => field.value]],
+    return show(message, [['common.back', 'secondary', () => null], ['common.save', 'primary', () => field.value]],
         { field, dismissed: null });
+}
+
+// Show `message` in a toast above the tab bar with an Undo button that runs `onUndo`;
+// returns the function that takes the toast away.
+export function showUndo(message, onUndo) {
+    document.querySelector('.toast')?.remove();
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.setAttribute('role', 'status');
+    const text = document.createElement('span');
+    text.textContent = message;
+    const undo = document.createElement('button');
+    undo.className = 'btn-sm secondary';
+    undo.textContent = t('common.undo');
+    undo.onclick = onUndo;
+    toast.append(text, undo);
+    document.body.appendChild(toast);
+    return () => toast.remove();
 }

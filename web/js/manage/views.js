@@ -113,6 +113,48 @@ function buildRosterText(data) {
     return roster ? `${header}\n\n${roster}` : header;
 }
 
+// The teams of meetup `data` as letters with their fields in the reply: 'A', 'B' and, in a
+// triangular, 'C'.
+function teamLetters(teams) {
+    return teams.teamC ? ['A', 'B', 'C'] : ['A', 'B'];
+}
+
+// The name of the goalkeeper of team `letter`, or null.
+function goalkeeperName(data, letter) {
+    const id = data.teams[`goalkeeper${letter}`];
+    return id ? data.players.find(p => p.id === id)?.name ?? null : null;
+}
+
+// The teams as the chat text Copy gives: the meetup header, then each team's emoji and name
+// over its players, the goalkeeper after 🧤.
+function buildTeamsText(data) {
+    const teams = data.teams;
+    const blocks = teamLetters(teams).map(letter => {
+        const keeper = goalkeeperName(data, letter);
+        const names = teams[`team${letter}`].map(name => name === keeper ? `🧤 ${name}` : name);
+        return `${teams[`emoji${letter}`]} *${teams[`name${letter}`]}*\n${names.join('\n')}`;
+    });
+    return `${buildMeetupHeader(data.date, data.location)}\n\n${blocks.join('\n\n')}`;
+}
+
+// A card per team, in its colour, with its players and the goalkeeper's badge: two side by
+// side, a triangular's three stacked.
+function buildTeamCards(data) {
+    const teams = data.teams;
+    const letters = teamLetters(teams);
+    const cards = letters.map(letter => {
+        const keeper = goalkeeperName(data, letter);
+        const name = teams[`name${letter}`];
+        const players = teams[`team${letter}`].map(player => `<li>${escHtml(player)}${player === keeper
+            ? ` <span class="gk-badge">${t('manage.teams.goalkeeper')}</span>` : ''}</li>`).join('');
+        return `<div class="team-card" data-name="${escHtml(name)}">
+          <div class="team-card-head"><span class="swatch" style="background:${escHtml(teams[`color${letter}`])}"></span>${escHtml(name)}</div>
+          <ul>${players}</ul>
+        </div>`;
+    }).join('');
+    return `<div id="team-cards" class="team-cards${letters.length === 3 ? ' stacked' : ''}">${cards}</div>`;
+}
+
 // The steps of the Current tab. `active` is 1, 2 or 3: the steps before it fold into one
 // ✓ line with their summary, the ones after it show only their title, greyed out.
 // `data` is the meetup, absent in step 1.
@@ -154,9 +196,9 @@ function _buildFreshFlowHTML(playerCount = null) {
     document.getElementById('tab-current').innerHTML = buildSteps(1, `
     <div id="step-paste">
       ${buildFirstRun(playerCount)}
-      <button class="btn btn-green" onclick="createNextMeetup()">${t('manage.fresh.next')}</button>
-      <button class="btn btn-blue" onclick="toggleManualCreate()">${t('manage.fresh.new')}</button>
-      <button class="btn btn-teal" onclick="togglePasteFlow()">${t('manage.fresh.paste')}</button>
+      <button class="btn btn-primary" onclick="createNextMeetup()">${t('manage.fresh.next')}</button>
+      <button class="btn btn-secondary" onclick="toggleManualCreate()">${t('manage.fresh.new')}</button>
+      <button class="btn btn-secondary" onclick="togglePasteFlow()">${t('manage.fresh.paste')}</button>
       <div id="manual-create-container"></div>
       <div id="paste-flow-container"></div>
     </div>
@@ -170,36 +212,105 @@ function _buildFreshFlowHTML(playerCount = null) {
         <span class="legend-chip excl">${t('manage.review.legend.excl')}</span>
       </div>
       <div id="chip-container"></div>
-      <button class="btn btn-green" onclick="generateTeams()">${t('manage.review.generate')}</button>
+      <button class="btn btn-primary" onclick="generateTeams()">${t('manage.review.generate')}</button>
     </div>
   `);
 }
 
-// One collapsed row in the Convocatorias list. `open` = detail panel expanded.
+// The wins, draws, losses and points of each team of a closed meetup, 3 a win and 1 a draw.
+function standings(item) {
+    const table = item.teams.map(() => ({ wins: 0, draws: 0, losses: 0, points: 0 }));
+    for (const { teams: [a, b], score: [goalsA, goalsB] } of item.rounds) {
+        if (goalsA === goalsB) {
+            for (const i of [a, b]) { table[i].draws++; table[i].points++; }
+            continue;
+        }
+        const [winner, loser] = goalsA > goalsB ? [a, b] : [b, a];
+        table[winner].wins++;
+        table[winner].points += 3;
+        table[loser].losses++;
+    }
+    return table;
+}
+
+// A team's tile in its colour, with `value` large under its name.
+function teamTile(team, value, sub = '') {
+    return `<div class="team-tile" style="background:${escHtml(team.color)};color:${escHtml(team.colorText)}">
+      <span class="team-tile-name">${escHtml(team.name)}</span>
+      <span class="team-tile-value">${escHtml(String(value))}</span>${sub ? `
+      <span class="team-tile-sub">${escHtml(sub)}</span>` : ''}
+    </div>`;
+}
+
+// A coloured dot for `team`, hidden from screen readers.
+function dot(team) {
+    return `<span class="swatch" style="background:${escHtml(team.color)}" aria-hidden="true"></span>`;
+}
+
+// What a collapsed row shows on its right: a classic's score, a triangular's points per
+// team, or nothing without a round played.
+function rowResult(item) {
+    if (!item.rounds.length) return '';
+    if (item.teams.length === 3) {
+        return standings(item).map((row, i) => `${dot(item.teams[i])}${row.points}`).join(' ');
+    }
+    const { teams: [a, b], score: [goalsA, goalsB] } = item.rounds[0];
+    return `${dot(item.teams[a])}${goalsA} – ${goalsB}${dot(item.teams[b])}`;
+}
+
+// One collapsed row of the History list: the date, the location and how many played, and
+// the result. `open` = detail panel expanded.
 function buildMeetupRow(item, open) {
+    const date = escHtml(item.date);
     return `
-    <button class="edit-chip" data-date="${escHtml(item.date)}"
+    <button class="edit-chip history-row" data-date="${date}" aria-expanded="${open}"
       onclick="toggleHistoryRow(this.dataset.date)">
       <div class="chip-text-col">
         <div class="chip-primary">${escHtml(formatDate(item.date))}</div>
-        <div class="cand-score">${escHtml(item.location)}</div>
+        <div class="cand-score">${escHtml([item.location, t('manage.history.players', { count: item.players })].filter(Boolean).join(' · '))}</div>
       </div>
-      <span id="history-arrow-${escHtml(item.date)}">${icon(open ? 'chevron-down' : 'chevron-right')}</span>
+      <span class="history-result">${rowResult(item)}</span>
+      <span id="history-arrow-${date}">${icon(open ? 'chevron-down' : 'chevron-right')}</span>
     </button>
-    <div class="history-detail" id="history-detail-${escHtml(item.date)}"></div>`;
+    <div class="history-detail" id="history-detail-${date}"></div>`;
 }
 
-// Detail panel for one expanded row — identical content to the old Resumen tab,
-// parameterised by date instead of always "the latest match".
-function buildMeetupDetail(date, message) {
+// A round's score tiles and its goals in order: time, team colour, scorer · assistant.
+function buildRound(item, round, label) {
+    const [a, b] = round.teams.map(i => item.teams[i]);
+    const goals = round.goals.map(goal => {
+        const team = goal.team === 'A' ? a : b;
+        const who = [goal.scorer, goal.assistant].filter(Boolean).map(escHtml).join(' · ');
+        const own = goal.is_own_goal ? ` <span class="cand-score">(${t('manage.history.own_goal')})</span>` : '';
+        return `<li><span class="goal-time">${escHtml(goal.timestamp)}</span>${dot(team)}<span>${who}${own}</span></li>`;
+    }).join('');
+    return `<section class="round">
+      ${label ? `<div class="step-label">${escHtml(label)}</div>` : ''}
+      <div class="team-tiles">${teamTile(a, round.score[0])}${teamTile(b, round.score[1])}</div>
+      ${goals ? `<ol class="goal-timeline">${goals}</ol>` : ''}
+    </section>`;
+}
+
+// The expanded detail of a closed meetup: a triangular's standings, then each round's
+// score and goals, and the actions: share the image and text first, then copy the text,
+// the image alone and correcting the result.
+function buildMeetupDetail(item) {
+    const date = escHtml(item.date);
+    const triangular = item.teams.length === 3;
+    const table = triangular ? `<div class="team-tiles three">${standings(item).map((row, i) =>
+        teamTile(item.teams[i], t('manage.history.points', { points: row.points }),
+            t('manage.history.record', row))).join('')}</div>` : '';
+    const rounds = item.rounds.map((round, i) =>
+        buildRound(item, round, triangular ? t('manage.history.round', { number: i + 1 }) : '')).join('');
     return `
-    <div class="summary-box" id="summary-msg-${escHtml(date)}">${escHtml(message)}</div>
-    <button class="btn btn-teal" data-date="${escHtml(date)}" onclick="copySummary(this.dataset.date)">${t('manage.detail.copy')}</button>
-    <button class="btn btn-purple" data-date="${escHtml(date)}" onclick="shareStats(this, this.dataset.date, document.getElementById('summary-msg-' + this.dataset.date).textContent)">${t('manage.detail.share')}</button>
-    <button class="btn btn-purple" data-date="${escHtml(date)}" onclick="downloadStats(this.dataset.date)">${t('manage.detail.download')}</button>
-    <button class="btn-sm green" data-date="${escHtml(date)}"
-      onclick="openEditMode(this.dataset.date)">${t('manage.detail.fix')}</button>
-    <hr class="divider">`;
+    ${table}
+    ${rounds || `<p class="data-help">${t('manage.history.no_result')}</p>`}
+    <button class="btn btn-primary" data-date="${date}" onclick="shareStats(this, this.dataset.date)">${t('manage.detail.share')}</button>
+    <div class="action-row wrap">
+      <button class="btn btn-secondary" data-date="${date}" onclick="copySummary(this.dataset.date)">${t('manage.detail.copy')}</button>
+      <button class="btn btn-secondary" data-date="${date}" onclick="downloadStats(this.dataset.date)">${t('manage.detail.download')}</button>
+      <button class="btn btn-secondary" data-date="${date}" onclick="openEditMode(this.dataset.date)">${t('manage.detail.fix')}</button>
+    </div>`;
 }
 
 // Date/location editor for "Convocatoria actual". `data` is activeMatchData
@@ -223,8 +334,8 @@ function buildDateLocationEditor(data, open) {
       <div class="field-label">${t('manage.form.location')}</div>
       <input class="search-box" id="edit-location-input" type="text" value="${escHtml(data.location || '')}">
       <div class="edit-actions">
-        <button class="btn-sm green" onclick="saveDateLocationEdit()">${t('common.save')}</button>
-        <button class="btn-sm gray" onclick="toggleDateLocationEdit()">${t('common.cancel')}</button>
+        <button class="btn-sm primary" onclick="saveDateLocationEdit()">${t('common.save')}</button>
+        <button class="btn-sm secondary" onclick="toggleDateLocationEdit()">${t('common.cancel')}</button>
       </div>
     </div>`;
 }
@@ -246,8 +357,8 @@ function buildManualCreatePanel(open) {
       <div class="field-label">${t('manage.form.location')}</div>
       <input class="search-box" id="create-location-input" type="text" placeholder="${t('manage.form.location_placeholder')}">
       <div class="edit-actions">
-        <button class="btn-sm green" onclick="confirmManualCreate()">${t('common.create')}</button>
-        <button class="btn-sm gray" onclick="toggleManualCreate()">${t('common.cancel')}</button>
+        <button class="btn-sm primary" onclick="confirmManualCreate()">${t('common.create')}</button>
+        <button class="btn-sm secondary" onclick="toggleManualCreate()">${t('common.cancel')}</button>
       </div>
     </div>`;
 }
@@ -276,30 +387,49 @@ function buildAddResults(results, opts) {
 }
 
 function buildCancelTrigger() {
-    return `<button class="cancel-match-btn" onclick="cancelMeetup()">${t('manage.cancel_match')}</button>`;
+    return `<button class="btn btn-danger" onclick="cancelMeetup()">${t('manage.cancel_match')}</button>`;
+}
+
+// The actions that undo a meetup's work, folded away under the step: empty without any.
+function buildDangerZone(buttons) {
+    const body = buttons.filter(Boolean).join('');
+    if (!body) return '';
+    return `<details class="danger-zone">
+      <summary>${t('manage.danger_zone')}${icon('chevron-down', 16)}</summary>
+      <div class="danger-zone-body">${body}</div>
+    </details>`;
 }
 
 function copyLinkButton(label, url) {
-    return `<button class="btn btn-teal" data-url="${escHtml(url)}" onclick="copyManageLink(this.dataset.url)">${escHtml(label)}</button>`;
+    return `<button class="btn btn-ghost" data-url="${escHtml(url)}" onclick="copyManageLink(this.dataset.url)">${escHtml(label)}</button>`;
 }
 
 function openLinkButton(label, url) {
-    return `<a class="btn btn-teal" href="${escHtml(url)}">${escHtml(label)}</a>`;
+    return `<a class="btn btn-primary" href="${escHtml(url)}">${escHtml(label)}</a>`;
 }
 
-// Create buttons, reading "Redo" once the meetup has teams.
+// Create buttons, 2 teams the primary one, reading "Redo" and both secondary once the
+// meetup has teams.
 function buildTeamButtonsRow(redo = false) {
     const key = redo ? 'redo' : 'create';
+    const two = redo ? 'btn-secondary' : 'btn-primary';
     return `
     <div class="action-row">
-      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(2, this)">${t(`manage.teams.${key}2`)}</button>
-      <button class="btn btn-green gen-btn" onclick="createOrRegenerateTeams(3, this)">${t(`manage.teams.${key}3`)}</button>
+      <button class="btn ${two} gen-btn" onclick="createOrRegenerateTeams(2, this)">${t(`manage.teams.${key}2`)}</button>
+      <button class="btn btn-secondary gen-btn" onclick="createOrRegenerateTeams(3, this)">${t(`manage.teams.${key}3`)}</button>
     </div>`;
 }
 
 // "2025-26" for the season that starts in 2025.
 function seasonLabel(year) {
     return `${year}-${String(year + 1).slice(2)}`;
+}
+
+// The fixed widths of a record's columns, played to points, shared by the standings and
+// the player card so that neither depends on the names.
+function statColumns() {
+    return ['2.2rem', '1.8rem', '1.8rem', '1.8rem', '2.4rem', '2.4rem', '2.4rem']
+        .map(width => `<col style="width:${width}">`).join('');
 }
 
 // The card of a player, a panel for the place of their row: a line for each of
@@ -311,7 +441,7 @@ function buildPlayerCard(card, id, name, closeFn, moreFn) {
     const num = (value, i, all) => `<td class="num${i === all.length - 1 ? ' pts' : ''}">${value ?? 0}</td>`;
     const line = (label, scope) => {
         const p = record(scope);
-        return `<tr><td>${escHtml(label)}</td>${[
+        return `<tr><td class="label">${escHtml(label)}</td>${[
             p.matches_played, p.wins, p.draws, p.losses, p.goals, p.assists, p.points,
         ].map(num).join('')}</tr>`;
     };
@@ -319,27 +449,27 @@ function buildPlayerCard(card, id, name, closeFn, moreFn) {
         'manage.card.goals', 'manage.card.assists', 'manage.stats.points']
         .map((key, i, all) => `<th class="num${i === all.length - 1 ? ' pts' : ''}">${t(key)}</th>`).join('');
     const more = card.hidden > 0
-        ? `<button class="btn-sm gray" data-pid="${escHtml(id)}" onclick="${moreFn}">${t('manage.card.more', { count: card.hidden })}</button>`
+        ? `<button class="btn-sm secondary" data-pid="${escHtml(id)}" onclick="${moreFn}">${t('manage.card.more', { count: card.hidden })}</button>`
         : '';
     return `<div class="edit-panel">
       <div class="chip-primary">${escHtml(name)}</div>
-      <table class="stats-table card-table"><tr><th></th>${heads}</tr>
+      <table class="stats-table"><colgroup><col>${statColumns()}</colgroup><tr><th></th>${heads}</tr>
         ${card.seasons.map(([year, scope]) => line(seasonLabel(year), scope)).join('')}
         ${line(t('manage.stats.all_time'), card.all_time)}</table>
       <div class="edit-actions">
         ${more}
-        <button class="btn-sm gray" data-pid="${escHtml(id)}"
+        <button class="btn-sm secondary" data-pid="${escHtml(id)}"
           onclick="${closeFn}">${t('manage.players.close')}</button>
       </div>
     </div>`;
 }
 
 export {
-    seasonLabel, buildPlayerCard,
+    seasonLabel, statColumns, buildPlayerCard,
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
-    buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
+    buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
-    buildMeetupHeader, buildRosterText,
+    buildMeetupHeader, buildRosterText, buildTeamsText, buildTeamCards,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildFirstRun, buildHeadWithHelp,
 };

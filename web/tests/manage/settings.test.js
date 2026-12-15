@@ -60,6 +60,61 @@ describe('settings', () => {
     });
 });
 
+describe('the settings cards', () => {
+    async function openSettings(config = CONFIG) {
+        serveApi({ 'GET /api/config': config, 'GET /api/players': [], 'GET /api/meetups/active': null });
+        await startPage('../js/manage/main.js', '../js/manage/settings.js');
+        click('.tab-btn', 'Ajustes');
+        await vi.waitFor(() => expect($('[data-key=name]')).not.toBeNull());
+    }
+    const change = (el, value) => {
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    it('groups the settings in cards and names the variable that pins a key', async () => {
+        await openSettings();
+        expect([...document.querySelectorAll('#tab-settings .card-title')].map(el => el.textContent)).toEqual([
+            'Club', 'Convocatoria por defecto', 'Colores de los equipos', 'Idioma y fechas', 'Plugins', 'Copia de seguridad',
+        ]);
+        expect($('[data-key=locale]').closest('label').querySelector('.pin-note').textContent.trim())
+            .toBe('Fijado por PYBALL_CORE_LOCALE: cámbialo allí');
+        expect($('[data-key=default_hour]').type).toBe('time');
+        expect($('.plugin-row summary').textContent).toBe('tg');
+    });
+
+    it('counts the changes in a bar that discards or saves them', async () => {
+        await openSettings();
+        expect($('#settings-bar').hidden).toBe(true);
+        change($('[data-key=name]'), 'Peña');
+        change($('[data-plugin=tg]'), 'chat_id = 6\n');
+        expect($('#settings-bar').hidden).toBe(false);
+        expect($('#settings-count').textContent).toBe('Sin guardar: 2');
+        change($('[data-key=name]'), 'Club');
+        expect($('#settings-count').textContent).toBe('Sin guardar: 1');
+        click('#settings-bar button', 'Descartar');
+        expect($('[data-plugin=tg]').value).toBe('chat_id = 5\n');
+        expect($('#settings-bar').hidden).toBe(true);
+    });
+
+    it('steps the capacity from its default and paints each team color', async () => {
+        await openSettings();
+        expect($('[data-key=meetup_capacity]').value).toBe('');
+        click('.stepper button', '');
+        expect($('[data-key=meetup_capacity]').value).toBe('9');
+        click('[aria-label="Uno más"]');
+        click('[aria-label="Uno más"]');
+        expect($('[data-key=meetup_capacity]').value).toBe('11');
+        expect($('#settings-count').textContent).toBe('Sin guardar: 1');
+        const swatch = i => $(`[data-colors="${i}"]`).closest('label').querySelector('.swatch').style.backgroundColor;
+        expect(swatch(0)).toBe('rgb(185, 28, 28)');
+        expect(swatch(2)).toBe('transparent');
+        $('[data-colors="2"]').value = 'green';
+        $('[data-colors="2"]').dispatchEvent(new Event('change', { bubbles: true }));
+        expect(swatch(2)).toBe('rgb(22, 163, 74)');
+    });
+});
+
 describe('a first visit straight to a tab', () => {
     it('draws it only once the messages arrive', async () => {
         localStorage.clear();

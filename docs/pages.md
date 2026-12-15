@@ -23,8 +23,10 @@ undone, its red button names it and "Go back" leaves everything as it is.
 ### Players
 
 The player database: search, add, edit, or remove a player. "Add several" takes one
-name per line and adds each as a regular, skipping the names already in the club. The stats button of a player opens their card in place of
-their row: matches played, wins, draws, losses, goals, assists and points, for each of the
+name per line and adds each as a regular, skipping the names already in the club. The ⋮
+button of a row opens its actions: "Card", "Edit" and "Delete". "Delete" hides the player
+at once and offers "Undo" for a few seconds; only then is the player deleted. "Card"
+opens the player's card in place of their row: matches played, wins, draws, losses, goals, assists and points, for each of the
 latest five seasons and for all time, one line each; "All seasons" adds the older ones.
 
 ### Current
@@ -34,22 +36,27 @@ The active meetup, if one exists, in three steps (create, signup, teams and matc
 ([step 1](workflow.md#1-create-a-meetup)), managing the roster
 ([step 2](workflow.md#2-manage-the-roster)), including its capacity and the substitute
 search, generating or editing teams
-([step 3](workflow.md#3-generate-teams)), destroying teams,
-canceling the match, copying or opening the match link, and — for a triangular —
-closing the session ([step 5](workflow.md#5-close-a-triangular-session)). Empty if no
-meetup is active.
+([step 3](workflow.md#3-generate-teams)), and copying or opening the match link. Each
+step has one main button in blue: "Next meetup", "Create 2 teams" and "Open match". The
+actions that undo work, destroying teams, canceling the match and, for a triangular,
+closing the session ([step 5](workflow.md#5-close-a-triangular-session)), sit folded in
+the "Danger zone" at the bottom of the step. Empty if no meetup is active.
 
 ### History
 
-History of every closed meetup, newest first, each expandable into its summary — see
+History of every closed meetup, newest first, each row with its score, each expandable
+into its rounds and goals with the actions to share, copy or correct it — see
 [step 6](workflow.md#6-view-stats).
 
 ### Stats
 
 The standings, top scorers and assisters, chemistry pairs and winning pairs of a season or of
-all time, with the rank change since the meetup before, from the finished meetups. A picker
-lists the seasons that have finished meetups, newest first, then "All time"; it opens on the
-current season, or the newest one with finished meetups. The numbers are those of the stats
+all time, with the rank change since the meetup before, from the finished meetups. A row of
+chips lists the seasons that have finished meetups, newest first, then "All time"; it opens
+on the current season, or the newest one with finished meetups. Three cards name the
+leaders in points, goals and assists, with "+N" when N more players share the lead. The
+standings tint the top three; scorers and assisters show as bars, and the pairs with each
+player's initials. The numbers are those of the stats
 image and of Telegram's `/meetup_stats`. Each player's matches played, wins, draws, losses, goals,
 assists and points show in the standings, for the season or for all time. It needs no
 Telegram bot.
@@ -58,15 +65,18 @@ Telegram bot.
 
 The club's settings, then backup and moving a club, with no shell access.
 
-**Settings** edit `config.toml` from the page: a form for the club's keys of
-`[pyball.core]` (`name`, `location`, `default_week_day`, `default_hour`, `team_colors`,
-`locale`, `display_date_format`, `meetup_capacity`) and, for each declared plugin, its
-own keys: a form when it has a [settings schema](plugins/README.md#settings-schema), as
+**Settings** edit `config.toml` from the page, in cards: "Club" (`name`), "Default
+meetup" (`default_week_day`, `default_hour`, `location`, and `meetup_capacity` with − and +
+buttons), "Team colours" (`team_colors`, a picker per team with a swatch of its colour),
+"Language and dates" (`locale`, `display_date_format`) and "Plugins", one folded row per
+declared plugin with its own keys: a form when it has a [settings schema](plugins/README.md#settings-schema), as
 the bundled ones do, with any key the form leaves out as TOML under "Other keys"; else a
-TOML textbox. A field left empty removes its key. Saving checks the result with the same loader
+TOML textbox. A field left empty removes its key. Once a field changes, a bar above the
+tab bar counts the unsaved changes, with "Discard" and "Save and restart". Saving checks the result with the same loader
 that reads the file at startup, rewrites `config.toml` with its comments kept and restarts the
 listener and the plugins with it; the page then reloads. Invalid TOML, or a key that is not editable, is refused
-and changes nothing. A key set by a `PYBALL_*` variable shows as read-only: change it there.
+and changes nothing. A key set by a `PYBALL_*` variable shows as read-only with a lock and the variable's
+name: change it there.
 Not editable from `/manage`, so set in `config.toml`: `base_url`, `api_port`, `listen_address`, `data_dir`,
 `icons_dir`, every token, the alert settings, and each plugin's `command`, `scopes` and
 tokens, since `command` would let whoever holds the token run programs on the server.
@@ -74,6 +84,7 @@ The server restarts right after answering; if that restart fails, the file is pu
 log says why. If `config.toml` cannot be written (a read-only mount, a file another user owns), the page
 says why.
 
+The "Backup" card holds export and import.
 **Export** downloads a `.zip` with `data/`
 (plugin state included, `data/backups/` left out) and the club's keys of `config.toml`:
 never a token, `base_url`, a port, an alert, or a plugin's `command` or `scopes`. A comment on

@@ -1,9 +1,17 @@
 import { get, put } from '../api.js';
 import { loadSettings, ready } from '../dates.js';
 import { has, t } from '../i18n.js';
+import { icon } from '../icons.js';
 import { escHtml } from './views.js';
 
-const COLORS = ['white', 'black', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'brown'];
+// Each team color and its background, as the core's COLOR_PALETTE draws them.
+const COLORS = {
+    white: '#e4e4e7', black: '#27272a', red: '#b91c1c', orange: '#ea580c', yellow: '#fbbf24',
+    green: '#16a34a', blue: '#1d4ed8', purple: '#7e22ce', brown: '#92400e',
+};
+// The form's inputs that save something, each counted once when it changes.
+const SAVED = '[data-key], [data-colors], [data-plugin], [data-field]';
+let loaded = null;         // the last /api/config reply, which Discard draws again
 // The form's text and number fields, by key.
 const FIELDS = {
     location: 'text', name: 'text', default_hour: 'time', locale: 'text',
@@ -20,7 +28,41 @@ async function loadConfig() {
 }
 
 async function draw() {
-    document.getElementById('settings-form').innerHTML = buildForm(await get('/api/config'));
+    loaded = await get('/api/config');
+    render();
+}
+
+// Draw the form from the loaded settings, with no change counted.
+function render() {
+    const form = document.getElementById('settings-form');
+    form.innerHTML = buildForm(loaded);
+    form.querySelectorAll(SAVED).forEach(el => { el.dataset.initial = el.value; });
+    form.oninput = form.onchange = update;
+    update();
+}
+
+// Paint each color's swatch and show the bar with how many fields changed, if any.
+function update() {
+    const form = document.getElementById('settings-form');
+    form.querySelectorAll('[data-colors]').forEach(el => {
+        el.previousElementSibling.previousElementSibling.style.backgroundColor = COLORS[el.value] ?? 'transparent';
+    });
+    const count = [...form.querySelectorAll(SAVED)].filter(el => el.value !== el.dataset.initial).length;
+    const bar = document.getElementById('settings-bar');
+    bar.hidden = count === 0 && !document.getElementById('settings-result').textContent;
+    document.getElementById('settings-count').textContent = count ? t('manage.settings.unsaved', { count }) : '';
+}
+
+// Change the capacity by `delta`, not below 2.
+function stepCapacity(delta) {
+    const input = document.querySelector('[data-key=meetup_capacity]');
+    input.value = Math.max(2, (Number(input.value) || Number(input.placeholder) || 10) + delta);
+    update();
+}
+
+// Draw the loaded settings again, dropping the changes.
+function discardConfig() {
+    render();
 }
 
 // Save what the form holds; the server then reloads, and so does the page once it answers.
@@ -34,44 +76,66 @@ async function saveConfig() {
         return;
     }
     result.textContent = t('common.saving');
+    update();
     try {
         await put('/api/config', collect());
         result.textContent = t('manage.settings.saved');
         await settle();
     } catch (err) {
         result.textContent = err.message;
+        update();
     }
 }
 
+// The line under a key a `PYBALL_*` variable pins, naming it, with a lock.
+function pinNote(key) {
+    const variable = `PYBALL_CORE_${key.toUpperCase()}`;
+    return `<span class="pin-note">${icon('lock', 14)} ${escHtml(t('manage.settings.pinned', { variable }))}</span>`;
+}
+
+// The settings as cards: club, default meetup, team colors, language and dates, plugins;
+// then the bar that saves them.
 function buildForm({ core, plugins, forms = {} }) {
     const row = (key, input) => `<label class="field">
-      ${t(`manage.settings.${key}`)}${core[key].pinned ? ` <em>${t('manage.settings.pinned')}</em>` : ''}
-      ${input}</label>`;
+      ${t(`manage.settings.${key}`)}${input}${core[key].pinned ? pinNote(key) : ''}</label>`;
     const lock = key => (core[key].pinned ? ' disabled' : '');
     const shown = key => core[key].pinned ? core[key].env : core[key].value;
-    const text = key => row(key, `<input class="search-box" data-key="${key}" type="${FIELDS[key]}"
-      value="${escHtml(String(shown(key) ?? ''))}"${lock(key)}>`);
+    const input = key => `<input class="search-box" data-key="${key}" type="${FIELDS[key]}"
+      value="${escHtml(String(shown(key) ?? ''))}"${lock(key)}>`;
+    const text = key => row(key, input(key));
     const days = [1, 2, 3, 4, 5, 6, 7].map(d => `<option value="${d}"${
         Number(shown('default_week_day')) === d ? ' selected' : ''}>${t(`manage.settings.day.${d}`)}</option>`);
     const picked = colors(shown('team_colors'));
-    const selects = [0, 1, 2].map(i => `<select class="search-box" data-colors="${i}"${lock('team_colors')}>
-      ${i === 2 ? `<option value="">${t('manage.settings.no_color')}</option>` : ''}${COLORS.map(c =>
+    const colorRows = [0, 1, 2].map(i => `<label class="color-row"><span class="swatch" aria-hidden="true"></span>
+      <span>${t('manage.settings.team', { number: i + 1 })}</span>
+      <select class="search-box" data-colors="${i}"${lock('team_colors')}>
+      ${i === 2 ? `<option value="">${t('manage.settings.no_color')}</option>` : ''}${Object.keys(COLORS).map(c =>
         `<option value="${c}"${picked[i] === c ? ' selected' : ''}>${t(`manage.settings.color.${c}`)}</option>`).join('')}
-      </select>`).join('');
+      </select></label>`).join('');
     const locale = String(shown('locale') ?? '').replace(/[.@].*$/, '');
-    const own = Object.entries(plugins).map(([name, source]) => forms[name]
+    const own = Object.entries(plugins).map(([name, source]) => `<details class="fold plugin-row">
+      <summary>${escHtml(name)}</summary><div class="fold-body">${forms[name]
         ? buildPluginForm(name, forms[name], locale)
         : `<label class="field">${t('manage.settings.plugin', { name: escHtml(name) })}
-      ${textarea(name, source)}</label>`).join('');
+      ${textarea(name, source)}</label>`}</div></details>`).join('');
     const day = row('default_week_day', `<select class="search-box" data-key="default_week_day"${lock('default_week_day')}>${days.join('')}</select>`);
-    return `${text('name')}${text('location')}
-      <div class="field-row">${day}${text('default_hour')}</div>
-      ${row('team_colors', `<div class="field-row three">${selects}</div>`)}
-      <div class="field-row">${text('locale')}${text('display_date_format')}</div>
-      ${text('meetup_capacity')}
-      ${own ? `<div class="fold-sub">${t('manage.settings.plugins')}</div>${own}` : ''}
-      <button class="btn-sm green" onclick="saveConfig()">${t('common.save')}</button>
-      <p id="settings-result" class="data-help"></p>`;
+    const stepper = lock('meetup_capacity') ? input('meetup_capacity') : `<span class="stepper">
+      <button type="button" class="btn-sm secondary icon-btn" aria-label="${escHtml(t('manage.settings.less'))}" onclick="stepCapacity(-1)">${icon('minus')}</button>
+      ${input('meetup_capacity').replace('<input', '<input inputmode="numeric" min="2"')}
+      <button type="button" class="btn-sm secondary icon-btn" aria-label="${escHtml(t('manage.settings.more'))}" onclick="stepCapacity(1)">${icon('plus')}</button>
+    </span>`;
+    const card = (title, body) => `<section class="card"><h2 class="card-title">${t(title)}</h2>${body}</section>`;
+    return `${card('manage.settings.club', text('name'))}
+      ${card('manage.settings.meetup', `<div class="field-row">${day}${text('default_hour')}</div>
+        ${text('location')}${row('meetup_capacity', stepper)}`)}
+      ${card('manage.settings.team_colors', `${colorRows}${core.team_colors.pinned ? pinNote('team_colors') : ''}`)}
+      ${card('manage.settings.language', `<div class="field-row">${text('locale')}${text('display_date_format')}</div>`)}
+      ${own ? card('manage.settings.plugins', own) : ''}
+      <div class="settings-bar" id="settings-bar" role="region" aria-label="${escHtml(t('manage.settings.save'))}" hidden>
+        <span><span id="settings-count"></span> <span id="settings-result" role="status"></span></span>
+        <button class="btn-sm secondary" onclick="discardConfig()">${t('manage.settings.discard')}</button>
+        <button class="btn-sm primary" onclick="saveConfig()">${t('manage.settings.save')}</button>
+      </div>`;
 }
 
 // The TOML box of the plugin `name`.
@@ -97,7 +161,7 @@ function buildPluginForm(name, { fields, values, toml }, locale) {
     // Table headers alone are no other keys; the hidden box still saves them as they are.
     const other = toml.split('\n').some(line => line.trim() && !line.startsWith('['));
     return `<div data-form="${escHtml(name)}">
-      <div class="step-label">${escHtml(name)}</div>${rows}
+      ${rows}
       <details class="advanced"${other ? '' : ' hidden'}><summary>${t('manage.settings.other_keys')}</summary>${textarea(name, toml)}</details>
     </div>`;
 }
@@ -178,6 +242,6 @@ async function settle() {
     }
 }
 
-Object.assign(window, { loadConfig, saveConfig });
+Object.assign(window, { loadConfig, saveConfig, discardConfig, stepCapacity });
 
 if (location.hash === '#settings') ready().then(loadConfig);

@@ -2,9 +2,9 @@ import { get, post, put, patch, del, ApiError } from '../api.js';
 import {
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
-    buildCancelTrigger, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
+    buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
-    buildMeetupHeader, buildRosterText,
+    buildRosterText, buildTeamsText, buildTeamCards,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildHeadWithHelp,
 } from './views.js';
 import { formatDate, loadSettings, ready } from '../dates.js';
@@ -31,6 +31,8 @@ let pasteFlowOpen = false;      // paste-a-callup textarea revealed?
 let dateLocationEditOpen = false; // date/location edit panel open?
 let editPanelOpen = false; // edit panel open? (hides the other buttons of state 1 / state 2)
 let expandedHistoryDate = null; // which History row is expanded, if any
+let historyItems = {};      // date -> the closed meetup of that History row
+let summaries = {};         // date -> the summary text of that closed meetup, once fetched
 
 // ── TAB SWITCHING ────────────────────────────────────────────────────────────
 const TABS = ['players', 'current', 'history', 'stats', 'settings'];
@@ -213,7 +215,7 @@ async function generateTeams() {
     const unresolved = parsedPlayers.filter(p => !p.excluded && !p.player_id);
     if (unresolved.length > 0) {
         const names = unresolved.map(p => p.raw).join(', ');
-        if (!await ask(tr('manage.teams.unresolved', { count: unresolved.length, names }), 'common.continue', 'green')) return;
+        if (!await ask(tr('manage.teams.unresolved', { count: unresolved.length, names }), 'common.continue', 'primary')) return;
     }
 
     let data;
@@ -239,12 +241,11 @@ function renderState1(data) {
       <div id="roster-text" class="summary-box">${escHtml(buildRosterText(data))}</div>
     </div>
     <div class="action-row">
-      <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
-      <button class="btn btn-teal" onclick="copyRosterText()">${tr('manage.roster.copy')}</button>
+      <button class="btn btn-secondary" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
+      <button class="btn btn-secondary" onclick="copyRosterText()">${tr('manage.roster.copy')}</button>
     </div>
     ${buildTeamButtonsRow()}
-    <hr class="divider">
-    ${buildCancelTrigger()}
+    ${buildDangerZone([buildCancelTrigger()])}
   `, data);
 }
 
@@ -330,42 +331,43 @@ function renderState2(data) {
         _renderEditMode(data);
         return;
     }
-    const nameById = {};
-    data.players.forEach(p => { nameById[p.id] = p.name; });
-    const markGoalkeeper = (names, goalkeeperId) => {
-        const goalkeeperName = goalkeeperId ? nameById[goalkeeperId] : null;
-        return names.map(name => name === goalkeeperName ? `🧤 ${name}` : name);
-    };
-    const blocks = [
-        `${teams.emojiA} *${teams.nameA}*\n${markGoalkeeper(teams.teamA, teams.goalkeeperA).join('\n')}`,
-        `${teams.emojiB} *${teams.nameB}*\n${markGoalkeeper(teams.teamB, teams.goalkeeperB).join('\n')}`,
-    ];
-    if (teams.teamC) blocks.push(`${teams.emojiC} *${teams.nameC}*\n${markGoalkeeper(teams.teamC, teams.goalkeeperC).join('\n')}`);
-    const header = buildMeetupHeader(data.date, data.location);
-    const teamsText = `${header}\n\n${blocks.join('\n\n')}`;
     const results = teams.hasRecordedResults;
     document.getElementById('tab-current').innerHTML = buildSteps(3, `
-    <div id="teams-text" class="teams-box">${escHtml(teamsText)}</div>
-    ${results ? '' : buildTeamButtonsRow(true)}
-    <div class="action-row">
-      <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
-      <button class="btn btn-teal" onclick="copyTeams()">${tr('manage.teams.copy')}</button>
-    </div>
-    ${teams.matchUrl ? `<div class="action-row">
-      ${copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl)}
+    ${buildTeamCards(data)}
+    ${teams.matchUrl ? `
       ${openLinkButton(tr('manage.teams.open_link'), teams.matchUrl)}
-    </div>` : ''}
-    ${teams.teamC ? `<button class="btn btn-amber" onclick="closeMeetup()">${tr('manage.teams.close_triangular')}</button>` : ''}
-    <hr class="divider">
-    ${results ? `<p class="regen-note">${tr('manage.teams.in_play')}</p>` : `
-    <button class="btn btn-amber" onclick="destroyTeams()">${tr('manage.teams.destroy')}</button>
-    ${buildCancelTrigger()}
-    <p class="regen-note">${tr('manage.teams.saved_note')}</p>`}
+      ${copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl)}` : ''}
+    <div class="action-row">
+      <button class="btn btn-secondary" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
+      <button class="btn ${teams.matchUrl ? 'btn-secondary' : 'btn-primary'}" onclick="copyTeams()">${tr('manage.teams.copy')}</button>
+    </div>
+    ${results ? '' : buildTeamButtonsRow(true)}
+    <p class="regen-note">${tr(results ? 'manage.teams.in_play' : 'manage.teams.saved_note')}</p>
+    ${buildDangerZone([
+        teams.teamC && `<button class="btn btn-danger" onclick="closeMeetup()">${tr('manage.teams.close_triangular')}</button>`,
+        !results && `<button class="btn btn-danger" onclick="destroyTeams()">${tr('manage.teams.destroy')}</button>`,
+        !results && buildCancelTrigger(),
+    ])}
   `, data);
+    if (teams.teamC) markWaitingTeam();
+}
+
+// Tag the team of a triangular that sits out the round being played; nothing when there is
+// no round to ask about.
+async function markWaitingTeam() {
+    let playing;
+    try {
+        playing = await get('/api/matches/active');
+    } catch {
+        return;
+    }
+    const waiting = document.querySelector(`.team-card:not([data-name="${CSS.escape(playing.nameA)}"]):not([data-name="${CSS.escape(playing.nameB)}"])`);
+    waiting?.querySelector('.team-card-head').insertAdjacentHTML('beforeend',
+        `<span class="waiting-tag">${tr('manage.teams.waiting')}</span>`);
 }
 
 function copyTeams() {
-    copyToClipboard(document.getElementById('teams-text').textContent);
+    copyToClipboard(buildTeamsText(activeMatchData));
 }
 
 function copyRosterText() {
@@ -527,7 +529,7 @@ function renderReplaceSearchResults() {
 }
 
 async function saveTeams() {
-    const saveBtn = document.querySelector('#teams-edit-panel .btn-green');
+    const saveBtn = document.querySelector('#teams-edit-panel .btn-primary');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = tr('common.saving'); }
     const body = {
         team_a_ids: editTeams.A.map(p => p.id),
@@ -553,7 +555,7 @@ async function saveTeams() {
 }
 
 async function saveRosterEdit() {
-    const saveBtn = document.querySelector('#teams-edit-panel .btn-green');
+    const saveBtn = document.querySelector('#teams-edit-panel .btn-primary');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = tr('common.saving'); }
     await _saveRoster(editTeams.R.map(p => p.id));
 }
@@ -603,6 +605,7 @@ async function loadHistory() {
         el.innerHTML = `<div class="empty-state">${tr('manage.history.empty')}</div>`;
         return;
     }
+    historyItems = Object.fromEntries(history.map(item => [item.date, item]));
     el.innerHTML = history.map(item => buildMeetupRow(item, item.date === expandedHistoryDate)).join('');
     if (expandedHistoryDate) await _loadHistoryDetail(expandedHistoryDate);
 }
@@ -621,8 +624,23 @@ async function toggleHistoryRow(date) {
     if (opening) await _loadHistoryDetail(date);
 }
 
-function copySummary(date) {
-    copyToClipboard(document.getElementById('summary-msg-' + date).textContent);
+// Copy the chat text of a closed meetup's summary.
+async function copySummary(date) {
+    const text = await summaryOf(date);
+    if (text !== null) copyToClipboard(text);
+}
+
+// The summary text of the closed meetup on `date`, fetched once; null, told, on an error.
+async function summaryOf(date) {
+    if (!(date in summaries)) {
+        try {
+            summaries[date] = (await get(`/api/matches/${encodeURIComponent(date)}/summary`)).message;
+        } catch {
+            notify(tr('manage.history.summary_error'));
+            return null;
+        }
+    }
+    return summaries[date];
 }
 
 async function downloadStats(date) {
@@ -633,8 +651,10 @@ async function downloadStats(date) {
     a.click();
 }
 
-async function shareStats(btn, date, summaryText) {
+async function shareStats(btn, date) {
     const url = `/api/matches/${encodeURIComponent(date)}/stats.png`;
+    const summaryText = await summaryOf(date);
+    if (summaryText === null) return;
     // A WebView has no navigator.share: the Android app fetches the image and shares it.
     if (window.PyBallApp) {
         window.PyBallApp.share(url, summaryText);
@@ -648,7 +668,7 @@ async function shareStats(btn, date, summaryText) {
         const blob = await res.blob();
         const file = new File([blob], `stats-${date}.png`, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], text: summaryText || document.getElementById('summary-msg-' + date)?.textContent || '' });
+            await navigator.share({ files: [file], text: summaryText });
         } else {
             notify(tr('manage.share.unavailable'));
         }
@@ -829,8 +849,8 @@ function _buildCapacityRow(data) {
     return `
     <div class="meetup-status">${icon('users', 16)} ${escHtml(statusText)}</div>
     <div class="action-row">
-      <button class="btn btn-gray" onclick="changeCapacity()">${tr('manage.capacity.button')}</button>
-      <button class="btn btn-blue" onclick="toggleSubstituteSearch()" ${full ? 'disabled' : ''}>${searchLabel}</button>
+      <button class="btn btn-secondary" onclick="changeCapacity()">${tr('manage.capacity.button')}</button>
+      <button class="btn btn-secondary" onclick="toggleSubstituteSearch()" ${full ? 'disabled' : ''}>${searchLabel}</button>
     </div>`;
 }
 
@@ -856,7 +876,7 @@ function _renderPasteContainer() {
     el.innerHTML = pasteFlowOpen ? `
     <div class="step-label" style="margin-top:12px;">${tr('manage.paste.label')}</div>
     <textarea id="callup-input" class="paste-area" placeholder="${tr('manage.paste.placeholder')}"></textarea>
-    <button class="btn btn-blue" onclick="parseCallup()">${tr('manage.paste.parse')}</button>` : '';
+    <button class="btn btn-primary" onclick="parseCallup()">${tr('manage.paste.parse')}</button>` : '';
 }
 
 // Edit-mode shell shared by state 1 and state 2: date badge + edit panel.
@@ -887,7 +907,7 @@ function _renderEditPanel() {
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
       ${editTeamLetters.slice(0, -1).map((letter, i) => {
           const other = editTeamLetters[i + 1];
-          return `<button class="btn-sm gray" style="flex:1;padding:5px 8px;font-size:var(--fs-meta);white-space:nowrap;"
+          return `<button class="btn-sm secondary" style="flex:1;padding:5px 8px;font-size:var(--fs-meta);white-space:nowrap;"
            onclick="swapEditTeams('${letter}','${other}')">${escHtml(nameByLetter[letter])} ↔ ${escHtml(nameByLetter[other])}</button>`;
       }).join('')}
     </div>`;
@@ -899,7 +919,7 @@ function _renderEditPanel() {
       onclick="startReplacePlayer('${escAttr(p.id)}','${team}')">${escHtml(p.name)}</span>`;
         const moveButtons = editTeamLetters
             .filter(letter => letter !== team)
-            .map(letter => `<button class="btn-sm gray" style="padding:3px 8px;font-size:var(--fs-body);"
+            .map(letter => `<button class="btn-sm secondary" style="padding:3px 8px;font-size:var(--fs-body);"
            onclick="moveToOtherTeam('${escAttr(p.id)}','${team}','${letter}')">→ ${escHtml(nameByLetter[letter])}</button>`)
             .join('');
         const removeBtn = `<button class="remove-btn icon-btn" aria-label="${escHtml(tr('manage.edit.remove'))}"
@@ -907,7 +927,7 @@ function _renderEditPanel() {
         return `<div class="edit-chip" style="${hl}">${nameBtn}${moveButtons}${removeBtn}</div>`;
     };
 
-    const addBtn = (team) => `<button class="btn-sm gray"
+    const addBtn = (team) => `<button class="btn-sm secondary"
     style="width:100%;margin-top:4px;padding:4px;font-size:var(--fs-meta);"
     onclick="toggleEditAdd('${team}')">${editAddOpenTeam === team ? tr('manage.edit.close') : tr('manage.edit.add')}</button>`;
 
@@ -945,9 +965,9 @@ function _renderEditPanel() {
     const saveLabel = isRoster ? tr('manage.edit.save_roster') : tr('manage.edit.save_teams');
     const saveFn = isRoster ? 'saveRosterEdit()' : 'saveTeams()';
     const saveBtn = tooUneven
-        ? `<button class="btn btn-green" style="margin-top:4px;opacity:0.5;cursor:not-allowed;"
+        ? `<button class="btn btn-primary" style="margin-top:4px;opacity:0.5;cursor:not-allowed;"
          disabled>${saveLabel}</button>`
-        : `<button class="btn btn-green" style="margin-top:4px;"
+        : `<button class="btn btn-primary" style="margin-top:4px;"
          onclick="${saveFn}">${saveLabel}</button>`;
 
     const teamBlock = (letter) => `
@@ -967,7 +987,7 @@ function _renderEditPanel() {
       ${teamsSection}
       ${addPanel}
       ${tooUneven ? `<div class="load-warning">${tr('manage.edit.uneven')}</div>` : ''}
-      <button class="btn btn-gray" onclick="toggleEditPanel()">${tr('manage.edit.cancel_edit')}</button>
+      <button class="btn btn-secondary" onclick="toggleEditPanel()">${tr('manage.edit.cancel_edit')}</button>
       ${saveBtn}
     </div>
   `;
@@ -984,22 +1004,23 @@ function _renderEditPanel() {
 function _setHistoryExpanded(date, expanded) {
     const arrow = document.getElementById('history-arrow-' + date);
     if (arrow) arrow.innerHTML = icon(expanded ? 'chevron-down' : 'chevron-right');
+    arrow?.parentElement.setAttribute('aria-expanded', expanded);
     if (!expanded) {
         const detail = document.getElementById('history-detail-' + date);
         if (detail) detail.innerHTML = '';
     }
 }
 
+// Draw the detail of the row on `date` and fetch its summary text, so that Copy and Share
+// have it when pressed.
 async function _loadHistoryDetail(date) {
     const container = document.getElementById('history-detail-' + date);
     if (!container) return;
-    container.innerHTML = `<div class="empty-state">${tr('common.loading')}</div>`;
+    container.innerHTML = buildMeetupDetail(historyItems[date]);
+    if (date in summaries) return;
     try {
-        const { message } = await get(`/api/matches/${encodeURIComponent(date)}/summary`);
-        container.innerHTML = buildMeetupDetail(date, message);
-    } catch {
-        container.innerHTML = `<div class="empty-state">${tr('manage.history.summary_error')}</div>`;
-    }
+        summaries[date] = (await get(`/api/matches/${encodeURIComponent(date)}/summary`)).message;
+    } catch { /* Copy and Share fetch it again, and tell */ }
 }
 
 function copyToClipboard(text, onDone = () => notify(tr('common.copied'))) {
