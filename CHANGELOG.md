@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v18.10.1 (2026-12-15)
+
+### Bug Fixes
+
+- **web**: Centre the date in the /match header ([#149](https://github.com/lulivi/pyball/pull/149),
+  [`7ee8c89`](https://github.com/lulivi/pyball/commit/7ee8c8910c9219e4bbc30164d81d14e9bfb10ea7))
+
+
 ## v18.10.0 (2026-12-15)
 
 ### Bug Fixes
