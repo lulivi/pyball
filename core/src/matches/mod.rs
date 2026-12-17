@@ -527,6 +527,46 @@ mod tests {
     }
 
     #[test]
+    fn a_result_body_of_the_wrong_shape_names_its_first_problem() {
+        let score = json!({ "A": 1, "B": 0 });
+        for (body, loc, kind) in [
+            (
+                json!({ "finalScore": score }),
+                json!(["body", "events"]),
+                "missing",
+            ),
+            (
+                json!({ "events": {}, "finalScore": score }),
+                json!(["body", "events"]),
+                "list_type",
+            ),
+            (
+                json!({ "events": [] }),
+                json!(["body", "finalScore"]),
+                "missing",
+            ),
+            (
+                json!({ "events": [], "finalScore": 3 }),
+                json!(["body", "finalScore"]),
+                "model_attributes_type",
+            ),
+            (
+                json!({ "events": [], "finalScore": { "A": 1 } }),
+                json!(["body", "finalScore", "B"]),
+                "missing",
+            ),
+            (
+                json!({ "events": [], "finalScore": { "A": -1, "B": 0 } }),
+                json!(["body", "finalScore", "A"]),
+                "int_type",
+            ),
+        ] {
+            let error = result_input(body.as_object().unwrap()).err().unwrap();
+            assert_eq!(error.params, json!({ "loc": loc, "type": kind }), "{body}");
+        }
+    }
+
+    #[test]
     fn a_classic_summary_takes_assists_tracked_before_pyball_for_its_date() {
         let date = NaiveDate::from_ymd_opt(2024, 5, 8)
             .unwrap()

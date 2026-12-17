@@ -427,6 +427,33 @@ bot_token = "t"
     }
 
     #[test]
+    fn a_backup_in_the_same_second_as_another_keeps_both() {
+        let dir = data();
+        let backups = dir.path().join(BACKUPS);
+        // The backups of this second and the next, should the clock tick meanwhile.
+        let now = Local::now();
+        let taken: Vec<PathBuf> = [now, now + chrono::Duration::seconds(1)]
+            .iter()
+            .map(|t| backups.join(format!("{}.zip", t.format("%Y-%m-%dT%H-%M-%S"))))
+            .collect();
+        for path in &taken {
+            std::fs::write(path, "taken").unwrap();
+        }
+        let saved = save_backup(dir.path()).unwrap();
+        assert!(!taken.contains(&saved), "{saved:?} overwrote a backup");
+        for path in &taken {
+            assert_eq!(std::fs::read_to_string(path).unwrap(), "taken");
+        }
+        assert!(
+            saved
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .ends_with("-1.zip")
+        );
+    }
+
+    #[test]
     fn an_export_without_secrets_keeps_the_data_and_only_the_club_keys() {
         let dir = data();
         let bytes = export(dir.path(), CONFIG, false).unwrap();

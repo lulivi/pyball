@@ -182,6 +182,24 @@ async fn a_port_that_cannot_be_bound_keeps_the_previous_configuration() {
 }
 
 #[tokio::test]
+async fn a_new_address_on_the_same_port_is_served_after_the_old_one_is_released() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("config.toml");
+    let port = free_port();
+    std::fs::write(&file, config_text("Before", port)).unwrap();
+    let (reload, task) = start(&file, port).await;
+
+    // 0.0.0.0 holds the port, so 127.0.0.1 binds only once the old socket is given up.
+    let after = config_text("After", port)
+        .replace("api_port =", "listen_address = \"127.0.0.1\"\napi_port =");
+    std::fs::write(&file, after).unwrap();
+    reload.trigger().await.unwrap();
+
+    assert_eq!(served_name(port).await, "PyBall – Management After");
+    task.abort();
+}
+
+#[tokio::test]
 async fn an_address_that_cannot_be_bound_keeps_the_previous_configuration() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("config.toml");
