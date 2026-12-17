@@ -27,7 +27,7 @@ use std::sync::Arc;
 use axum::Router;
 use axum::middleware::from_fn_with_state;
 use tokio::net::TcpListener;
-use tokio::sync::{Mutex, mpsc, oneshot};
+use tokio::sync::{Mutex, mpsc, oneshot, watch};
 
 use crate::api::{self, ApiState, Credentials};
 use crate::config::Config;
@@ -82,13 +82,20 @@ type Reply = oneshot::Sender<Result<(), String>>;
 pub async fn run(path: &Path, config: Config, reloads: Receiver) -> std::io::Result<()> {
     let mut config = config;
     let mut socket = Some(bind(&config)?);
+    // One listener for the whole run, so a signal that comes during a reload is kept for the
+    // next server instead of being lost between two.
+    let (stop, stopping) = watch::channel(false);
+    tokio::spawn(async move {
+        shutdown().await;
+        let _ = stop.send(true);
+    });
     loop {
         let held = socket.as_ref().expect("a socket is bound between reloads");
         // Each server gets a handle of its own, which it closes when it stops.
         let listener = held.try_clone()?;
         listener.set_nonblocking(true)?;
         let listener = TcpListener::from_std(listener)?;
-        let (next, reply) = match serve(path, &config, listener, &reloads).await? {
+        let (next, reply) = match serve(path, &config, listener, &reloads, &stopping).await? {
             End::Stop => return Ok(()),
             End::Reload(next, reply) => (*next, reply),
         };
@@ -149,12 +156,13 @@ enum End {
     Reload(Box<Config>, Reply),
 }
 
-/// Serve `config` on `listener` and run its plugins, until it must stop or reload.
+/// Serve `config` on `listener` and run its plugins, until `signalled` turns true or a reload.
 async fn serve(
     path: &Path,
     config: &Config,
     listener: TcpListener,
     reloads: &Receiver,
+    signalled: &watch::Receiver<bool>,
 ) -> std::io::Result<End> {
     log_startup(config);
     let events = EventLog::open(&config.data_dir.join("events.jsonl"))?;
@@ -169,14 +177,14 @@ async fn serve(
     let stopped = Arc::clone(&plugins);
     let end = Arc::new(std::sync::Mutex::new(None));
     let ended = Arc::clone(&end);
-    let (path, reloads) = (path.to_owned(), reloads.clone());
+    let (path, reloads, signalled) = (path.to_owned(), reloads.clone(), signalled.clone());
     axum::serve(
         listener,
         app(config, events, credentials, plugins, reloads.0.clone())
             .into_make_service_with_connect_info::<SocketAddr>(),
     )
     .with_graceful_shutdown(async move {
-        *ended.lock().unwrap() = Some(next_end(&path, &reloads).await);
+        *ended.lock().unwrap() = Some(next_end(&path, &reloads, signalled).await);
         stopped.lock().await.stop().await;
         stopping.close();
     })
@@ -185,14 +193,13 @@ async fn serve(
     Ok(end.unwrap_or(End::Stop))
 }
 
-/// Wait for a signal, or for a reload whose file loads; answer the ones that don't.
-async fn next_end(path: &Path, reloads: &Receiver) -> End {
+/// Wait for `signalled` to turn true, or for a reload whose file loads; answer the ones that
+/// don't.
+async fn next_end(path: &Path, reloads: &Receiver, mut signalled: watch::Receiver<bool>) -> End {
     let mut reloads = reloads.1.lock().await;
-    let signalled = shutdown();
-    tokio::pin!(signalled);
     loop {
         tokio::select! {
-            () = &mut signalled => return End::Stop,
+            _ = signalled.wait_for(|stop| *stop) => return End::Stop,
             Some(reply) = reloads.recv() => match Config::load(path) {
                 Ok(config) => return End::Reload(Box::new(config), reply),
                 Err(error) => {
