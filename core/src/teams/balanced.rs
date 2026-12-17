@@ -708,6 +708,22 @@ mod tests {
     }
 
     #[test]
+    fn a_big_roster_samples_distinct_even_splits_up_to_the_cap() {
+        let rng = &mut StdRng::seed_from_u64(1);
+        let splits = sampled_splits(&ids(20), &[0, 0], rng);
+        assert_eq!(splits.len(), SAMPLED_CANDIDATES);
+        assert!(splits.iter().all(|(a, b)| a.len() == 10 && b.len() == 10));
+        let mut seen = HashSet::new();
+        for (a, b) in &splits {
+            assert!(!seen.contains(&sorted(b)), "a mirror was sampled");
+            assert!(seen.insert(sorted(a)), "a split was sampled twice");
+        }
+        // 4 players have only 3 splits: the sampling gives up after its attempts.
+        let few = sampled_splits(&ids(4), &[0, 0], rng);
+        assert_eq!(few.len(), 3);
+    }
+
+    #[test]
     fn the_pool_keeps_close_candidates_within_its_bounds() {
         let split = (vec![], vec![]);
         let mut few: Vec<(f64, Split)> = [0.5, 0.0, 0.9, 0.1]
