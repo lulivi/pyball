@@ -21,7 +21,7 @@
 //! The `pages` area: the health check, the `/match` and `/manage` pages, their service
 //! worker and manifests, and the files of `web/`, the icons overridable by `icons_dir`.
 
-use pyball_contract::Core;
+use crate::harness::Core;
 use reqwest::blocking::Response;
 use serde_json::{Value, json};
 

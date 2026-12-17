@@ -27,7 +27,7 @@ use std::fs;
 use std::thread::sleep;
 use std::time::Duration;
 
-use pyball_contract::{Core, FakeTelegram, wait_until};
+use crate::harness::{Core, FakeTelegram, wait_until};
 use serde_json::json;
 
 #[test]

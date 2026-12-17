@@ -19,7 +19,6 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
   [Bundled plugins](#bundled-plugins)), and `openapi.json`, the plugin contract.
 - `clients/` — the plugin API clients the bundled plugins share, one per language; none of
   them is a plugin.
-- `contract/` — the contract suite the core passes (see [Contract suite](#contract-suite)).
 - `scripts/` — the build, check and smoke scripts the `Makefile` and CI run.
 - `templates/` — what users receive: the sample `config.toml`, the Docker workspace's
   `compose.yaml` and README, and the release archive's README. The image's `--bootstrap`,
@@ -120,16 +119,16 @@ own types, with only the fields it reads. `clients/pyball-client-rs` has the sam
 
 ## Contract suite
 
-`contract/` is the permanent check of the core's public contract: a Rust crate of
-black-box tests that see a core only through `/api/v1`, the page API `/api/*` that
-`/manage` and `/match` call, and its `data/` files, so the same tests hold for any core
-whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.md)).
+`core/tests/contract/` is the permanent check of the core's public contract: an
+integration test of the `pyball` crate, black-box tests that see the core's binary only
+through `/api/v1`, the page API `/api/*` that `/manage` and `/match` call, and its
+`data/` files. They never call the crate's code (see
+[ADR 0003](adr/0003-contract-suite-in-core.md)). The suite runs on Linux only.
 
 - Each test starts its own core on a temporary workspace: `data/` copied from
-  `contract/fixtures/club`, and a `config.toml` with a free `api_port` and a fresh manage
-  token. `PYBALL_CORE_CMD` is the shell command that starts it, run in the workspace; it
-  defaults to the core's debug build, `core/target/debug/pyball`.
-  `Core::start_with_events` writes `data/events.jsonl` first, and
+  `core/tests/contract/fixtures/club`, and a `config.toml` with a free `api_port` and a
+  fresh manage token. It runs the crate's binary, `CARGO_BIN_EXE_pyball`, in the
+  workspace. `Core::start_with_events` writes `data/events.jsonl` first, and
   `Core::start_with_env` sets environment variables for the core, such as a
   `PYBALL_CORE_*` override; the suite's `config.toml` sets `locale = "en_US.UTF-8"`.
   `Core::write_data` writes a `data/` file, for a state an area's routes cannot make.
@@ -139,16 +138,17 @@ whatever its language (see [ADR 0001](adr/0001-rust-core-behind-contract-suite.m
   the same way against `web/openapi.json`, through the path template its path matches.
 - After each write, the tests read the files the core keeps: `data/players.json`,
   `data/meetups/*.json` and `data/events.jsonl`.
-- Each area is a module of `contract/tests/contract/`: `basics` (settings, to plugins and
-  to the pages, bearer tokens, `openapi.json` and the event stream over a given log),
+- Each area is a module of `core/tests/contract/`, beside `harness.rs`, the `Core` the
+  tests drive: `basics` (settings, to plugins and to the pages, bearer tokens,
+  `openapi.json` and the event stream over a given log),
   `players`, `meetups`, `teams`, `matches`, `stats`, `events`, `plugins` (starting,
   restarting and stopping the declared plugins, and their tokens), `alerts` (posts to a
   stand-in Bot API, `FakeTelegram`) and
   `pages` (the health check `/`, `/match`, `/manage`, the service worker, the manifests
   and the files of `web/`, the icons overridden by `icons_dir`).
 
-`make contract` builds the core and runs the suite's format check, lint and tests against
-it, and so does the `contract` CI job. A change to `/api/v1`, the page API or the
+`cargo test` in `core/` runs the suite with the core's other tests, so `make core`, the
+`core` CI job and `cargo llvm-cov` include it. A change to `/api/v1`, the page API or the
 `data/` formats updates these tests in the same change.
 
 ## Core

@@ -20,7 +20,7 @@
 
 //! Teams over `/api/v1`: setting a meetup's lineup, and making its teams with it.
 
-use pyball_contract::{CLOSED_MEETUP, Core, player};
+use crate::harness::{CLOSED_MEETUP, Core, player};
 use serde_json::{Value, json};
 
 const DATE: &str = "2026-12-02T20:00:00";

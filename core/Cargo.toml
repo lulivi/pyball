@@ -32,6 +32,9 @@ zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 libc = "0.2.191"
 
 [dev-dependencies]
+jsonschema = { version = "0.63.2", default-features = false }
+png = "0.18.1"
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json"] }
 tempfile = "3.27.0"
 tower = { version = "0.5.3", features = ["util"] }
 

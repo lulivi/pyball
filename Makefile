@@ -22,7 +22,7 @@ default: check
 
 # Every check CI runs but the smoke tests: smoke-docker, smoke-archive and smoke-apk
 .PHONY: check
-check: license actionlint shellcheck caddyfile funnelbot core plugins-check contract web
+check: license actionlint shellcheck caddyfile funnelbot core plugins-check web
 
 # Every source file carries the license header
 
@@ -65,18 +65,11 @@ plugins-check:
 plugins-build:
 	for dir in clients/*/ plugins/*/; do $(MAKE) -C "$$dir" build || exit 1; done
 
-# The Rust core, core/: format check, lint and tests
+# The Rust core, core/: format check, lint and tests, the contract suite among them
 
 .PHONY: core
 core:
 	$(MAKE) -C core check
-
-# The contract suite, against the Rust core
-
-.PHONY: contract
-contract:
-	cargo build --manifest-path core/Cargo.toml --locked
-	$(MAKE) -C contract check
 
 # The /manage and /match JavaScript, web/: its Vitest tests
 

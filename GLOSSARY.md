@@ -49,8 +49,8 @@ crashes, sent to the club's alert channel whether or not any plugin is running.
 **Core**: the PyBall server itself, which owns `data/`, serves `/manage` and `/match` and
 the plugin API, and starts the plugins.
 
-**Contract suite**: the black-box tests that define what any core must do, seen only from
-its HTTP API and its `data/` files.
+**Contract suite**: the core's black-box tests, `core/tests/contract/`, which see the core
+only through its HTTP API and its `data/` files.
 
 **Message table**: the `<locale>.json` file of messages a consumer shows people, built in or
 put by the club in its `data/` folder over the built-in one.

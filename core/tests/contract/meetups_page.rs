@@ -23,8 +23,8 @@
 //! capacity and substitute search, and reading a pasted callup. Every write is checked in
 //! `data/meetups/` and `data/events.jsonl` too.
 
+use crate::harness::{Core, assert_error, open_meetup, player};
 use chrono::{Datelike, Duration, Local, NaiveTime, Weekday};
-use pyball_contract::{Core, assert_error, open_meetup, player};
 use serde_json::{Value, json};
 
 const DATE: &str = "2026-12-02T20:00";
