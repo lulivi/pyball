@@ -169,10 +169,8 @@ fn edit(
     body: &Value,
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Result<String, ApiError> {
-    let refuse = |code, params| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code).with(params);
-    let invalid = |detail: String| refuse("invalid_toml", json!({ "detail": detail }));
-    let current: toml::Table = text.parse().map_err(|e| invalid(format!("{e}")))?;
-    let mut doc: DocumentMut = text.parse().map_err(|e| invalid(format!("{e}")))?;
+    let current: toml::Table = text.parse().map_err(|e| invalid_toml(format!("{e}")))?;
+    let mut doc: DocumentMut = text.parse().map_err(|e| invalid_toml(format!("{e}")))?;
     let section = |name: &str| body.get(name).and_then(Value::as_object);
     if body
         .as_object()
@@ -181,22 +179,62 @@ fn edit(
         return Err(refuse("invalid_body", json!({})));
     }
 
-    let before = |part: &str, name: &str| -> Option<&toml::Table> {
-        let pyball = current.get("pyball")?.as_table()?;
-        let part = pyball.get(part)?.as_table()?;
-        if name.is_empty() {
-            Some(part)
-        } else {
-            part.get(name)?.as_table()
-        }
-    };
     let pyball = doc.get_mut("pyball").and_then(Item::as_table_mut);
     let tables = pyball.ok_or_else(|| refuse("invalid_config", json!({})))?;
     let core = tables
         .get_mut("core")
         .and_then(Item::as_table_mut)
         .ok_or_else(|| refuse("invalid_config", json!({})))?;
-    for (key, value) in section("core").into_iter().flatten() {
+    let old_core = section_of(&current, "core", "");
+    edit_core(core, old_core, section("core"), env)?;
+
+    let mut plugins = tables.get_mut("plugins").and_then(Item::as_table_mut);
+    for (name, source) in section("plugins").into_iter().flatten() {
+        let table = plugins
+            .as_deref_mut()
+            .and_then(|p| p.get_mut(name))
+            .and_then(Item::as_table_mut)
+            .ok_or_else(|| refuse("unknown_plugin", json!({ "plugin": name })))?;
+        edit_plugin(table, name, source, section_of(&current, "plugins", name))?;
+    }
+
+    let after = doc.to_string();
+    Config::from_text(path, &after, env)
+        .map_err(|e| refuse("invalid_config", json!({ "detail": e.to_string() })))?;
+    Ok(after)
+}
+
+/// The 422 of a save refused with `code`.
+fn refuse(code: &'static str, params: Value) -> ApiError {
+    ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code).with(params)
+}
+
+/// The 422 of a save whose TOML does not parse.
+fn invalid_toml(detail: String) -> ApiError {
+    refuse("invalid_toml", json!({ "detail": detail }))
+}
+
+/// The table `[pyball.<part>]` of `current`, or `[pyball.<part>.<name>]` when `name` is not
+/// empty.
+fn section_of<'a>(current: &'a toml::Table, part: &str, name: &str) -> Option<&'a toml::Table> {
+    let pyball = current.get("pyball")?.as_table()?;
+    let part = pyball.get(part)?.as_table()?;
+    if name.is_empty() {
+        Some(part)
+    } else {
+        part.get(name)?.as_table()
+    }
+}
+
+/// Apply `changes`, the `core` part of a save, to `[pyball.core]`, `core`, whose keys were
+/// `old`: refused on a key that is not editable or that `env` pins.
+fn edit_core(
+    core: &mut toml_edit::Table,
+    old: Option<&toml::Table>,
+    changes: Option<&Map<String, Value>>,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<(), ApiError> {
+    for (key, value) in changes.into_iter().flatten() {
         if !EDITABLE_CORE.contains(&key.as_str()) {
             return Err(refuse("forbidden_key", json!({ "key": key })));
         }
@@ -207,8 +245,7 @@ fn edit(
                     .map_err(|_| refuse("invalid_value", json!({ "key": key })))?,
             ),
         };
-        let old = before("core", "").and_then(|c| c.get(key));
-        if old == new.as_ref() {
+        if old.and_then(|c| c.get(key)) == new.as_ref() {
             continue;
         }
         if env(&env_name("core", key)).is_some() {
@@ -221,80 +258,65 @@ fn edit(
             Some(new) => set(core, key, &new),
         }
     }
+    Ok(())
+}
 
-    let mut plugins = tables.get_mut("plugins").and_then(Item::as_table_mut);
-    for (name, source) in section("plugins").into_iter().flatten() {
-        let table = plugins
-            .as_deref_mut()
-            .and_then(|p| p.get_mut(name))
-            .and_then(Item::as_table_mut)
-            .ok_or_else(|| refuse("unknown_plugin", json!({ "plugin": name })))?;
-        let source = plugin_text(name, source)?;
-        let new: DocumentMut = source
-            .parse()
-            .map_err(|e| invalid(format!("{name}: {e}")))?;
-        if let Some((key, _)) = new.iter().find(|(key, _)| !plugin_key_editable(key)) {
-            return Err(refuse(
-                "forbidden_key",
-                json!({ "plugin": name, "key": key }),
-            ));
+/// Apply `source`, the plugin `name`'s part of a save, to its table, whose keys were `old`:
+/// refused on a key that is not its own, on a token, or on a change to a key holding one.
+fn edit_plugin(
+    table: &mut toml_edit::Table,
+    name: &str,
+    source: &Value,
+    old: Option<&toml::Table>,
+) -> Result<(), ApiError> {
+    let forbidden = |key: &str| refuse("forbidden_key", json!({ "plugin": name, "key": key }));
+    let source = plugin_text(name, source)?;
+    let new: DocumentMut = source
+        .parse()
+        .map_err(|e| invalid_toml(format!("{name}: {e}")))?;
+    if let Some((key, _)) = new.iter().find(|(key, _)| !plugin_key_editable(key)) {
+        return Err(forbidden(key));
+    }
+    let new_plain: toml::Table = source.parse().map_err(|e| invalid_toml(format!("{e}")))?;
+    if let Some(key) = new_plain.values().find_map(first_token) {
+        return Err(forbidden(&key));
+    }
+    let had = old.map(own_keys).unwrap_or_default();
+    let holds_token = |key: &str| {
+        old.and_then(|p| p.get(key))
+            .is_some_and(|v| count_tokens(v) > 0)
+    };
+    let gone: Vec<String> = had
+        .keys()
+        .filter(|key| !new_plain.contains_key(*key))
+        .cloned()
+        .collect();
+    let empty = toml_edit::Table::new();
+    for key in gone
+        .iter()
+        .map(String::as_str)
+        .chain(new_plain.keys().map(String::as_str))
+    {
+        if had.get(key) == new_plain.get(key) {
+            continue;
         }
-        let new_plain: toml::Table = source.parse().map_err(|e| invalid(format!("{e}")))?;
-        if let Some(key) = new_plain.values().find_map(first_token) {
-            return Err(refuse(
-                "forbidden_key",
-                json!({ "plugin": name, "key": key }),
-            ));
-        }
-        let old_plain = before("plugins", name);
-        let had = old_plain.map(own_keys).unwrap_or_default();
-        let holds_token = |key: &str| {
-            old_plain
-                .and_then(|p| p.get(key))
-                .is_some_and(|v| count_tokens(v) > 0)
-        };
-        let gone: Vec<String> = had
-            .keys()
-            .filter(|key| !new_plain.contains_key(*key))
-            .cloned()
-            .collect();
-        let empty = toml_edit::Table::new();
-        for key in gone
-            .iter()
-            .map(String::as_str)
-            .chain(new_plain.keys().map(String::as_str))
-        {
-            if had.get(key) == new_plain.get(key) {
-                continue;
+        let item = new.get(key);
+        match (table.get_mut(key), item) {
+            (Some(Item::Table(old)), Some(Item::Table(new))) => merge(old, new),
+            (Some(Item::Table(old)), None) if holds_token(key) => merge(old, &empty),
+            (Some(_), _) if holds_token(key) => return Err(forbidden(key)),
+            (_, None) => {
+                table.remove(key);
             }
-            let item = new.get(key);
-            match (table.get_mut(key), item) {
-                (Some(Item::Table(old)), Some(Item::Table(new))) => merge(old, new),
-                (Some(Item::Table(old)), None) if holds_token(key) => merge(old, &empty),
-                (Some(_), _) if holds_token(key) => {
-                    return Err(refuse(
-                        "forbidden_key",
-                        json!({ "plugin": name, "key": key }),
-                    ));
-                }
-                (_, None) => {
-                    table.remove(key);
-                }
-                (_, Some(item)) => put(table, key, item.clone()),
-            }
+            (_, Some(item)) => put(table, key, item.clone()),
         }
     }
-
-    let after = doc.to_string();
-    Config::from_text(path, &after, env)
-        .map_err(|e| refuse("invalid_config", json!({ "detail": e.to_string() })))?;
-    Ok(after)
+    Ok(())
 }
 
 /// The TOML a save gives the plugin `name`: the text itself, or a form's values joined with
 /// the text of the keys it does not show.
 fn plugin_text(name: &str, source: &Value) -> Result<String, ApiError> {
-    let refuse = |code, params| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code).with(params);
     let form = match source {
         Value::String(text) => return Ok(text.clone()),
         other => other,

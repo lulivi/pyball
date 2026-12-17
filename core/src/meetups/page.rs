@@ -239,14 +239,7 @@ async fn update(
     {
         return Err(conflict("meetup_date_taken"));
     }
-    let location = location.map(|l| l.trim().to_owned());
-    if location.is_some() && meetup.closed {
-        return Err(conflict("meetup_closed"));
-    }
-    if location.as_deref() == Some("") {
-        return Err(invalid("meetup_location_empty"));
-    }
-    let relocated = location.filter(|l| *l != meetup.location);
+    let relocated = new_location(location, &meetup)?;
     let previous_capacity = meetup.capacity;
     if let Some(capacity) = capacity {
         if capacity < 2 {
@@ -263,18 +256,48 @@ async fn update(
         meetup.location.clone_from(location);
     }
     state.data.save_meetup(&meetup)?;
-    if moved.is_some() {
+    let moved_from = moved.map(|_| date);
+    let resized = meetup.capacity != previous_capacity;
+    record_update(&state, &meetup, moved_from, relocated.is_some(), resized)?;
+    Ok(Json(present(&state, &meetup)?))
+}
+
+/// The trimmed `location` an update asks for, `None` when it asks for none or for the
+/// current one; refused on a closed meetup or when empty.
+fn new_location(location: Option<String>, meetup: &Meetup) -> Result<Option<String>, ApiError> {
+    let Some(location) = location.map(|l| l.trim().to_owned()) else {
+        return Ok(None);
+    };
+    if meetup.closed {
+        return Err(conflict("meetup_closed"));
+    }
+    if location.is_empty() {
+        return Err(invalid("meetup_location_empty"));
+    }
+    Ok(Some(location).filter(|l| *l != meetup.location))
+}
+
+/// Record the events of an update: the date it `moved_from`, if any, then a new location,
+/// then a new capacity.
+fn record_update(
+    state: &ApiState,
+    meetup: &Meetup,
+    moved_from: Option<NaiveDateTime>,
+    relocated: bool,
+    resized: bool,
+) -> Result<(), ApiError> {
+    if let Some(date) = moved_from {
         let mut extra = Map::new();
         extra.insert("previous_date".into(), json!(IsoDateTime(date)));
-        record(&state, "meetup.date_changed", &meetup, extra)?;
+        record(state, "meetup.date_changed", meetup, extra)?;
     }
-    if relocated.is_some() {
-        record(&state, "meetup.location_changed", &meetup, Map::new())?;
+    if relocated {
+        record(state, "meetup.location_changed", meetup, Map::new())?;
     }
-    if meetup.capacity != previous_capacity {
-        record(&state, "meetup.capacity_changed", &meetup, Map::new())?;
+    if resized {
+        record(state, "meetup.capacity_changed", meetup, Map::new())?;
     }
-    Ok(Json(present(&state, &meetup)?))
+    Ok(())
 }
 
 /// Open a meetup's substitute search, and answer the active meetup; reopening announces
