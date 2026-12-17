@@ -10,7 +10,9 @@ se integre un cambio. Para ver cómo está organizado el código, consulta
 
 Necesitas:
 
-- [rustup](https://rustup.rs/) para el núcleo, `funnelbot` y los plugins en Rust
+- [rustup](https://rustup.rs/) para el núcleo, `funnelbot` y los plugins en Rust, con
+  `rustup component add llvm-tools` y `cargo install --locked cargo-llvm-cov cargo-crap`
+  para `make core`
 - [Docker](https://docs.docker.com/get-docker/) para `make check` y las pruebas de smoke
 - Node >= 22.12 para los tests de `web/`; sin él, ejecuta `make web` en la imagen de la CI:
 
@@ -41,7 +43,7 @@ make license     # cada archivo fuente lleva la cabecera de licencia
 make funnelbot   # formato, lint y tests de funnelbot, deploy/funnelbot/
 make plugins-check  # formato, lint y tests de cada plugin de plugins/
 make plugins-build  # compilación release de cada plugin, para desarrollo local
-make core        # formato, lint y tests del núcleo, core/, suite de contrato incluida
+make core        # formato, lint, tests y gate de CRAP del núcleo, core/, suite de contrato incluida
 make web         # los tests de web/ (Vitest sobre jsdom)
 make actionlint shellcheck caddyfile  # el workflow de CI, los scripts de shell y el Caddyfile
 make check       # todo lo anterior, como lo ejecuta la CI

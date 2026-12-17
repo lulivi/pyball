@@ -149,7 +149,16 @@ through `/api/v1`, the page API `/api/*` that `/manage` and `/match` call, and i
 
 `cargo test` in `core/` runs the suite with the core's other tests, so `make core`, the
 `core` CI job and `cargo llvm-cov` include it. A change to `/api/v1`, the page API or the
-`data/` formats updates these tests in the same change.
+`data/` formats updates these tests in the same change. Each test stops its core with
+SIGTERM and fails when it is still running 10 s later: a killed core loses what it writes
+on the way out, its coverage among it.
+
+`make core` runs the tests under `cargo llvm-cov`, then `cargo crap --fail-above` on the
+coverage they write: it fails on any function whose CRAP score, cyclomatic complexity
+weighed by how much of it the tests leave unrun, is above 30. A function fully covered
+scores its complexity, so one with more than 30 branches is split, and a complex one is
+tested. The CI image carries both tools; locally, install them with
+`rustup component add llvm-tools` and `cargo install --locked cargo-llvm-cov cargo-crap`.
 
 ## Core
 

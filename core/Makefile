@@ -18,7 +18,14 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-include ../rust.mk
+# rust.mk's check, with the tests run under coverage and a CRAP gate, which fails on a
+# function both complex and untested.
+.PHONY: check
+check:
+	cargo fmt --check
+	cargo clippy --all-targets --locked -- -D warnings
+	cargo llvm-cov --locked --lcov --output-path target/lcov.info
+	cargo crap --lcov target/lcov.info --fail-above
 
 .PHONY: build
 build:
