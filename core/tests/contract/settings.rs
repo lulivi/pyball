@@ -23,7 +23,7 @@
 
 use std::io::{Cursor, Write};
 
-use pyball_contract::{Core, wait_until};
+use crate::harness::{Core, wait_until};
 use serde_json::{Value, json};
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;

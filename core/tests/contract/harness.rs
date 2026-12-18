@@ -21,9 +21,8 @@
 //! Harness of the contract suite: starts the core under test on a temporary workspace and
 //! talks to it only over HTTP and through its `data/` files.
 //!
-//! `PYBALL_CORE_CMD` is the shell command that starts the core, run with the workspace as
-//! its working directory; it must read `./config.toml` and serve on its `api_port`. It
-//! defaults to the Rust core's debug build, `core/target/debug/pyball`.
+//! The core is this crate's `pyball` binary, run with the workspace as its working
+//! directory, where it reads `./config.toml` and serves on its `api_port`.
 
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -316,7 +315,7 @@ impl Core {
     fn try_start(events: &str, env: &[(&str, &str)], tables: &str) -> Result<Self, String> {
         let workspace = TempDir::new().unwrap();
         copy_dir(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/club"),
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/contract/fixtures/club"),
             &workspace.path().join("data"),
         );
         if !events.is_empty() {
@@ -338,16 +337,14 @@ impl Core {
         fs::write(workspace.path().join("config.toml"), config).unwrap();
         let log_path = workspace.path().join("core.log");
         let log = File::create(&log_path).unwrap();
-        let child = Command::new("sh")
-            .arg("-c")
-            .arg(format!("exec {}", core_cmd()))
+        let child = Command::new(env!("CARGO_BIN_EXE_pyball"))
             .current_dir(workspace.path())
             .envs(env.iter().copied())
             .stdout(log.try_clone().unwrap())
             .stderr(log)
             .process_group(0)
             .spawn()
-            .expect("cannot run PYBALL_CORE_CMD");
+            .expect("cannot run the pyball binary");
         let mut core = Core {
             child,
             base: format!("http://127.0.0.1:{port}/api/v1"),
@@ -539,13 +536,17 @@ struct Document {
 static PLUGIN_API: LazyLock<Document> = LazyLock::new(|| {
     Document::new(
         "plugins/openapi.json",
-        include_str!("../../plugins/openapi.json"),
+        include_str!("../../../plugins/openapi.json"),
     )
 });
 
 /// The page API's schema, `web/openapi.json`.
-static PAGE_API: LazyLock<Document> =
-    LazyLock::new(|| Document::new("web/openapi.json", include_str!("../../web/openapi.json")));
+static PAGE_API: LazyLock<Document> = LazyLock::new(|| {
+    Document::new(
+        "web/openapi.json",
+        include_str!("../../../web/openapi.json"),
+    )
+});
 
 impl Document {
     /// The document `name`, parsed from `text`.
@@ -610,14 +611,6 @@ impl Document {
             panic!("{what} does not match {}: {error}\n{body:#}", self.name);
         }
     }
-}
-
-/// The command that runs the core: `PYBALL_CORE_CMD`, or the debug build in `core/`.
-fn core_cmd() -> String {
-    std::env::var("PYBALL_CORE_CMD").unwrap_or_else(|_| {
-        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        format!("'{}'", repo.join("core/target/debug/pyball").display())
-    })
 }
 
 /// The `config.toml` of a contract core, listening on `port` with `token` as its manage token.

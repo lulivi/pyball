@@ -2,6 +2,8 @@
 
 🇬🇧 English | 🇪🇸 [Español](0001-rust-core-behind-contract-suite.es.md)
 
+The suite now lives in the core: see [ADR 0003](0003-contract-suite-in-core.md).
+
 The core moves from Python to Rust one slice at a time (players, meetups, matches, stats,
 plugin hosting), and each slice merges to `main` on its own. The Python core keeps serving
 the clubs until the Rust core passes the same black-box suite, `contract/`, which tests a

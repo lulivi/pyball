@@ -23,7 +23,7 @@
 //! correction of a finished match. Every write is checked in `data/meetups/` and
 //! `data/events.jsonl` too.
 
-use pyball_contract::{Core, assert_error, open_meetup, player};
+use crate::harness::{Core, assert_error, open_meetup, player};
 use serde_json::{Value, json};
 
 const DATE: &str = "2026-12-02T20:00";

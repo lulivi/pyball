@@ -25,7 +25,7 @@
 use std::collections::HashMap;
 use std::fs;
 
-use pyball_contract::{Core, wait_until};
+use crate::harness::{Core, wait_until};
 use serde_json::json;
 
 #[test]

@@ -9,8 +9,7 @@ code is organised, see [docs/development.md](docs/development.md).
 
 You need:
 
-- [rustup](https://rustup.rs/) for the core, the contract suite, `funnelbot` and the Rust
-  plugins
+- [rustup](https://rustup.rs/) for the core, `funnelbot` and the Rust plugins
 - [Docker](https://docs.docker.com/get-docker/) for `make check` and the smoke tests
 - Node >= 22.12 for the tests of `web/`; without it, run `make web` in the CI image:
 
@@ -41,8 +40,7 @@ make license     # every source file has the license header
 make funnelbot   # format check, lint and tests of funnelbot, deploy/funnelbot/
 make plugins-check  # format, lint and tests of every plugin in plugins/
 make plugins-build  # release build of every plugin, for local development
-make core        # format check, lint and tests of the core, core/
-make contract    # the contract suite, against the core
+make core        # format check, lint and tests of the core, core/, contract suite included
 make web         # the web/ tests (Vitest over jsdom)
 make actionlint shellcheck caddyfile  # the CI workflow, the shell scripts and the Caddyfile
 make check       # all of the above, as CI runs them

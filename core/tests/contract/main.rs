@@ -18,12 +18,17 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! The contract suite: one module per area.
+//! The contract suite: black-box tests that reach the core's binary only over HTTP and
+//! through its `data/` files, one module per area. It runs on Linux, the platform the
+//! release image ships on.
+
+#![cfg(target_os = "linux")]
 
 mod alerts;
 mod backup;
 mod basics;
 mod events;
+mod harness;
 mod matches;
 mod matches_page;
 mod meetups;

@@ -22,7 +22,7 @@
 //! API `/manage` keeps the players with, `/api/players`. Every write is checked in
 //! `data/players.json` too.
 
-use pyball_contract::{Core, assert_error, assert_validation_error, player};
+use crate::harness::{Core, assert_error, assert_validation_error, player};
 use serde_json::{Value, json};
 
 const UNKNOWN: &str = "00000000-0000-4000-8000-000000000099";

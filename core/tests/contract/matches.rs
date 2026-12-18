@@ -20,7 +20,7 @@
 
 //! Matches over `/api/v1`: the summary of a closed meetup.
 
-use pyball_contract::{CLOSED_MEETUP, Core, open_meetup};
+use crate::harness::{CLOSED_MEETUP, Core, open_meetup};
 use serde_json::json;
 
 const DATE: &str = "2026-12-02T20:00:00";

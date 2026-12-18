@@ -22,7 +22,7 @@
 //! substitute search. Every write is checked in `data/meetups/` and `data/events.jsonl`
 //! too.
 
-use pyball_contract::{CLOSED_MEETUP, Core, player};
+use crate::harness::{CLOSED_MEETUP, Core, player};
 
 use crate::meetups_page::next_wednesday;
 use serde_json::{Value, json};

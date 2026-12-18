@@ -2,6 +2,8 @@
 
 🇬🇧 [English](0001-rust-core-behind-contract-suite.md) | 🇪🇸 Español
 
+La suite vive ahora en el núcleo: ver el [ADR 0003](0003-contract-suite-in-core.es.md).
+
 El núcleo pasa de Python a Rust por partes (jugadores, convocatorias, partidos,
 estadísticas, alojamiento de plugins), y cada parte se integra en `main` por separado. El
 núcleo de Python sigue dando servicio a las peñas hasta que el de Rust pasa la misma suite

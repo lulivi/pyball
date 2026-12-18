@@ -22,7 +22,7 @@
 //! and to the pages, its bearer check, `openapi.json`, and the event stream over an
 //! `events.jsonl` it was given.
 
-use pyball_contract::Core;
+use crate::harness::Core;
 use serde_json::{Value, json};
 
 #[test]

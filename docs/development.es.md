@@ -21,8 +21,6 @@ comprobaciones y las convenciones de commits y pull requests, consulta
   [Plugins incluidos](#plugins-incluidos)), y `openapi.json`, el contrato de plugins.
 - `clients/` — los clientes de la API de plugins que comparten los plugins incluidos, uno por
   lenguaje; ninguno es un plugin.
-- `contract/` — la suite de contrato que pasa el núcleo (ver
-  [Suite de contrato](#suite-de-contrato)).
 - `scripts/` — los scripts de build, comprobación y smoke que ejecutan el `Makefile` y la CI.
 - `templates/` — lo que reciben los usuarios: el `config.toml` de ejemplo, el `compose.yaml`
   y el README del workspace de Docker, y el README del archivo comprimido de la release. El `--bootstrap`
@@ -128,17 +126,16 @@ tiene los mismos objetivos `check` y `build`.
 
 ## Suite de contrato
 
-`contract/` es la comprobación permanente del contrato público del núcleo: un crate de
-Rust con tests de caja negra que solo ven un núcleo a través de `/api/v1`, de la API de
-páginas `/api/*` que llaman `/manage` y `/match`, y de sus ficheros de `data/`, de modo
-que los mismos tests valen para cualquier núcleo, esté en el lenguaje que esté (ver [ADR
-0001](adr/0001-rust-core-behind-contract-suite.es.md)).
+`core/tests/contract/` es la comprobación permanente del contrato público del núcleo: un
+test de integración del crate `pyball`, con tests de caja negra que solo ven el binario
+del núcleo a través de `/api/v1`, de la API de páginas `/api/*` que llaman `/manage` y
+`/match`, y de sus ficheros de `data/`. Nunca llaman al código del crate (ver [ADR
+0003](adr/0003-contract-suite-in-core.es.md)). La suite solo se ejecuta en Linux.
 
 - Cada test arranca su propio núcleo sobre un workspace temporal: `data/` copiado de
-  `contract/fixtures/club`, y un `config.toml` con un `api_port` libre y un token de manage
-  nuevo. `PYBALL_CORE_CMD` es el comando de shell que lo arranca, ejecutado en el
-  workspace; por defecto es la compilación de depuración del núcleo,
-  `core/target/debug/pyball`. `Core::start_with_events` escribe antes
+  `core/tests/contract/fixtures/club`, y un `config.toml` con un `api_port` libre y un
+  token de manage nuevo. Ejecuta el binario del crate, `CARGO_BIN_EXE_pyball`, en el
+  workspace. `Core::start_with_events` escribe antes
   `data/events.jsonl`, y `Core::start_with_env` da variables de entorno al núcleo, como un
   `PYBALL_CORE_*` que sobrescribe la configuración; el `config.toml` de la suite pone
   `locale = "en_US.UTF-8"`. `Core::write_data` escribe un fichero de `data/`, para un
@@ -150,16 +147,16 @@ que los mismos tests valen para cualquier núcleo, esté en el lenguaje que est�
   ruta.
 - Tras cada escritura, los tests leen los ficheros que guarda el núcleo:
   `data/players.json`, `data/meetups/*.json` y `data/events.jsonl`.
-- Cada área es un módulo de `contract/tests/contract/`: `basics` (ajustes, para los plugins
-  y para las páginas, tokens bearer, `openapi.json` y el stream de eventos sobre un log
-  dado), `players`, `meetups`, `teams`, `matches`, `stats`, `events`, `plugins` (arrancar,
-  reiniciar y detener los plugins declarados, y sus tokens), `alerts` (envíos a una Bot API
+- Cada área es un módulo de `core/tests/contract/`, junto a `harness.rs`, el `Core` que
+  manejan los tests: `basics` (ajustes, para los plugins y para las páginas, tokens bearer,
+  `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`, `teams`,
+  `matches`, `stats`, `events`, `plugins` (arrancar, reiniciar y detener los plugins declarados, y sus tokens), `alerts` (envíos a una Bot API
   de pega, `FakeTelegram`) y
   `pages` (el health check `/`, `/match`, `/manage`, el service worker, los manifiestos y
   los ficheros de `web/`, con los iconos sustituidos por `icons_dir`).
 
-`make contract` compila el núcleo y ejecuta contra él la comprobación de formato, el lint
-y los tests de la suite, igual que el job `contract` de CI. Un cambio en `/api/v1`, en
+`cargo test` en `core/` ejecuta la suite con el resto de tests del núcleo, así que
+`make core`, el job `core` de CI y `cargo llvm-cov` la incluyen. Un cambio en `/api/v1`, en
 la API de páginas o en los formatos de `data/` actualiza estos tests en el mismo cambio.
 
 ## Núcleo

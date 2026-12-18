@@ -21,7 +21,7 @@
 //! The event stream and `data/events.jsonl`: replaying, resuming and following the stream.
 //! What each write records is in the area of that write.
 
-use pyball_contract::{Core, player};
+use crate::harness::{Core, player};
 use serde_json::json;
 
 const DATE: &str = "2026-12-02T20:00:00";

@@ -24,7 +24,7 @@
 //! The season is the one of today unless `until` names a meetup, so only stats as of a
 //! meetup are pinned by season.
 
-use pyball_contract::{CLOSED_MEETUP, Core, assert_error, open_meetup, player};
+use crate::harness::{CLOSED_MEETUP, Core, assert_error, open_meetup, player};
 use serde_json::{Value, json};
 
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
