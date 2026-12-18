@@ -6,7 +6,7 @@ import {
     _buildFreshFlowHTML, buildAddPlayerPanel, buildAddResults, buildCancelTrigger, buildChip,
     buildMeetupDetail, buildMeetupHeader, buildMeetupRow,
     buildDateLocationEditor, buildManualCreatePanel, buildPanel, buildRosterText,
-    buildTeamButtonsRow, chipClass, chipLabel, copyLinkButton, escAttr, escHtml, openLinkButton,
+    buildTeamButtonsRow, chipClass, chipLabel, escAttr, escHtml, openLinkButton,
 } from '../../js/manage/views.js';
 import { icon } from '../../js/icons.js';
 import { useMessages } from '../messages.js';
@@ -197,8 +197,6 @@ describe('meetup rows and editors', () => {
         const gen = render(buildTeamButtonsRow()).querySelectorAll('.gen-btn');
         expect([...gen].map(b => b.getAttribute('onclick')))
             .toEqual(['createOrRegenerateTeams(2, this)', 'createOrRegenerateTeams(3, this)']);
-        const link = render(copyLinkButton('Link', '/match?a=1&b=2')).querySelector('button');
-        expect([link.dataset.url, link.textContent]).toEqual(['/match?a=1&b=2', 'Link']);
         const open = render(openLinkButton('↗️ Open', '/match?a=1&b=2')).querySelector('a');
         expect([open.getAttribute('href'), open.target, open.textContent])
             .toEqual(['/match?a=1&b=2', '', '↗️ Open']);

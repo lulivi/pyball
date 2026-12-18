@@ -259,8 +259,8 @@ Download `pyball-<version>-android.apk` from a
 [release](https://github.com/lulivi/pyball/releases), open it on the phone and allow
 installing from that source. The app opens `/manage`.
 
-- Only that phone reaches it: the server listens on `127.0.0.1`. The copied match link
-  works on the phone alone; use **Open match** to score the match there.
+- Only that phone reaches it: the server listens on `127.0.0.1`. The match link works
+  on the phone alone; use **Open match** to score the match there.
 - It runs while the app is in recents, with a notification, and stops when you swipe the
   app away.
 - The language of the club starts as the phone's (Spanish or English). Change it and the

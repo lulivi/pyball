@@ -58,6 +58,16 @@ export function askNumber(message, value) {
         { field, dismissed: null });
 }
 
+// Ask `message` under the SVG picture `svg`; true once the button labelled `action` is
+// pressed, false on "Go back".
+export function askWithPicture(message, svg, action) {
+    const picture = document.createElement('div');
+    picture.className = 'dialog-picture';
+    picture.innerHTML = svg;
+    return show(message, [['common.back', 'secondary', () => false], [action, 'primary', () => true]],
+        { field: picture, dismissed: false });
+}
+
 // Show `message` in a toast above the tab bar with an Undo button that runs `onUndo`;
 // returns the function that takes the toast away.
 export function showUndo(message, onUndo) {

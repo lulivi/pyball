@@ -36,11 +36,18 @@ The active meetup, if one exists, in three steps (create, signup, teams and matc
 ([step 1](workflow.md#1-create-a-meetup)), managing the roster
 ([step 2](workflow.md#2-manage-the-roster)), including its capacity and the substitute
 search, generating or editing teams
-([step 3](workflow.md#3-generate-teams)), and copying or opening the match link. Each
-step has one main button in blue: "Next meetup", "Create 2 teams" and "Open match". The
+([step 3](workflow.md#3-generate-teams)), and opening the match link or showing it to
+another device. Each step has one main button in blue: "Next meetup", "Create 2 teams" and "Open match". The
 actions that undo work, destroying teams, canceling the match and, for a triangular,
 closing the session ([step 5](workflow.md#5-close-a-triangular-session)), sit folded in
 the "Danger zone" at the bottom of the step. Empty if no meetup is active.
+
+"Show match QR", next to "Open match", opens the `/match` link as a QR code, made by the
+core without any external service, with the link as text and a button to copy it, for
+a tablet to scan or type. The link carries `match_token`, never `manage_token`. When
+another device couldn't open it, the dialog says why instead: `base_url` points to this
+machine (`localhost`, `127.0.0.1` or empty), or `manage_token` is set while
+`match_token` is empty, so the link would be refused.
 
 ### History
 
