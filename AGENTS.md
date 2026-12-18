@@ -14,7 +14,7 @@ architecture; the rest of `docs/` and `README.md` are the user documentation.
 make license                                     # license headers
 make funnelbot                                   # format check, lint and tests of funnelbot
 make plugins-check                               # format, lint and tests of plugins/*, clients/*
-make core                                        # format check, lint and tests of the Rust core, contract suite included
+make core                                        # format check, lint, tests (contract suite included) and CRAP gate of the Rust core
 make web                                         # tests of web/, Vitest over jsdom (Node >= 22.12)
 make actionlint shellcheck caddyfile             # CI workflow, scripts and Caddyfile (Docker)
 make check                                       # everything CI runs but the smoke tests

@@ -374,7 +374,7 @@ impl Core {
 }
 
 impl Drop for Core {
-    /// Stop the whole process group: `sh`, any wrapper, and the core.
+    /// Stop the core's process group, and fail the test when the core ignored SIGTERM.
     fn drop(&mut self) {
         let group = self.child.id();
         signal_group("TERM", group);
@@ -382,10 +382,15 @@ impl Drop for Core {
         while self.child.try_wait().ok().flatten().is_none() && Instant::now() < deadline {
             sleep(Duration::from_millis(50));
         }
+        let stopped = self.child.try_wait().ok().flatten().is_some();
         // Usually the group is gone by now; this reaps whatever ignored SIGTERM.
         signal_group("KILL", group);
         let _ = self.child.kill();
         let _ = self.child.wait();
+        // A core killed this way loses what it writes on the way out, its coverage too.
+        if !stopped && !std::thread::panicking() {
+            panic!("the core did not stop within 10 s of SIGTERM");
+        }
     }
 }
 

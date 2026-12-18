@@ -43,8 +43,16 @@ ENV RUSTUP_HOME=/usr/local/rustup \
 COPY rust-toolchain.toml /tmp/toolchain/
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     | sh -s -- -y --no-modify-path --default-toolchain none \
-    && cd /tmp/toolchain && rustup toolchain install \
+    && cd /tmp/toolchain && rustup toolchain install && rustup component add llvm-tools \
     && chmod -R a+w "$RUSTUP_HOME" "$CARGO_HOME"
+# The coverage and the CRAP gate of make core
+ARG CARGO_LLVM_COV_VERSION=0.9.4
+ARG CARGO_CRAP_VERSION=0.11.0
+RUN arch="$(uname -m)-unknown-linux-gnu" \
+    && curl --proto '=https' --tlsv1.2 -sSfL "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v${CARGO_LLVM_COV_VERSION}/cargo-llvm-cov-${arch}.tar.gz" \
+    | tar -xz -C "$CARGO_HOME/bin" \
+    && curl --proto '=https' --tlsv1.2 -sSfL "https://github.com/minikin/cargo-crap/releases/download/v${CARGO_CRAP_VERSION}/cargo-crap-${arch}.tar.gz" \
+    | tar -xz -C "$CARGO_HOME/bin"
 
 # Node and npm for the web/ tests.
 COPY --from=node /usr/local/bin/node /usr/local/bin/node

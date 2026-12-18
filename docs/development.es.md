@@ -158,6 +158,15 @@ del núcleo a través de `/api/v1`, de la API de páginas `/api/*` que llaman `/
 `cargo test` en `core/` ejecuta la suite con el resto de tests del núcleo, así que
 `make core`, el job `core` de CI y `cargo llvm-cov` la incluyen. Un cambio en `/api/v1`, en
 la API de páginas o en los formatos de `data/` actualiza estos tests en el mismo cambio.
+Cada test para su núcleo con SIGTERM y falla si 10 s después sigue en marcha: un núcleo
+matado pierde lo que escribe al salir, su cobertura incluida.
+
+`make core` ejecuta los tests con `cargo llvm-cov` y después `cargo crap --fail-above` sobre
+la cobertura que escriben: falla con cualquier función cuya puntuación CRAP, la complejidad
+ciclomática ponderada por cuánto de ella dejan sin ejecutar los tests, pase de 30. Una
+función cubierta del todo puntúa su complejidad, así que una con más de 30 ramas se parte,
+y una compleja se prueba. La imagen de CI lleva las dos herramientas; en local, se instalan
+con `rustup component add llvm-tools` y `cargo install --locked cargo-llvm-cov cargo-crap`.
 
 ## Núcleo
 
