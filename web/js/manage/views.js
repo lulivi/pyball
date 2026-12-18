@@ -401,10 +401,6 @@ function buildDangerZone(buttons) {
     </details>`;
 }
 
-function copyLinkButton(label, url) {
-    return `<button class="btn btn-ghost" data-url="${escHtml(url)}" onclick="copyManageLink(this.dataset.url)">${escHtml(label)}</button>`;
-}
-
 function openLinkButton(label, url) {
     return `<a class="btn btn-primary" href="${escHtml(url)}">${escHtml(label)}</a>`;
 }
@@ -469,7 +465,7 @@ export {
     seasonLabel, statColumns, buildPlayerCard,
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
-    buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
+    buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, openLinkButton,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
     buildMeetupHeader, buildRosterText, buildTeamsText, buildTeamCards,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildFirstRun, buildHeadWithHelp,

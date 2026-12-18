@@ -120,9 +120,9 @@ botones "✔ Unirse" / "✖ Salir" de Telegram desaparecen de los mensajes de ti
 suplentes, y cualquier búsqueda de suplentes abierta se cierra — ya nadie puede
 apuntarse ni bajarse una vez que hay equipos.
 
-En cuanto hay equipos, "Abrir partido" es el botón principal del paso, y "Copiar link
-partido" (copia de un toque la URL de `/match`, con `match_token` incluido si está
-configurado) queda debajo. "Destruir equipos", "Cancelar partido" y, en un triangular,
+En cuanto hay equipos, "Abrir partido" es el botón principal del paso, y "Mostrar QR
+partido" (la URL de `/match` como código QR y como texto para copiar, con `match_token`
+incluido si está configurado; ver [páginas](pages.es.md#actual)) queda debajo. "Destruir equipos", "Cancelar partido" y, en un triangular,
 "Cerrar triangular" están en la "Zona de peligro" plegada al final del paso, y cada uno
 pide confirmación, igual que regenerar equipos. En cuanto se registra el primer
 resultado, regenerar, cancelar y destruir desaparecen del todo. "Editar"

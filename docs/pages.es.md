@@ -38,12 +38,19 @@ La convocatoria activa, si existe, en tres pasos (crear, apuntarse, equipos y pa
 ([paso 1](workflow.es.md#1-crear-un-partido)), gestionar la convocatoria
 ([paso 2](workflow.es.md#2-gestionar-la-convocatoria)), incluidas su capacidad y la
 búsqueda de suplentes, generar o editar equipos
-([paso 3](workflow.es.md#3-generar-equipos)), y copiar o abrir el enlace del partido.
-Cada paso tiene un botón principal en azul: "Siguiente convocatoria", "Crear 2 equipos"
+([paso 3](workflow.es.md#3-generar-equipos)), y abrir el enlace del partido o mostrarlo a
+otro dispositivo. Cada paso tiene un botón principal en azul: "Siguiente convocatoria", "Crear 2 equipos"
 y "Abrir partido". Las acciones que deshacen trabajo, destruir equipos, cancelar el
 partido y, en un triangular, cerrar la sesión
 ([paso 5](workflow.es.md#5-cerrar-una-sesión-triangular)), están plegadas en la "Zona de
 peligro" al final del paso. Vacía si no hay ningún partido activo.
+
+"Mostrar QR partido", junto a "Abrir partido", abre el enlace de `/match` como código QR,
+generado por el core sin ningún servicio externo, con el enlace en texto y un botón para
+copiarlo, para que una tablet lo escanee o lo teclee. El enlace lleva `match_token`, nunca
+`manage_token`. Cuando otro dispositivo no podría abrirlo, el diálogo explica por qué en
+su lugar: `base_url` apunta a esta máquina (`localhost`, `127.0.0.1` o vacía), o
+`manage_token` está puesto y `match_token` vacío, así que el enlace sería rechazado.
 
 ### Historial
 

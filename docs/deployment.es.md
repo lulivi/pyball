@@ -268,8 +268,8 @@ configurar nada. Descarga `pyball-<versión>-android.apk` de una
 [release](https://github.com/lulivi/pyball/releases), ábrelo en el móvil y permite instalar
 desde ese origen. La app abre `/manage`.
 
-- Solo ese móvil accede: el servidor escucha en `127.0.0.1`. El enlace del partido copiado
-  solo funciona en el propio móvil; usa **Abrir partido** para llevar el marcador ahí.
+- Solo ese móvil accede: el servidor escucha en `127.0.0.1`. El enlace del partido solo
+  funciona en el propio móvil; usa **Abrir partido** para llevar el marcador ahí.
 - Funciona mientras la app esté en recientes, con una notificación, y se detiene al quitarla
   de recientes.
 - El idioma del club empieza siendo el del móvil (español o inglés). Cámbialo, como el resto

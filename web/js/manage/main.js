@@ -2,13 +2,13 @@ import { get, post, put, patch, del, ApiError } from '../api.js';
 import {
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
-    buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, copyLinkButton, openLinkButton,
+    buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, openLinkButton,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
     buildRosterText, buildTeamsText, buildTeamCards,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildHeadWithHelp,
 } from './views.js';
 import { clubSettings, formatDate, loadSettings, ready } from '../dates.js';
-import { ask, askNumber, notify } from './dialog.js';
+import { ask, askNumber, askWithPicture, notify } from './dialog.js';
 import { t as tr, translatePage } from '../i18n.js';
 import { icon } from '../icons.js';
 import '../tabs.js';
@@ -337,7 +337,7 @@ function renderState2(data) {
     ${buildTeamCards(data)}
     ${teams.matchUrl ? `
       ${openLinkButton(tr('manage.teams.open_link'), teams.matchUrl)}
-      ${copyLinkButton(tr('manage.teams.copy_link'), teams.matchUrl)}` : ''}
+      <button class="btn btn-ghost" onclick="showMatchQr()">${tr('manage.teams.show_qr')}</button>` : ''}
     <div class="action-row">
       <button class="btn btn-secondary" onclick="toggleEditPanel()">${tr('manage.edit.button')}</button>
       <button class="btn ${teams.matchUrl ? 'btn-secondary' : 'btn-primary'}" onclick="copyTeams()">${tr('manage.teams.copy')}</button>
@@ -375,8 +375,14 @@ function copyRosterText() {
     copyToClipboard(document.getElementById('roster-text').textContent);
 }
 
-function copyManageLink(url) {
-    copyToClipboard(url);
+// The match link as a QR code with its text to copy, or why another device can't open it.
+async function showMatchQr() {
+    const { matchUrl, matchQr, matchQrProblem } = activeMatchData.teams;
+    if (!matchQr) {
+        notify(tr(`manage.teams.qr_${matchQrProblem}`));
+        return;
+    }
+    if (await askWithPicture(matchUrl, matchQr, 'manage.teams.copy_link')) copyToClipboard(matchUrl);
 }
 
 async function destroyTeams() {
@@ -1054,7 +1060,7 @@ Object.assign(window, {
     createOrRegenerateTeams,
     copyTeams,
     copyRosterText,
-    copyManageLink,
+    showMatchQr,
     destroyTeams,
     toggleEditPanel,
     moveToOtherTeam,

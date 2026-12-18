@@ -512,8 +512,30 @@ describe('active meetup', () => {
         } });
         expect(buttons()).not.toContain('Destruir equipos');
         expect(buttons()).not.toContain('Cancelar partido');
-        click('button', 'Copiar link partido');
+        expect(buttons()).not.toContain('Copiar link partido');
+    });
+
+    it('shows the match link as a QR code to scan or copy', async () => {
+        await open({ 'GET /api/meetups/active': {
+            ...ROSTER, teams: { ...TEAMS, matchQr: '<svg id="qr"></svg>' },
+        } });
+        click('button', 'Mostrar QR partido');
+        expect(dialogText()).toBe('/match?date=x');
+        expect($('dialog #qr')).not.toBeNull();
+        await answer('Copiar link partido');
         await vi.waitFor(() => expect(clipboard).toEqual(['/match?date=x']));
+    });
+
+    it.each([
+        ['local', 'core.base_url apunta a esta máquina'],
+        ['no_match_token', 'match_token vacío'],
+    ])('explains why another device cannot open a %s match link', async (problem, text) => {
+        await open({ 'GET /api/meetups/active': {
+            ...ROSTER, teams: { ...TEAMS, matchQrProblem: problem },
+        } });
+        click('button', 'Mostrar QR partido');
+        expect(dialogText()).toContain(text);
+        expect($('dialog svg')).toBeNull();
     });
 });
 
