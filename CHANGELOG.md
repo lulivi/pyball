@@ -2,6 +2,23 @@
 
 <!-- version list -->
 
+## v18.11.0 (2026-12-18)
+
+### Features
+
+- **core**: Serve the default location and hour in the settings
+  ([#157](https://github.com/lulivi/pyball/pull/157),
+  [`576cc53`](https://github.com/lulivi/pyball/commit/576cc5384b61c2c131830285493512d33c680c2f))
+
+- **manage**: Prefill the create-meetup form with the club's location and hour
+  ([#157](https://github.com/lulivi/pyball/pull/157),
+  [`576cc53`](https://github.com/lulivi/pyball/commit/576cc5384b61c2c131830285493512d33c680c2f))
+
+- **web**: Prefill the create-meetup form with the club's location and hour
+  ([#157](https://github.com/lulivi/pyball/pull/157),
+  [`576cc53`](https://github.com/lulivi/pyball/commit/576cc5384b61c2c131830285493512d33c680c2f))
+
+
 ## v18.10.2 (2026-12-18)
 
 ### Bug Fixes
