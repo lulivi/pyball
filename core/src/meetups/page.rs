@@ -381,6 +381,10 @@ pub fn present(state: &ApiState, meetup: &Meetup) -> Result<Value, ApiError> {
             format!("?token={token}")
         };
         let url = format!("{}/match{query}", config.base_url);
+        match match_qr(&url, config.manage_token.is_empty() || !token.is_empty()) {
+            Ok(svg) => payload.insert("matchQr".into(), json!(svg)),
+            Err(problem) => payload.insert("matchQrProblem".into(), json!(problem)),
+        };
         payload.insert("matchUrl".into(), json!(url));
         let played = meetup.has_recorded_results();
         payload.insert("hasRecordedResults".into(), json!(played));
@@ -394,6 +398,29 @@ pub fn present(state: &ApiState, meetup: &Meetup) -> Result<Value, ApiError> {
         "teams": teams, "signupOpen": meetup.signup_open(), "capacity": meetup.capacity,
         "substituteSearch": meetup.substitute_search,
     }))
+}
+
+/// `url` as an SVG QR code, or why another device could not open it: `local` when its host
+/// is this machine or it has none, `no_match_token` when it carries no token that the
+/// core would take (`token_ok` false).
+fn match_qr(url: &str, token_ok: bool) -> Result<String, &'static str> {
+    let host = url.split_once("://").map_or("", |(_, rest)| {
+        let authority = rest.split(['/', '?']).next().unwrap_or_default();
+        match authority.strip_prefix('[') {
+            Some(v6) => v6.split(']').next().unwrap_or_default(),
+            None => authority.split(':').next().unwrap_or_default(),
+        }
+    });
+    if host.is_empty() || host == "localhost" || host == "::1" || host.starts_with("127.") {
+        return Err("local");
+    }
+    if !token_ok {
+        return Err("no_match_token");
+    }
+    let code = qrcode::QrCode::new(url).map_err(|_| "local")?;
+    let svg = code.render::<qrcode::render::svg::Color>().build();
+    // The XML prolog is no use inside an HTML page.
+    Ok(svg[svg.find("<svg").unwrap_or(0)..].to_owned())
 }
 
 /// A date of the page API body, or the 422 `/manage` shows.
@@ -470,4 +497,36 @@ pub fn conflict(code: &'static str) -> ApiError {
 /// A 422 with `code`.
 pub fn invalid(code: &'static str) -> ApiError {
     ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_url_of_this_machine_or_with_no_host_is_local() {
+        for url in [
+            "/match",
+            "http://localhost/match",
+            "http://127.0.0.1:8765/match?token=m",
+            "http://[::1]:80/match",
+        ] {
+            assert_eq!(match_qr(url, true), Err("local"), "{url}");
+        }
+    }
+
+    #[test]
+    fn a_local_url_is_local_before_it_lacks_a_token() {
+        assert_eq!(match_qr("http://localhost/match", false), Err("local"));
+        assert_eq!(
+            match_qr("http://10.0.0.2/match", false),
+            Err("no_match_token")
+        );
+    }
+
+    #[test]
+    fn a_reachable_url_is_an_svg_code() {
+        let svg = match_qr("http://192.168.1.5:8765/match?token=m", true).unwrap();
+        assert!(svg.starts_with("<svg") && svg.ends_with("</svg>"), "{svg}");
+    }
 }

@@ -73,11 +73,32 @@ fn the_active_meetup_shows_its_teams_in_the_club_colors() {
             "colorA": "#e4e4e7", "colorB": "#27272a", "colorC": "#b91c1c",
             "colorTextA": "#27272a", "colorTextB": "#e4e4e7", "colorTextC": "#fff1f2",
             "goalkeeperA": player(1), "goalkeeperB": null, "goalkeeperC": null,
-            "matchUrl": "http://localhost/match", "hasRecordedResults": false,
+            "matchUrl": "http://localhost/match", "matchQrProblem": "local",
+            "hasRecordedResults": false,
         })
     );
     assert_eq!(reply.json["signupOpen"], false);
     assert_eq!(reply.json["players"].as_array().unwrap().len(), 9);
+}
+
+#[test]
+fn the_match_link_is_a_qr_code_only_when_another_device_can_open_it() {
+    let base = ("PYBALL_CORE_BASE_URL", "http://10.0.0.2:8000");
+    let teams = |env: &[(&str, &str)]| {
+        let core = Core::start_with_env(env);
+        core.write_data("meetups/20261202T2000.json", &open_meetup(2, false));
+        let reply = core.page("GET", "/api/meetups/active", None);
+        assert_eq!(reply.status, 200, "{reply:?}");
+        (reply.json["teams"].clone(), core.token().to_owned())
+    };
+    let (refused, _) = teams(&[base]);
+    assert_eq!(refused["matchQrProblem"], "no_match_token");
+    assert_eq!(refused.get("matchQr"), None);
+    let (shared, manage) = teams(&[base, ("PYBALL_CORE_MATCH_TOKEN", "m")]);
+    assert_eq!(shared["matchUrl"], "http://10.0.0.2:8000/match?token=m");
+    let svg = shared["matchQr"].as_str().unwrap();
+    assert!(svg.starts_with("<svg") && !svg.contains(&manage), "{svg}");
+    assert_eq!(shared.get("matchQrProblem"), None);
 }
 
 #[test]

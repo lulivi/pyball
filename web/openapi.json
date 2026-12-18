@@ -2185,6 +2185,14 @@
           "matchUrl": {
             "type": "string"
           },
+          "matchQr": {
+            "type": "string",
+            "description": "The match URL as an SVG QR code, when another device can open it."
+          },
+          "matchQrProblem": {
+            "enum": ["local", "no_match_token"],
+            "description": "Why another device cannot open the match URL: its host is this machine, or it carries no token the core takes."
+          },
           "hasRecordedResults": {
             "type": "boolean"
           },
