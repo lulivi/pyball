@@ -2,6 +2,67 @@
 
 <!-- version list -->
 
+## v18.10.2 (2026-12-18)
+
+### Bug Fixes
+
+- **api**: Give a meetup with a blank location the club's default
+  ([#156](https://github.com/lulivi/pyball/pull/156),
+  [`581af5b`](https://github.com/lulivi/pyball/commit/581af5b76cc0e99afb075510a33723829b646193))
+
+- **core**: Stop on a SIGTERM that comes during a reload
+  ([#156](https://github.com/lulivi/pyball/pull/156),
+  [`581af5b`](https://github.com/lulivi/pyball/commit/581af5b76cc0e99afb075510a33723829b646193))
+
+- **core**: Stop on a SIGTERM that comes during a reload
+  ([#154](https://github.com/lulivi/pyball/pull/154),
+  [`80393df`](https://github.com/lulivi/pyball/commit/80393dff75e59e913b01f5dff1531630c1dea75b))
+
+### Continuous Integration
+
+- **core**: Gate the core on its CRAP score ([#156](https://github.com/lulivi/pyball/pull/156),
+  [`581af5b`](https://github.com/lulivi/pyball/commit/581af5b76cc0e99afb075510a33723829b646193))
+
+- **core**: Gate the core on its CRAP score ([#154](https://github.com/lulivi/pyball/pull/154),
+  [`80393df`](https://github.com/lulivi/pyball/commit/80393dff75e59e913b01f5dff1531630c1dea75b))
+
+### Refactoring
+
+- **core**: Split the meetup update and the settings edit
+  ([#156](https://github.com/lulivi/pyball/pull/156),
+  [`581af5b`](https://github.com/lulivi/pyball/commit/581af5b76cc0e99afb075510a33723829b646193))
+
+- **core**: Split the meetup update and the settings edit
+  ([#154](https://github.com/lulivi/pyball/pull/154),
+  [`80393df`](https://github.com/lulivi/pyball/commit/80393dff75e59e913b01f5dff1531630c1dea75b))
+
+### Testing
+
+- **core**: Cover the sampled splits of a big roster
+  ([#156](https://github.com/lulivi/pyball/pull/156),
+  [`581af5b`](https://github.com/lulivi/pyball/commit/581af5b76cc0e99afb075510a33723829b646193))
+
+- **core**: Cover the sampled splits of a big roster
+  ([#154](https://github.com/lulivi/pyball/pull/154),
+  [`80393df`](https://github.com/lulivi/pyball/commit/80393dff75e59e913b01f5dff1531630c1dea75b))
+
+- **core**: Cover the untested logic in the CRAP warning band
+  ([#156](https://github.com/lulivi/pyball/pull/156),
+  [`581af5b`](https://github.com/lulivi/pyball/commit/581af5b76cc0e99afb075510a33723829b646193))
+
+- **core**: Move the contract suite into the core's integration tests
+  ([#156](https://github.com/lulivi/pyball/pull/156),
+  [`581af5b`](https://github.com/lulivi/pyball/commit/581af5b76cc0e99afb075510a33723829b646193))
+
+- **core**: Move the contract suite into the core's integration tests
+  ([#154](https://github.com/lulivi/pyball/pull/154),
+  [`80393df`](https://github.com/lulivi/pyball/commit/80393dff75e59e913b01f5dff1531630c1dea75b))
+
+- **core**: Move the contract suite into the core's integration tests
+  ([#152](https://github.com/lulivi/pyball/pull/152),
+  [`4ddada9`](https://github.com/lulivi/pyball/commit/4ddada9c73859438be5c4a5fd2c8f5368560f1fd))
+
+
 ## v18.10.1 (2026-12-15)
 
 ### Bug Fixes
