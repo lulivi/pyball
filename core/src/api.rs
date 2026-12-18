@@ -233,11 +233,14 @@ pub fn missing(name: &str) -> ApiError {
     ApiError::invalid(json!(["body", name]), "missing")
 }
 
-/// The club settings dates are displayed with: `display_date_format` and `locale`.
+/// The club settings: `display_date_format` and `locale`, which dates are displayed with,
+/// and the `location` and `default_hour` of a new meetup.
 pub fn display_settings(config: &Config) -> Value {
     json!({
         "display_date_format": config.display_date_format,
         "locale": config.locale,
+        "location": config.location,
+        "default_hour": config.default_hour,
     })
 }
 
@@ -416,7 +419,12 @@ mod tests {
             assert_eq!(status, StatusCode::OK);
             assert_eq!(
                 body,
-                json!({ "display_date_format": "%Y-%m-%d %H:%M", "locale": "C.UTF-8" })
+                json!({
+                    "display_date_format": "%Y-%m-%d %H:%M",
+                    "locale": "C.UTF-8",
+                    "location": "Campo",
+                    "default_hour": "20:00",
+                })
             );
         }
     }

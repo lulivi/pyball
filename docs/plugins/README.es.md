@@ -99,7 +99,7 @@ con el `loc` del campo erróneo y el `type` del problema.
 
 | Llamada | Scope | Qué hace |
 |---|---|---|
-| `GET /settings` | cualquiera | El `display_date_format` y el `locale` del club |
+| `GET /settings` | cualquiera | El `display_date_format` y el `locale` del club, y la `location` y la `default_hour` de un partido nuevo |
 | `GET /players` | `players:read` | Todos los jugadores |
 | `GET /meetups/active` | `meetups:read` | El partido activo, con su capacidad y su búsqueda de suplentes |
 | `GET /meetups?date=<fecha>` | `meetups:read` | El partido de esa fecha, como una lista de cero o uno |

@@ -21,7 +21,7 @@
 //! The web pages, built into the binary from `web/`: `/` answers a health check, `/match`
 //! and `/manage` their pages, and every other file of `web/` is served at its path.
 //! `/sw.js` names its cache after the version, the manifests carry the club's name and
-//! theme colour, `/api/settings` the club's date settings and the languages of the pages, and a
+//! theme colour, `/api/settings` the club's settings and the languages of the pages, and a
 //! configured `icons_dir` serves `/icons/` in place of the bundled icons. `/lang/<name>.json`
 //! is the built-in table with the club's `data/lang/web/<name>.json` over it, key by key.
 
