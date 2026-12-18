@@ -29,6 +29,11 @@ export async function loadSettings() {
     firstLoaded();
 }
 
+// The club's settings: the last loaded, the kept ones, or the defaults.
+export function clubSettings() {
+    return settings;
+}
+
 // The `YYYY-MM-DDTHH:MM` date `iso` in the club's format, its first letter in upper case,
 // or '' for none. It writes the codes a pasted callup reads, `%d %m %Y %y %H %M %A %a %B
 // %b` (a `-` drops a number's padding) and `%%`; any other code is left as written.

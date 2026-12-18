@@ -336,6 +336,8 @@ describe('paste a callup through review to teams', () => {
             }),
         });
         click('button', 'Nueva convocatoria');
+        expect($('#create-time-input').value).toBe('20:00');
+        expect($('#create-location-input').value).toBe('Campo');
         type('#create-time-input', '8pm');
         $('#create-location-input').value = 'Parque';
         click('button', 'Crear');
@@ -354,6 +356,22 @@ describe('paste a callup through review to teams', () => {
         await vi.waitFor(() => expect($('#step-paste')).not.toBeNull());
         click('button', 'Siguiente convocatoria');
         await vi.waitFor(() => expect($('#roster-text').textContent).toContain('Campo'));
+    });
+
+    it('creates a meetup at the club\'s hour and location, an emptied location kept', async () => {
+        const requests = await open({
+            'POST /api/meetups': body => ({ ...ROSTER, date: body.date, players: [] }),
+        });
+        click('button', 'Nueva convocatoria');
+        $('#create-date-input').value = '2026-12-09';
+        $('#create-location-input').value = ' ';
+        click('button', 'Crear');
+        await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());
+        expect($('#roster-text').textContent)
+            .toBe('📅 *Convocatoria: 2026-12-09 20:00*\n📍 *Campo*');
+        expect(requests).toContainEqual(['POST /api/meetups',
+            { date: '2026-12-09T20:00', player_ids: [] }]);
+        expect(requests.map(([route]) => route).filter(r => r.startsWith('PATCH'))).toEqual([]);
     });
 });
 
