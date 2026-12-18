@@ -164,12 +164,13 @@ describe('meetup rows and editors', () => {
         expect(empty.querySelector('#edit-location-input').value).toBe('');
     });
 
-    it('prefills a new meetup with today at 20:00, and renders nothing closed', () => {
+    it('prefills a new meetup with today and the club\'s hour and location, and renders nothing closed', () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date(2026, 0, 5, 12));
-        const panel = render(buildManualCreatePanel(true));
+        const panel = render(buildManualCreatePanel(true, { location: 'Campo "B"', default_hour: '19:30' }));
         expect(panel.querySelector('#create-date-input').value).toBe('2026-01-05');
-        expect(panel.querySelector('#create-time-input').value).toBe('20:00');
+        expect(panel.querySelector('#create-time-input').value).toBe('19:30');
+        expect(panel.querySelector('#create-location-input').value).toBe('Campo "B"');
         expect(buildManualCreatePanel(false)).toBe('');
     });
 

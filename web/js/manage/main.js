@@ -7,7 +7,7 @@ import {
     buildRosterText, buildTeamsText, buildTeamCards,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildHeadWithHelp,
 } from './views.js';
-import { formatDate, loadSettings, ready } from '../dates.js';
+import { clubSettings, formatDate, loadSettings, ready } from '../dates.js';
 import { ask, askNumber, notify } from './dialog.js';
 import { t as tr, translatePage } from '../i18n.js';
 import { icon } from '../icons.js';
@@ -101,7 +101,7 @@ async function confirmManualCreate() {
     const date = document.getElementById('create-date-input').value;
     const time = document.getElementById('create-time-input').value;
     const location = document.getElementById('create-location-input').value.trim();
-    if (!date || !time || !location) {
+    if (!date || !time) {
         notify(tr('manage.meetup.fill_all'));
         return;
     }
@@ -113,7 +113,8 @@ async function confirmManualCreate() {
     let created;
     try {
         created = await post('/api/meetups', { date: iso, player_ids: [] });
-        created = await patch(_meetupPath(created.date), { location });
+        // An empty location keeps the club's, which the new meetup already has.
+        if (location) created = await patch(_meetupPath(created.date), { location });
     } catch (err) {
         notify(tr('common.error', { message: err.message }));
         return;
@@ -867,7 +868,7 @@ function _rerenderActiveState() {
 
 function _renderManualCreateContainer() {
     const el = document.getElementById('manual-create-container');
-    if (el) el.innerHTML = buildManualCreatePanel(manualCreateOpen);
+    if (el) el.innerHTML = buildManualCreatePanel(manualCreateOpen, clubSettings());
 }
 
 function _renderPasteContainer() {

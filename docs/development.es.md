@@ -181,7 +181,7 @@ con `rustup component add llvm-tools` y `cargo install --locked cargo-llvm-cov c
 - `api.rs` es `/api/v1`, sus scopes de bearer y el token aleatorio de cada plugin;
   `pages.rs` los tokens de las páginas `/manage` y `/match`; `web.rs` sirve `web/`,
   incluido en el binario, los manifiestos y `/api/settings`, los ajustes del club con los
-  que las páginas escriben las fechas y los idiomas de los que `web/lang/` y `data/lang/web/` tienen mensajes; `server.rs` los conecta y sirve hasta que se le
+  que las páginas escriben las fechas y rellenan un partido nuevo, y los idiomas de los que `web/lang/` y `data/lang/web/` tienen mensajes; `server.rs` los conecta y sirve hasta que se le
   pide parar.
 - `VERSION`, en `lib.rs`, es `PYBALL_VERSION` al compilar, que las construcciones de la
   imagen y de los archivos comprimidos fijan a la release; `/sw.js` nombra su caché con ella. Sin fijar, es `0.0.0`.

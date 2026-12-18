@@ -8,7 +8,7 @@
   "paths": {
     "/api/settings": {
       "get": {
-        "summary": "Display settings",
+        "summary": "Club settings",
         "responses": {
           "200": {
             "description": "The settings",
@@ -1909,13 +1909,19 @@
         "unevaluatedProperties": false
       },
       "SettingsOut": {
-        "description": "The club settings the pages display with: its date format and locale, and the languages the pages have messages for.",
+        "description": "The club settings: its date format and locale, a new meetup's location and hour (HH:MM), and the languages the pages have messages for.",
         "type": "object",
         "properties": {
           "display_date_format": {
             "type": "string"
           },
           "locale": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "default_hour": {
             "type": "string"
           },
           "languages": {
@@ -1928,6 +1934,8 @@
         "required": [
           "display_date_format",
           "locale",
+          "location",
+          "default_hour",
           "languages"
         ],
         "unevaluatedProperties": false

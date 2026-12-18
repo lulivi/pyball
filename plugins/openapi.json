@@ -9,7 +9,7 @@
     "/settings": {
       "get": {
         "summary": "Settings",
-        "description": "Return the club settings a plugin displays with.",
+        "description": "Return the club settings: how dates are displayed, and a new meetup's location and hour.",
         "operationId": "settings_settings_get",
         "responses": {
           "200": {
@@ -1925,15 +1925,25 @@
           "locale": {
             "type": "string",
             "title": "Locale"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "default_hour": {
+            "type": "string",
+            "title": "Default Hour"
           }
         },
         "type": "object",
         "required": [
           "display_date_format",
-          "locale"
+          "locale",
+          "location",
+          "default_hour"
         ],
         "title": "SettingsOut",
-        "description": "The club settings a plugin displays with: its date format and locale."
+        "description": "The club settings: its date format and locale, and the location and hour (HH:MM) of a new meetup."
       },
       "StatsOut": {
         "properties": {

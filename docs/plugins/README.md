@@ -96,7 +96,7 @@ field at fault and the `type` of the problem.
 
 | Call | Scope | What it does |
 |---|---|---|
-| `GET /settings` | any | The club's `display_date_format` and `locale` |
+| `GET /settings` | any | The club's `display_date_format` and `locale`, and the `location` and `default_hour` of a new meetup |
 | `GET /players` | `players:read` | Every player |
 | `GET /meetups/active` | `meetups:read` | The active meetup, with its capacity and substitute search |
 | `GET /meetups?date=<date>` | `meetups:read` | The meetup at that date, as a list of zero or one |

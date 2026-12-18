@@ -172,8 +172,8 @@ tested. The CI image carries both tools; locally, install them with
   subscribers.
 - `api.rs` is `/api/v1`, its bearer scopes and each plugin's random token; `pages.rs` the
   page tokens of `/manage` and `/match`; `web.rs` serves `web/`, built into the binary, the
-  manifests and `/api/settings`, the club's settings the pages write dates with and the
-  languages `web/lang/` and `data/lang/web/` have messages for;
+  manifests and `/api/settings`, the club's settings the pages write dates and fill a new
+  meetup with and the languages `web/lang/` and `data/lang/web/` have messages for;
   `server.rs` wires them and serves until it is asked to stop.
 - `VERSION`, in `lib.rs`, is `PYBALL_VERSION` at build time, which the image and archive
   builds set to the release; `/sw.js` names its cache after it. Unset, it is `0.0.0`.

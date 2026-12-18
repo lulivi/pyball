@@ -342,7 +342,8 @@ function buildDateLocationEditor(data, open) {
 
 // Manual date/hour/location entry for creating a brand-new (empty) meetup.
 // Mirrors buildDateLocationEditor's open-state fields, but for creation, not editing.
-function buildManualCreatePanel(open) {
+// The form of a meetup created by hand: today, at the club's `default_hour` and `location`.
+function buildManualCreatePanel(open, { location = '', default_hour = '' } = {}) {
     if (!open) return '';
     const today = new Date();
     const pad = n => String(n).padStart(2, '0');
@@ -353,9 +354,9 @@ function buildManualCreatePanel(open) {
       <input class="search-box" id="create-date-input" type="date" value="${escHtml(defaultDate)}">
       <div class="field-label">${t('manage.form.time')}</div>
       <input class="search-box" id="create-time-input" type="text" inputmode="numeric"
-        placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" value="20:00">
+        placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" value="${escHtml(default_hour)}">
       <div class="field-label">${t('manage.form.location')}</div>
-      <input class="search-box" id="create-location-input" type="text" placeholder="${t('manage.form.location_placeholder')}">
+      <input class="search-box" id="create-location-input" type="text" placeholder="${t('manage.form.location_placeholder')}" value="${escHtml(location)}">
       <div class="edit-actions">
         <button class="btn-sm primary" onclick="confirmManualCreate()">${t('common.create')}</button>
         <button class="btn-sm secondary" onclick="toggleManualCreate()">${t('common.cancel')}</button>
