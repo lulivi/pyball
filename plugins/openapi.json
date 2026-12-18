@@ -1483,7 +1483,7 @@
           "date"
         ],
         "title": "CreateMeetupBody",
-        "description": "Body of POST /meetups; location and capacity default to the club's."
+        "description": "Body of POST /meetups; location and capacity default to the club's, and so does a blank location."
       },
       "ErrorOut": {
         "description": "A refusal: what was refused in `code`, one of the codes below, and the values to word it with in `params`. Clients word it in their language; the core sends no prose.",

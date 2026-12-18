@@ -346,8 +346,7 @@ async fn create(
         date.ok_or_else(|| ApiError::invalid(json!(["body", "date"]), "datetime_parsing"))?;
     let location = match body.get("location") {
         None | Some(Value::Null) => None,
-        Some(Value::String(text)) if text.is_empty() => None,
-        Some(Value::String(text)) => Some(text.trim().to_owned()),
+        Some(Value::String(text)) => Some(text.trim().to_owned()).filter(|l| !l.is_empty()),
         Some(_) => {
             return Err(ApiError::invalid(
                 json!(["body", "location"]),
@@ -355,12 +354,6 @@ async fn create(
             ));
         }
     };
-    if location.as_deref() == Some("") {
-        return Err(ApiError::new(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "meetup_location_empty",
-        ));
-    }
     let capacity = match body.get("capacity") {
         None | Some(Value::Null) => state.config.meetup_capacity,
         Some(value) => capacity(value)?,

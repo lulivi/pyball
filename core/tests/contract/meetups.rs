@@ -80,6 +80,15 @@ fn a_new_meetup_takes_the_given_location_and_capacity() {
 }
 
 #[test]
+fn a_blank_location_takes_the_club_default() {
+    let core = Core::start();
+    let body = json!({ "date": DATE, "location": "  " });
+    let reply = core.call("POST", "/meetups", &[], Some(body));
+    assert_eq!(reply.status, 201);
+    assert_eq!(reply.json["location"], "Campo");
+}
+
+#[test]
 fn a_new_meetup_date_drops_its_offset() {
     let core = Core::start();
     let reply = core.call(
@@ -114,6 +123,8 @@ fn an_invalid_meetup_body_is_rejected() {
         json!({}),
         json!({ "date": "mañana" }),
         json!({ "date": DATE, "capacity": 1 }),
+        json!({ "date": 20261202 }),
+        json!({ "date": DATE, "location": 5 }),
     ] {
         assert_eq!(
             core.call("POST", "/meetups", &[], Some(body.clone()))
