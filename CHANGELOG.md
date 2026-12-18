@@ -2,6 +2,18 @@
 
 <!-- version list -->
 
+## v18.12.0 (2026-12-18)
+
+### Features
+
+- **core**: Send the /match link as a QR code, or why it cannot be one
+  ([#158](https://github.com/lulivi/pyball/pull/158),
+  [`eafcce7`](https://github.com/lulivi/pyball/commit/eafcce797ef861a4855145e9efb337676e2aee14))
+
+- **manage**: Show the /match link as a QR code ([#158](https://github.com/lulivi/pyball/pull/158),
+  [`eafcce7`](https://github.com/lulivi/pyball/commit/eafcce797ef861a4855145e9efb337676e2aee14))
+
+
 ## v18.11.0 (2026-12-18)
 
 ### Features
