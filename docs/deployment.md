@@ -259,8 +259,8 @@ Download `pyball-<version>-android.apk` from a
 [release](https://github.com/lulivi/pyball/releases), open it on the phone and allow
 installing from that source. The app opens `/manage`.
 
-- Only that phone reaches it: the server listens on `127.0.0.1`. The match link works
-  on the phone alone; use **Open match** to score the match there.
+- Only that phone reaches it: the server listens on `127.0.0.1`. Use **Open match** to
+  score the match there, or [share the match](#share-the-match) with a tablet.
 - It runs while the app is in recents, with a notification, and stops when you swipe the
   app away.
 - The language of the club starts as the phone's (Spanish or English). Change it and the
@@ -273,3 +273,27 @@ installing from that source. The app opens `/manage`.
   share sheet.
 - No plugin runs in the app, so there is no Telegram bot.
 - To upgrade, install the new APK over the old one.
+
+### Share the match
+
+To score the match on a tablet or another phone, connect it to the phone's hotspot, or
+both to the same Wi-Fi, and turn on **Share the match on this network** next to the teams
+in `/manage`. The server restarts listening on the network, and **Show match QR** gives
+the `/match` link with its match token for the other device to scan; the notification
+shows the address. That device only needs a recent browser. On Android 17 and later, the
+app first asks for the **Nearby devices** permission, without which Android blocks what the
+other device sends.
+
+- Any device on that network reaches the server, but `/manage` and the API still ask for
+  the manage token; the link only carries the match token, which opens `/match` alone.
+- The connection is plain HTTP: use a hotspot with a password.
+- It turns off when you turn it off and whenever the app is swiped away or the phone
+  restarts. The match token stays the same, so a device that had the link opens it again
+  the next time the match is shared.
+- If the phone's address changes, the app restarts the server on the new one when you
+  come back to it. A device that had the old address loses its match in progress: scan
+  the QR again.
+- Browsers only allow these over HTTPS or on the device itself, so on the other device:
+  `/match` can't keep the screen on (raise its screen timeout), and the page needs the
+  connection to reload. A match in progress stays on screen when the connection drops:
+  if saving its result fails, save again once the connection is back.

@@ -50,7 +50,9 @@ generado por el core sin ningún servicio externo, con el enlace en texto y un b
 copiarlo, para que una tablet lo escanee o lo teclee. El enlace lleva `match_token`, nunca
 `manage_token`. Cuando otro dispositivo no podría abrirlo, el diálogo explica por qué en
 su lugar: `base_url` apunta a esta máquina (`localhost`, `127.0.0.1` o vacía), o
-`manage_token` está puesto y `match_token` vacío, así que el enlace sería rechazado.
+`manage_token` está puesto y `match_token` vacío, así que el enlace sería rechazado. En la
+app de Android, encima de ellos hay un interruptor **Compartir el partido en esta red**, con
+su ayuda: [Compartir el partido](deployment.es.md#compartir-el-partido).
 
 ### Historial
 

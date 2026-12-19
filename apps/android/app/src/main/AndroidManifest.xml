@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- The core opens its socket; it listens on 127.0.0.1 only. -->
+    <!-- The core opens its socket: on 127.0.0.1, or on every interface while the match is shared. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To find the hotspot or Wi-Fi address the match is shared at. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 17 and later: to answer the devices the match is shared with. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -32,7 +36,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="The web server on 127.0.0.1 that the app's own screens use" />
+                android:value="The web server the app's own screens use, which can share the match with devices on the same network" />
         </service>
 
         <provider

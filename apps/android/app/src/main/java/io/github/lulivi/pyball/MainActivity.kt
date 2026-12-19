@@ -24,6 +24,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -68,6 +69,14 @@ class MainActivity : ComponentActivity() {
 
     private val notifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    /** Android 17 and later drop what the shared match's devices send without it. */
+    private val localNetwork =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) return@registerForActivityResult share(true)
+            Toast.makeText(this, R.string.no_local_network, Toast.LENGTH_LONG).show()
+            web.reload()
+        }
 
     private val pick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         picking?.onReceiveValue(uri?.let { arrayOf(it) })
@@ -128,9 +137,14 @@ class MainActivity : ComponentActivity() {
         openManage()
     }
 
-    /** Start the core and, once it answers, load `/manage`. */
-    private fun openManage() {
-        if (!Core.start(this)) return showFailure()
+    override fun onResume() {
+        super.onResume()
+        followAddress()
+    }
+
+    /** Start the core, sharing the match at `shareAt` when given, and once it answers load `/manage`. */
+    private fun openManage(shareAt: String? = null) {
+        if (!Core.start(this, shareAt)) return showFailure()
         ContextCompat.startForegroundService(this, Intent(this, CoreService::class.java))
         val token = Core.token(this)
         thread {
@@ -138,7 +152,10 @@ class MainActivity : ComponentActivity() {
             while (Core.alive && System.currentTimeMillis() < deadline) {
                 try {
                     if (Core.open("/").responseCode == 200) {
-                        runOnUiThread { web.loadUrl("${Core.ORIGIN}/manage?token=$token") }
+                        runOnUiThread {
+                            restarting = false
+                            web.loadUrl("${Core.ORIGIN}/manage?token=$token")
+                        }
                         return@thread
                     }
                 } catch (_: IOException) {
@@ -149,8 +166,51 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun showFailure() =
+    /** Whether the core is being restarted, so another restart waits for it to answer. */
+    private var restarting = false
+
+    /** Restart the core sharing the match at `shareAt`, or on this phone only when null. */
+    private fun restart(shareAt: String?) {
+        if (restarting) return
+        restarting = true
+        thread {
+            Core.stop()
+            runOnUiThread { openManage(shareAt) }
+        }
+    }
+
+    /**
+     * Turn match sharing on or off; on, only with the local network permission and an address
+     * on the hotspot or Wi-Fi.
+     */
+    private fun share(on: Boolean) {
+        if (on && Build.VERSION.SDK_INT >= 37 &&
+            checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return localNetwork.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        }
+        val address = if (on) Core.address(this) else null
+        if (on && address == null) {
+            Toast.makeText(this, R.string.no_address, Toast.LENGTH_LONG).show()
+            web.reload()
+            return
+        }
+        restart(address)
+    }
+
+    /** While sharing, restart the core on the phone's new address, or stop sharing if it has none. */
+    private fun followAddress() {
+        val shared = Core.sharedAt ?: return
+        val address = Core.address(this)
+        if (address == shared) return
+        if (address == null) Toast.makeText(this, R.string.no_address, Toast.LENGTH_LONG).show()
+        restart(address)
+    }
+
+    private fun showFailure() {
+        restarting = false
         web.loadData(Uri.encode(getString(R.string.start_failed)), "text/plain; charset=utf-8", null)
+    }
 
     /** Copy `path` of the core into what `output` opens, then run `done` on the UI thread. */
     private fun fetch(path: String, output: () -> java.io.OutputStream, done: () -> Unit) {
@@ -165,11 +225,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Keeps the core's pages in the app and hands any other origin to the browser. */
+    /**
+     * Keeps the core's pages in the app, on 127.0.0.1 even when a link names the address the
+     * match is shared at, so they keep one origin; hands any other origin to the browser.
+     */
     private inner class Client : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url
             if ("${url.scheme}://${url.encodedAuthority}" == Core.ORIGIN) return false
+            if (Core.sharedAt != null && url.host == Core.sharedAt && url.port == Core.PORT) {
+                view.loadUrl(Core.ORIGIN + url.encodedPath + (url.encodedQuery?.let { "?$it" } ?: ""))
+                return true
+            }
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, url))
             } catch (_: ActivityNotFoundException) {
@@ -208,6 +275,17 @@ class MainActivity : ComponentActivity() {
 
     /** `window.PyBallApp`, what the pages ask of the app. */
     private inner class Bridge {
+        /** Whether the match is shared on the network, after following a change of address. */
+        @JavascriptInterface
+        fun sharing(): Boolean {
+            runOnUiThread { followAddress() }
+            return Core.sharedAt != null
+        }
+
+        /** Turn match sharing on or off; `/manage` loads again once the core answers. */
+        @JavascriptInterface
+        fun setSharing(on: Boolean) = runOnUiThread { share(on) }
+
         /** Offer the image at `path` of the core, with `text`, to the phone's share sheet. */
         @JavascriptInterface
         fun share(path: String, text: String) {

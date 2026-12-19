@@ -401,6 +401,15 @@ function buildDangerZone(buttons) {
     </details>`;
 }
 
+// The match-sharing switch of the Android app, `on` or off, with its help.
+function buildSharing(on) {
+    return `<div class="step-head">
+      <label class="share-toggle">${escHtml(t('manage.teams.share'))}<input type="checkbox" role="switch" ${on ? 'checked' : ''} onchange="setSharing(this)"></label>
+      ${buildHelpButton('sharing')}
+    </div>
+    ${buildHelpPanel('sharing')}`;
+}
+
 function openLinkButton(label, url) {
     return `<a class="btn btn-primary" href="${escHtml(url)}">${escHtml(label)}</a>`;
 }
@@ -465,7 +474,7 @@ export {
     seasonLabel, statColumns, buildPlayerCard,
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
-    buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, openLinkButton,
+    buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, openLinkButton, buildSharing,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
     buildMeetupHeader, buildRosterText, buildTeamsText, buildTeamCards,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildFirstRun, buildHeadWithHelp,

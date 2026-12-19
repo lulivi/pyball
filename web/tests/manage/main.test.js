@@ -537,6 +537,25 @@ describe('active meetup', () => {
         expect(dialogText()).toContain(text);
         expect($('dialog svg')).toBeNull();
     });
+
+    it('shares the match from the Android app alone', async () => {
+        await open({ 'GET /api/meetups/active': { ...ROSTER, teams: TEAMS } });
+        expect($('.share-toggle')).toBeNull();
+        stopPage();
+
+        const setSharing = vi.fn();
+        vi.stubGlobal('PyBallApp', { sharing: () => false, setSharing });
+        await open({ 'GET /api/meetups/active': {
+            ...ROSTER, teams: { ...TEAMS, matchQrProblem: 'local' },
+        } });
+        const box = $('.share-toggle input');
+        expect(box.checked).toBe(false);
+        box.click();
+        expect(setSharing).toHaveBeenCalledWith(true);
+        expect(box.disabled).toBe(true);
+        click('button', 'Mostrar QR partido');
+        expect(dialogText()).toContain('activa antes Compartir el partido en esta red');
+    });
 });
 
 describe('convocatorias tab', () => {

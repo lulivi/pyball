@@ -2,7 +2,7 @@ import { get, post, put, patch, del, ApiError } from '../api.js';
 import {
     chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
-    buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, openLinkButton,
+    buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, openLinkButton, buildSharing,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
     buildRosterText, buildTeamsText, buildTeamCards,
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildHeadWithHelp,
@@ -335,6 +335,7 @@ function renderState2(data) {
     const results = teams.hasRecordedResults;
     document.getElementById('tab-current').innerHTML = buildSteps(3, `
     ${buildTeamCards(data)}
+    ${window.PyBallApp?.setSharing ? buildSharing(window.PyBallApp.sharing()) : ''}
     ${teams.matchUrl ? `
       ${openLinkButton(tr('manage.teams.open_link'), teams.matchUrl)}
       <button class="btn btn-ghost" onclick="showMatchQr()">${tr('manage.teams.show_qr')}</button>` : ''}
@@ -379,10 +380,17 @@ function copyRosterText() {
 async function showMatchQr() {
     const { matchUrl, matchQr, matchQrProblem } = activeMatchData.teams;
     if (!matchQr) {
-        notify(tr(`manage.teams.qr_${matchQrProblem}`));
+        const inApp = matchQrProblem === 'local' && window.PyBallApp?.setSharing;
+        notify(tr(inApp ? 'manage.teams.qr_local_app' : `manage.teams.qr_${matchQrProblem}`));
         return;
     }
     if (await askWithPicture(matchUrl, matchQr, 'manage.teams.copy_link')) copyToClipboard(matchUrl);
+}
+
+// Ask the Android app to share the match or stop; it loads /manage again once the core answers.
+function setSharing(box) {
+    box.disabled = true;
+    window.PyBallApp.setSharing(box.checked);
 }
 
 async function destroyTeams() {
@@ -1061,6 +1069,7 @@ Object.assign(window, {
     copyTeams,
     copyRosterText,
     showMatchQr,
+    setSharing,
     destroyTeams,
     toggleEditPanel,
     moveToOtherTeam,

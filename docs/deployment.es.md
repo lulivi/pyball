@@ -268,8 +268,8 @@ configurar nada. Descarga `pyball-<versión>-android.apk` de una
 [release](https://github.com/lulivi/pyball/releases), ábrelo en el móvil y permite instalar
 desde ese origen. La app abre `/manage`.
 
-- Solo ese móvil accede: el servidor escucha en `127.0.0.1`. El enlace del partido solo
-  funciona en el propio móvil; usa **Abrir partido** para llevar el marcador ahí.
+- Solo ese móvil accede: el servidor escucha en `127.0.0.1`. Usa **Abrir partido** para
+  llevar el marcador ahí, o [comparte el partido](#compartir-el-partido) con una tablet.
 - Funciona mientras la app esté en recientes, con una notificación, y se detiene al quitarla
   de recientes.
 - El idioma del club empieza siendo el del móvil (español o inglés). Cámbialo, como el resto
@@ -282,3 +282,29 @@ desde ese origen. La app abre `/manage`.
   abre el menú de compartir del móvil.
 - La app no ejecuta ningún plugin, así que no hay bot de Telegram.
 - Para actualizar, instala el APK nuevo encima del anterior.
+
+### Compartir el partido
+
+Para llevar el marcador en una tablet u otro móvil, conéctalo al punto de acceso del
+móvil, o los dos a la misma Wi-Fi, y activa **Compartir el partido en esta red** junto a
+los equipos en `/manage`. El servidor se reinicia escuchando en la red, y **Mostrar QR
+partido** da el enlace de `/match` con su token de partido para que el otro dispositivo lo
+escanee; la notificación muestra la dirección. Ese dispositivo solo necesita un navegador
+reciente. En Android 17 y posteriores, la app pide antes el permiso **Dispositivos
+cercanos**, sin el que Android bloquea lo que envía el otro dispositivo.
+
+- Cualquier dispositivo de esa red llega al servidor, pero `/manage` y la API siguen
+  pidiendo el token de gestión; el enlace solo lleva el token de partido, que abre
+  `/match` y nada más.
+- La conexión va en HTTP sin cifrar: usa un punto de acceso con contraseña.
+- Se apaga al desactivarlo y siempre que la app se quita de recientes o el móvil se
+  reinicia. El token de partido no cambia, así que un dispositivo que tenía el enlace lo
+  vuelve a abrir la próxima vez que se comparta el partido.
+- Si cambia la dirección del móvil, la app reinicia el servidor en la nueva al volver a
+  ella. Un dispositivo que tenía la dirección antigua pierde el partido en curso: escanea
+  el QR de nuevo.
+- Los navegadores solo permiten esto con HTTPS o en el propio dispositivo, así que en el
+  otro: `/match` no puede mantener la pantalla encendida (sube su tiempo de apagado de
+  pantalla), y la página necesita la conexión para recargarse. Un partido en curso sigue
+  en pantalla si se cae la conexión: si falla al guardar su resultado, guárdalo de nuevo
+  cuando vuelva.
