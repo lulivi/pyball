@@ -404,7 +404,7 @@ function buildDangerZone(buttons) {
 // The match-sharing switch of the Android app, `on` or off, with its help.
 function buildSharing(on) {
     return `<div class="step-head">
-      <label class="share-toggle"><input type="checkbox" role="switch" ${on ? 'checked' : ''} onchange="setSharing(this)">${escHtml(t('manage.teams.share'))}</label>
+      <label class="share-toggle">${escHtml(t('manage.teams.share'))}<input type="checkbox" role="switch" ${on ? 'checked' : ''} onchange="setSharing(this)"></label>
       ${buildHelpButton('sharing')}
     </div>
     ${buildHelpPanel('sharing')}`;
