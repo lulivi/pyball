@@ -2,6 +2,39 @@
 
 <!-- version list -->
 
+## v18.13.0 (2026-12-19)
+
+### Bug Fixes
+
+- **android**: Find the hotspot on any phone and ask for local network access
+  ([#159](https://github.com/lulivi/pyball/pull/159),
+  [`818a877`](https://github.com/lulivi/pyball/commit/818a8778f97cb174a166a2ba79752e27f93f4546))
+
+### Documentation
+
+- Describe sharing the match from the Android app
+  ([#159](https://github.com/lulivi/pyball/pull/159),
+  [`818a877`](https://github.com/lulivi/pyball/commit/818a8778f97cb174a166a2ba79752e27f93f4546))
+
+### Features
+
+- **android**: Share /match with devices on the same network
+  ([#159](https://github.com/lulivi/pyball/pull/159),
+  [`818a877`](https://github.com/lulivi/pyball/commit/818a8778f97cb174a166a2ba79752e27f93f4546))
+
+- **android**: Share the match with devices on the same network
+  ([#159](https://github.com/lulivi/pyball/pull/159),
+  [`818a877`](https://github.com/lulivi/pyball/commit/818a8778f97cb174a166a2ba79752e27f93f4546))
+
+- **manage**: Add the match-sharing switch of the Android app
+  ([#159](https://github.com/lulivi/pyball/pull/159),
+  [`818a877`](https://github.com/lulivi/pyball/commit/818a8778f97cb174a166a2ba79752e27f93f4546))
+
+- **manage**: Show the match-sharing switch as a sliding toggle
+  ([#159](https://github.com/lulivi/pyball/pull/159),
+  [`818a877`](https://github.com/lulivi/pyball/commit/818a8778f97cb174a166a2ba79752e27f93f4546))
+
+
 ## v18.12.0 (2026-12-18)
 
 ### Features
