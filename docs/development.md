@@ -268,6 +268,14 @@ downloads, pull to reload and, through `window.PyBallApp`, sharing). On first la
 `config.toml` from the template with `listen_address = "127.0.0.1"`, port 8765 and a random
 `manage_token`.
 
+[Sharing the match](deployment.md#share-the-match) leaves `config.toml` as it is: the
+switch of `/manage`, through `PyBallApp.sharing()` and `PyBallApp.setSharing()`, restarts
+the core with `PYBALL_CORE_LISTEN_ADDRESS=0.0.0.0`, `PYBALL_CORE_BASE_URL` on the phone's
+hotspot or Wi-Fi address and `PYBALL_CORE_MATCH_TOKEN`, a UUID kept in the app's
+`match_token` file, so the core's `matchUrl` and QR point other devices at it. Turning it
+off, or any new core process, starts the core without them. The WebView loads links to
+that address on `127.0.0.1`, so the phone's pages keep one origin.
+
 `make dist TARGETS=android` (`scripts/dist.sh android`) runs `scripts/apk.sh`, which builds
 the core for `arm64-v8a` and `x86_64` as `libpyball.so` (Android only runs programs from the
 app's native library folder) and writes `dist/pyball-<version>-android.apk`. It compiles

@@ -47,7 +47,9 @@ core without any external service, with the link as text and a button to copy it
 a tablet to scan or type. The link carries `match_token`, never `manage_token`. When
 another device couldn't open it, the dialog says why instead: `base_url` points to this
 machine (`localhost`, `127.0.0.1` or empty), or `manage_token` is set while
-`match_token` is empty, so the link would be refused.
+`match_token` is empty, so the link would be refused. In the Android app, a **Share the
+match on this network** switch sits above them, with its help:
+[Share the match](deployment.md#share-the-match).
 
 ### History
 

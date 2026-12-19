@@ -105,3 +105,7 @@ their stats when teams are balanced.
 
 **Settings schema**: a plugin's description of its editable settings (their names, types,
 choices and labels), from which `/manage` draws its form.
+
+**Match sharing** (_compartir el partido_): the Android app opening `/match`, with a match
+token, to other devices on the phone's hotspot or Wi-Fi, until it is turned off or the core
+stops.
