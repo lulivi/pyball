@@ -30,7 +30,10 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 
-/** Keeps the app, and so the core, running until the app is swiped away from recents. */
+/**
+ * Keeps the app, and so the core, running until the app is swiped away from recents; its
+ * notification says when the match is shared. Started again to update it.
+ */
 class CoreService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -44,7 +47,10 @@ class CoreService : Service() {
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(getString(R.string.running))
+            .setContentText(
+                Core.sharedAt?.let { getString(R.string.sharing, "http://$it:${Core.PORT}/match") }
+                    ?: getString(R.string.running),
+            )
             .setContentIntent(open)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

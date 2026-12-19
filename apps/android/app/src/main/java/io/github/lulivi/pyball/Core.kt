@@ -25,31 +25,40 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.InetAddress
+import java.net.Inet4Address
 import java.net.InetSocketAddress
+import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.URL
 import java.security.SecureRandom
 import java.util.Locale
+import java.util.UUID
 
 /** The core running on the phone: its configuration, its process and requests to it. */
 object Core {
     /** Fixed, so the pages keep their origin, and what they store, across restarts. */
-    private const val PORT = 8765
+    const val PORT = 8765
 
     /** Where the core listens: this phone only. */
     const val ORIGIN = "http://127.0.0.1:$PORT"
 
     private var process: Process? = null
 
+    /** The phone's address while the core shares the match on the network, null otherwise. */
+    @Volatile
+    var sharedAt: String? = null
+        private set
+
     /** Whether the core's process is running. */
     val alive: Boolean get() = process?.isAlive == true
 
     /**
-     * Start the core unless it runs already; false when something else holds its port or it
-     * cannot be run. Its output holds the token, so it goes to a private file, not logcat.
+     * Start the core unless it runs already, sharing the match at `shareAt` when given; false
+     * when something else holds its port or it cannot be run. Its output holds the token, so
+     * it goes to a private file, not logcat.
      */
     @Synchronized
-    fun start(context: Context): Boolean {
+    fun start(context: Context, shareAt: String? = null): Boolean {
         if (alive) return true
         if (!portFree()) return false
         val files = context.filesDir
@@ -62,11 +71,18 @@ object Core {
                 .apply {
                     environment()["HOME"] = files.path
                     environment()["TMPDIR"] = context.cacheDir.path
+                    // Overrides, so config.toml keeps listening on this phone only.
+                    if (shareAt != null) {
+                        environment()["PYBALL_CORE_LISTEN_ADDRESS"] = "0.0.0.0"
+                        environment()["PYBALL_CORE_MATCH_TOKEN"] = matchToken(context)
+                        environment()["PYBALL_CORE_BASE_URL"] = "http://$shareAt:$PORT"
+                    }
                 }
                 .start()
         } catch (_: IOException) {
             null
         }
+        sharedAt = shareAt.takeIf { process != null }
         return process != null
     }
 
@@ -78,6 +94,26 @@ object Core {
             waitFor()
         }
         process = null
+        sharedAt = null
+    }
+
+    /**
+     * The phone's address on its hotspot or Wi-Fi, null when it has neither. A hotspot comes
+     * before `wlan0`, which is the Wi-Fi the phone joined; mobile data never counts.
+     */
+    fun address(): String? =
+        NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+            .filter { it.isUp && Regex("(ap|swlan|softap|wlan)\\d+").matches(it.name) }
+            .sortedBy { it.name == "wlan0" }
+            .flatMap { it.inetAddresses.toList() }
+            .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
+            ?.hostAddress
+
+    /** The match token of sharing, made on first use and kept so a tablet's link keeps working. */
+    private fun matchToken(context: Context): String {
+        val file = File(context.filesDir, "match_token")
+        if (!file.exists()) file.writeText(UUID.randomUUID().toString())
+        return file.readText()
     }
 
     /** The manage token written in config.toml on first launch. */
