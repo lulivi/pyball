@@ -290,7 +290,8 @@ móvil, o los dos a la misma Wi-Fi, y activa **Compartir el partido en esta red*
 los equipos en `/manage`. El servidor se reinicia escuchando en la red, y **Mostrar QR
 partido** da el enlace de `/match` con su token de partido para que el otro dispositivo lo
 escanee; la notificación muestra la dirección. Ese dispositivo solo necesita un navegador
-reciente.
+reciente. En Android 17 y posteriores, la app pide antes el permiso **Dispositivos
+cercanos**, sin el que Android bloquea lo que envía el otro dispositivo.
 
 - Cualquier dispositivo de esa red llega al servidor, pero `/manage` y la API siguen
   pidiendo el token de gestión; el enlace solo lleva el token de partido, que abre

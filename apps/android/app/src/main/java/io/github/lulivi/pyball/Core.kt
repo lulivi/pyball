@@ -21,6 +21,8 @@
 package io.github.lulivi.pyball
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -98,16 +100,31 @@ object Core {
     }
 
     /**
-     * The phone's address on its hotspot or Wi-Fi, null when it has neither. A hotspot comes
-     * before `wlan0`, which is the Wi-Fi the phone joined; mobile data never counts.
+     * The phone's private IPv4 address on its hotspot or Wi-Fi, null when it has neither.
+     * Interface names differ between phones, so it asks Android which interfaces carry the
+     * networks the phone joined: mobile data and VPNs never count, and a hotspot, which is
+     * none of them, comes before the Wi-Fi the phone joined. Interface flags are not read:
+     * Android hides them from apps.
      */
-    fun address(): String? =
-        NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
-            .filter { it.isUp && Regex("(ap|swlan|softap|wlan)\\d+").matches(it.name) }
-            .sortedBy { it.name == "wlan0" }
+    @Suppress("DEPRECATION") // allNetworks: the callbacks that replace it are asynchronous.
+    fun address(context: Context): String? {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val joined = connectivity.allNetworks.mapNotNull { network ->
+            val name = connectivity.getLinkProperties(network)?.interfaceName
+            val capabilities = connectivity.getNetworkCapabilities(network)
+            if (name == null || capabilities == null) return@mapNotNull null
+            val local = !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+            name to local
+        }.toMap()
+        return NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+            .filter { joined[it.name] != false }
+            .sortedBy { it.name in joined }
             .flatMap { it.inetAddresses.toList() }
             .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
             ?.hostAddress
+    }
 
     /** The match token of sharing, made on first use and kept so a tablet's link keeps working. */
     private fun matchToken(context: Context): String {

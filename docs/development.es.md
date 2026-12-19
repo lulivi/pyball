@@ -290,7 +290,12 @@ dirección del punto de acceso o la Wi-Fi del móvil y `PYBALL_CORE_MATCH_TOKEN`
 guardado en el archivo `match_token` de la app, para que el `matchUrl` y el QR del núcleo
 lleven a los otros dispositivos hasta él. Al desactivarlo, o en cualquier proceso nuevo del
 núcleo, arranca sin ellos. El WebView abre los enlaces a esa dirección en `127.0.0.1`, así
-que las páginas del móvil mantienen un solo origen.
+que las páginas del móvil mantienen un solo origen. En Android 17 y posteriores la app pide
+antes `ACCESS_LOCAL_NETWORK`: sin él, el núcleo acepta conexiones de la red pero nunca
+recibe sus peticiones. La dirección es la primera IPv4 privada de una interfaz que no lleva
+ninguna de las redes que informa Android, que es el punto de acceso (`ap0`, `wlan1`,
+`ap_br_wlan2`... según el móvil), o si no la de la Wi-Fi a la que está conectado; los datos
+móviles y las VPN nunca cuentan.
 
 `make dist TARGETS=android` (`scripts/dist.sh android`) ejecuta `scripts/apk.sh`, que compila el
 núcleo para `arm64-v8a` y `x86_64` como `libpyball.so` (Android solo ejecuta programas desde

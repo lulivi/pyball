@@ -280,7 +280,9 @@ To score the match on a tablet or another phone, connect it to the phone's hotsp
 both to the same Wi-Fi, and turn on **Share the match on this network** next to the teams
 in `/manage`. The server restarts listening on the network, and **Show match QR** gives
 the `/match` link with its match token for the other device to scan; the notification
-shows the address. That device only needs a recent browser.
+shows the address. That device only needs a recent browser. On Android 17 and later, the
+app first asks for the **Nearby devices** permission, without which Android blocks what the
+other device sends.
 
 - Any device on that network reaches the server, but `/manage` and the API still ask for
   the manage token; the link only carries the match token, which opens `/match` alone.

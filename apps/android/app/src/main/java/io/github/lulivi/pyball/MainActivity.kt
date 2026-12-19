@@ -24,6 +24,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -68,6 +69,14 @@ class MainActivity : ComponentActivity() {
 
     private val notifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    /** Android 17 and later drop what the shared match's devices send without it. */
+    private val localNetwork =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) return@registerForActivityResult share(true)
+            Toast.makeText(this, R.string.no_local_network, Toast.LENGTH_LONG).show()
+            web.reload()
+        }
 
     private val pick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         picking?.onReceiveValue(uri?.let { arrayOf(it) })
@@ -170,9 +179,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Turn match sharing on or off; on, only with an address on the hotspot or Wi-Fi. */
+    /**
+     * Turn match sharing on or off; on, only with the local network permission and an address
+     * on the hotspot or Wi-Fi.
+     */
     private fun share(on: Boolean) {
-        val address = if (on) Core.address() else null
+        if (on && Build.VERSION.SDK_INT >= 37 &&
+            checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return localNetwork.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        }
+        val address = if (on) Core.address(this) else null
         if (on && address == null) {
             Toast.makeText(this, R.string.no_address, Toast.LENGTH_LONG).show()
             web.reload()
@@ -184,7 +201,7 @@ class MainActivity : ComponentActivity() {
     /** While sharing, restart the core on the phone's new address, or stop sharing if it has none. */
     private fun followAddress() {
         val shared = Core.sharedAt ?: return
-        val address = Core.address()
+        val address = Core.address(this)
         if (address == shared) return
         if (address == null) Toast.makeText(this, R.string.no_address, Toast.LENGTH_LONG).show()
         restart(address)
