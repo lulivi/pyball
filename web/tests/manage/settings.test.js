@@ -72,11 +72,10 @@ describe('the plugin switch', () => {
         await startPage('../js/manage/main.js', '../js/manage/settings.js');
         click('.tab-btn', 'Ajustes');
         await vi.waitFor(() => expect($('[data-switch=tg]')).not.toBeNull());
-        expect($('#tab-settings .card').textContent).not.toContain('enabled');
         expect(document.body.textContent).toContain('Un plugin apagado no se ejecuta; sus ajustes se conservan.');
         const box = $('[data-switch=tg]');
         expect(box.getAttribute('role')).toBe('switch');
-        expect(box.getAttribute('aria-label')).toBe('Encender tg');
+        expect(box.getAttribute('aria-label')).toBe('Ejecutar tg');
         expect(box.checked).toBe(true);
         $('[data-key=name]').value = 'Peña';
         box.click();

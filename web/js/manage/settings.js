@@ -110,13 +110,14 @@ function buildForm({ core, plugins, forms = {}, enabled = {} }) {
         `<option value="${c}"${picked[i] === c ? ' selected' : ''}>${emoji} ${t(`manage.settings.color.${c}`)}</option>`).join('')}
       </select></label>`).join('');
     const locale = String(shown('locale') ?? '').replace(/[.@].*$/, '');
-    const own = Object.entries(plugins).map(([name, source]) => `<details class="fold plugin-row">
-      <summary>${escHtml(name)}<span class="share-toggle"><input type="checkbox" role="switch"
-        aria-label="${escHtml(t('manage.settings.plugin_on', { name }))}" data-switch="${escHtml(name)}"
-        ${enabled[name] === false ? '' : 'checked'} onchange="setPluginOn(this)"></span></summary><div class="fold-body">${forms[name]
+    const own = Object.entries(plugins).map(([name, source]) => `<div class="plugin-item"><details class="fold plugin-row">
+      <summary>${escHtml(name)}</summary><div class="fold-body">${forms[name]
         ? buildPluginForm(name, forms[name], locale)
         : `<label class="field">${t('manage.settings.plugin', { name: escHtml(name) })}
-      ${textarea(name, source)}</label>`}</div></details>`).join('');
+      ${textarea(name, source)}</label>`}</div></details>
+      <label class="share-toggle"><input type="checkbox" role="switch" data-switch="${escHtml(name)}"
+        aria-label="${escHtml(t('manage.settings.plugin_on', { name }))}"
+        ${enabled[name] === false ? '' : 'checked'} onchange="setPluginOn(this)"></label></div>`).join('');
     const day = row('default_week_day', `<select class="search-box" data-key="default_week_day"${lock('default_week_day')}>${days.join('')}</select>`);
     const stepper = lock('meetup_capacity') ? input('meetup_capacity') : `<span class="stepper">
       <button type="button" class="btn-sm secondary icon-btn" aria-label="${escHtml(t('manage.settings.less'))}" onclick="stepCapacity(-1)">${icon('minus')}</button>

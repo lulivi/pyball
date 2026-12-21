@@ -766,6 +766,18 @@ chat = 1
 ";
 
     #[test]
+    fn turning_off_a_plugin_with_a_subtable_writes_to_its_own_table() {
+        let body = json!({ "enabled": { "tg": false } });
+        let off = edit(Path::new("config.toml"), NESTED, &body, &no_env).unwrap();
+        assert!(off.contains("chat_id = 5\nenabled = false\n"), "{off}");
+        assert!(
+            !view(&off, &no_env, &|_| None).unwrap()["enabled"]["tg"]
+                .as_bool()
+                .unwrap()
+        );
+    }
+
+    #[test]
     fn a_token_in_a_subtable_is_neither_shown_nor_editable_nor_lost() {
         let shown = view(NESTED, &no_env, &|_| None).unwrap();
         assert!(!shown["plugins"]["tg"].as_str().unwrap().contains("secret"));
