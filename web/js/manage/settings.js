@@ -2,6 +2,7 @@ import { get, put } from '../api.js';
 import { loadSettings, ready } from '../dates.js';
 import { has, t } from '../i18n.js';
 import { icon } from '../icons.js';
+import { notify } from './dialog.js';
 import { escHtml } from './views.js';
 
 // Each team color and its emoji, as in the core's COLOR_PALETTE.
@@ -92,7 +93,7 @@ function pinNote(key) {
 
 // The settings as cards: club, default meetup, team colors, language and dates, plugins;
 // then the bar that saves them.
-function buildForm({ core, plugins, forms = {} }) {
+function buildForm({ core, plugins, forms = {}, enabled = {} }) {
     const row = (key, input) => `<label class="field">
       ${t(`manage.settings.${key}`)}${input}${core[key].pinned ? pinNote(key) : ''}</label>`;
     const lock = key => (core[key].pinned ? ' disabled' : '');
@@ -110,7 +111,9 @@ function buildForm({ core, plugins, forms = {} }) {
       </select></label>`).join('');
     const locale = String(shown('locale') ?? '').replace(/[.@].*$/, '');
     const own = Object.entries(plugins).map(([name, source]) => `<details class="fold plugin-row">
-      <summary>${escHtml(name)}</summary><div class="fold-body">${forms[name]
+      <summary>${escHtml(name)}<span class="share-toggle"><input type="checkbox" role="switch"
+        aria-label="${escHtml(t('manage.settings.plugin_on', { name }))}" data-switch="${escHtml(name)}"
+        ${enabled[name] === false ? '' : 'checked'} onchange="setPluginOn(this)"></span></summary><div class="fold-body">${forms[name]
         ? buildPluginForm(name, forms[name], locale)
         : `<label class="field">${t('manage.settings.plugin', { name: escHtml(name) })}
       ${textarea(name, source)}</label>`}</div></details>`).join('');
@@ -126,7 +129,7 @@ function buildForm({ core, plugins, forms = {} }) {
         ${text('location')}${row('meetup_capacity', stepper)}`)}
       ${card('manage.settings.team_colors', `${colorRows}${core.team_colors.pinned ? pinNote('team_colors') : ''}`)}
       ${card('manage.settings.language', `<div class="field-row">${text('locale')}${text('display_date_format')}</div>`)}
-      ${own ? card('manage.settings.plugins', own) : ''}
+      ${own ? card('manage.settings.plugins', `<p class="data-help">${t('manage.settings.plugins_help')}</p>${own}`) : ''}
       <div class="settings-bar" id="settings-bar" role="region" aria-label="${escHtml(t('manage.settings.save'))}" hidden>
         <span><span id="settings-count"></span> <span id="settings-result" role="status"></span></span>
         <button class="btn-sm secondary" onclick="discardConfig()">${t('manage.settings.discard')}</button>
@@ -226,6 +229,19 @@ function colors(value) {
 
 // Once the server answers after its reload, keep the new settings and messages and reload
 // the page, which draws every tab with them.
+// Turn the plugin of the switch `box` on or off right away, apart from the form's changes;
+// the server then reloads to start or stop it.
+async function setPluginOn(box) {
+    box.disabled = true;
+    try {
+        loaded.enabled = (await put('/api/config', { enabled: { [box.dataset.switch]: box.checked } })).enabled;
+    } catch (err) {
+        box.checked = !box.checked;
+        notify(t('common.error', { message: err.message }));
+    }
+    box.disabled = false;
+}
+
 async function settle() {
     for (let i = 0; i < 20; i++) {
         await new Promise(resolve => setTimeout(resolve, 500));
@@ -238,6 +254,6 @@ async function settle() {
     }
 }
 
-Object.assign(window, { loadConfig, saveConfig, discardConfig, stepCapacity });
+Object.assign(window, { loadConfig, saveConfig, discardConfig, stepCapacity, setPluginOn });
 
 if (location.hash === '#settings') ready().then(loadConfig);

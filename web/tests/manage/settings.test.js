@@ -17,6 +17,7 @@ const CONFIG = {
         meetup_capacity: { value: null, pinned: false },
     },
     plugins: { tg: 'chat_id = 5\n' },
+    enabled: { tg: true },
 };
 const $ = selector => document.querySelector(selector);
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -57,6 +58,52 @@ describe('settings', () => {
             },
             plugins: { tg: 'chat_id = 6\n' },
         });
+    });
+});
+
+describe('the plugin switch', () => {
+    it('turns a plugin off at once, apart from the form', async () => {
+        const requests = serveApi({
+            'GET /api/config': CONFIG,
+            'PUT /api/config': { ...CONFIG, enabled: { tg: false } },
+            'GET /api/players': [],
+            'GET /api/meetups/active': null,
+        });
+        await startPage('../js/manage/main.js', '../js/manage/settings.js');
+        click('.tab-btn', 'Ajustes');
+        await vi.waitFor(() => expect($('[data-switch=tg]')).not.toBeNull());
+        expect($('#tab-settings .card').textContent).not.toContain('enabled');
+        expect(document.body.textContent).toContain('Un plugin apagado no se ejecuta; sus ajustes se conservan.');
+        const box = $('[data-switch=tg]');
+        expect(box.getAttribute('role')).toBe('switch');
+        expect(box.getAttribute('aria-label')).toBe('Encender tg');
+        expect(box.checked).toBe(true);
+        $('[data-key=name]').value = 'Peña';
+        box.click();
+        await flush();
+        await flush();
+        const [, body] = requests.find(([route]) => route === 'PUT /api/config');
+        expect(body).toEqual({ enabled: { tg: false } });
+        expect(box.checked).toBe(false);
+        expect(box.disabled).toBe(false);
+        expect($('[data-key=name]').value).toBe('Peña');
+    });
+
+    it('shows a plugin turned off and flips back when the save fails', async () => {
+        serveApi({
+            'GET /api/config': { ...CONFIG, enabled: { tg: false } },
+            'GET /api/players': [],
+            'GET /api/meetups/active': null,
+        });
+        await startPage('../js/manage/main.js', '../js/manage/settings.js');
+        click('.tab-btn', 'Ajustes');
+        await vi.waitFor(() => expect($('[data-switch=tg]')).not.toBeNull());
+        const box = $('[data-switch=tg]');
+        expect(box.checked).toBe(false);
+        box.click();
+        await flush();
+        await flush();
+        expect(box.checked).toBe(false);
     });
 });
 
@@ -264,8 +311,8 @@ describe('export with secrets', () => {
 
 describe('import', () => {
     const PLAN = {
-        apply: { core: { name: 'Other' }, plugins: { tg: 'chat_id = 9\nnew = 1\n' } },
-        before: { core: { name: 'Club' }, plugins: { tg: 'chat_id = 5\n' } },
+        apply: { core: { name: 'Other' }, plugins: { tg: 'chat_id = 9\nnew = 1\n' }, enabled: { tg: false } },
+        before: { core: { name: 'Club' }, plugins: { tg: 'chat_id = 5\n' }, enabled: { tg: true } },
         ignored: {
             core: [], tokens: 2, locked: { tg: ['command', 'scopes'] },
             unknown_plugins: [], alerts: false, pinned: [],
@@ -292,6 +339,8 @@ describe('import', () => {
         expect(plugin).toContain('- chat_id = 5');
         expect(plugin).toContain('+ chat_id = 9');
         expect(plugin).toContain('+ new = 1');
+        expect(plugin).toContain('- enabled = true');
+        expect(plugin).toContain('+ enabled = false');
         expect(review).toContain('command, scopes de tg');
         expect(review).toContain('2 tokens');
         click('#import-review button', 'Importar los datos y los ajustes');

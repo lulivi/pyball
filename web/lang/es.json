@@ -284,6 +284,8 @@
   "manage.settings.pinned": "Fijado por {variable}: cámbialo allí",
   "manage.settings.plugin": "Plugin {name}: sus propias claves, en TOML",
   "manage.settings.plugins": "Plugins",
+  "manage.settings.plugins_help": "Un plugin apagado no se ejecuta; sus ajustes se conservan.",
+  "manage.settings.plugin_on": "Encender {name}",
   "manage.settings.required": "(obligatorio)",
   "manage.settings.save": "Guardar y reiniciar",
   "manage.settings.saved": "Guardado. El servidor se reinicia con ellos.",

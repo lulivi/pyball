@@ -74,6 +74,11 @@ function buildReview(name, { apply, before, ignored }) {
             [' ', `[${plugin}]`],
             ...lineDiff(before.plugins[plugin], text),
         ]),
+        ...Object.entries(apply.enabled).flatMap(([plugin, on]) => [
+            [' ', `[${plugin}]`],
+            ['-', `enabled = ${before.enabled[plugin]}`],
+            ['+', `enabled = ${on}`],
+        ]),
     ];
     const left = [
         ...Object.entries(ignored.locked).map(([plugin, keys]) =>

@@ -88,7 +88,10 @@ por equipo con el círculo y el nombre de cada color), "Idioma y fechas" (`local
 propias: un formulario si tiene un
 [esquema de ajustes](plugins/README.es.md#esquema-de-ajustes), como los incluidos, con las
 claves que el formulario deja fuera, si las hay, como TOML en "Otras claves"; si no, un cuadro de texto
-TOML. Un campo vacío quita su clave. En cuanto cambia un campo, una barra sobre las
+TOML. Un campo vacío quita su clave. El interruptor de cada fila apaga o enciende su plugin
+al momento, aparte del resto del formulario: apagarlo escribe `enabled = false` en la tabla
+del plugin y el núcleo lo detiene, con sus ajustes conservados y aún editables; encenderlo
+quita la clave y lo arranca de nuevo. En cuanto cambia un campo, una barra sobre las
 pestañas cuenta los cambios sin guardar, con "Descartar" y "Guardar y reiniciar". Al guardar se comprueba el
 resultado con el mismo lector que carga el archivo al arrancar, se reescribe `config.toml`
 conservando sus comentarios y se reinician el listener y los plugins con él; después la página se recarga. Un TOML

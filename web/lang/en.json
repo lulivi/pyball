@@ -284,6 +284,8 @@
   "manage.settings.pinned": "Set by {variable}: change it there",
   "manage.settings.plugin": "Plugin {name}: its own keys, in TOML",
   "manage.settings.plugins": "Plugins",
+  "manage.settings.plugins_help": "A plugin that's turned off doesn't run; its settings are kept.",
+  "manage.settings.plugin_on": "Turn {name} on",
   "manage.settings.required": "(required)",
   "manage.settings.save": "Save and restart",
   "manage.settings.saved": "Saved. The server is restarting with them.",
