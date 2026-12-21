@@ -108,6 +108,7 @@ impl Supervisor {
 
     /// Start the plugins again once [`Supervisor::stop`] stopped them.
     pub fn resume(&mut self) {
+        tracing::info!("{}", starting(&self.plugins));
         let (stopping, _) = watch::channel(false);
         self.tasks = self
             .plugins
@@ -130,6 +131,28 @@ impl Supervisor {
             .collect();
         self.stopping = stopping;
     }
+}
+
+/// The line that says which of `plugins` start and which are turned off.
+fn starting(plugins: &[Plugin]) -> String {
+    let names = |on: bool| {
+        let names: Vec<&str> = plugins
+            .iter()
+            .filter(|p| p.enabled == on)
+            .map(|p| p.name.as_str())
+            .collect();
+        names.join(", ")
+    };
+    let (on, off) = (names(true), names(false));
+    let mut line = if on.is_empty() {
+        "No plugins to start".to_owned()
+    } else {
+        format!("Starting plugins: {on}")
+    };
+    if !off.is_empty() {
+        line += &format!("; turned off: {off}");
+    }
+    line
 }
 
 /// How a run of a plugin ended, as its restart warning says it, and the output to repeat
@@ -418,6 +441,29 @@ mod tests {
             supervisor.stop().await;
             std::fs::remove_file(&exe).unwrap();
         }
+    }
+
+    #[test]
+    fn the_start_names_the_plugins_that_run_and_those_turned_off() {
+        let plugin = |name: &str, enabled| Plugin {
+            name: name.to_owned(),
+            command: vec![],
+            scopes: Default::default(),
+            enabled,
+        };
+        assert_eq!(starting(&[]), "No plugins to start");
+        assert_eq!(
+            starting(&[
+                plugin("telegram", true),
+                plugin("siesta", false),
+                plugin("activity", true)
+            ]),
+            "Starting plugins: telegram, activity; turned off: siesta"
+        );
+        assert_eq!(
+            starting(&[plugin("siesta", false)]),
+            "No plugins to start; turned off: siesta"
+        );
     }
 
     #[tokio::test]
