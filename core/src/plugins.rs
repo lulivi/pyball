@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! Runs every declared plugin as a child process: starts, restarts and stops them.
+//! Runs every declared plugin that is not turned off as a child process: starts, restarts and stops them.
 //!
 //! A plugin gets `PYBALL_API_URL`, `PYBALL_API_TOKEN` and `PYBALL_PLUGIN_NAME` in its
 //! environment and runs in its own process group from the workspace. Its output, stdout and
@@ -112,6 +112,7 @@ impl Supervisor {
         self.tasks = self
             .plugins
             .iter()
+            .filter(|plugin| plugin.enabled)
             .map(|plugin| {
                 let run = Run {
                     plugin: plugin.clone(),
@@ -404,6 +405,7 @@ mod tests {
                     .map(String::from)
                     .to_vec(),
                 scopes: Default::default(),
+                enabled: true,
             }];
             let credentials = Arc::new(Credentials::new("secret", &plugins));
             let mut supervisor =
@@ -416,6 +418,20 @@ mod tests {
             supervisor.stop().await;
             std::fs::remove_file(&exe).unwrap();
         }
+    }
+
+    #[tokio::test]
+    async fn a_plugin_turned_off_is_not_started() {
+        let plugins = [Plugin {
+            name: "off".to_owned(),
+            command: vec!["./plugins/off".to_owned()],
+            scopes: Default::default(),
+            enabled: false,
+        }];
+        let credentials = Arc::new(Credentials::new("secret", &plugins));
+        let mut supervisor = Supervisor::start(&plugins, credentials, "", PathBuf::new());
+        assert!(supervisor.tasks.is_empty());
+        supervisor.stop().await;
     }
 
     #[test]

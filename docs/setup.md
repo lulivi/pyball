@@ -113,6 +113,7 @@ One table per plugin, named after it (see [Plugins](#8-plugins)). These tables h
 |---|---|---|
 | `command` | Program and arguments that start the plugin, run from the workspace, e.g. `["./plugins/example-plugin", "--verbose"]` | **Yes** |
 | `scopes` | What the plugin may do through the plugin API: any of `players:read`, `players:write`, `meetups:read` (includes the event stream), `meetups:write` | No (none) |
+| `enabled` | `false` turns the plugin off: the core does not start it and keeps its table. The plugin's switch in `/manage` sets it | No (`true`) |
 
 Any other key in the table is the plugin's own setting: each bundled plugin documents
 its keys, e.g. [siesta](plugins/siesta/README.md#enable-it). `/manage` edits them, as a form

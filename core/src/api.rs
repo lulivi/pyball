@@ -356,6 +356,7 @@ mod tests {
             name: "reader".into(),
             command: vec!["true".into()],
             scopes: ["players:read".into()].into(),
+            enabled: true,
         };
         Credentials::new("manage", &[reader])
     }

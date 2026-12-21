@@ -120,12 +120,12 @@ pub const EDITABLE_CORE: [&str; 8] = [
     "meetup_capacity",
 ];
 
-/// The keys of a `[pyball.plugins.<name>]` table that stay in `config.toml`: what the plugin
-/// runs and what it may do.
-const PLUGIN_LOCKED: [&str; 2] = ["command", "scopes"];
+/// The keys of a `[pyball.plugins.<name>]` table that belong to the core: what the plugin
+/// runs, what it may do and whether it is turned off.
+const PLUGIN_LOCKED: [&str; 3] = ["command", "scopes", "enabled"];
 
-/// Whether `key` of a `[pyball.plugins.<name>]` table may be changed from `/manage`: any
-/// key of the plugin's own but its `command`, its `scopes` and its tokens.
+/// Whether `key` of a `[pyball.plugins.<name>]` table is the plugin's own setting, which
+/// `/manage` edits as text or a form: any key but the core's and its tokens.
 pub fn plugin_key_editable(key: &str) -> bool {
     !PLUGIN_LOCKED.contains(&key) && !key.contains("token")
 }
@@ -186,6 +186,8 @@ pub struct Plugin {
     pub command: Vec<String>,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub scopes: BTreeSet<String>,
+    /// `false` when the plugin is turned off: declared, but not started.
+    pub enabled: bool,
 }
 
 /// The Telegram chat alerts go to, from `[pyball.alerts.telegram]`.
@@ -534,10 +536,16 @@ fn plugins(section: &Table) -> Result<Vec<Plugin>, ConfigError> {
                     PLUGIN_SCOPES.join(", ")
                 )));
             };
+            let Some(enabled) = table.get("enabled").map_or(Some(true), Value::as_bool) else {
+                return Err(error(format!(
+                    "plugins.{name}.enabled must be true or false."
+                )));
+            };
             Ok(Plugin {
                 name: name.clone(),
                 command,
                 scopes,
+                enabled,
             })
         })
         .collect()
@@ -878,8 +886,16 @@ manage_token = "secret"
                 name: "example".into(),
                 command: vec!["./plugins/example".into(), "-v".into()],
                 scopes: ["meetups:write".into(), "players:read".into()].into(),
+                enabled: true,
             }]
         );
+    }
+
+    #[test]
+    fn a_plugin_can_be_turned_off() {
+        let text =
+            format!("{FULL}[pyball.plugins.example]\ncommand = [\"./x\"]\nenabled = false\n");
+        assert!(!load(&text, &[]).unwrap().plugins[0].enabled);
     }
 
     #[test]
@@ -888,6 +904,7 @@ manage_token = "secret"
             ("command = []", "command"),
             ("command = \"./x\"", "command"),
             ("command = [\"./x\"]\nscopes = [\"admin\"]", "scopes"),
+            ("command = [\"./x\"]\nenabled = \"no\"", "enabled"),
         ] {
             let text = format!("{FULL}[pyball.plugins.bad]\n{table}\n");
             assert!(
