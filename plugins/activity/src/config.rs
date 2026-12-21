@@ -97,6 +97,11 @@ mod tests {
     }
 
     #[test]
+    fn the_cores_enabled_key_does_not_stop_it() {
+        assert!(load("enabled = false\n").is_ok());
+    }
+
+    #[test]
     fn defaults_to_the_core_date_format_and_the_log() {
         let cfg = load("").unwrap();
         assert_eq!(cfg.date_format, "%Y-%m-%d %H:%M");

@@ -158,6 +158,11 @@ mod tests {
     }
 
     #[test]
+    fn the_cores_enabled_key_does_not_stop_it() {
+        assert!(load("enabled = false\n").is_ok());
+    }
+
+    #[test]
     fn draws_and_opens_nothing_on_its_own_by_default() {
         let cfg = load("").unwrap();
         assert_eq!(cfg.api_url, plugin::DEFAULT_API_URL);

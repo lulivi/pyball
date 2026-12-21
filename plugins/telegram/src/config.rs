@@ -208,6 +208,11 @@ chat_id = -300
     }
 
     #[test]
+    fn the_cores_enabled_key_does_not_stop_it() {
+        assert!(load(&format!("enabled = false\n{FULL}")).is_ok());
+    }
+
+    #[test]
     fn reads_the_plugins_table() {
         let c = load(FULL).unwrap();
         assert_eq!(c.bot_token, "1:a");
