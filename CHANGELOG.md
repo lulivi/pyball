@@ -2,6 +2,43 @@
 
 <!-- version list -->
 
+## v18.14.0 (2026-12-21)
+
+### Bug Fixes
+
+- **manage**: Put the plugin switch beside its row, not in the summary
+  ([#161](https://github.com/lulivi/pyball/pull/161),
+  [`bc1dfe5`](https://github.com/lulivi/pyball/commit/bc1dfe5b24d54a84a1d9c28692fd861aff4d3257))
+
+### Features
+
+- **core**: Leave a plugin turned off with enabled = false
+  ([#161](https://github.com/lulivi/pyball/pull/161),
+  [`bc1dfe5`](https://github.com/lulivi/pyball/commit/bc1dfe5b24d54a84a1d9c28692fd861aff4d3257))
+
+- **core**: Log which plugins start and which are turned off
+  ([#161](https://github.com/lulivi/pyball/pull/161),
+  [`bc1dfe5`](https://github.com/lulivi/pyball/commit/bc1dfe5b24d54a84a1d9c28692fd861aff4d3257))
+
+- **core**: Read, save and import whether each plugin is turned off
+  ([#161](https://github.com/lulivi/pyball/pull/161),
+  [`bc1dfe5`](https://github.com/lulivi/pyball/commit/bc1dfe5b24d54a84a1d9c28692fd861aff4d3257))
+
+- **manage**: Turn each plugin on or off from /manage
+  ([#161](https://github.com/lulivi/pyball/pull/161),
+  [`bc1dfe5`](https://github.com/lulivi/pyball/commit/bc1dfe5b24d54a84a1d9c28692fd861aff4d3257))
+
+- **manage**: Turn each plugin on or off from its settings row
+  ([#161](https://github.com/lulivi/pyball/pull/161),
+  [`bc1dfe5`](https://github.com/lulivi/pyball/commit/bc1dfe5b24d54a84a1d9c28692fd861aff4d3257))
+
+### Testing
+
+- **plugins**: Each bundled plugin starts with enabled in its table
+  ([#161](https://github.com/lulivi/pyball/pull/161),
+  [`bc1dfe5`](https://github.com/lulivi/pyball/commit/bc1dfe5b24d54a84a1d9c28692fd861aff4d3257))
+
+
 ## v18.13.0 (2026-12-19)
 
 ### Bug Fixes
