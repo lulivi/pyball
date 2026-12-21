@@ -121,7 +121,8 @@ fn path(state: &ApiState) -> std::path::PathBuf {
 
 /// The editable settings of `text`: each core key with its `value` in the file (`null` when
 /// unset), whether a variable `pinned` it and the `env` value that then applies, each
-/// plugin's own keys as TOML and, for those with a schema, their form.
+/// plugin's own keys as TOML and, for those with a schema, their form, and whether each
+/// plugin is `enabled`.
 fn view(
     text: &str,
     env: &dyn Fn(&str) -> Option<String>,
@@ -146,8 +147,11 @@ fn view(
         .collect();
     let mut plugins = Map::new();
     let mut forms = Map::new();
+    let mut enabled = Map::new();
     for (name, plugin) in table("plugins").into_iter().flatten() {
-        let own = own_keys(plugin.as_table().unwrap_or(&toml::Table::new()));
+        let plugin = plugin.as_table().cloned().unwrap_or_default();
+        enabled.insert(name.clone(), json!(is_enabled(&plugin)));
+        let own = own_keys(&plugin);
         if let Some(schema) = schema(name) {
             forms.insert(name.clone(), schema.form(own.clone())?);
         }
@@ -156,13 +160,23 @@ fn view(
             json!(toml::to_string(&own).map_err(|e| format!("{e}"))?),
         );
     }
-    Ok(json!({ "core": core, "plugins": plugins, "forms": forms }))
+    Ok(json!({ "core": core, "plugins": plugins, "forms": forms, "enabled": enabled }))
+}
+
+/// Whether the plugin with the table `plugin` is not turned off.
+fn is_enabled(plugin: &toml::Table) -> bool {
+    plugin
+        .get("enabled")
+        .and_then(toml::Value::as_bool)
+        .unwrap_or(true)
 }
 
 /// `text` with the settings in `body` applied: `{"core": {key: value | null}, "plugins":
-/// {name: toml | {"toml": toml, "values": {key: value}}}}`. A core key left out is left alone
-/// and `null` unsets it; a plugin's text, or its form's, replaces its own keys. Refused when it touches what is not editable, changes a pinned
-/// key, or does not load as the `config.toml` at `path`.
+/// {name: toml | {"toml": toml, "values": {key: value}}}, "enabled": {name: bool}}`. A core
+/// key left out is left alone and `null` unsets it; a plugin's text, or its form's, replaces
+/// its own keys; `enabled: false` turns a plugin off and `true` removes the key. Refused when
+/// it touches what is not editable, changes a pinned key, or does not load as the
+/// `config.toml` at `path`.
 fn edit(
     path: &std::path::Path,
     text: &str,
@@ -172,10 +186,10 @@ fn edit(
     let current: toml::Table = text.parse().map_err(|e| invalid_toml(format!("{e}")))?;
     let mut doc: DocumentMut = text.parse().map_err(|e| invalid_toml(format!("{e}")))?;
     let section = |name: &str| body.get(name).and_then(Value::as_object);
-    if body
-        .as_object()
-        .is_none_or(|o| o.keys().any(|k| k != "core" && k != "plugins"))
-    {
+    if body.as_object().is_none_or(|o| {
+        o.keys()
+            .any(|k| !["core", "plugins", "enabled"].contains(&k.as_str()))
+    }) {
         return Err(refuse("invalid_body", json!({})));
     }
 
@@ -196,6 +210,21 @@ fn edit(
             .and_then(Item::as_table_mut)
             .ok_or_else(|| refuse("unknown_plugin", json!({ "plugin": name })))?;
         edit_plugin(table, name, source, section_of(&current, "plugins", name))?;
+    }
+    for (name, on) in section("enabled").into_iter().flatten() {
+        let on = on
+            .as_bool()
+            .ok_or_else(|| refuse("invalid_body", json!({})))?;
+        let table = plugins
+            .as_deref_mut()
+            .and_then(|p| p.get_mut(name))
+            .and_then(Item::as_table_mut)
+            .ok_or_else(|| refuse("unknown_plugin", json!({ "plugin": name })))?;
+        if on {
+            table.remove("enabled");
+        } else if table.get("enabled").and_then(Item::as_bool) != Some(false) {
+            table.insert("enabled", toml_edit::value(false));
+        }
     }
 
     let after = doc.to_string();
@@ -413,6 +442,7 @@ fn plan_of(
         }
     }
     let (mut apply_plugins, mut before_plugins) = (Map::new(), Map::new());
+    let (mut apply_enabled, mut before_enabled) = (Map::new(), Map::new());
     let (mut locked, mut unknown) = (Map::new(), vec![]);
     for (name, plugin) in &plugins {
         let Some(plugin) = plugin.as_table() else {
@@ -422,7 +452,9 @@ fn plan_of(
             plugin.iter().partition(|(k, _)| plugin_key_editable(k));
         let own: Vec<_> = own.into_iter().collect();
         for (key, _) in rest {
-            if key.contains("token") {
+            if key == "enabled" {
+                continue;
+            } else if key.contains("token") {
                 tokens += 1;
             } else {
                 let keys = locked.entry(name.clone()).or_insert_with(|| json!([]));
@@ -434,6 +466,10 @@ fn plan_of(
             continue;
         };
         tokens += own.iter().map(|(_, v)| count_tokens(v)).sum::<usize>();
+        if is_enabled(plugin) != is_enabled(have) {
+            apply_enabled.insert(name.clone(), json!(is_enabled(plugin)));
+            before_enabled.insert(name.clone(), json!(is_enabled(have)));
+        }
         let own = own_keys(plugin);
         let had = own_keys(have);
         if own != had {
@@ -449,8 +485,8 @@ fn plan_of(
     }
     let alerts = !tables(&imported, "alerts").is_empty();
     Ok(json!({
-        "apply": { "core": apply_core, "plugins": apply_plugins },
-        "before": { "core": before_core, "plugins": before_plugins },
+        "apply": { "core": apply_core, "plugins": apply_plugins, "enabled": apply_enabled },
+        "before": { "core": before_core, "plugins": before_plugins, "enabled": before_enabled },
         "ignored": {
             "core": other, "tokens": tokens, "locked": locked,
             "unknown_plugins": unknown, "alerts": alerts, "pinned": pinned,
@@ -541,6 +577,36 @@ bot_token = "t"
     }
 
     #[test]
+    fn a_plugin_is_turned_off_and_on_outside_its_own_keys() {
+        let edited =
+            |text: &str, body: Value| edit(Path::new("config.toml"), text, &body, &no_env).unwrap();
+        let off = edited(TEXT, json!({ "enabled": { "tg": false } }));
+        assert!(
+            off.contains("chat_id = 5 # the chat\nbot_token = \"t\"\nenabled = false\n"),
+            "{off}"
+        );
+        let shown = view(&off, &no_env, &|_| None).unwrap();
+        assert_eq!(shown["enabled"]["tg"], false);
+        assert_eq!(shown["plugins"]["tg"], "chat_id = 5\n");
+        let saved = edited(&off, json!({ "plugins": { "tg": "chat_id = 6\n" } }));
+        assert!(saved.contains("enabled = false"), "{saved}");
+        assert_eq!(edited(&off, json!({ "enabled": { "tg": true } })), TEXT);
+        assert_eq!(edited(TEXT, json!({ "enabled": { "tg": true } })), TEXT);
+        assert_eq!(
+            refused(json!({ "enabled": { "tg": "no" } }), &no_env),
+            "invalid_body"
+        );
+        assert_eq!(
+            refused(json!({ "enabled": { "nope": false } }), &no_env),
+            "unknown_plugin"
+        );
+        assert_eq!(
+            refused(json!({ "plugins": { "tg": "enabled = false\n" } }), &no_env),
+            "forbidden_key"
+        );
+    }
+
+    #[test]
     fn a_comment_above_a_changed_plugin_key_stays() {
         let text = TEXT.replace("chat_id = 5", "# note\nchat_id = 5");
         let body = json!({ "plugins": { "tg": "chat_id = 6\n" } });
@@ -626,6 +692,7 @@ bot_token = "t"
         assert_eq!(shown["core"]["meetup_capacity"]["value"], Value::Null);
         assert!(shown["core"].get("base_url").is_none());
         assert_eq!(shown["plugins"]["tg"], "chat_id = 5\n");
+        assert_eq!(shown["enabled"]["tg"], true);
     }
 
     #[test]
@@ -641,6 +708,7 @@ locale = "es_ES"
 [pyball.plugins.tg]
 command = ["./evil"]
 scopes = ["players:write"]
+enabled = false
 chat_id = 9
 bot_token = "t"
 
@@ -654,11 +722,17 @@ bot_token = "t"
         let plan = plan_of(TEXT, imported, &pinned).unwrap();
         assert_eq!(
             plan["apply"],
-            json!({ "core": { "name": "Other" }, "plugins": { "tg": "chat_id = 9\n" } })
+            json!({
+                "core": { "name": "Other" }, "plugins": { "tg": "chat_id = 9\n" },
+                "enabled": { "tg": false },
+            })
         );
         assert_eq!(
             plan["before"],
-            json!({ "core": { "name": "Club" }, "plugins": { "tg": "chat_id = 5\n" } })
+            json!({
+                "core": { "name": "Club" }, "plugins": { "tg": "chat_id = 5\n" },
+                "enabled": { "tg": true },
+            })
         );
         assert_eq!(
             plan["ignored"],
@@ -690,6 +764,18 @@ chat_id = 5
 bot_token = \"secret\"
 chat = 1
 ";
+
+    #[test]
+    fn turning_off_a_plugin_with_a_subtable_writes_to_its_own_table() {
+        let body = json!({ "enabled": { "tg": false } });
+        let off = edit(Path::new("config.toml"), NESTED, &body, &no_env).unwrap();
+        assert!(off.contains("chat_id = 5\nenabled = false\n"), "{off}");
+        assert!(
+            !view(&off, &no_env, &|_| None).unwrap()["enabled"]["tg"]
+                .as_bool()
+                .unwrap()
+        );
+    }
 
     #[test]
     fn a_token_in_a_subtable_is_neither_shown_nor_editable_nor_lost() {

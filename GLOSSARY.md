@@ -27,6 +27,9 @@ and that works only through the plugin API and the event stream.
 **Bundled plugin**: a plugin that lives in `plugins/` in this repository and ships with
 PyBall; it runs only once `config.toml` declares it.
 
+**Turned off** (_apagado_), of a plugin: still declared, its settings kept, but the core
+does not start it until a manager turns it back on.
+
 **Siesta** (_siesta_): the fair way to decide who sits out when more players sign up
 than a meetup can take: those who sat out the fewest times are left out first, ties are
 drawn at random, and each player left out gets +1 on the siesta list.
@@ -89,8 +92,9 @@ same team.
 each plugin look for their messages in the locale, then its language, then English.
 
 **Editable settings**: the `config.toml` keys a manager may change from `/manage`: the club's
-own keys and each plugin's own keys. Tokens, addresses, ports, folders, alerts and what a
-plugin runs and may do are not editable settings; they are set in `config.toml` itself.
+own keys, each plugin's own keys and whether it is turned off. Tokens, addresses, ports,
+folders, alerts and what a plugin runs and may do are not editable settings; they are set in
+`config.toml` itself.
 
 **Regular** (_titular_): a player who is called up to every meetup.
 

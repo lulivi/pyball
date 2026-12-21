@@ -80,7 +80,10 @@ buttons), "Team colours" (`team_colors`, a picker per team with each colour's ci
 "Language and dates" (`locale`, `display_date_format`) and "Plugins", one folded row per
 declared plugin with its own keys: a form when it has a [settings schema](plugins/README.md#settings-schema), as
 the bundled ones do, with any key the form leaves out as TOML under "Other keys"; else a
-TOML textbox. A field left empty removes its key. Once a field changes, a bar above the
+TOML textbox. A field left empty removes its key. Each row's switch turns its plugin off or
+on right away, apart from the rest of the form: off writes `enabled = false` to the plugin's
+table and the core no longer runs it, its settings kept and still editable; on removes the
+key. Like a save, it restarts the listener and every plugin. Once a field changes, a bar above the
 tab bar counts the unsaved changes, with "Discard" and "Save and restart". Saving checks the result with the same loader
 that reads the file at startup, rewrites `config.toml` with its comments kept and restarts the
 listener and the plugins with it; the page then reloads. Invalid TOML, or a key that is not editable, is refused

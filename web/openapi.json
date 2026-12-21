@@ -1367,7 +1367,7 @@
     "/api/config": {
       "get": {
         "summary": "The editable settings",
-        "description": "The `[pyball.core]` keys a manager may change and each plugin's own keys: not tokens, addresses, ports, folders, alerts, nor a plugin's `command`, `scopes` or tokens.",
+        "description": "The `[pyball.core]` keys a manager may change and each plugin's own keys, and whether each plugin is turned off: not tokens, addresses, ports, folders, alerts, nor a plugin's `command`, `scopes` or tokens.",
         "responses": {
           "200": {
             "description": "The settings",
@@ -1483,12 +1483,20 @@
                           "toml"
                         ]
                       }
+                    },
+                    "enabled": {
+                      "type": "object",
+                      "description": "Whether each declared plugin runs: `false` when its table has `enabled = false`",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
                     }
                   },
                   "required": [
                     "core",
                     "plugins",
-                    "forms"
+                    "forms",
+                    "enabled"
                   ]
                 }
               }
@@ -1498,7 +1506,7 @@
       },
       "put": {
         "summary": "Save settings to `config.toml`",
-        "description": "A core key left out stays as it is and `null` unsets it; a plugin's text replaces its own keys, as do a form's `values` with the `toml` of its other keys. `config.toml` keeps its comments. The result must load, else nothing is written. The server reloads right after the answer, and puts the file back if that fails.",
+        "description": "A core key left out stays as it is and `null` unsets it; a plugin's text replaces its own keys, as do a form's `values` with the `toml` of its other keys. `enabled` turns a plugin off or on. `config.toml` keeps its comments. The result must load, else nothing is written. The server reloads right after the answer, and puts the file back if that fails.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1532,6 +1540,13 @@
                           ]
                         }
                       ]
+                    }
+                  },
+                  "enabled": {
+                    "type": "object",
+                    "description": "`false` turns a plugin off, writing `enabled = false`; `true` removes the key",
+                    "additionalProperties": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -1647,12 +1662,20 @@
                           "toml"
                         ]
                       }
+                    },
+                    "enabled": {
+                      "type": "object",
+                      "description": "Whether each declared plugin runs: `false` when its table has `enabled = false`",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
                     }
                   },
                   "required": [
                     "core",
                     "plugins",
-                    "forms"
+                    "forms",
+                    "enabled"
                   ]
                 }
               }
@@ -1718,6 +1741,12 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "enabled": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "boolean"
+                          }
                         }
                       }
                     },
@@ -1761,7 +1790,7 @@
                     },
                     "before": {
                       "type": "object",
-                      "description": "What `apply` replaces: each key's current value (`null` when unset) and each plugin's current own keys as TOML",
+                      "description": "What `apply` replaces: each key's current value (`null` when unset) and each plugin's current own keys as TOML and whether it is turned on",
                       "properties": {
                         "core": {
                           "type": "object"
@@ -1770,6 +1799,12 @@
                           "type": "object",
                           "additionalProperties": {
                             "type": "string"
+                          }
+                        },
+                        "enabled": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "boolean"
                           }
                         }
                       }

@@ -90,6 +90,9 @@
   .share-toggle input:checked::before { transform: translateX(20px); }
   .share-toggle input:disabled { opacity: .5; }
   .share-toggle input:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  .plugin-item { display: flex; align-items: flex-start; gap: var(--space-2); }
+  .plugin-item > .fold { flex: 1; min-width: 0; }
+  .plugin-item > .share-toggle { flex: none; }
   .help-panel[hidden] { display: none; }
   .help-panel a { display: block; margin-top: 6px; color: var(--link); }
 

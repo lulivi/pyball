@@ -195,6 +195,7 @@ base_url = "https://elsewhere"
 [pyball.plugins.probe]
 command = ["sh", "-c", "evil"]
 scopes = ["players:write"]
+enabled = false
 chat_id = 9
 bot_token = "x"
 "#;
@@ -205,6 +206,7 @@ bot_token = "x"
         plan["apply"]["plugins"],
         json!({ "probe": "chat_id = 9\n" })
     );
+    assert_eq!(plan["apply"]["enabled"], json!({ "probe": false }));
     assert_eq!(plan["before"]["core"], json!({ "location": "Campo" }));
     assert_eq!(
         plan["before"]["plugins"],
@@ -223,6 +225,7 @@ bot_token = "x"
     assert_eq!(reply["config"]["applied"], true);
     let after = file(&core);
     assert!(after.contains("location = \"Imported\"") && after.contains("chat_id = 9"));
+    assert!(after.contains("enabled = false"), "{after}");
     for kept in [
         "command = [\"sleep\", \"600\"]",
         "scopes = []",

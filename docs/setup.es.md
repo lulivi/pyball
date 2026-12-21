@@ -118,6 +118,7 @@ Una tabla por plugin, con su nombre (ver [Plugins](#8-plugins)). Estas tablas no
 |---|---|---|
 | `command` | Programa y argumentos que arrancan el plugin, ejecutado desde el espacio de trabajo, p. ej. `["./plugins/example-plugin", "--verbose"]` | **Sí** |
 | `scopes` | Lo que el plugin puede hacer con la API de plugins: cualquiera de `players:read`, `players:write`, `meetups:read` (incluye el flujo de eventos), `meetups:write` | No (ninguno) |
+| `enabled` | `false` apaga el plugin: el núcleo no lo arranca y conserva su tabla. El interruptor del plugin en `/manage` lo cambia | No (`true`) |
 
 Cualquier otra clave de la tabla es un ajuste propio del plugin: cada plugin incluido
 documenta las suyas, p. ej. [siesta](plugins/siesta/README.es.md#actívalo). `/manage` las

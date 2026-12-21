@@ -79,3 +79,4 @@ api_url = "https://api.telegram.org"
 # [pyball.plugins.example]
 # command = ["./plugins/example-plugin", "--verbose"]
 # scopes = ["players:read", "meetups:read", "meetups:write"]
+# enabled = false  # turned off: not started, settings kept; /manage switches it
