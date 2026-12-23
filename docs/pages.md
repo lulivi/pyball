@@ -201,10 +201,10 @@ The whole club opens it with one shared link. It is off by default.
   cookie remembers it for a year from the last visit. A name claimed in one browser shows
   greyed out as "Already claimed" in the others, which can neither take nor change it. Whoever
   is not on the list asks the manager to add them.
-- **The meetup:** the header of the copied callup (📅 its date, 📍 its location) and how many
-  players signed up out of its capacity, with
-  one button, "Join" or "Leave". A regular sees the names of everyone signed up; a
-  substitute, only those of the substitutes. The player's own name stands out in the list. When the player cannot join, the page says why.
+- **The meetup:** one button, "Join" or "Leave", over how many players signed up out of the
+  capacity and the callup as `/manage` shows it to copy, with the player's own name standing
+  out. A regular sees the names of everyone signed up; a substitute, only those of the
+  substitutes. When the player cannot join, the page says why.
 - **Not you?** releases the name, so the browser can pick another and anyone with the link can
   claim it.
 

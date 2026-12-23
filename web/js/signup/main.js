@@ -4,7 +4,7 @@ import { del, get, put } from '../api.js';
 import { loadSettings } from '../dates.js';
 import { errorText } from '../errors.js';
 import { t, translatePage } from '../i18n.js';
-import { buildMeetupHeader, escHtml } from '../manage/views.js';
+import { buildRosterText, escHtml } from '../manage/views.js';
 
 const app = document.getElementById('app');
 let page = null; // the last /api/signup reply
@@ -58,27 +58,26 @@ function buildSignup({ player, meetup }) {
       ${meetup ? buildMeetup(meetup, player.name) : `<p class="card">${escHtml(t('signup.no_meetup'))}</p>`}`;
 }
 
-function buildMeetup({ id, date, location: place, count, capacity, regulars, substitutes, joined, refusal }, me) {
+// The button, then the callup as /manage shows it to copy. A substitute gets only the names of
+// the substitutes, so fewer than signed up.
+function buildMeetup({ id, date, location: place, count, capacity, names, joined, refusal }, me) {
     const action = joined ? 'leave' : 'join';
-    // The header of the copied callup, its *bold* lines without the chat's asterisks.
-    const header = buildMeetupHeader(date, place).split('\n').map(line => line.replace(/\*(.*)\*$/, '$1'));
     return `<section class="card">
-      ${header.map(line => `<p class="header">${escHtml(line)}</p>`).join('')}
-      <p class="muted">${escHtml(t('signup.players', { count, capacity }))}</p>
       <p class="state${joined ? ' in' : ''}" role="status">${escHtml(t(joined ? 'signup.in' : 'signup.out'))}</p>
       ${refusal ? `<p>${escHtml(errorText(refusal))}</p>`
         : `<button class="main ${action}" data-${action}="${escHtml(id)}">${escHtml(t(`signup.${action}`))}</button>`}
-      ${regulars ? buildList('signup.regulars', regulars, me) : ''}
-      ${buildList('signup.substitutes', substitutes, me)}
+      <p class="muted">${escHtml(t('signup.players', { count, capacity }))}${names.length < count ? `. ${escHtml(t('signup.only_substitutes'))}` : ''}</p>
+      <div class="summary-box">${buildCallup(date, place, names, me)}</div>
     </section>`;
 }
 
-// The `names` signed up, the player's own, `me`, standing out: no two players share a name.
-function buildList(title, names, me) {
-    const rows = names.map(name => (name === me
-        ? `<li class="player me"><span>${escHtml(name)}</span><small>${escHtml(t('signup.you'))}</small></li>`
-        : `<li class="player">${escHtml(name)}</li>`)).join('');
-    return `<h2>${escHtml(t(title))} (${names.length})</h2>${rows ? `<ul>${rows}</ul>` : `<p class="muted">${escHtml(t('signup.empty'))}</p>`}`;
+// The text of the copied callup as a chat draws it, *bold* as bold, and the line of the
+// player, `me`, standing out: no two players share a name.
+function buildCallup(date, place, names, me) {
+    const text = buildRosterText({ date, location: place, players: names.map(name => ({ name })) });
+    const mine = `${names.indexOf(me) + 1}. ${me}`;
+    return text.split('\n').map(line => (line === mine ? `<mark>${escHtml(line)}</mark>`
+        : escHtml(line).replace(/\*(.*)\*$/, '<b>$1</b>'))).join('\n');
 }
 
 app.addEventListener('click', async event => {

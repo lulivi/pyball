@@ -211,7 +211,7 @@ fn a_player_joins_and_leaves_and_the_events_tell() {
 
     let joined = sign(&core, "PUT", &meetup, &mine);
     assert_eq!(joined.json["meetup"]["joined"], true, "{joined:?}");
-    assert_eq!(joined.json["meetup"]["regulars"], json!(["Álvaro"]));
+    assert_eq!(joined.json["meetup"]["names"], json!(["Álvaro"]));
     assert_eq!(
         sign(&core, "PUT", &meetup, &mine).status,
         200,
@@ -242,14 +242,10 @@ fn a_substitute_joins_only_during_a_search_and_sees_only_substitutes() {
     let search = "/api/meetups/2026-12-02T20:00/substitute-search";
     core.page("PUT", search, None);
     let joined = sign(&core, "PUT", &meetup, &substitute).json["meetup"].clone();
-    assert_eq!(
-        (&joined["count"], &joined["regulars"]),
-        (&json!(2), &Value::Null)
-    );
-    assert_eq!(joined["substitutes"].as_array().unwrap().len(), 1);
+    let names = joined["names"].as_array().unwrap();
+    assert_eq!((&joined["count"], names.len()), (&json!(2), 1));
     let seen = show(&core, &regular).json["meetup"].clone();
-    assert_eq!(seen["regulars"], json!(["Álvaro"]));
-    assert_eq!(seen["substitutes"], joined["substitutes"]);
+    assert_eq!(seen["names"], json!(["Álvaro", names[0]]));
 
     core.page("DELETE", search, None);
     let left = sign(&core, "DELETE", &meetup, &substitute);

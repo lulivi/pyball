@@ -425,7 +425,6 @@
   "position.delantero": "Delantero",
   "position.portero": "Portero",
   "signup.claimed": "Ya reclamado",
-  "signup.empty": "Nadie todavía.",
   "signup.hello": "Hola, {name}",
   "signup.help": "Elige tu nombre una vez: este navegador lo recordará.",
   "signup.in": "Estás dentro",
@@ -434,12 +433,10 @@
   "signup.missing": "¿No estás en la lista? Pide al gestor que te añada. Si tu nombre ya está reclamado y no has sido tú, pídele que lo libere.",
   "signup.no_meetup": "Ahora no hay ninguna convocatoria. Vuelve cuando el gestor cree la próxima.",
   "signup.not_you": "¿No eres tú?",
+  "signup.only_substitutes": "Aquí solo salen los suplentes.",
   "signup.out": "No estás apuntado",
   "signup.players": "Jugadores ({count}/{capacity})",
-  "signup.regulars": "Titulares",
-  "signup.substitutes": "Suplentes",
   "signup.title": "Apuntarse",
   "signup.who": "¿Quién eres?",
-  "signup.you": "Tú",
   "unauthorized.title": "Acceso no autorizado"
 }

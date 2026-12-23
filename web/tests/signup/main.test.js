@@ -11,7 +11,7 @@ const NAMES = {
 };
 const MEETUP = {
     id: 'm1', date: '2026-12-30T20:00', location: 'Campo', count: 1, capacity: 10,
-    regulars: ['Bruno'], substitutes: [], joined: false, refusal: null,
+    names: ['Bruno'], joined: false, refusal: null,
 };
 const player = meetup => ({ player: { id: 'p1', name: 'Ana <b>' }, names: null, meetup });
 const text = () => document.getElementById('app').textContent.replace(/\s+/g, ' ');
@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 it('claims a name, then joins and leaves the meetup', async () => {
-    const joined = { ...MEETUP, count: 2, regulars: ['Ana <b>', 'Bruno'], joined: true };
+    const joined = { ...MEETUP, count: 2, names: ['Bruno', 'Ana <b>'], joined: true };
     const requests = await start({
         'GET /api/signup': NAMES,
         'PUT /api/signup/claim': player(MEETUP),
@@ -46,15 +46,15 @@ it('claims a name, then joins and leaves the meetup', async () => {
     await flush();
     expect(requests.at(-1)).toEqual(['PUT /api/signup/claim', { player_id: 'p1' }]);
     expect(text()).toContain('Hola, Ana <b>');
-    expect([...document.querySelectorAll('.header')].map(el => el.textContent))
-        .toEqual(['📅 Convocatoria: 30/12 20:00', '📍 Campo']);
+    const callup = () => document.querySelector('.summary-box');
+    expect(callup().textContent).toBe('📅 Convocatoria: 30/12 20:00\n📍 Campo\n\n1. Bruno');
     expect(text()).toContain('Jugadores (1/10)');
 
     click('button', 'Apuntarme');
     await flush();
     expect(text()).toContain('Estás dentro');
-    expect(text()).toContain('Titulares (2)');
-    expect([...document.querySelectorAll('.me')].map(el => el.textContent)).toEqual(['Ana <b>Tú']);
+    expect([...callup().querySelectorAll('mark')].map(el => el.textContent)).toEqual(['2. Ana <b>']);
+    expect(text()).not.toContain('solo salen los suplentes');
     expect(document.activeElement.textContent).toBe('Borrarme');
 
     click('button', 'Borrarme');
@@ -62,10 +62,10 @@ it('claims a name, then joins and leaves the meetup', async () => {
     expect(text()).toContain('No estás apuntado');
 });
 
-it('says why a player cannot join and hides the regulars from a substitute', async () => {
-    await start({ 'GET /api/signup': player({ ...MEETUP, regulars: null, refusal: 'substitute_search_closed' }) });
+it('says why a player cannot join and tells a substitute the regulars are missing', async () => {
+    await start({ 'GET /api/signup': player({ ...MEETUP, names: [], refusal: 'substitute_search_closed' }) });
     expect(text()).toContain('Los suplentes solo pueden apuntarse');
-    expect(text()).not.toContain('Titulares');
+    expect(text()).toContain('Jugadores (1/10). Aquí solo salen los suplentes.');
     expect(document.querySelector('.main')).toBeNull();
 });
 

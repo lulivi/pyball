@@ -3435,26 +3435,12 @@
           "capacity": {
             "type": "integer"
           },
-          "regulars": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            ],
-            "description": "The names of the regulars signed up; `null` for a substitute"
-          },
-          "substitutes": {
+          "names": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "The names of the substitutes signed up"
+            "description": "Who signed up, in order; for a substitute, only the substitutes"
           },
           "joined": {
             "type": "boolean"
@@ -3474,8 +3460,7 @@
           "location",
           "count",
           "capacity",
-          "regulars",
-          "substitutes",
+          "names",
           "joined",
           "refusal"
         ],

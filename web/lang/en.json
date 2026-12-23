@@ -425,7 +425,6 @@
   "position.delantero": "Forward",
   "position.portero": "Goalkeeper",
   "signup.claimed": "Already claimed",
-  "signup.empty": "Nobody yet.",
   "signup.hello": "Hi, {name}",
   "signup.help": "Pick your name once: this browser will remember it.",
   "signup.in": "You're in",
@@ -434,12 +433,10 @@
   "signup.missing": "Not on the list? Ask the manager to add you. If your name is already claimed and it wasn't you, ask the manager to reset it.",
   "signup.no_meetup": "There is no meetup right now. Come back when the manager creates the next one.",
   "signup.not_you": "Not you?",
+  "signup.only_substitutes": "Only the substitutes are listed here.",
   "signup.out": "You're not in",
   "signup.players": "Players ({count}/{capacity})",
-  "signup.regulars": "Regulars",
-  "signup.substitutes": "Substitutes",
   "signup.title": "Sign up",
   "signup.who": "Who are you?",
-  "signup.you": "You",
   "unauthorized.title": "Unauthorized access"
 }

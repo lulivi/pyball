@@ -219,11 +219,11 @@ defecto.
   una cookie lo recuerda durante un año desde la última visita. Un nombre reclamado en un
   navegador sale en gris como "Ya reclamado" en los demás, que no pueden cogerlo ni cambiarlo.
   Quien no está en la lista pide al gestor que lo añada.
-- **La convocatoria:** la cabecera de la convocatoria copiada (📅 su fecha, 📍 su ubicación) y
-  cuántos jugadores hay apuntados sobre su
-  capacidad, con un solo botón, "Apuntarme" o "Borrarme". Un titular ve los nombres de todos
-  los apuntados; un suplente, solo los de los suplentes. El nombre propio destaca en la lista. Si el jugador no puede apuntarse, la
-  página dice por qué.
+- **La convocatoria:** un solo botón, "Apuntarme" o "Borrarme", sobre cuántos jugadores hay
+  apuntados respecto a la capacidad y la convocatoria tal como la muestra `/manage` para
+  copiarla, con el nombre propio destacado. Un titular ve los nombres de todos los apuntados;
+  un suplente, solo los de los suplentes. Si el jugador no puede apuntarse, la página dice por
+  qué.
 - **¿No eres tú?** libera el nombre, para que el navegador elija otro y cualquiera con el
   enlace pueda reclamarlo.
 

@@ -327,26 +327,19 @@ fn view(state: &ApiState, player: Option<&Player>) -> Result<Value, ApiError> {
     }))
 }
 
-/// `meetup` as `player` sees it, names in the order of `players`: a substitute sees how many
-/// signed up, but only the names of the substitutes.
+/// `meetup` as `player` sees it, names in the order they signed up: a substitute sees how
+/// many signed up, but only the names of the substitutes.
 fn meetup_view(meetup: &Meetup, player: &Player, players: &[Player]) -> Value {
-    let named = |group: Group| -> Vec<&str> {
-        let signed_up = players
-            .iter()
-            .filter(|p| p.group == group && meetup.players.contains(&p.id));
-        signed_up.map(|p| p.name.as_str()).collect()
-    };
-    let regulars = (player.group == Group::Regular).then(|| {
-        let gone = meetup.players.iter();
-        let gone = gone.filter(|id| !players.iter().any(|p| p.id == **id));
-        let mut names = named(Group::Regular);
-        names.extend(gone.map(|_| UNKNOWN_PLAYER));
-        names
-    });
+    let signed_up = meetup.players.iter();
+    let names: Vec<&str> = signed_up
+        .map(|id| players.iter().find(|p| p.id == *id))
+        .filter(|p| player.group == Group::Regular || p.is_some_and(|p| p.group == player.group))
+        .map(|p| p.map_or(UNKNOWN_PLAYER, |p| p.name.as_str()))
+        .collect();
     json!({
         "id": meetup.id, "date": minute(meetup.date.0), "location": meetup.location,
         "count": meetup.players.len(), "capacity": meetup.capacity,
-        "regulars": regulars, "substitutes": named(Group::Substitute),
+        "names": names,
         "joined": meetup.players.contains(&player.id), "refusal": refusal(meetup, player),
     })
 }
