@@ -2,6 +2,48 @@
 
 <!-- version list -->
 
+## v18.15.0 (2026-12-23)
+
+### Features
+
+- Players sign up for meetups from one shared link
+  ([#162](https://github.com/lulivi/pyball/pull/162),
+  [`704c1e9`](https://github.com/lulivi/pyball/commit/704c1e9effb52958fd1e60404e39a767e1403013))
+
+- **core**: Add the keys of the signup page ([#162](https://github.com/lulivi/pyball/pull/162),
+  [`704c1e9`](https://github.com/lulivi/pyball/commit/704c1e9effb52958fd1e60404e39a767e1403013))
+
+- **core**: Let players claim a name and join or leave over /api/signup
+  ([#162](https://github.com/lulivi/pyball/pull/162),
+  [`704c1e9`](https://github.com/lulivi/pyball/commit/704c1e9effb52958fd1e60404e39a767e1403013))
+
+- **core**: Log the signup link at startup ([#162](https://github.com/lulivi/pyball/pull/162),
+  [`704c1e9`](https://github.com/lulivi/pyball/commit/704c1e9effb52958fd1e60404e39a767e1403013))
+
+- **core**: Tell players when the signup page is off
+  ([#162](https://github.com/lulivi/pyball/pull/162),
+  [`704c1e9`](https://github.com/lulivi/pyball/commit/704c1e9effb52958fd1e60404e39a767e1403013))
+
+- **manage**: Turn the signup page on and manage it from Settings
+  ([#162](https://github.com/lulivi/pyball/pull/162),
+  [`704c1e9`](https://github.com/lulivi/pyball/commit/704c1e9effb52958fd1e60404e39a767e1403013))
+
+- **web**: Add the /signup page ([#162](https://github.com/lulivi/pyball/pull/162),
+  [`704c1e9`](https://github.com/lulivi/pyball/commit/704c1e9effb52958fd1e60404e39a767e1403013))
+
+- **web**: Head the meetup on /signup as the copied callup
+  ([#162](https://github.com/lulivi/pyball/pull/162),
+  [`704c1e9`](https://github.com/lulivi/pyball/commit/704c1e9effb52958fd1e60404e39a767e1403013))
+
+- **web**: Make the player's own name stand out on /signup
+  ([#162](https://github.com/lulivi/pyball/pull/162),
+  [`704c1e9`](https://github.com/lulivi/pyball/commit/704c1e9effb52958fd1e60404e39a767e1403013))
+
+- **web**: Show the callup on /signup as /manage does
+  ([#162](https://github.com/lulivi/pyball/pull/162),
+  [`704c1e9`](https://github.com/lulivi/pyball/commit/704c1e9effb52958fd1e60404e39a767e1403013))
+
+
 ## v18.14.0 (2026-12-21)
 
 ### Bug Fixes
