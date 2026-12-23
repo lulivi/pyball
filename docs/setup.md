@@ -71,6 +71,8 @@ out of `config.toml` or overriding a value per-deployment without editing the fi
 | `data_dir` | Directory for JSON data files; a relative path starts from the folder holding `config.toml` | `data` |
 | `match_token` | Access token for `/match` only (optional, see [Access tokens](#6-access-tokens)) | *(empty)* |
 | `manage_token` | Access token for everything, including `/manage` (optional) | *(empty)* |
+| `signup_enabled` | `true` turns the signup page, `/signup`, on. The switch in `/manage` sets it. It needs `signup_token` and `manage_token`: the core refuses to start without them | `false` |
+| `signup_token` | Token of the signup link, kept while the page is off. `/manage` writes it | *(empty)* |
 | `icons_dir` | Custom PWA icons directory (optional); a relative path starts from the folder holding `config.toml` | *(empty)* |
 
 Available team colors: `white` `black` `red` `orange` `yellow` `green` `blue`
@@ -83,7 +85,7 @@ forum topic in the `DEPLOY_NOTIFY_TOKEN`, `DEPLOY_NOTIFY_CHAT_ID` and
 notifications.
 
 `/manage` edits the editable keys for you, in its Settings tab: every key above except
-`base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, `match_token` and `manage_token`; see
+`base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, `match_token`, `manage_token`, `signup_enabled` and `signup_token`; see
 [pages](pages.md#settings). Saving rewrites `config.toml`, keeps its comments and
 restarts the server with it.
 
@@ -132,7 +134,7 @@ set in `.env`).
 
 ## 5. `/manage` vs `/match`
 
-PyBall's web UI is two pages:
+PyBall's web UI is two pages, and a third that is off by default:
 
 - **`/manage`** — the admin page. Paste a callup, add/remove players, generate teams
   (classic or triangular), edit teams manually, regenerate, close a triangular session,
@@ -141,6 +143,8 @@ PyBall's web UI is two pages:
   goals/assists, and finish the match. Meant to be left open on a phone or tablet during
   the session — it auto-loads whichever match is currently active, no manual setup
   needed once you're past the token prompt (below).
+- **`/signup`** — where players join or leave a meetup themselves, from one link the whole
+  club shares (see [pages](pages.md#signup)).
 
 See [docs/workflow.md](workflow.md) for the full step-by-step flow.
 
@@ -160,6 +164,7 @@ etc.) is up to you — these tokens work the same regardless.
 | `/`, static assets, PWA manifests | None (always public) |
 | `/match`, `GET /api/settings`, `GET /api/matches/active`, `POST /api/matches/{date}/result` | `match_token` **or** `manage_token` |
 | `/api/v1/*` (the plugin API) | `Authorization: Bearer` with a plugin's own token **or** `manage_token` — see [Plugins](#8-plugins) |
+| `/signup`, `/api/signup/*` | `signup_token`, or the cookie of a name claimed there |
 | `/manage` and everything else under `/api/*` | `manage_token` only |
 
 Give the scoreboard-only `match_token` to a device that should only ever see `/match`

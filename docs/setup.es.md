@@ -75,6 +75,8 @@ despliegue sin editar el archivo.
 | `data_dir` | Directorio para los archivos de datos JSON; una ruta relativa parte de la carpeta de `config.toml` | `data` |
 | `match_token` | Token de acceso solo para `/match` (opcional, ver [Tokens de acceso](#6-tokens-de-acceso)) | *(vacío)* |
 | `manage_token` | Token de acceso para todo, incluyendo `/manage` (opcional) | *(vacío)* |
+| `signup_enabled` | `true` enciende la página de apuntarse, `/signup`. Lo cambia el interruptor de `/manage`. Necesita `signup_token` y `manage_token`: el núcleo se niega a arrancar sin ellos | `false` |
+| `signup_token` | Token del enlace para apuntarse, que se conserva con la página apagada. Lo escribe `/manage` | *(vacío)* |
 | `icons_dir` | Directorio de iconos PWA personalizados (opcional); una ruta relativa parte de la carpeta de `config.toml` | *(vacío)* |
 
 Colores de equipo disponibles: `white` `black` `red` `orange` `yellow` `green`
@@ -87,7 +89,7 @@ que [`alerts.telegram`](#pyballalertstelegram--alertas). Sin `DEPLOY_NOTIFY_TOKE
 envían notificaciones.
 
 `/manage` edita por ti las claves editables, en su pestaña Ajustes: todas las de arriba
-salvo `base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, `match_token` y `manage_token`; ver
+salvo `base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, `match_token`, `manage_token`, `signup_enabled` y `signup_token`; ver
 [páginas](pages.es.md#ajustes). Al guardar se reescribe `config.toml`, conservando sus
 comentarios, y el servidor se reinicia con él.
 
@@ -138,7 +140,7 @@ que hayas puesto en `.env`).
 
 ## 5. `/manage` frente a `/match`
 
-La interfaz web de PyBall son dos páginas:
+La interfaz web de PyBall son dos páginas, y una tercera apagada por defecto:
 
 - **`/manage`** — la página de administración. Pega una convocatoria, añade/quita
   jugadores, genera equipos (clásico o triangular), edita equipos manualmente,
@@ -148,6 +150,8 @@ La interfaz web de PyBall son dos páginas:
   registrar goles/asistencias, y finalizar el partido. Pensado para dejarlo abierto en
   un móvil o tablet durante la sesión — carga automáticamente el partido activo en cada
   momento, sin configuración manual una vez superado el aviso de token (abajo).
+- **`/signup`** — donde los jugadores se apuntan o se borran ellos mismos, desde un enlace que
+  comparte todo el club (ver [páginas](pages.es.md#signup)).
 
 Ver [docs/workflow.es.md](workflow.es.md) para el flujo completo paso a paso.
 
@@ -167,6 +171,7 @@ VPN, túnel, etc.) depende de ti — estos tokens funcionan igual en cualquier c
 | `/`, archivos estáticos, manifiestos PWA | Ninguno (siempre público) |
 | `/match`, `GET /api/settings`, `GET /api/matches/active`, `POST /api/matches/{date}/result` | `match_token` **o** `manage_token` |
 | `/api/v1/*` (la API de plugins) | `Authorization: Bearer` con el token propio de un plugin **o** `manage_token` — ver [Plugins](#8-plugins) |
+| `/signup`, `/api/signup/*` | `signup_token`, o la cookie de un nombre reclamado ahí |
 | `/manage` y todo lo demás bajo `/api/*` | Solo `manage_token` |
 
 Dale el `match_token` (solo marcador) a un dispositivo que solo deba ver `/match` (ej.

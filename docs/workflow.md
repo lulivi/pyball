@@ -53,6 +53,8 @@ A meetup is one scheduled session: a date, a time, a location, and a roster of p
 Before generating teams you can still adjust who's playing. On Telegram, regulars
 usually do this themselves via the "✔ Join" / "✖ Leave" buttons from step 1.
 
+- **[`/signup`](pages.md#signup):** with the signup page on, players join or leave
+  themselves from one link the whole club shares.
 - **`/manage`:** "Edit" opens the same edit mode used for teams —
   remove, replace or search-and-add players, then "Save callup".
 - **Capacity:** every meetup plays with a number of players, its capacity, which starts

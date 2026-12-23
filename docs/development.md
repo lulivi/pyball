@@ -9,7 +9,7 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 ## Layout
 
 - `core/` — the core, a Rust crate (see [Core](#core)).
-- `web/` — the `/manage` and `/match` pages, their service worker and icons: plain HTML
+- `web/` — the `/manage`, `/match` and `/signup` pages, their service worker and icons: plain HTML
   and JavaScript, with no build step, built into the core. `web/tests/` holds their
   Vitest tests (see [Web tests](#web-tests)), run over jsdom by `make web` and the `web`
   CI job; they, `package.json`, `node_modules` and `openapi.json`, the page API's schema,
@@ -143,7 +143,7 @@ through `/api/v1`, the page API `/api/*` that `/manage` and `/match` call, and i
   `openapi.json` and the event stream over a given log),
   `players`, `meetups`, `teams`, `matches`, `stats`, `events`, `plugins` (starting,
   restarting and stopping the declared plugins, and their tokens), `alerts` (posts to a
-  stand-in Bot API, `FakeTelegram`) and
+  stand-in Bot API, `FakeTelegram`), `signup` (the signup page, its link and its claims) and
   `pages` (the health check `/`, `/match`, `/manage`, the service worker, the manifests
   and the files of `web/`, the icons overridden by `icons_dir`).
 
@@ -166,12 +166,13 @@ tested. The CI image carries both tools; locally, install them with
 [ADR 0001](adr/0001-rust-core-behind-contract-suite.md)):
 
 - `config.rs` loads `config.toml`, with its defaults and env overrides.
-- `data.rs` reads and writes `players.json`, `meetups/*.json` and `legacy_stats.json`,
-  each update of `players.json` under one lock and each change of `meetups/` under
+- `data.rs` reads and writes `players.json`, `meetups/*.json`, `legacy_stats.json` and
+  `signup_claims.json`, each update of `players.json` under one lock and each change of `meetups/` under
   another, held until its event is recorded; `events.rs` is `events.jsonl` and its live
   subscribers.
 - `api.rs` is `/api/v1`, its bearer scopes and each plugin's random token; `pages.rs` the
-  page tokens of `/manage` and `/match`; `web.rs` serves `web/`, built into the binary, the
+  page tokens of `/manage` and `/match`; `signup.rs` the signup page, its API and who gets
+  in, by the shared link or by a claim; `web.rs` serves `web/`, built into the binary, the
   manifests and `/api/settings`, the club's settings the pages write dates and fill a new
   meetup with and the languages `web/lang/` and `data/lang/web/` have messages for;
   `server.rs` wires them and serves until it is asked to stop.

@@ -36,6 +36,7 @@ pub mod plugins;
 pub mod schema;
 pub mod server;
 pub mod settings;
+pub mod signup;
 pub mod stats;
 pub mod teams;
 pub mod web;

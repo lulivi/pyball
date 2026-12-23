@@ -3,6 +3,7 @@ import { loadSettings, ready } from '../dates.js';
 import { has, t } from '../i18n.js';
 import { icon } from '../icons.js';
 import { notify } from './dialog.js';
+import { loadSignup } from './signup.js';
 import { escHtml } from './views.js';
 
 // Each team color and its emoji, as in the core's COLOR_PALETTE.
@@ -21,6 +22,7 @@ const FIELDS = {
 
 // Fetch the editable settings and draw the form.
 async function loadConfig() {
+    loadSignup();
     try {
         await draw();
     } catch (err) {

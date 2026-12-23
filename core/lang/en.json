@@ -10,6 +10,8 @@
   "color.yellow": "yellow",
   "manifest.manage": "Management",
   "manifest.match": "Match",
+  "signup.dead_link": "This link no longer works. Ask the manager for the current one.",
+  "signup.off": "Signing up from here is turned off right now. Ask the manager to join the callup.",
   "stats.all_time": "All time",
   "stats.assists": "Assists",
   "stats.chemistry": "🤝 Chemistry (scorer + assistant)",

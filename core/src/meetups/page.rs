@@ -331,7 +331,7 @@ async fn close_search(
 }
 
 /// The name a roster or team shows for a player no longer in `players.json`.
-const UNKNOWN_PLAYER: &str = "(desconocido)";
+pub const UNKNOWN_PLAYER: &str = "(desconocido)";
 
 /// The active meetup, as the page API answers it.
 pub fn active_reply(state: &ApiState) -> Result<Json<Value>, ApiError> {
@@ -404,14 +404,7 @@ pub fn present(state: &ApiState, meetup: &Meetup) -> Result<Value, ApiError> {
 /// is this machine or it has none, `no_match_token` when it carries no token that the
 /// core would take (`token_ok` false).
 fn match_qr(url: &str, token_ok: bool) -> Result<String, &'static str> {
-    let host = url.split_once("://").map_or("", |(_, rest)| {
-        let authority = rest.split(['/', '?']).next().unwrap_or_default();
-        match authority.strip_prefix('[') {
-            Some(v6) => v6.split(']').next().unwrap_or_default(),
-            None => authority.split(':').next().unwrap_or_default(),
-        }
-    });
-    if host.is_empty() || host == "localhost" || host == "::1" || host.starts_with("127.") {
+    if is_local(url) {
         return Err("local");
     }
     if !token_ok {
@@ -421,6 +414,18 @@ fn match_qr(url: &str, token_ok: bool) -> Result<String, &'static str> {
     let svg = code.render::<qrcode::render::svg::Color>().build();
     // The XML prolog is no use inside an HTML page.
     Ok(svg[svg.find("<svg").unwrap_or(0)..].to_owned())
+}
+
+/// Whether only this machine opens `url`: its host is this machine, or it has none.
+pub fn is_local(url: &str) -> bool {
+    let host = url.split_once("://").map_or("", |(_, rest)| {
+        let authority = rest.split(['/', '?']).next().unwrap_or_default();
+        match authority.strip_prefix('[') {
+            Some(v6) => v6.split(']').next().unwrap_or_default(),
+            None => authority.split(':').next().unwrap_or_default(),
+        }
+    });
+    host.is_empty() || host == "localhost" || host == "::1" || host.starts_with("127.")
 }
 
 /// A date of the page API body, or the 422 `/manage` shows.

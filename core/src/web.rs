@@ -84,7 +84,7 @@ pub fn router(config: &Config) -> Router {
 
 /// The display settings of `/api/v1/settings` plus the `languages` the pages have messages for,
 /// the names of the `web/lang/*.json` files and of the club's.
-fn page_settings(config: &Config) -> Value {
+pub fn page_settings(config: &Config) -> Value {
     let mut languages: Vec<String> = Web::iter()
         .filter_map(|path| {
             path.strip_prefix("lang/")?
@@ -171,7 +171,7 @@ fn manifest(name: &str, page: &str, label: &str) -> Value {
 }
 
 /// The `web/` file at `path`, or a 404.
-fn embedded(path: &str) -> Response {
+pub fn embedded(path: &str) -> Response {
     match Web::get(path) {
         Some(file) => file_response(path, file.data.into_owned()),
         None => not_found(),

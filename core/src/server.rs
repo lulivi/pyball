@@ -35,7 +35,7 @@ use crate::data::DataDir;
 use crate::events::EventLog;
 use crate::pages::{self, PageTokens};
 use crate::plugins::Supervisor;
-use crate::{backup, matches, meetups, players, settings, stats, teams, web};
+use crate::{backup, matches, meetups, players, settings, signup, stats, teams, web};
 
 /// Asks the running server to reread `config.toml` and restart with it.
 #[derive(Clone)]
@@ -241,7 +241,8 @@ pub fn app(
         .merge(stats::page::router(state.clone()))
         .merge(players::router(state.clone()))
         .merge(backup::router(state.clone()))
-        .merge(settings::router(state))
+        .merge(settings::router(state.clone()))
+        .merge(signup::router(state))
         .merge(web::router(config))
         .layer(from_fn_with_state(tokens, pages::check))
 }
@@ -263,6 +264,12 @@ fn log_startup(config: &Config) {
         lines.push(format!(
             "    Manage url: {}/manage?token={}",
             config.base_url, config.manage_token
+        ));
+    }
+    if config.signup_enabled {
+        lines.push(format!(
+            "    Signup url: {}/signup?token={}",
+            config.base_url, config.signup_token
         ));
     }
     tracing::info!("{}", "*".repeat(40));

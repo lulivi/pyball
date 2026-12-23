@@ -2,7 +2,7 @@
 
 🇬🇧 [English](pages.md) | 🇪🇸 Español
 
-Este documento es un recorrido estructural por las dos páginas web de PyBall — qué
+Este documento es un recorrido estructural por las páginas web de PyBall — qué
 pestañas o pantallas tiene cada una y qué muestra cada una. No repite el comportamiento
 paso a paso, ya cubierto en [docs/workflow.es.md](workflow.es.md), ni cómo se protege
 cada página, cubierto en
@@ -77,7 +77,7 @@ bot de Telegram.
 
 ### Ajustes
 
-Los ajustes del club, y después la copia de seguridad y el traslado del club, sin acceso al
+Los ajustes del club, la página de apuntarse, y después la copia de seguridad y el traslado del club, sin acceso al
 servidor.
 
 Los **ajustes** editan `config.toml` desde la página, en tarjetas: "Club" (`name`),
@@ -105,9 +105,25 @@ al estado anterior y el log dice por qué. Si no
 se puede escribir `config.toml` (un montaje de solo lectura, un archivo de otro usuario), la
 página dice por qué.
 
+La tarjeta "Página de apuntarse" enciende y apaga [`/signup`](#signup), aparte y al momento:
+como al guardar, se reinician el listener y todos los plugins.
+
+- **El interruptor** necesita `manage_token` en `config.toml`: sin él, quien tuviera el enlace
+  podría abrir también `/manage`. Una variable `PYBALL_CORE_SIGNUP_*` lo bloquea.
+- **El enlace** aparece con la página encendida, con "Copiar enlace", para publicarlo en el chat
+  del grupo. Apagar y volver a encender la página lo conserva. **Enlace nuevo** lo reemplaza:
+  el anterior deja de funcionar, y quien ya reclamó su nombre sigue entrando, incluso desde el
+  enlace anterior. La tarjeta avisa si `base_url` apunta a esta máquina, porque ningún otro
+  dispositivo abriría el enlace.
+- **Nombres reclamados** lista quién ha reclamado el suyo y cuándo. **Liberar** deja un nombre
+  libre para que lo reclame el jugador de verdad. Si alguien cogió un nombre que no es suyo,
+  usa también **Enlace nuevo** y envíalo solo al club, o podrá reclamarlo otra vez.
+
+La app de Android no tiene esta tarjeta, porque otros dispositivos no llegan a su servidor.
+
 La tarjeta "Copia de seguridad" reúne exportar e importar.
 **Exportar** descarga un
-`.zip` con `data/` (con el estado de los plugins, sin `data/backups/`) y las claves del club
+`.zip` con `data/` (con el estado de los plugins, sin `data/backups/` ni los nombres reclamados en la página de apuntarse) y las claves del club
 de `config.toml`: nunca un token, `base_url`, un puerto, una alerta, ni el `command` o los
 `scopes` de un plugin. Un comentario al principio lo avisa, y cada clave omitida queda como
 una línea comentada y en blanco (`# manage_token = ""`) en su tabla, para que nada arranque
@@ -116,7 +132,7 @@ confirmación antes, porque el archivo contiene tokens y comandos: trátalo como
 contraseña. Sirve para restaurar un servidor entero a mano, no por importación.
 
 **Importar** toma un `.zip` y, tras una confirmación, reemplaza `data/` por completo, sin
-mezclar: antes guarda el `data/` actual como `.zip` en `data/backups/`, vuelve a leer los
+mezclar, salvo los nombres reclamados en la página de apuntarse, que se quedan: antes guarda el `data/` actual como `.zip` en `data/backups/`, vuelve a leer los
 eventos y reinicia los plugins. El zip se comprueba antes de reemplazar nada: una ruta fuera
 de `data/`, un archivo inesperado o un JSON que PyBall no sabe leer lo rechazan y dejan
 `data/` intacto.
@@ -192,6 +208,31 @@ el color de su equipo, el goleador y el asistente, o "En propia" y el equipo par
 cuenta. El botón ⋮ de un gol abre sus acciones: corregir el goleador o el asistente, o
 borrarlo. "Terminar y guardar el partido" cierra el partido con su marcador; pide un segundo
 toque.
+
+## `/signup`
+
+La página de apuntarse, donde los jugadores se apuntan o se borran ellos mismos de la
+convocatoria activa, sin Telegram. Todo el club la abre con un mismo enlace. Está apagada por
+defecto y, mientras lo esté, el enlace lo dice.
+
+- **¿Quién eres?** La primera vez, el jugador elige su nombre entre los jugadores del club, y
+  una cookie lo recuerda durante un año desde la última visita. Un nombre reclamado en un
+  navegador sale en gris como "Ya reclamado" en los demás, que no pueden cogerlo ni cambiarlo.
+  Quien no está en la lista pide al gestor que lo añada.
+- **La convocatoria:** un solo botón, "Apuntarme" o "Borrarme", sobre cuántos jugadores hay
+  apuntados respecto a la capacidad y la convocatoria tal como la muestra `/manage` para
+  copiarla, con el nombre propio destacado. Un titular ve los nombres de todos los apuntados;
+  un suplente, solo los de los suplentes. Si el jugador no puede apuntarse, la página dice por
+  qué.
+- **¿No eres tú?** libera el nombre, para que el navegador elija otro y cualquiera con el
+  enlace pueda reclamarlo.
+
+Las reglas son las de la convocatoria: los jugadores se apuntan o se borran hasta que se hacen
+los equipos, un titular puede apuntarse aunque se supere la capacidad y un suplente solo se
+apunta durante una [búsqueda de suplentes](workflow.es.md#2-gestionar-la-convocatoria).
+
+Un nombre reclamado pertenece a un navegador: el que llevan dentro las apps de mensajería y el
+del propio móvil guardan cookies distintas, así que conviene abrir el enlace siempre igual.
 
 ## Documentación relacionada
 

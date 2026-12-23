@@ -36,6 +36,7 @@ const PRECACHE_ASSETS = [
     '/js/manage/players.js',
     '/js/manage/backup.js',
     '/js/manage/settings.js',
+    '/js/manage/signup.js',
     '/js/manage/stats.js',
 ];
 

@@ -54,7 +54,7 @@ pub const COLOR_PALETTE: [(&str, &str, &str, &str); 9] = [
 ];
 
 /// The `[pyball.core]` keys, required unless they have a default.
-const CORE_KEYS: [&str; 15] = [
+const CORE_KEYS: [&str; 17] = [
     "location",
     "name",
     "default_week_day",
@@ -68,6 +68,8 @@ const CORE_KEYS: [&str; 15] = [
     "listen_address",
     "match_token",
     "manage_token",
+    "signup_enabled",
+    "signup_token",
     "icons_dir",
     "meetup_capacity",
 ];
@@ -163,6 +165,10 @@ pub struct Config {
     pub match_token: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub manage_token: String,
+    /// Whether the signup page is on; it then has both a `signup_token` and a `manage_token`.
+    pub signup_enabled: bool,
+    /// The token of the signup link, kept while the page is off.
+    pub signup_token: String,
     /// Absolute, or `None` when unset.
     pub icons_dir: Option<PathBuf>,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
@@ -267,6 +273,8 @@ impl Config {
                     "listen_address"
                         | "match_token"
                         | "manage_token"
+                        | "signup_enabled"
+                        | "signup_token"
                         | "icons_dir"
                         | "meetup_capacity"
                 );
@@ -313,6 +321,8 @@ impl Config {
             }
         }
         let [(_, match_token), (_, manage_token)] = tokens;
+        let signup_token = text_of("signup_token", "")?;
+        let signup_enabled = signup_enabled(raw("signup_enabled"), &signup_token, &manage_token)?;
         let listen_address = text_of("listen_address", "0.0.0.0")?
             .trim()
             .parse::<IpAddr>()
@@ -342,6 +352,8 @@ impl Config {
             listen_address,
             match_token,
             manage_token,
+            signup_enabled,
+            signup_token,
             icons_dir: (!icons_dir.is_empty()).then(|| workspace.join(icons_dir)),
             meetup_capacity: meetup_capacity(raw("meetup_capacity"))?,
             data_dir,
@@ -496,6 +508,36 @@ fn meetup_capacity(value: Option<Value>) -> Result<u32, ConfigError> {
         )));
     }
     u32::try_from(capacity).map_err(|_| error(format!("meetup_capacity is too large: {capacity}.")))
+}
+
+/// `signup_enabled`, `false` when unset: `true` needs a `signup_token` for its link, and a
+/// `manage_token`, as whoever gets the link could open `/manage` without one.
+fn signup_enabled(
+    value: Option<Value>,
+    signup_token: &str,
+    manage_token: &str,
+) -> Result<bool, ConfigError> {
+    let enabled = match &value {
+        None => false,
+        Some(Value::Boolean(on)) => *on,
+        Some(Value::String(s)) if s.trim() == "true" => true,
+        Some(Value::String(s)) if s.trim() == "false" => false,
+        Some(other) => {
+            return Err(error(format!(
+                "core.signup_enabled must be true or false, got: {other}."
+            )));
+        }
+    };
+    let tokens = [
+        ("manage_token", manage_token),
+        ("signup_token", signup_token),
+    ];
+    match tokens.iter().find(|(_, token)| token.is_empty()) {
+        Some((key, _)) if enabled => Err(error(format!(
+            "core.signup_enabled is true, so core.{key} must be set (is empty)."
+        ))),
+        _ => Ok(enabled),
+    }
 }
 
 /// The plugins declared in the `[pyball.plugins]` section.
@@ -744,6 +786,38 @@ manage_token = "secret"
     }
 
     #[test]
+    fn the_signup_page_is_off_by_default_and_needs_both_its_tokens() {
+        let config = load(FULL, &[]).unwrap();
+        assert_eq!(
+            (config.signup_enabled, config.signup_token.as_str()),
+            (false, "")
+        );
+        let on = format!("{FULL}signup_enabled = true\nsignup_token = \"s\"\n");
+        let config = load(&on, &[]).unwrap();
+        assert_eq!(
+            (config.signup_enabled, config.signup_token.as_str()),
+            (true, "s")
+        );
+        let off = load(&on, &[("PYBALL_CORE_SIGNUP_ENABLED", "false")]).unwrap();
+        assert_eq!(
+            (off.signup_enabled, off.signup_token.as_str()),
+            (false, "s")
+        );
+        let by_env = [
+            ("PYBALL_CORE_SIGNUP_ENABLED", "true"),
+            ("PYBALL_CORE_SIGNUP_TOKEN", "e"),
+        ];
+        assert_eq!(load(FULL, &by_env).unwrap().signup_token, "e");
+
+        let tokenless = message(&on.replace("signup_token = \"s\"\n", ""), &[]);
+        assert!(tokenless.contains("core.signup_token"), "{tokenless}");
+        let open = message(&on.replace("manage_token = \"secret\"\n", ""), &[]);
+        assert!(open.contains("core.manage_token"), "{open}");
+        let wordy = message(&on.replace("= true", "= \"sí\""), &[]);
+        assert!(wordy.contains("must be true or false"), "{wordy}");
+    }
+
+    #[test]
     fn env_vars_override_the_file() {
         let config = load(
             FULL,
@@ -869,7 +943,7 @@ manage_token = "secret"
 
     #[test]
     fn removed_keys_are_ignored() {
-        let text = format!("{FULL}signup_token = \"x\"\n[pyball.signup]\nenabled = true\n");
+        let text = format!("{FULL}gone = \"x\"\n[pyball.signup]\nenabled = true\n");
         assert!(load(&text, &[]).is_ok());
     }
 

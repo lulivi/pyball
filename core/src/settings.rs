@@ -29,7 +29,7 @@ use axum::routing::get;
 use serde_json::{Map, Value, json};
 use toml_edit::{DocumentMut, Item};
 
-use crate::api::{ApiError, ApiState};
+use crate::api::{ApiError, ApiState, random_token};
 use crate::config::{
     Config, EDITABLE_CORE, count_tokens, env_name, first_token, plugin_key_editable, without_tokens,
 };
@@ -72,10 +72,43 @@ async fn save(
 
 /// Apply `body` to `config.toml` as [`save`] does, and answer the settings that result.
 pub async fn store(state: &ApiState, body: &Value) -> Result<Value, ApiError> {
+    let after = rewrite(state, |path, text| edit(path, text, body, &process_env)).await?;
+    view(&after, &process_env, &schemas(state)).map_err(internal)
+}
+
+/// Turn the signup page on or off, or `renew` the token of its link, and answer the
+/// configuration that results. Turning it on for the first time creates the token.
+pub async fn store_signup(
+    state: &ApiState,
+    enabled: Option<bool>,
+    renew: bool,
+) -> Result<Config, ApiError> {
+    let after = rewrite(state, |path, text| {
+        edit_signup(path, text, enabled, renew, &process_env)
+    })
+    .await?;
+    Config::from_text(&path(state), &after, &process_env).map_err(internal)
+}
+
+/// The `PYBALL_*` variables set for the keys of the signup page, which pin them.
+pub fn signup_pins() -> Vec<String> {
+    ["signup_enabled", "signup_token"]
+        .map(|key| env_name("core", key))
+        .into_iter()
+        .filter(|name| process_env(name).is_some())
+        .collect()
+}
+
+/// Write to `config.toml` what `change` makes of its path and text, then reload the server
+/// as [`save`] tells; answers the new text.
+async fn rewrite(
+    state: &ApiState,
+    change: impl FnOnce(&std::path::Path, &str) -> Result<String, ApiError>,
+) -> Result<String, ApiError> {
     let _saving = SAVING.lock().await;
     let path = path(state);
     let before = tokio::fs::read_to_string(&path).await.map_err(internal)?;
-    let after = edit(&path, &before, body, &process_env)?;
+    let after = change(&path, &before)?;
     if after != before {
         tokio::fs::write(&path, &after).await.map_err(unwritable)?;
         let (reload, written) = (state.reload.clone(), after.clone());
@@ -93,7 +126,49 @@ pub async fn store(state: &ApiState, body: &Value) -> Result<Value, ApiError> {
             }
         });
     }
-    view(&after, &process_env, &schemas(state)).map_err(internal)
+    Ok(after)
+}
+
+/// `text` with the signup page turned on or off by `enabled`, and a new token when `renew`
+/// asks for it or the page turns on with none. Refused when `env` pins a key it changes, or
+/// when the page would turn on with no `manage_token`.
+fn edit_signup(
+    path: &std::path::Path,
+    text: &str,
+    enabled: Option<bool>,
+    renew: bool,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<String, ApiError> {
+    let load = |text: &str| {
+        Config::from_text(path, text, env)
+            .map_err(|e| refuse("invalid_config", json!({ "detail": e.to_string() })))
+    };
+    let current = load(text)?;
+    if enabled == Some(true) && current.manage_token.is_empty() {
+        return Err(refuse("signup_needs_manage_token", json!({})));
+    }
+    let mut doc: DocumentMut = text.parse().map_err(|e| invalid_toml(format!("{e}")))?;
+    let core = doc
+        .get_mut("pyball")
+        .and_then(|pyball| pyball.get_mut("core"))
+        .and_then(Item::as_table_mut)
+        .ok_or_else(|| refuse("invalid_config", json!({})))?;
+    let mut change = |key: &str, value: toml::Value| {
+        if env(&env_name("core", key)).is_some() {
+            return Err(refuse("pinned_key", json!({ "key": key })));
+        }
+        set(core, key, &value);
+        Ok(())
+    };
+    if renew || (enabled == Some(true) && current.signup_token.is_empty()) {
+        change("signup_token", random_token().into())?;
+    }
+    if let Some(on) = enabled.filter(|on| *on != current.signup_enabled) {
+        change("signup_enabled", on.into())?;
+    }
+    let after = doc.to_string();
+    load(&after)?;
+    Ok(after)
 }
 
 /// The schema of each plugin, by name.
@@ -604,6 +679,29 @@ bot_token = "t"
             refused(json!({ "plugins": { "tg": "enabled = false\n" } }), &no_env),
             "forbidden_key"
         );
+    }
+
+    #[test]
+    fn the_signup_page_gets_its_token_once_and_a_new_one_only_when_asked() {
+        let path = Path::new("config.toml");
+        let edited = |text: &str, enabled, renew| edit_signup(path, text, enabled, renew, &no_env);
+        let token = |text: &str| Config::from_text(path, text, &no_env).unwrap().signup_token;
+        let refused = edited(TEXT, Some(true), false).unwrap_err();
+        assert_eq!(refused.code, "signup_needs_manage_token");
+
+        let text = TEXT.replace("data_dir =", "manage_token = \"m\"\ndata_dir =");
+        let on = edited(&text, Some(true), false).unwrap();
+        assert!(on.contains("signup_enabled = true") && on.contains("# shown on top"));
+        assert_eq!(token(&on).len(), 64);
+        assert_eq!(edited(&on, Some(true), false).unwrap(), on);
+        let off = edited(&on, Some(false), false).unwrap();
+        assert_eq!(edited(&off, Some(true), false).unwrap(), on);
+        assert_ne!(token(&edited(&on, None, true).unwrap()), token(&on));
+
+        let pinned = |name: &str| (name == "PYBALL_CORE_SIGNUP_TOKEN").then(|| "e".to_owned());
+        assert!(edit_signup(path, &text, Some(true), false, &pinned).is_ok());
+        let refused = edit_signup(path, &text, None, true, &pinned).unwrap_err();
+        assert_eq!(refused.code, "pinned_key");
     }
 
     #[test]

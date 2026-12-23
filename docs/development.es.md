@@ -10,7 +10,7 @@ comprobaciones y las convenciones de commits y pull requests, consulta
 ## Estructura
 
 - `core/` — el núcleo, un crate de Rust (ver [Núcleo](#núcleo)).
-- `web/` — las páginas `/manage` y `/match`, su service worker e iconos: HTML y JavaScript
+- `web/` — las páginas `/manage`, `/match` y `/signup`, su service worker e iconos: HTML y JavaScript
   sin más, sin paso de compilación, incluidos en el núcleo. `web/tests/` guarda sus tests
   de Vitest (ver [Tests web](#tests-web)), que `make web` y el job `web` de la CI
   ejecutan sobre jsdom; ellos, `package.json`, `node_modules` y `openapi.json`, el esquema
@@ -151,7 +151,7 @@ del núcleo a través de `/api/v1`, de la API de páginas `/api/*` que llaman `/
   manejan los tests: `basics` (ajustes, para los plugins y para las páginas, tokens bearer,
   `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`, `teams`,
   `matches`, `stats`, `events`, `plugins` (arrancar, reiniciar y detener los plugins declarados, y sus tokens), `alerts` (envíos a una Bot API
-  de pega, `FakeTelegram`) y
+  de pega, `FakeTelegram`), `signup` (la página de apuntarse, su enlace y los nombres reclamados) y
   `pages` (el health check `/`, `/match`, `/manage`, el service worker, los manifiestos y
   los ficheros de `web/`, con los iconos sustituidos por `icons_dir`).
 
@@ -174,12 +174,13 @@ con `rustup component add llvm-tools` y `cargo install --locked cargo-llvm-cov c
 [ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)):
 
 - `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno.
-- `data.rs` lee y escribe `players.json`, `meetups/*.json` y `legacy_stats.json`, cada
+- `data.rs` lee y escribe `players.json`, `meetups/*.json`, `legacy_stats.json` y `signup_claims.json`, cada
   actualización de `players.json` bajo un cerrojo y cada cambio de `meetups/` bajo otro,
   que dura hasta registrar su evento; `events.rs` es `events.jsonl` y sus suscriptores en
   vivo.
 - `api.rs` es `/api/v1`, sus scopes de bearer y el token aleatorio de cada plugin;
-  `pages.rs` los tokens de las páginas `/manage` y `/match`; `web.rs` sirve `web/`,
+  `pages.rs` los tokens de las páginas `/manage` y `/match`; `signup.rs` la página de
+  apuntarse, su API y quién entra, por el enlace compartido o por un nombre reclamado; `web.rs` sirve `web/`,
   incluido en el binario, los manifiestos y `/api/settings`, los ajustes del club con los
   que las páginas escriben las fechas y rellenan un partido nuevo, y los idiomas de los que `web/lang/` y `data/lang/web/` tienen mensajes; `server.rs` los conecta y sirve hasta que se le
   pide parar.

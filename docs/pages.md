@@ -2,7 +2,7 @@
 
 🇬🇧 English | 🇪🇸 [Español](pages.es.md)
 
-This document is a structural tour of PyBall's two web pages — what tabs or screens
+This document is a structural tour of PyBall's web pages — what tabs or screens
 each one has and what each shows. It doesn't repeat the step-by-step behavior already
 covered in [docs/workflow.md](workflow.md), or how each page is protected, covered in
 [docs/setup.md's Access tokens section](setup.md#6-access-tokens) — it links to both
@@ -72,7 +72,7 @@ Telegram bot.
 
 ### Settings
 
-The club's settings, then backup and moving a club, with no shell access.
+The club's settings, the signup page, then backup and moving a club, with no shell access.
 
 **Settings** edit `config.toml` from the page, in cards: "Club" (`name`), "Default
 meetup" (`default_week_day`, `default_hour`, `location`, and `meetup_capacity` with − and +
@@ -96,9 +96,24 @@ The server restarts right after answering; if that restart fails, the file is pu
 log says why. If `config.toml` cannot be written (a read-only mount, a file another user owns), the page
 says why.
 
+The "Signup page" card turns [`/signup`](#signup) on and off, on its own and right away: like a
+save, it restarts the listener and every plugin.
+
+- **The switch** needs `manage_token` set in `config.toml`: without it, whoever got the link
+  could open `/manage` too. A `PYBALL_CORE_SIGNUP_*` variable locks it.
+- **The link** shows while the page is on, with "Copy link", to post in the group chat. Turning
+  the page off and on again keeps it. **New link** replaces it: the old one stops working, and
+  players who already claimed their name keep getting in, even from the old link. The card
+  warns when `base_url` points to this machine, as no other device would open the link.
+- **Claimed names** lists who claimed theirs and when. **Reset** frees a name for the real
+  player to claim. If someone took a name that isn't theirs, use **New link** as well and send
+  it only to the club, or they can claim it again.
+
+The Android app has no such card, as other devices cannot reach its server.
+
 The "Backup" card holds export and import.
 **Export** downloads a `.zip` with `data/`
-(plugin state included, `data/backups/` left out) and the club's keys of `config.toml`:
+(plugin state included, `data/backups/` and the claims of the signup page left out) and the club's keys of `config.toml`:
 never a token, `base_url`, a port, an alert, or a plugin's `command` or `scopes`. A comment on
 top says so, and each key left out stays as a blank commented line (`# manage_token = ""`)
 in its table, so nothing starts with it.
@@ -107,7 +122,7 @@ confirmation first, because the file holds tokens and commands: treat it like a 
 is for restoring a whole server by hand, not through import.
 
 **Import** takes a `.zip` and, after a confirmation, replaces `data/` entirely, with no
-merging: the current `data/` is first saved as a `.zip` in `data/backups/`, the events are
+merging, but for the claims of the signup page, which stay: the current `data/` is first saved as a `.zip` in `data/backups/`, the events are
 read again and the plugins restart. The zip is checked before anything is replaced: a path
 outside `data/`, an unexpected file or a JSON file PyBall cannot read refuses it and leaves
 `data/` untouched.
@@ -176,6 +191,30 @@ The score, then the goals of the match, newest first: the time each was scored, 
 colour, the scorer and the assistant, or "Own goal" and the team it counts for. The ⋮ button
 of a goal opens its actions: correct the scorer or the assistant, or delete it.
 "Finish and save the match" closes out the match with its score; it asks for a second tap.
+
+## `/signup`
+
+The signup page, where players join or leave the active meetup themselves, with no Telegram.
+The whole club opens it with one shared link. It is off by default, and
+while it is off the link says so.
+
+- **Who are you?** The first time, a player picks their name from the club's players, and a
+  cookie remembers it for a year from the last visit. A name claimed in one browser shows
+  greyed out as "Already claimed" in the others, which can neither take nor change it. Whoever
+  is not on the list asks the manager to add them.
+- **The meetup:** one button, "Join" or "Leave", over how many players signed up out of the
+  capacity and the callup as `/manage` shows it to copy, with the player's own name standing
+  out. A regular sees the names of everyone signed up; a substitute, only those of the
+  substitutes. When the player cannot join, the page says why.
+- **Not you?** releases the name, so the browser can pick another and anyone with the link can
+  claim it.
+
+The rules are the callup's: players join or leave until the teams are made, a regular may join
+past the capacity, and a substitute joins only during a
+[substitute search](workflow.md#2-manage-the-roster).
+
+A claim belongs to one browser: the browser inside a chat app and the phone's own keep
+separate cookies, so a player should always open the link the same way.
 
 ## Related documentation
 

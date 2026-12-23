@@ -122,10 +122,7 @@ impl Credentials {
             .iter()
             .map(|plugin| PluginToken {
                 name: plugin.name.clone(),
-                token: rand::random::<[u8; 32]>()
-                    .iter()
-                    .map(|byte| format!("{byte:02x}"))
-                    .collect(),
+                token: random_token(),
                 scopes: plugin.scopes.clone(),
             })
             .collect();
@@ -330,6 +327,14 @@ fn bearer(headers: &HeaderMap) -> Option<&str> {
     let (scheme, token) = value.split_once(' ')?;
     let token = token.trim();
     (scheme.eq_ignore_ascii_case("bearer") && !token.is_empty()).then_some(token)
+}
+
+/// A new random token.
+pub fn random_token() -> String {
+    rand::random::<[u8; 32]>()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 /// Compare two tokens in time that depends only on their lengths.

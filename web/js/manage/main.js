@@ -8,7 +8,7 @@ import {
     escHtml, escAttr, _buildFreshFlowHTML, buildSteps, buildHeadWithHelp,
 } from './views.js';
 import { clubSettings, formatDate, loadSettings, ready } from '../dates.js';
-import { ask, askNumber, askWithPicture, notify } from './dialog.js';
+import { ask, askNumber, askWithPicture, copyToClipboard, notify } from './dialog.js';
 import { t as tr, translatePage } from '../i18n.js';
 import { icon } from '../icons.js';
 import '../tabs.js';
@@ -1036,26 +1036,6 @@ async function _loadHistoryDetail(date) {
     try {
         summaries[date] = (await get(`/api/matches/${encodeURIComponent(date)}/summary`)).message;
     } catch { /* Copy and Share fetch it again, and tell */ }
-}
-
-function copyToClipboard(text, onDone = () => notify(tr('common.copied'))) {
-    if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).then(onDone);
-        return;
-    }
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.cssText = 'position:fixed;opacity:0';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    try {
-        document.execCommand('copy');
-        onDone();
-    } catch (e) {
-        notify(tr('common.copy_failed'));
-    }
-    document.body.removeChild(ta);
 }
 
 // ── WINDOW BINDINGS ───────────────────────────────────────────────────────────
