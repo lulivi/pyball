@@ -46,8 +46,9 @@ it('claims a name, then joins and leaves the meetup', async () => {
     await flush();
     expect(requests.at(-1)).toEqual(['PUT /api/signup/claim', { player_id: 'p1' }]);
     expect(text()).toContain('Hola, Ana <b>');
-    expect(text()).toContain('30/12 20:00');
-    expect(text()).toContain('1 / 10 jugadores');
+    expect([...document.querySelectorAll('.header')].map(el => el.textContent))
+        .toEqual(['📅 Convocatoria: 30/12 20:00', '📍 Campo']);
+    expect(text()).toContain('Jugadores (1/10)');
 
     click('button', 'Apuntarme');
     await flush();

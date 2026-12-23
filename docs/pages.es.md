@@ -219,7 +219,8 @@ defecto.
   una cookie lo recuerda durante un año desde la última visita. Un nombre reclamado en un
   navegador sale en gris como "Ya reclamado" en los demás, que no pueden cogerlo ni cambiarlo.
   Quien no está en la lista pide al gestor que lo añada.
-- **La convocatoria:** su fecha, su ubicación y cuántos jugadores hay apuntados sobre su
+- **La convocatoria:** la cabecera de la convocatoria copiada (📅 su fecha, 📍 su ubicación) y
+  cuántos jugadores hay apuntados sobre su
   capacidad, con un solo botón, "Apuntarme" o "Borrarme". Un titular ve los nombres de todos
   los apuntados; un suplente, solo los de los suplentes. El nombre propio destaca en la lista. Si el jugador no puede apuntarse, la
   página dice por qué.

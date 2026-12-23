@@ -1,10 +1,10 @@
 // The signup page: a player claims their name once, then joins or leaves the active meetup.
 
 import { del, get, put } from '../api.js';
-import { formatDate, loadSettings } from '../dates.js';
+import { loadSettings } from '../dates.js';
 import { errorText } from '../errors.js';
 import { t, translatePage } from '../i18n.js';
-import { escHtml } from '../manage/views.js';
+import { buildMeetupHeader, escHtml } from '../manage/views.js';
 
 const app = document.getElementById('app');
 let page = null; // the last /api/signup reply
@@ -60,9 +60,11 @@ function buildSignup({ player, meetup }) {
 
 function buildMeetup({ id, date, location: place, count, capacity, regulars, substitutes, joined, refusal }, me) {
     const action = joined ? 'leave' : 'join';
+    // The header of the copied callup, its *bold* lines without the chat's asterisks.
+    const header = buildMeetupHeader(date, place).split('\n').map(line => line.replace(/\*(.*)\*$/, '$1'));
     return `<section class="card">
-      <p class="date">${escHtml(formatDate(date))}</p>
-      <p class="muted">${escHtml(place)} · ${escHtml(t('signup.players', { count, capacity }))}</p>
+      ${header.map(line => `<p class="header">${escHtml(line)}</p>`).join('')}
+      <p class="muted">${escHtml(t('signup.players', { count, capacity }))}</p>
       <p class="state${joined ? ' in' : ''}" role="status">${escHtml(t(joined ? 'signup.in' : 'signup.out'))}</p>
       ${refusal ? `<p>${escHtml(errorText(refusal))}</p>`
         : `<button class="main ${action}" data-${action}="${escHtml(id)}">${escHtml(t(`signup.${action}`))}</button>`}

@@ -435,7 +435,7 @@
   "signup.no_meetup": "Ahora no hay ninguna convocatoria. Vuelve cuando el gestor cree la próxima.",
   "signup.not_you": "¿No eres tú?",
   "signup.out": "No estás apuntado",
-  "signup.players": "{count} / {capacity} jugadores",
+  "signup.players": "Jugadores ({count}/{capacity})",
   "signup.regulars": "Titulares",
   "signup.substitutes": "Suplentes",
   "signup.title": "Apuntarse",
