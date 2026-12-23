@@ -14,6 +14,12 @@ round; a triangular has several, the third team waiting each time.
 **Signup**: the time during which players may join or leave a meetup, open until its teams
 are made.
 
+**Signup page** (_página de apuntarse_): the page where players join or leave the active
+meetup themselves, opened from one link the whole club shares.
+
+**Claim** (_nombre reclamado_): the tie between a player and the one browser that may join
+or leave for them on the signup page, until that browser releases it or a manager resets it.
+
 **Capacity**: how many players a meetup plays with. A new meetup starts at the club's
 default capacity and changes by hand, except that a substitute search falling back to the
 default capacity returns to it.

@@ -71,6 +71,8 @@ out of `config.toml` or overriding a value per-deployment without editing the fi
 | `data_dir` | Directory for JSON data files; a relative path starts from the folder holding `config.toml` | `data` |
 | `match_token` | Access token for `/match` only (optional, see [Access tokens](#6-access-tokens)) | *(empty)* |
 | `manage_token` | Access token for everything, including `/manage` (optional) | *(empty)* |
+| `signup_enabled` | `true` turns the signup page, `/signup`, on. The switch in `/manage` sets it. It needs `signup_token` and `manage_token`: the core refuses to start without them | `false` |
+| `signup_token` | Token of the signup link, kept while the page is off. `/manage` writes it | *(empty)* |
 | `icons_dir` | Custom PWA icons directory (optional); a relative path starts from the folder holding `config.toml` | *(empty)* |
 
 Available team colors: `white` `black` `red` `orange` `yellow` `green` `blue`
@@ -83,7 +85,7 @@ forum topic in the `DEPLOY_NOTIFY_TOKEN`, `DEPLOY_NOTIFY_CHAT_ID` and
 notifications.
 
 `/manage` edits the editable keys for you, in its Settings tab: every key above except
-`base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, `match_token` and `manage_token`; see
+`base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, `match_token`, `manage_token`, `signup_enabled` and `signup_token`; see
 [pages](pages.md#settings). Saving rewrites `config.toml`, keeps its comments and
 restarts the server with it.
 

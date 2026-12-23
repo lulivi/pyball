@@ -54,6 +54,15 @@ data_dir = "data"
 # Override with PYBALL_CORE_MANAGE_TOKEN
 # manage_token = ""
 
+# The /signup page, where players join or leave a meetup from one shared link.
+# Turn it on from /manage, which writes both keys; it needs manage_token.
+# Override with PYBALL_CORE_SIGNUP_ENABLED
+signup_enabled = false
+
+# The token of that link; "New link" in /manage replaces it
+# Override with PYBALL_CORE_SIGNUP_TOKEN
+# signup_token = ""
+
 # Override with PYBALL_CORE_ICONS_DIR
 icons_dir = ""
 

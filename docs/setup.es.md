@@ -75,6 +75,8 @@ despliegue sin editar el archivo.
 | `data_dir` | Directorio para los archivos de datos JSON; una ruta relativa parte de la carpeta de `config.toml` | `data` |
 | `match_token` | Token de acceso solo para `/match` (opcional, ver [Tokens de acceso](#6-tokens-de-acceso)) | *(vacío)* |
 | `manage_token` | Token de acceso para todo, incluyendo `/manage` (opcional) | *(vacío)* |
+| `signup_enabled` | `true` enciende la página de apuntarse, `/signup`. Lo cambia el interruptor de `/manage`. Necesita `signup_token` y `manage_token`: el núcleo se niega a arrancar sin ellos | `false` |
+| `signup_token` | Token del enlace para apuntarse, que se conserva con la página apagada. Lo escribe `/manage` | *(vacío)* |
 | `icons_dir` | Directorio de iconos PWA personalizados (opcional); una ruta relativa parte de la carpeta de `config.toml` | *(vacío)* |
 
 Colores de equipo disponibles: `white` `black` `red` `orange` `yellow` `green`
@@ -87,7 +89,7 @@ que [`alerts.telegram`](#pyballalertstelegram--alertas). Sin `DEPLOY_NOTIFY_TOKE
 envían notificaciones.
 
 `/manage` edita por ti las claves editables, en su pestaña Ajustes: todas las de arriba
-salvo `base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, `match_token` y `manage_token`; ver
+salvo `base_url`, `api_port`, `listen_address`, `data_dir`, `icons_dir`, `match_token`, `manage_token`, `signup_enabled` y `signup_token`; ver
 [páginas](pages.es.md#ajustes). Al guardar se reescribe `config.toml`, conservando sus
 comentarios, y el servidor se reinicia con él.
 
