@@ -53,6 +53,7 @@ it('claims a name, then joins and leaves the meetup', async () => {
     await flush();
     expect(text()).toContain('Estás dentro');
     expect(text()).toContain('Titulares (2)');
+    expect([...document.querySelectorAll('.me')].map(el => el.textContent)).toEqual(['Ana <b>Tú']);
     expect(document.activeElement.textContent).toBe('Borrarme');
 
     click('button', 'Borrarme');

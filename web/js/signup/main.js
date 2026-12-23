@@ -55,10 +55,10 @@ function buildNames(names) {
 function buildSignup({ player, meetup }) {
     return `<div class="head"><h1>${escHtml(t('signup.hello', { name: player.name }))}</h1>
       <button class="link" data-release>${escHtml(t('signup.not_you'))}</button></div>
-      ${meetup ? buildMeetup(meetup) : `<p class="card">${escHtml(t('signup.no_meetup'))}</p>`}`;
+      ${meetup ? buildMeetup(meetup, player.name) : `<p class="card">${escHtml(t('signup.no_meetup'))}</p>`}`;
 }
 
-function buildMeetup({ id, date, location: place, count, capacity, regulars, substitutes, joined, refusal }) {
+function buildMeetup({ id, date, location: place, count, capacity, regulars, substitutes, joined, refusal }, me) {
     const action = joined ? 'leave' : 'join';
     return `<section class="card">
       <p class="date">${escHtml(formatDate(date))}</p>
@@ -66,13 +66,16 @@ function buildMeetup({ id, date, location: place, count, capacity, regulars, sub
       <p class="state${joined ? ' in' : ''}" role="status">${escHtml(t(joined ? 'signup.in' : 'signup.out'))}</p>
       ${refusal ? `<p>${escHtml(errorText(refusal))}</p>`
         : `<button class="main ${action}" data-${action}="${escHtml(id)}">${escHtml(t(`signup.${action}`))}</button>`}
-      ${regulars ? buildList('signup.regulars', regulars) : ''}
-      ${buildList('signup.substitutes', substitutes)}
+      ${regulars ? buildList('signup.regulars', regulars, me) : ''}
+      ${buildList('signup.substitutes', substitutes, me)}
     </section>`;
 }
 
-function buildList(title, names) {
-    const rows = names.map(name => `<li>${escHtml(name)}</li>`).join('');
+// The `names` signed up, the player's own, `me`, standing out: no two players share a name.
+function buildList(title, names, me) {
+    const rows = names.map(name => (name === me
+        ? `<li class="player me"><span>${escHtml(name)}</span><small>${escHtml(t('signup.you'))}</small></li>`
+        : `<li class="player">${escHtml(name)}</li>`)).join('');
     return `<h2>${escHtml(t(title))} (${names.length})</h2>${rows ? `<ul>${rows}</ul>` : `<p class="muted">${escHtml(t('signup.empty'))}</p>`}`;
 }
 

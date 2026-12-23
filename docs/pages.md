@@ -203,7 +203,7 @@ The whole club opens it with one shared link. It is off by default.
   is not on the list asks the manager to add them.
 - **The meetup:** its date, location and how many players signed up out of its capacity, with
   one button, "Join" or "Leave". A regular sees the names of everyone signed up; a
-  substitute, only those of the substitutes. When the player cannot join, the page says why.
+  substitute, only those of the substitutes. The player's own name stands out in the list. When the player cannot join, the page says why.
 - **Not you?** releases the name, so the browser can pick another and anyone with the link can
   claim it.
 

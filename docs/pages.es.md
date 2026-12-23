@@ -221,7 +221,7 @@ defecto.
   Quien no está en la lista pide al gestor que lo añada.
 - **La convocatoria:** su fecha, su ubicación y cuántos jugadores hay apuntados sobre su
   capacidad, con un solo botón, "Apuntarme" o "Borrarme". Un titular ve los nombres de todos
-  los apuntados; un suplente, solo los de los suplentes. Si el jugador no puede apuntarse, la
+  los apuntados; un suplente, solo los de los suplentes. El nombre propio destaca en la lista. Si el jugador no puede apuntarse, la
   página dice por qué.
 - **¿No eres tú?** libera el nombre, para que el navegador elija otro y cualquiera con el
   enlace pueda reclamarlo.

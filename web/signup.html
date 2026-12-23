@@ -28,6 +28,10 @@
   .name { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 48px; margin-bottom: var(--space-2); padding: var(--space-2) var(--space-4); text-align: left; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius); overflow-wrap: anywhere; }
   .name:disabled { color: var(--text-muted); border-color: transparent; cursor: not-allowed; }
   .name small { flex: none; font-size: var(--fs-xs); }
+  /* As the player rows of /manage; the player's own in the blue of the active tab. */
+  .player { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 5px var(--space-2); margin-bottom: 3px; font-size: var(--fs-body); overflow-wrap: anywhere; }
+  .player.me { background: color-mix(in srgb, var(--primary) 30%, var(--bg)); border-color: var(--primary); font-weight: bold; }
+  .player.me small { flex: none; font-size: var(--fs-xs); color: var(--link); }
   .error { color: var(--red-text); }
   .error:empty { margin: 0; }
   button:disabled { cursor: not-allowed; }
