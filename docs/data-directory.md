@@ -22,6 +22,7 @@ pyball/
 ├── data/
 │   ├── players.json   # every player, regardless of meetup
 │   ├── legacy_stats.json   # optional — historical assists imported from before PyBall
+│   ├── signup_claims.json   # the names claimed on /signup, if any — see below
 │   ├── events.jsonl   # every event plugins can read — see below
 │   ├── meetups/
 │   │   ├── 20260415T2000.json
@@ -179,6 +180,21 @@ happened to a meetup, in order, kept forever so a plugin that was down can catch
 Back it up with the rest of `data/`. Deleting it loses the history plugins resume from,
 nothing else.
 
+## `data/signup_claims.json`
+
+The claims of the [signup page](pages.md#signup): which browser joins and leaves for each
+player. It exists once someone claims a name.
+
+```json
+[
+  { "player_id": "11111111-...", "claimed_at": "2026-12-23T18:02:11", "token": "9f2c..." }
+]
+```
+
+`token` is what the browser's cookie holds: whoever has it can join or leave for that player.
+A browser keeps its cookie for this server's address alone, so no export or backup holds this
+file and an import leaves it as it is.
+
 ## Message tables (optional)
 
 Every message people read comes from a `<locale>.json` table, a flat JSON object of keys
@@ -207,7 +223,7 @@ as its English name.
 
 `/manage` exports and imports `data/` as a `.zip` (see [docs/pages.md](pages.md#datos)). An
 import saves the current `data/` to `data/backups/<date>.zip` before replacing it; the folder
-is never part of an export. A zip holds `data/` and a `config.toml`; only the files above
+is never part of an export, nor is `signup_claims.json`, which an import leaves alone. A zip holds `data/` and a `config.toml`; only these
 (`players.json`, `legacy_stats.json`, `events.jsonl`, `meetups/`, `lang/` and `plugins/`) are
 accepted under `data/`.
 

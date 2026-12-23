@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "PyBall page API",
-    "description": "What the `/manage` and `/match` pages call. Unversioned and not part of the plugin contract: it changes with the pages. A route answers `401` without the page cookie of its scope.",
+    "description": "What the `/manage`, `/match` and `/signup` pages call. Unversioned and not part of the plugin contract: it changes with the pages. A route answers `401` without the page cookie of its scope.",
     "version": "0"
   },
   "paths": {
@@ -1826,6 +1826,304 @@
           }
         }
       }
+    },
+    "/api/signup": {
+      "get": {
+        "summary": "What the signup page shows this browser",
+        "description": "With no claim, the club's names; with one, its player and the active meetup.",
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neither the current link nor a claim",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The signup page is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signup/settings": {
+      "get": {
+        "summary": "Club settings, for the signup page",
+        "responses": {
+          "200": {
+            "description": "The settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neither the current link nor a claim",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The signup page is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signup/claim": {
+      "put": {
+        "summary": "Claim a player's name for this browser",
+        "description": "Sets the cookie of the claim, which opens the page even after the link changes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "player_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "player_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The page of the claimed player",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neither the current link nor a claim",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The signup page is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name is claimed, or this browser claimed another",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown player or invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Release the name this browser claimed",
+        "responses": {
+          "200": {
+            "description": "The page with no claim",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neither the current link nor a claim",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The signup page is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This browser claimed no name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signup/meetups/{meetup_id}": {
+      "parameters": [
+        {
+          "name": "meetup_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Join the active meetup",
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neither the current link nor a claim",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The signup page is off, or no such meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not the active meetup, signup closed, no substitute search for a substitute, or no name claimed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Leave the active meetup",
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neither the current link nor a claim",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The signup page is off, or no such meetup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not the active meetup, signup closed, not in it, or no name claimed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1884,6 +2182,11 @@
               "players_repeated",
               "query_empty",
               "signup_closed",
+              "signup_has_name",
+              "signup_meetup_changed",
+              "signup_name_claimed",
+              "signup_name_not_claimed",
+              "substitute_search_closed",
               "team_count_invalid",
               "team_sizes_unbalanced",
               "unauthorized",
@@ -2889,6 +3192,147 @@
           "is_own_goal"
         ],
         "unevaluatedProperties": false
+      },
+      "SignupOut": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "The player this browser claimed"
+          },
+          "names": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "claimed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "claimed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ],
+            "description": "The club's players, while this browser has claimed none"
+          },
+          "meetup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SignupMeetupOut"
+              }
+            ],
+            "description": "The active meetup, `null` when there is none or no name is claimed"
+          }
+        },
+        "required": [
+          "player",
+          "names",
+          "meetup"
+        ],
+        "additionalProperties": false
+      },
+      "SignupMeetupOut": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "capacity": {
+            "type": "integer"
+          },
+          "regulars": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "The names of the regulars signed up; `null` for a substitute"
+          },
+          "substitutes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of the substitutes signed up"
+          },
+          "joined": {
+            "type": "boolean"
+          },
+          "refusal": {
+            "enum": [
+              null,
+              "signup_closed",
+              "substitute_search_closed"
+            ],
+            "description": "Why the player can neither join nor, once in, leave"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "location",
+          "count",
+          "capacity",
+          "regulars",
+          "substitutes",
+          "joined",
+          "refusal"
+        ],
+        "additionalProperties": false
       }
     }
   }

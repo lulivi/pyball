@@ -1,0 +1,262 @@
+// Copyright (c) 2026 Luis Liñán
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+//! The signup page, where players join or leave the active meetup from one link the club
+//! shares: `/api/signup/*` and who may call it. A browser gets in with the link's token, or
+//! with the claim it made on a player's name, which outlives the link. While the page is off
+//! everything here answers 404.
+
+use axum::Json;
+use axum::body::Bytes;
+use axum::extract::{Path, State};
+use axum::http::{HeaderMap, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, put};
+use chrono::{Local, Timelike};
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+use crate::api::{ApiError, ApiState, json_object, same};
+use crate::data::{Claim, Group, IsoDateTime, Meetup, Player};
+use crate::meetups::page::{UNKNOWN_PLAYER, minute, text};
+use crate::meetups::{active_meetup, add_player, by_id, known_player, remove_player};
+use crate::pages::{cookie, set_cookie};
+use crate::players::name_order;
+use crate::web::page_settings;
+
+/// The cookie holding the token of the signup link.
+const LINK_COOKIE: &str = "pyball_signup_token";
+/// The cookie holding the token of the browser's claim.
+const CLAIM_COOKIE: &str = "pyball_signup_claim";
+
+/// The `/api/signup` routes.
+pub fn router(state: ApiState) -> axum::Router {
+    axum::Router::new()
+        .route("/api/signup", get(show))
+        .route("/api/signup/settings", get(settings))
+        .route("/api/signup/claim", put(claim).delete(release))
+        .route("/api/signup/meetups/{meetup_id}", put(join).delete(leave))
+        .with_state(state)
+}
+
+/// A new random token.
+fn new_token() -> String {
+    rand::random::<[u8; 32]>()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+/// The player the browser behind `headers` claimed, if any; a claim on a player who left the
+/// club is none.
+fn claimant(state: &ApiState, headers: &HeaderMap) -> Result<Option<Player>, ApiError> {
+    let Some(token) = cookie(headers, CLAIM_COOKIE) else {
+        return Ok(None);
+    };
+    let claims = state.data.claims()?;
+    let Some(claim) = claims.iter().find(|c| same(&c.token, token)) else {
+        return Ok(None);
+    };
+    let mut players = state.data.players()?.into_iter();
+    Ok(players.find(|p| p.id == claim.player_id))
+}
+
+/// Let in a browser with a claim, answering its player, or with the current link's token;
+/// 404 while the page is off, 401 for anyone else.
+fn admit(state: &ApiState, headers: &HeaderMap) -> Result<Option<Player>, ApiError> {
+    if !state.config.signup_enabled {
+        return Err(ApiError::new(StatusCode::NOT_FOUND, "not_found"));
+    }
+    let player = claimant(state, headers)?;
+    let link = cookie(headers, LINK_COOKIE);
+    if player.is_none() && !link.is_some_and(|t| same(t, &state.config.signup_token)) {
+        return Err(ApiError::new(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    Ok(player)
+}
+
+/// The player the browser claimed, or a 409 when it has claimed none.
+fn admit_player(state: &ApiState, headers: &HeaderMap) -> Result<Player, ApiError> {
+    admit(state, headers)?
+        .ok_or_else(|| ApiError::new(StatusCode::CONFLICT, "signup_name_not_claimed"))
+}
+
+/// The club's settings the page is drawn with, as `/api/settings` answers them.
+async fn settings(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, ApiError> {
+    admit(&state, &headers)?;
+    Ok(Json(page_settings(&state.config)))
+}
+
+/// What the browser sees: the names to claim, or its player and the active meetup.
+async fn show(State(state): State<ApiState>, headers: HeaderMap) -> Result<Json<Value>, ApiError> {
+    let player = admit(&state, &headers)?;
+    Ok(Json(view(&state, player.as_ref())?))
+}
+
+/// Claim a player's name for this browser, whose cookie it answers with; 409 when another
+/// claim holds the name, or this browser holds another name.
+async fn claim(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Response, ApiError> {
+    if admit(&state, &headers)?.is_some() {
+        return Err(ApiError::new(StatusCode::CONFLICT, "signup_has_name"));
+    }
+    let player = known_player(&state, &text(&json_object(&body)?, "player_id")?)?;
+    let token = new_token();
+    state.data.update_claims(|claims| {
+        if claims.iter().any(|c| c.player_id == player.id) {
+            return Err(ApiError::new(StatusCode::CONFLICT, "signup_name_claimed")
+                .with(json!({ "name": player.name })));
+        }
+        let now = Local::now().naive_local();
+        claims.push(Claim {
+            player_id: player.id,
+            claimed_at: IsoDateTime(now.with_nanosecond(0).unwrap_or(now)),
+            token: token.clone(),
+        });
+        Ok(())
+    })?;
+    let secure = state.config.base_url.starts_with("https://");
+    let cookie = set_cookie(CLAIM_COOKIE, &token, secure);
+    let body = Json(view(&state, Some(&player))?);
+    Ok(([(header::SET_COOKIE, cookie)], body).into_response())
+}
+
+/// Release the name this browser claimed. It gets the link's token, so it can claim another
+/// even if the link changed since.
+async fn release(State(state): State<ApiState>, headers: HeaderMap) -> Result<Response, ApiError> {
+    let player = admit_player(&state, &headers)?;
+    free(&state, player.id)?;
+    let secure = state.config.base_url.starts_with("https://");
+    let cookie = set_cookie(LINK_COOKIE, &state.config.signup_token, secure);
+    let body = Json(view(&state, None)?);
+    Ok(([(header::SET_COOKIE, cookie)], body).into_response())
+}
+
+/// Drop the claim on player `id`, if any.
+fn free(state: &ApiState, id: Uuid) -> Result<(), ApiError> {
+    state.data.update_claims(|claims| {
+        claims.retain(|c| c.player_id != id);
+        Ok(())
+    })
+}
+
+/// Join the active meetup.
+async fn join(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    Path(meetup_id): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    let player = admit_player(&state, &headers)?;
+    let _lock = state.data.lock_meetups();
+    let mut meetup = active_by_id(&state, &meetup_id)?;
+    if let Some(code) = refusal(&meetup, &player) {
+        return Err(ApiError::new(StatusCode::CONFLICT, code));
+    }
+    add_player(&state, &mut meetup, &player)?;
+    Ok(Json(view(&state, Some(&player))?))
+}
+
+/// Leave the active meetup.
+async fn leave(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    Path(meetup_id): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    let player = admit_player(&state, &headers)?;
+    let _lock = state.data.lock_meetups();
+    let mut meetup = active_by_id(&state, &meetup_id)?;
+    remove_player(&state, &mut meetup, &player)?;
+    Ok(Json(view(&state, Some(&player))?))
+}
+
+/// The meetup `meetup_id`, or a 409 when it is no longer the active one, so a page left open
+/// never signs its player up for another meetup.
+fn active_by_id(state: &ApiState, meetup_id: &str) -> Result<Meetup, ApiError> {
+    let meetup = by_id(state, meetup_id)?;
+    match active_meetup(state.data.meetups()?) {
+        Some(active) if active.id == meetup.id => Ok(meetup),
+        _ => Err(ApiError::new(StatusCode::CONFLICT, "signup_meetup_changed")),
+    }
+}
+
+/// Why `player` cannot join `meetup`, or leave it once in, as on the callup: signup is over,
+/// or a substitute would join with no substitute search open.
+fn refusal(meetup: &Meetup, player: &Player) -> Option<&'static str> {
+    let joining = !meetup.players.contains(&player.id);
+    if !meetup.signup_open() {
+        Some("signup_closed")
+    } else if joining && player.group == Group::Substitute && !meetup.substitute_search {
+        Some("substitute_search_closed")
+    } else {
+        None
+    }
+}
+
+/// The page of a browser that claimed `player`: the active meetup; or, with no claim, the
+/// club's names, whether each is claimed, and nothing about the meetup.
+fn view(state: &ApiState, player: Option<&Player>) -> Result<Value, ApiError> {
+    let mut players = state.data.players()?;
+    players.sort_by_key(|p| name_order(&p.name));
+    let Some(player) = player else {
+        let claims = state.data.claims()?;
+        let names: Vec<Value> = players
+            .iter()
+            .map(|p| {
+                let claimed = claims.iter().any(|c| c.player_id == p.id);
+                json!({ "id": p.id, "name": p.name, "claimed": claimed })
+            })
+            .collect();
+        return Ok(json!({ "player": null, "names": names, "meetup": null }));
+    };
+    let meetup = active_meetup(state.data.meetups()?).map(|m| meetup_view(&m, player, &players));
+    Ok(json!({
+        "player": { "id": player.id, "name": player.name }, "names": null, "meetup": meetup,
+    }))
+}
+
+/// `meetup` as `player` sees it, names in the order of `players`: a substitute sees how many
+/// signed up, but only the names of the substitutes.
+fn meetup_view(meetup: &Meetup, player: &Player, players: &[Player]) -> Value {
+    let named = |group: Group| -> Vec<&str> {
+        let signed_up = players
+            .iter()
+            .filter(|p| p.group == group && meetup.players.contains(&p.id));
+        signed_up.map(|p| p.name.as_str()).collect()
+    };
+    let regulars = (player.group == Group::Regular).then(|| {
+        let gone = meetup.players.iter();
+        let gone = gone.filter(|id| !players.iter().any(|p| p.id == **id));
+        let mut names = named(Group::Regular);
+        names.extend(gone.map(|_| UNKNOWN_PLAYER));
+        names
+    });
+    json!({
+        "id": meetup.id, "date": minute(meetup.date.0), "location": meetup.location,
+        "count": meetup.players.len(), "capacity": meetup.capacity,
+        "regulars": regulars, "substitutes": named(Group::Substitute),
+        "joined": meetup.players.contains(&player.id), "refusal": refusal(meetup, player),
+    })
+}

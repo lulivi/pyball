@@ -36,7 +36,7 @@ use zip::write::SimpleFileOptions;
 use zip::{ZipArchive, ZipWriter};
 
 use crate::config::{EDITABLE_CORE, plugin_key_editable};
-use crate::data::{LegacyStats, Player, parse_meetup};
+use crate::data::{LegacyStats, Player, SIGNUP_CLAIMS, parse_meetup};
 
 /// The most bytes a zip may hold once unpacked, so a small zip cannot fill the disk.
 pub const MAX_UNPACKED: u64 = 512 * 1024 * 1024;
@@ -172,7 +172,8 @@ pub fn read(bytes: &[u8]) -> Result<Unpacked, ArchiveError> {
 }
 
 /// Replace every file of `data` with `unpacked`, after saving the current ones to
-/// `data/backups/<date>.zip`; the folders `backups` and `.import` themselves stay. The new
+/// `data/backups/<date>.zip`; the folders `backups` and `.import` themselves and the claims
+/// of the signup page stay. The new
 /// files are written beside the old ones first, so a failure before the swap changes nothing.
 pub fn replace(data: &Path, unpacked: &Unpacked) -> Result<PathBuf, ArchiveError> {
     let backup = save_backup(data)?;
@@ -186,7 +187,7 @@ pub fn replace(data: &Path, unpacked: &Unpacked) -> Result<PathBuf, ArchiveError
     for entry in std::fs::read_dir(data)? {
         let entry = entry?;
         let name = entry.file_name();
-        if name == BACKUPS || name == STAGING {
+        if name == BACKUPS || name == STAGING || holds_claims(&name.to_string_lossy()) {
             continue;
         }
         if entry.file_type()?.is_dir() {
@@ -227,7 +228,8 @@ fn save_backup(data: &Path) -> Result<PathBuf, ArchiveError> {
 }
 
 /// Every file under `data`, with its `/`-separated path relative to it, leaving out the
-/// backups and the staging folder when `skip` is set.
+/// backups and the staging folder when `skip` is set, and the claims of the signup page
+/// always.
 fn list(data: &Path, skip: bool) -> Result<Vec<(PathBuf, String)>, ArchiveError> {
     let mut files = vec![];
     let mut pending = vec![data.to_owned()];
@@ -244,6 +246,9 @@ fn list(data: &Path, skip: bool) -> Result<Vec<(PathBuf, String)>, ArchiveError>
             {
                 continue;
             }
+            if dir == data && holds_claims(&relative.to_string_lossy()) {
+                continue;
+            }
             if path.is_dir() {
                 pending.push(path);
             } else if path.is_file() {
@@ -258,6 +263,12 @@ fn list(data: &Path, skip: bool) -> Result<Vec<(PathBuf, String)>, ArchiveError>
     }
     files.sort_by(|a, b| a.1.cmp(&b.1));
     Ok(files)
+}
+
+/// Whether the file `name` of `data/` holds claims of the signup page: their file, or what a
+/// crash left of writing it.
+fn holds_claims(name: &str) -> bool {
+    name.starts_with(SIGNUP_CLAIMS)
 }
 
 /// Whether `path`, below `data/`, is somewhere the core keeps files.
@@ -594,5 +605,18 @@ bot_token = "t"
         let old = names(&std::fs::read(backup).unwrap());
         assert!(old.contains(&"data/meetups/20260101T2000.json".to_owned()));
         assert!(!old.iter().any(|n| n.contains("backups")));
+    }
+
+    #[test]
+    fn the_claims_of_the_signup_page_stay_on_their_server() {
+        let dir = data();
+        let claims = dir.path().join(SIGNUP_CLAIMS);
+        std::fs::write(&claims, "[]").unwrap();
+        let zip = export(dir.path(), "", true).unwrap();
+        assert!(!names(&zip).iter().any(|n| n.contains(SIGNUP_CLAIMS)));
+        replace(dir.path(), &read(&zip).unwrap()).unwrap();
+        assert_eq!(std::fs::read_to_string(claims).unwrap(), "[]");
+        let foreign = zip_of(&[("data/signup_claims.json", "[]")]);
+        assert_eq!(read(&foreign).unwrap_err().code, "unexpected_file");
     }
 }

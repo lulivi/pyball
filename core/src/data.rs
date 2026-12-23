@@ -34,6 +34,10 @@ use serde::{Deserialize, Serialize, Serializer};
 use serde_json::Value;
 use uuid::Uuid;
 
+/// The file of `data/` holding the claims of the signup page. Their cookies belong to this
+/// server's address, so exports leave it out and imports keep it.
+pub const SIGNUP_CLAIMS: &str = "signup_claims.json";
+
 /// The `data/` folder of a workspace.
 #[derive(Debug, Clone)]
 pub struct DataDir {
@@ -45,6 +49,19 @@ pub struct DataDir {
     players_lock: Arc<Mutex<()>>,
     /// Held across each change of `meetups/`, so no update is lost.
     meetups_lock: Arc<Mutex<()>>,
+    /// Held across each read-modify-write of `signup_claims.json`, so no claim is lost.
+    claims_lock: Arc<Mutex<()>>,
+}
+
+/// One entry of `signup_claims.json`: the browser that joins and leaves for a player.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Claim {
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
+    pub player_id: Uuid,
+    #[allow(missing_docs, clippy::missing_docs_in_private_items)]
+    pub claimed_at: IsoDateTime,
+    /// The token in the browser's cookie.
+    pub token: String,
 }
 
 /// One entry of `players.json`.
@@ -221,6 +238,7 @@ impl DataDir {
             default_capacity,
             players_lock: Arc::default(),
             meetups_lock: Arc::default(),
+            claims_lock: Arc::default(),
         }
     }
 
@@ -262,6 +280,28 @@ impl DataDir {
         let mut players = self.players()?;
         let result = change(&mut players)?;
         self.save_players(&players)?;
+        Ok(result)
+    }
+
+    /// Every claim of the signup page; none when `signup_claims.json` doesn't exist yet.
+    pub fn claims(&self) -> Result<Vec<Claim>, DataError> {
+        let path = self.root.join(SIGNUP_CLAIMS);
+        if !path.exists() {
+            return Ok(vec![]);
+        }
+        read(&path)
+    }
+
+    /// Run `change` on every claim and save them if it succeeds, with no other update of
+    /// `signup_claims.json` in between.
+    pub fn update_claims<T, E: From<DataError>>(
+        &self,
+        change: impl FnOnce(&mut Vec<Claim>) -> Result<T, E>,
+    ) -> Result<T, E> {
+        let _guard = self.claims_lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut claims = self.claims()?;
+        let result = change(&mut claims)?;
+        write(&self.root.join(SIGNUP_CLAIMS), &claims)?;
         Ok(result)
     }
 

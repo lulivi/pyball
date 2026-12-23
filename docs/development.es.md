@@ -174,12 +174,13 @@ con `rustup component add llvm-tools` y `cargo install --locked cargo-llvm-cov c
 [ADR 0001](adr/0001-rust-core-behind-contract-suite.es.md)):
 
 - `config.rs` carga `config.toml`, con sus valores por defecto y variables de entorno.
-- `data.rs` lee y escribe `players.json`, `meetups/*.json` y `legacy_stats.json`, cada
+- `data.rs` lee y escribe `players.json`, `meetups/*.json`, `legacy_stats.json` y `signup_claims.json`, cada
   actualización de `players.json` bajo un cerrojo y cada cambio de `meetups/` bajo otro,
   que dura hasta registrar su evento; `events.rs` es `events.jsonl` y sus suscriptores en
   vivo.
 - `api.rs` es `/api/v1`, sus scopes de bearer y el token aleatorio de cada plugin;
-  `pages.rs` los tokens de las páginas `/manage` y `/match`; `web.rs` sirve `web/`,
+  `pages.rs` los tokens de las páginas `/manage` y `/match`; `signup.rs` la página de
+  apuntarse, su API y quién entra, por el enlace compartido o por un nombre reclamado; `web.rs` sirve `web/`,
   incluido en el binario, los manifiestos y `/api/settings`, los ajustes del club con los
   que las páginas escriben las fechas y rellenan un partido nuevo, y los idiomas de los que `web/lang/` y `data/lang/web/` tienen mensajes; `server.rs` los conecta y sirve hasta que se le
   pide parar.

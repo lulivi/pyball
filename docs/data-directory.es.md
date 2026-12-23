@@ -23,6 +23,7 @@ pyball/
 ├── data/
 │   ├── players.json   # todos los jugadores, independientemente del partido
 │   ├── legacy_stats.json   # opcional — asistencias históricas de antes de usar PyBall
+│   ├── signup_claims.json   # los nombres reclamados en /signup, si hay — ver más abajo
 │   ├── events.jsonl   # todos los eventos que leen los plugins — ver más abajo
 │   ├── meetups/
 │   │   ├── 20260415T2000.json
@@ -187,6 +188,21 @@ estuvo caído pueda ponerse al día.
 Haz copia de seguridad junto con el resto de `data/`. Borrarlo solo pierde el historial
 desde el que continúan los plugins.
 
+## `data/signup_claims.json`
+
+Los nombres reclamados en la [página de apuntarse](pages.es.md#signup): qué navegador apunta y
+borra a cada jugador. Existe desde que alguien reclama un nombre.
+
+```json
+[
+  { "player_id": "11111111-...", "claimed_at": "2026-12-23T18:02:11", "token": "9f2c..." }
+]
+```
+
+`token` es lo que guarda la cookie del navegador: quien lo tenga puede apuntar o borrar a ese
+jugador. Un navegador guarda su cookie solo para la dirección de este servidor, así que
+ninguna exportación ni copia de seguridad lleva este archivo y una importación lo deja como está.
+
 ## Tablas de mensajes (opcional)
 
 Todo mensaje que lee la gente sale de una tabla `<locale>.json`, un objeto JSON plano de
@@ -216,8 +232,9 @@ consumidor los muestra desde una clave `color.<nombre>` (`color.white` es `blanc
 
 `/manage` exporta e importa `data/` como un `.zip` (ver [docs/pages.es.md](pages.es.md#datos)).
 Una importación guarda el `data/` actual en `data/backups/<fecha>.zip` antes de reemplazarlo;
-esa carpeta nunca forma parte de una exportación. Un zip contiene `data/` y un `config.toml`;
-bajo `data/` solo se aceptan los archivos de arriba (`players.json`, `legacy_stats.json`,
+esa carpeta nunca forma parte de una exportación, ni tampoco `signup_claims.json`, que una
+importación no toca. Un zip contiene `data/` y un `config.toml`;
+bajo `data/` solo se aceptan estos (`players.json`, `legacy_stats.json`,
 `events.jsonl`, `meetups/`, `lang/` y `plugins/`).
 
 ## `data/legacy_stats.json` (opcional)

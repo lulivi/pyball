@@ -268,6 +268,28 @@ pub fn close_search_of(state: &ApiState, meetup: &mut Meetup) -> Result<(), ApiE
     Ok(())
 }
 
+/// Add `player` to `meetup`, save it and record `player.joined`; nothing happens if they are
+/// already in.
+pub fn add_player(state: &ApiState, meetup: &mut Meetup, player: &Player) -> Result<(), ApiError> {
+    if meetup.players.contains(&player.id) {
+        return Ok(());
+    }
+    meetup.join(player.id)?;
+    state.data.save_meetup(meetup)?;
+    record(state, "player.joined", meetup, roster_change(player))
+}
+
+/// Remove `player` from `meetup`, save it and record `player.left`.
+pub fn remove_player(
+    state: &ApiState,
+    meetup: &mut Meetup,
+    player: &Player,
+) -> Result<(), ApiError> {
+    meetup.leave(player.id, state.config.meetup_capacity)?;
+    state.data.save_meetup(meetup)?;
+    record(state, "player.left", meetup, roster_change(player))
+}
+
 /// The `/api/v1` shape of `meetup`, a `MeetupOut`: its i-th team wears the club's i-th
 /// color.
 pub fn meetup_out(meetup: &Meetup, config: &Config) -> Value {
@@ -410,12 +432,7 @@ async fn join(
     let _lock = state.data.lock_meetups();
     let mut meetup = by_id(&state, &meetup_id)?;
     let player = known_player(&state, &player_id)?;
-    if meetup.players.contains(&player.id) {
-        return Ok(Json(out(&state, &meetup)));
-    }
-    meetup.join(player.id).map_err(ApiError::from)?;
-    state.data.save_meetup(&meetup)?;
-    record(&state, "player.joined", &meetup, roster_change(&player))?;
+    add_player(&state, &mut meetup, &player)?;
     Ok(Json(out(&state, &meetup)))
 }
 
@@ -429,11 +446,7 @@ async fn leave(
     let _lock = state.data.lock_meetups();
     let mut meetup = by_id(&state, &meetup_id)?;
     let player = known_player(&state, &player_id)?;
-    meetup
-        .leave(player.id, state.config.meetup_capacity)
-        .map_err(ApiError::from)?;
-    state.data.save_meetup(&meetup)?;
-    record(&state, "player.left", &meetup, roster_change(&player))?;
+    remove_player(&state, &mut meetup, &player)?;
     Ok(Json(out(&state, &meetup)))
 }
 

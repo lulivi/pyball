@@ -203,6 +203,18 @@ impl Core {
     /// token's cookie and an optional JSON body, and check the reply against its schema.
     pub fn page(&self, method: &str, path: &str, body: Option<Value>) -> Reply {
         let cookie = format!("pyball_manage_token={}", self.token);
+        self.page_with_cookie(method, path, &cookie, body).0
+    }
+
+    /// Call `path` of the page API like [`Core::page`], with `cookie` as its `Cookie` header;
+    /// the `name=value` of the cookie the reply sets, if any, comes along.
+    pub fn page_with_cookie(
+        &self,
+        method: &str,
+        path: &str,
+        cookie: &str,
+        body: Option<Value>,
+    ) -> (Reply, Option<String>) {
         let mut request = self
             .page_request(method, path)
             .header(reqwest::header::COOKIE, cookie);
@@ -211,10 +223,12 @@ impl Core {
         }
         let response = request.send().expect("request failed");
         let status = response.status().as_u16();
+        let set = response.headers().get(reqwest::header::SET_COOKIE);
+        let set = set.map(|v| v.to_str().unwrap().split(';').next().unwrap().to_owned());
         let json = response.json().unwrap_or(Value::Null);
         let template = PAGE_API.template(path.split('?').next().unwrap());
         PAGE_API.check(method, template, status, &json);
-        Reply { status, json }
+        (Reply { status, json }, set)
     }
 
     /// A raw request to `path` of the page API, with no credentials.

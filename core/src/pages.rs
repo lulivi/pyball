@@ -20,12 +20,12 @@
 
 //! The page tokens: `match_token` opens `/match` and the two match API routes,
 //! `manage_token` everything. A token arrives once as `?token=`, which sets its cookie and
-//! redirects to the clean URL; the cookie carries it from then on. Static assets and the
-//! plugin API (which checks bearers itself) are never gated, and with both tokens empty
-//! nothing is.
+//! redirects to the clean URL; the cookie carries it from then on. Static assets, the
+//! plugin API (which checks bearers itself) and the signup page (which checks its own link
+//! and claims, [`crate::signup`]) are never gated, and with both tokens empty nothing is.
 
 use axum::extract::{Request, State};
-use axum::http::{HeaderMap, Method, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 
@@ -33,15 +33,24 @@ use crate::api::{ApiError, same};
 use crate::messages::Messages;
 
 /// The paths open without a token.
-const PUBLIC_PATHS: [&str; 5] = [
+const PUBLIC_PATHS: [&str; 7] = [
     "/",
+    "/signup",
+    "/api/signup",
     "/favicon.ico",
     "/sw.js",
     "/manifest-match.json",
     "/manifest-manage.json",
 ];
 /// The path prefixes open without a page token.
-const PUBLIC_PREFIXES: [&str; 5] = ["/css/", "/icons/", "/js/", "/lang/", "/api/v1/"];
+const PUBLIC_PREFIXES: [&str; 6] = [
+    "/css/",
+    "/icons/",
+    "/js/",
+    "/lang/",
+    "/api/v1/",
+    "/api/signup/",
+];
 /// The page API routes the match token opens; a `{...}` segment matches any segment.
 const MATCH_API_ROUTES: [(Method, &str); 3] = [
     (Method::GET, "/api/settings"),
@@ -97,16 +106,12 @@ pub async fn check(State(tokens): State<PageTokens>, request: Request, next: Nex
         } else {
             format!("{path}?{}", serde_urlencoded::to_string(rest).unwrap())
         };
-        let secure = if tokens.secure { "; Secure" } else { "" };
-        let cookie = format!(
-            "{}={token}; HttpOnly; Max-Age=31536000; Path=/; SameSite=lax{secure}",
-            cookie_name(scope)
-        );
         let mut response = Redirect::to(&clean).into_response();
         *response.status_mut() = StatusCode::FOUND;
-        response
-            .headers_mut()
-            .insert(header::SET_COOKIE, cookie.parse().unwrap());
+        response.headers_mut().insert(
+            header::SET_COOKIE,
+            set_cookie(cookie_name(scope), token, tokens.secure),
+        );
         return response;
     }
     let [manage, matched] = [Scope::Manage, Scope::Match].map(|scope| {
@@ -170,8 +175,17 @@ fn cookie_name(scope: Scope) -> &'static str {
     }
 }
 
+/// The `Set-Cookie` value keeping `value`, a token, as cookie `name` for a year, sent only
+/// over `https://` when `secure`.
+pub fn set_cookie(name: &str, value: &str, secure: bool) -> HeaderValue {
+    let secure = if secure { "; Secure" } else { "" };
+    format!("{name}={value}; HttpOnly; Max-Age=31536000; Path=/; SameSite=lax{secure}")
+        .parse()
+        .expect("a token is a valid cookie value")
+}
+
 /// The value of cookie `name`, if the request sent it.
-fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+pub fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers
         .get_all(header::COOKIE)
         .iter()

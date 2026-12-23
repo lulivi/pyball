@@ -98,7 +98,7 @@ says why.
 
 The "Backup" card holds export and import.
 **Export** downloads a `.zip` with `data/`
-(plugin state included, `data/backups/` left out) and the club's keys of `config.toml`:
+(plugin state included, `data/backups/` and the claims of the signup page left out) and the club's keys of `config.toml`:
 never a token, `base_url`, a port, an alert, or a plugin's `command` or `scopes`. A comment on
 top says so, and each key left out stays as a blank commented line (`# manage_token = ""`)
 in its table, so nothing starts with it.
@@ -107,7 +107,7 @@ confirmation first, because the file holds tokens and commands: treat it like a 
 is for restoring a whole server by hand, not through import.
 
 **Import** takes a `.zip` and, after a confirmation, replaces `data/` entirely, with no
-merging: the current `data/` is first saved as a `.zip` in `data/backups/`, the events are
+merging, but for the claims of the signup page, which stay: the current `data/` is first saved as a `.zip` in `data/backups/`, the events are
 read again and the plugins restart. The zip is checked before anything is replaced: a path
 outside `data/`, an unexpected file or a JSON file PyBall cannot read refuses it and leaves
 `data/` untouched.

@@ -331,7 +331,7 @@ async fn close_search(
 }
 
 /// The name a roster or team shows for a player no longer in `players.json`.
-const UNKNOWN_PLAYER: &str = "(desconocido)";
+pub const UNKNOWN_PLAYER: &str = "(desconocido)";
 
 /// The active meetup, as the page API answers it.
 pub fn active_reply(state: &ApiState) -> Result<Json<Value>, ApiError> {
