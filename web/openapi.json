@@ -2124,6 +2124,152 @@
           }
         }
       }
+    },
+    "/api/signup-page": {
+      "get": {
+        "summary": "The signup page, as its manager sees it",
+        "responses": {
+          "200": {
+            "description": "The signup page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupPageOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Turn the signup page on or off",
+        "description": "The link and the claims stay. The server reloads right after the answer.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The signup page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Pinned by a variable, invalid body, or no `manage_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`config.toml` cannot be written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signup-page/link": {
+      "post": {
+        "summary": "Replace the signup link",
+        "description": "The old link stops working and the claims stay. The server reloads right after the answer.",
+        "responses": {
+          "200": {
+            "description": "The signup page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Pinned by a variable, invalid body, or no `manage_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`config.toml` cannot be written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signup-page/claims/{player_id}": {
+      "parameters": [
+        {
+          "name": "player_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "delete": {
+        "summary": "Free a claimed name",
+        "responses": {
+          "200": {
+            "description": "The signup page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown player",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2186,6 +2332,7 @@
               "signup_meetup_changed",
               "signup_name_claimed",
               "signup_name_not_claimed",
+              "signup_needs_manage_token",
               "substitute_search_closed",
               "team_count_invalid",
               "team_sizes_unbalanced",
@@ -3331,6 +3478,68 @@
           "substitutes",
           "joined",
           "refusal"
+        ],
+        "additionalProperties": false
+      },
+      "SignupPageOut": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The link to share, `null` while the page is off"
+          },
+          "local": {
+            "type": "boolean",
+            "description": "Whether `base_url` points to this machine, so no other device opens the link"
+          },
+          "manage_token": {
+            "type": "boolean",
+            "description": "Whether `manage_token` is set, which the page needs"
+          },
+          "pinned": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The `PYBALL_*` variables that pin its keys"
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "player_id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "claimed_at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "player_id",
+                "name",
+                "claimed_at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "url",
+          "local",
+          "manage_token",
+          "pinned",
+          "claims"
         ],
         "additionalProperties": false
       }

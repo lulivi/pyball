@@ -72,7 +72,7 @@ Telegram bot.
 
 ### Settings
 
-The club's settings, then backup and moving a club, with no shell access.
+The club's settings, the signup page, then backup and moving a club, with no shell access.
 
 **Settings** edit `config.toml` from the page, in cards: "Club" (`name`), "Default
 meetup" (`default_week_day`, `default_hour`, `location`, and `meetup_capacity` with − and +
@@ -95,6 +95,21 @@ tokens, since `command` would let whoever holds the token run programs on the se
 The server restarts right after answering; if that restart fails, the file is put back and the
 log says why. If `config.toml` cannot be written (a read-only mount, a file another user owns), the page
 says why.
+
+The "Signup page" card turns [`/signup`](#signup) on and off, on its own and right away: like a
+save, it restarts the listener and every plugin.
+
+- **The switch** needs `manage_token` set in `config.toml`: without it, whoever got the link
+  could open `/manage` too. A `PYBALL_CORE_SIGNUP_*` variable locks it.
+- **The link** shows while the page is on, with "Copy link", to post in the group chat. Turning
+  the page off and on again keeps it. **New link** replaces it: the old one stops working, and
+  players who already claimed their name keep getting in, even from the old link. The card
+  warns when `base_url` points to this machine, as no other device would open the link.
+- **Claimed names** lists who claimed theirs and when. **Reset** frees a name for the real
+  player to claim. If someone took a name that isn't theirs, use **New link** as well and send
+  it only to the club, or they can claim it again.
+
+The Android app has no such card, as other devices cannot reach its server.
 
 The "Backup" card holds export and import.
 **Export** downloads a `.zip` with `data/`

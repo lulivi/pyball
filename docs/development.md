@@ -143,7 +143,7 @@ through `/api/v1`, the page API `/api/*` that `/manage` and `/match` call, and i
   `openapi.json` and the event stream over a given log),
   `players`, `meetups`, `teams`, `matches`, `stats`, `events`, `plugins` (starting,
   restarting and stopping the declared plugins, and their tokens), `alerts` (posts to a
-  stand-in Bot API, `FakeTelegram`) and
+  stand-in Bot API, `FakeTelegram`), `signup` (the signup page, its link and its claims) and
   `pages` (the health check `/`, `/match`, `/manage`, the service worker, the manifests
   and the files of `web/`, the icons overridden by `icons_dir`).
 

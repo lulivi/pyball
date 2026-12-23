@@ -85,3 +85,24 @@ export function showUndo(message, onUndo) {
     document.body.appendChild(toast);
     return () => toast.remove();
 }
+
+// Copy `text`, then run `onDone`, which tells so unless given.
+export function copyToClipboard(text, onDone = () => notify(t('common.copied'))) {
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(onDone);
+        return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+        document.execCommand('copy');
+        onDone();
+    } catch (e) {
+        notify(t('common.copy_failed'));
+    }
+    document.body.removeChild(ta);
+}

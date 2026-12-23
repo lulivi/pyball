@@ -20,7 +20,7 @@
 
 //! The signup page: `/api/signup/*`, opened by the shared link or by a claim on a name.
 
-use crate::harness::{Core, Reply, assert_error, player};
+use crate::harness::{Core, Reply, assert_error, player, wait_until};
 use serde_json::{Value, json};
 
 /// The cookie the shared link leaves.
@@ -270,4 +270,66 @@ fn a_deleted_player_s_claim_opens_nothing() {
     let mine = claim(&core, 1);
     core.page("DELETE", &format!("/api/players/{}", player(1)), None);
     assert_error(&show(&core, &mine), 401, "unauthorized", json!({}));
+}
+
+#[test]
+fn the_manager_turns_the_page_on_and_replaces_its_link_keeping_the_claims() {
+    let core = Core::start();
+    let page = core.page("GET", "/api/signup-page", None).json;
+    assert_eq!(
+        (&page["enabled"], &page["url"]),
+        (&json!(false), &Value::Null)
+    );
+    let turn = |on: bool| core.page("PUT", "/api/signup-page", Some(json!({ "enabled": on })));
+    let url = turn(true).json["url"].as_str().unwrap().to_owned();
+    let cookie = |url: &str| {
+        format!(
+            "pyball_signup_token={}",
+            url.split_once("token=").unwrap().1
+        )
+    };
+    let opens = |cookie: &str| open(&core, "/signup", cookie).0;
+    // The reload swaps servers, so a request may fail in between.
+    let reached = |cookie: &str, status: u16| {
+        let client = reqwest::blocking::Client::new();
+        let url = format!("{}/signup", core.api_url().trim_end_matches("/api/v1"));
+        wait_until("the reload", 20, || {
+            let reply = client.get(&url).header("cookie", cookie).send();
+            reply.is_ok_and(|r| r.status().as_u16() == status)
+        });
+    };
+    reached(&cookie(&url), 200);
+    let mine = try_claim(&core, 1, &cookie(&url)).1.unwrap();
+
+    let renewed = core.page("POST", "/api/signup-page/link", None).json;
+    assert_eq!(renewed["claims"][0]["name"], "Álvaro");
+    let new = renewed["url"].as_str().unwrap().to_owned();
+    assert_ne!(new, url);
+    reached(&cookie(&new), 200);
+    assert_eq!((opens(&cookie(&url)), opens(&mine)), (401, 200));
+
+    turn(false);
+    reached(&mine, 404);
+    assert_eq!(turn(true).json["url"], new, "off and on keeps the link");
+    reached(&mine, 200);
+}
+
+#[test]
+fn the_manager_frees_a_name_for_the_real_player() {
+    let core = start();
+    let thief = claim(&core, 1);
+    let path = format!("/api/signup-page/claims/{}", player(1));
+    assert_eq!(core.page("DELETE", &path, None).json["claims"], json!([]));
+    assert_error(&show(&core, &thief), 401, "unauthorized", json!({}));
+    claim(&core, 1);
+
+    let request = core.page_request("DELETE", &path).header("cookie", LINK);
+    assert_eq!(request.send().unwrap().status(), 401, "only the manager");
+    let pinned = core.page("PUT", "/api/signup-page", Some(json!({ "enabled": false })));
+    assert_error(
+        &pinned,
+        422,
+        "pinned_key",
+        json!({ "key": "signup_enabled" }),
+    );
 }

@@ -19,9 +19,9 @@
 // SOFTWARE.
 
 //! The signup page, where players join or leave the active meetup from one link the club
-//! shares: `/signup`, `/api/signup/*` and who may call it. A browser gets in with the link's token, or
-//! with the claim it made on a player's name, which outlives the link. While the page is off
-//! everything here answers 404.
+//! shares: `/signup`, `/api/signup/*` and who may call it. A browser gets in with the link's
+//! token, or with the claim it made on a player's name, which outlives the link. While the
+//! page is off everything there answers 404. `/api/signup-page/*` is the manager's side, for `/manage`.
 
 use std::collections::HashMap;
 
@@ -30,17 +30,19 @@ use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{Html, IntoResponse, Response};
-use axum::routing::{get, put};
+use axum::routing::{delete, get, post, put};
 use chrono::{Local, Timelike};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::api::{ApiError, ApiState, json_object, same};
+use crate::api::{ApiError, ApiState, json_object, missing, random_token, same};
+use crate::config::Config;
 use crate::data::{Claim, Group, IsoDateTime, Meetup, Player};
-use crate::meetups::page::{UNKNOWN_PLAYER, minute, text};
+use crate::meetups::page::{UNKNOWN_PLAYER, is_local, minute, text};
 use crate::meetups::{active_meetup, add_player, by_id, known_player, remove_player};
 use crate::pages::{cookie, set_cookie};
 use crate::players::name_order;
+use crate::settings::{signup_pins, store_signup};
 use crate::web::{embedded, page_settings};
 
 /// The cookie holding the token of the signup link.
@@ -48,7 +50,7 @@ const LINK_COOKIE: &str = "pyball_signup_token";
 /// The cookie holding the token of the browser's claim.
 const CLAIM_COOKIE: &str = "pyball_signup_claim";
 
-/// The `/api/signup` routes.
+/// The routes of the signup page, its API and its manager's side.
 pub fn router(state: ApiState) -> axum::Router {
     axum::Router::new()
         .route("/signup", get(open))
@@ -56,21 +58,66 @@ pub fn router(state: ApiState) -> axum::Router {
         .route("/api/signup/settings", get(settings))
         .route("/api/signup/claim", put(claim).delete(release))
         .route("/api/signup/meetups/{meetup_id}", put(join).delete(leave))
+        .route("/api/signup-page", get(manage).put(turn))
+        .route("/api/signup-page/link", post(new_link))
+        .route("/api/signup-page/claims/{player_id}", delete(reset))
         .with_state(state)
 }
 
-/// A new random token.
-fn new_token() -> String {
-    rand::random::<[u8; 32]>()
+/// What `/manage` shows of the signup page: whether it is on, its link and the claims.
+async fn manage(State(state): State<ApiState>) -> Result<Json<Value>, ApiError> {
+    Ok(Json(manage_view(&state, &state.config)?))
+}
+
+/// Turn the page on or off, keeping its link and claims.
+async fn turn(State(state): State<ApiState>, body: Bytes) -> Result<Json<Value>, ApiError> {
+    let body = json_object(&body)?;
+    let enabled = body.get("enabled").ok_or_else(|| missing("enabled"))?;
+    let enabled = enabled
+        .as_bool()
+        .ok_or_else(|| ApiError::invalid(json!(["body", "enabled"]), "bool_type"))?;
+    let config = store_signup(&state, Some(enabled), false).await?;
+    Ok(Json(manage_view(&state, &config)?))
+}
+
+/// Replace the link, so the old one stops working; the claims stay.
+async fn new_link(State(state): State<ApiState>) -> Result<Json<Value>, ApiError> {
+    let config = store_signup(&state, None, true).await?;
+    Ok(Json(manage_view(&state, &config)?))
+}
+
+/// Free a player's name, for the real player to claim it.
+async fn reset(
+    State(state): State<ApiState>,
+    Path(player_id): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    free(&state, known_player(&state, &player_id)?.id)?;
+    Ok(Json(manage_view(&state, &state.config)?))
+}
+
+/// The signup page of `config` as `/manage` shows it, the claims in name order.
+fn manage_view(state: &ApiState, config: &Config) -> Result<Value, ApiError> {
+    let url = format!("{}/signup?token={}", config.base_url, config.signup_token);
+    let claims = state.data.claims()?;
+    let mut players = state.data.players()?;
+    players.sort_by_key(|p| name_order(&p.name));
+    let claims: Vec<Value> = players
         .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+        .filter_map(|p| claims.iter().find(|c| c.player_id == p.id).map(|c| (p, c)))
+        .map(|(p, c)| {
+            json!({ "player_id": p.id, "name": p.name, "claimed_at": minute(c.claimed_at.0) })
+        })
+        .collect();
+    Ok(json!({
+        "enabled": config.signup_enabled, "url": config.signup_enabled.then_some(&url),
+        "local": is_local(&url), "manage_token": !config.manage_token.is_empty(),
+        "pinned": signup_pins(), "claims": claims,
+    }))
 }
 
 /// The page itself. The shared link's `?token=` leaves its cookie and redirects to the clean
 /// URL; a browser already let in gets the page whatever link it opened, the cookie of its
-/// claim renewed. Anyone
-/// else is told to ask for the current link.
+/// claim renewed. Anyone else is told to ask for the current link.
 async fn open(
     State(state): State<ApiState>,
     headers: HeaderMap,
@@ -167,7 +214,7 @@ async fn claim(
         return Err(ApiError::new(StatusCode::CONFLICT, "signup_has_name"));
     }
     let player = known_player(&state, &text(&json_object(&body)?, "player_id")?)?;
-    let token = new_token();
+    let token = random_token();
     state.data.update_claims(|claims| {
         if claims.iter().any(|c| c.player_id == player.id) {
             return Err(ApiError::new(StatusCode::CONFLICT, "signup_name_claimed")

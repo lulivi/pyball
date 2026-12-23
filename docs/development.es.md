@@ -151,7 +151,7 @@ del núcleo a través de `/api/v1`, de la API de páginas `/api/*` que llaman `/
   manejan los tests: `basics` (ajustes, para los plugins y para las páginas, tokens bearer,
   `openapi.json` y el stream de eventos sobre un log dado), `players`, `meetups`, `teams`,
   `matches`, `stats`, `events`, `plugins` (arrancar, reiniciar y detener los plugins declarados, y sus tokens), `alerts` (envíos a una Bot API
-  de pega, `FakeTelegram`) y
+  de pega, `FakeTelegram`), `signup` (la página de apuntarse, su enlace y los nombres reclamados) y
   `pages` (el health check `/`, `/match`, `/manage`, el service worker, los manifiestos y
   los ficheros de `web/`, con los iconos sustituidos por `icons_dir`).
 

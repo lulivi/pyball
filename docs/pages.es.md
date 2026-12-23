@@ -77,7 +77,7 @@ bot de Telegram.
 
 ### Ajustes
 
-Los ajustes del club, y después la copia de seguridad y el traslado del club, sin acceso al
+Los ajustes del club, la página de apuntarse, y después la copia de seguridad y el traslado del club, sin acceso al
 servidor.
 
 Los **ajustes** editan `config.toml` desde la página, en tarjetas: "Club" (`name`),
@@ -104,6 +104,22 @@ porque `command` permitiría ejecutar programas en el servidor a quien tenga el 
 al estado anterior y el log dice por qué. Si no
 se puede escribir `config.toml` (un montaje de solo lectura, un archivo de otro usuario), la
 página dice por qué.
+
+La tarjeta "Página de apuntarse" enciende y apaga [`/signup`](#signup), aparte y al momento:
+como al guardar, se reinician el listener y todos los plugins.
+
+- **El interruptor** necesita `manage_token` en `config.toml`: sin él, quien tuviera el enlace
+  podría abrir también `/manage`. Una variable `PYBALL_CORE_SIGNUP_*` lo bloquea.
+- **El enlace** aparece con la página encendida, con "Copiar enlace", para publicarlo en el chat
+  del grupo. Apagar y volver a encender la página lo conserva. **Enlace nuevo** lo reemplaza:
+  el anterior deja de funcionar, y quien ya reclamó su nombre sigue entrando, incluso desde el
+  enlace anterior. La tarjeta avisa si `base_url` apunta a esta máquina, porque ningún otro
+  dispositivo abriría el enlace.
+- **Nombres reclamados** lista quién ha reclamado el suyo y cuándo. **Liberar** deja un nombre
+  libre para que lo reclame el jugador de verdad. Si alguien cogió un nombre que no es suyo,
+  usa también **Enlace nuevo** y envíalo solo al club, o podrá reclamarlo otra vez.
+
+La app de Android no tiene esta tarjeta, porque otros dispositivos no llegan a su servidor.
 
 La tarjeta "Copia de seguridad" reúne exportar e importar.
 **Exportar** descarga un

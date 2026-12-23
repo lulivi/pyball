@@ -1543,6 +1543,7 @@
               "signup_meetup_changed",
               "signup_name_claimed",
               "signup_name_not_claimed",
+              "signup_needs_manage_token",
               "substitute_search_closed",
               "team_count_invalid",
               "team_sizes_unbalanced",
