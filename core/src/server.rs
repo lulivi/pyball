@@ -266,6 +266,12 @@ fn log_startup(config: &Config) {
             config.base_url, config.manage_token
         ));
     }
+    if config.signup_enabled {
+        lines.push(format!(
+            "    Signup url: {}/signup?token={}",
+            config.base_url, config.signup_token
+        ));
+    }
     tracing::info!("{}", "*".repeat(40));
     tracing::info!("{}", lines.join("\n* "));
     tracing::info!("{}", "*".repeat(40));

@@ -145,6 +145,17 @@ fn the_link_leaves_its_cookie_and_an_old_one_only_opens_for_a_claim() {
 }
 
 #[test]
+fn the_startup_log_has_the_link_only_while_the_page_is_on() {
+    let off = Core::start_with_env(&[("PYBALL_CORE_SIGNUP_TOKEN", "s")]);
+    for (core, shown) in [(start(), true), (off, false)] {
+        let log = std::fs::read_to_string(core.workspace_path("core.log")).unwrap();
+        assert!(log.contains("Manage url: "), "{log}");
+        let link = "Signup url: http://localhost/signup?token=s";
+        assert_eq!(log.contains(link), shown, "{log}");
+    }
+}
+
+#[test]
 fn a_claimed_name_is_out_of_reach_of_another_browser() {
     let core = start();
     core.create_meetup("2026-12-02T20:00:00");
