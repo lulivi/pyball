@@ -206,7 +206,7 @@ adds a table of its own (the lookup is `en`, then the language, then the exact l
 | Consumer | Folder |
 |---|---|
 | The core: the pasted summary, the manifests, the stats image and the team names of the pages | `data/lang/core/` |
-| `/manage` and `/match` | `data/lang/web/` |
+| `/manage`, `/match` and `/signup` | `data/lang/web/` |
 | `telegram`, `siesta`, `activity` | `data/plugins/<name>/lang/` |
 
 A file for the exact `locale` also silences the startup warning `no messages for es_AR`.

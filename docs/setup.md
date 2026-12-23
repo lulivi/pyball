@@ -134,7 +134,7 @@ set in `.env`).
 
 ## 5. `/manage` vs `/match`
 
-PyBall's web UI is two pages:
+PyBall's web UI is two pages, and a third that is off by default:
 
 - **`/manage`** — the admin page. Paste a callup, add/remove players, generate teams
   (classic or triangular), edit teams manually, regenerate, close a triangular session,
@@ -143,6 +143,8 @@ PyBall's web UI is two pages:
   goals/assists, and finish the match. Meant to be left open on a phone or tablet during
   the session — it auto-loads whichever match is currently active, no manual setup
   needed once you're past the token prompt (below).
+- **`/signup`** — where players join or leave a meetup themselves, from one link the whole
+  club shares (see [pages](pages.md#signup)).
 
 See [docs/workflow.md](workflow.md) for the full step-by-step flow.
 
@@ -162,6 +164,7 @@ etc.) is up to you — these tokens work the same regardless.
 | `/`, static assets, PWA manifests | None (always public) |
 | `/match`, `GET /api/settings`, `GET /api/matches/active`, `POST /api/matches/{date}/result` | `match_token` **or** `manage_token` |
 | `/api/v1/*` (the plugin API) | `Authorization: Bearer` with a plugin's own token **or** `manage_token` — see [Plugins](#8-plugins) |
+| `/signup`, `/api/signup/*` | `signup_token`, or the cookie of a name claimed there |
 | `/manage` and everything else under `/api/*` | `manage_token` only |
 
 Give the scoreboard-only `match_token` to a device that should only ever see `/match`

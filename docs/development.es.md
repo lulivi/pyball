@@ -10,7 +10,7 @@ comprobaciones y las convenciones de commits y pull requests, consulta
 ## Estructura
 
 - `core/` — el núcleo, un crate de Rust (ver [Núcleo](#núcleo)).
-- `web/` — las páginas `/manage` y `/match`, su service worker e iconos: HTML y JavaScript
+- `web/` — las páginas `/manage`, `/match` y `/signup`, su service worker e iconos: HTML y JavaScript
   sin más, sin paso de compilación, incluidos en el núcleo. `web/tests/` guarda sus tests
   de Vitest (ver [Tests web](#tests-web)), que `make web` y el job `web` de la CI
   ejecutan sobre jsdom; ellos, `package.json`, `node_modules` y `openapi.json`, el esquema

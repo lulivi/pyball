@@ -215,7 +215,7 @@ luego el locale exacto).
 | Consumidor | Carpeta |
 |---|---|
 | El núcleo: el resumen pegado, los manifiestos, la imagen de estadísticas y los nombres de equipo de las páginas | `data/lang/core/` |
-| `/manage` y `/match` | `data/lang/web/` |
+| `/manage`, `/match` y `/signup` | `data/lang/web/` |
 | `telegram`, `siesta`, `activity` | `data/plugins/<nombre>/lang/` |
 
 Un archivo del `locale` exacto también silencia el aviso de arranque `no messages for es_AR`.

@@ -140,7 +140,7 @@ que hayas puesto en `.env`).
 
 ## 5. `/manage` frente a `/match`
 
-La interfaz web de PyBall son dos páginas:
+La interfaz web de PyBall son dos páginas, y una tercera apagada por defecto:
 
 - **`/manage`** — la página de administración. Pega una convocatoria, añade/quita
   jugadores, genera equipos (clásico o triangular), edita equipos manualmente,
@@ -150,6 +150,8 @@ La interfaz web de PyBall son dos páginas:
   registrar goles/asistencias, y finalizar el partido. Pensado para dejarlo abierto en
   un móvil o tablet durante la sesión — carga automáticamente el partido activo en cada
   momento, sin configuración manual una vez superado el aviso de token (abajo).
+- **`/signup`** — donde los jugadores se apuntan o se borran ellos mismos, desde un enlace que
+  comparte todo el club (ver [páginas](pages.es.md#signup)).
 
 Ver [docs/workflow.es.md](workflow.es.md) para el flujo completo paso a paso.
 
@@ -169,6 +171,7 @@ VPN, túnel, etc.) depende de ti — estos tokens funcionan igual en cualquier c
 | `/`, archivos estáticos, manifiestos PWA | Ninguno (siempre público) |
 | `/match`, `GET /api/settings`, `GET /api/matches/active`, `POST /api/matches/{date}/result` | `match_token` **o** `manage_token` |
 | `/api/v1/*` (la API de plugins) | `Authorization: Bearer` con el token propio de un plugin **o** `manage_token` — ver [Plugins](#8-plugins) |
+| `/signup`, `/api/signup/*` | `signup_token`, o la cookie de un nombre reclamado ahí |
 | `/manage` y todo lo demás bajo `/api/*` | Solo `manage_token` |
 
 Dale el `match_token` (solo marcador) a un dispositivo que solo deba ver `/match` (ej.

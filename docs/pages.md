@@ -2,7 +2,7 @@
 
 🇬🇧 English | 🇪🇸 [Español](pages.es.md)
 
-This document is a structural tour of PyBall's two web pages — what tabs or screens
+This document is a structural tour of PyBall's web pages — what tabs or screens
 each one has and what each shows. It doesn't repeat the step-by-step behavior already
 covered in [docs/workflow.md](workflow.md), or how each page is protected, covered in
 [docs/setup.md's Access tokens section](setup.md#6-access-tokens) — it links to both
@@ -176,6 +176,28 @@ The score, then the goals of the match, newest first: the time each was scored, 
 colour, the scorer and the assistant, or "Own goal" and the team it counts for. The ⋮ button
 of a goal opens its actions: correct the scorer or the assistant, or delete it.
 "Finish and save the match" closes out the match with its score; it asks for a second tap.
+
+## `/signup`
+
+The signup page, where players join or leave the active meetup themselves, with no Telegram.
+The whole club opens it with one shared link. It is off by default.
+
+- **Who are you?** The first time, a player picks their name from the club's players, and a
+  cookie remembers it for a year from the last visit. A name claimed in one browser shows
+  greyed out as "Already claimed" in the others, which can neither take nor change it. Whoever
+  is not on the list asks the manager to add them.
+- **The meetup:** its date, location and how many players signed up out of its capacity, with
+  one button, "Join" or "Leave". A regular sees the names of everyone signed up; a
+  substitute, only those of the substitutes. When the player cannot join, the page says why.
+- **Not you?** releases the name, so the browser can pick another and anyone with the link can
+  claim it.
+
+The rules are the callup's: players join or leave until the teams are made, a regular may join
+past the capacity, and a substitute joins only during a
+[substitute search](workflow.md#2-manage-the-roster).
+
+A claim belongs to one browser: the browser inside a chat app and the phone's own keep
+separate cookies, so a player should always open the link the same way.
 
 ## Related documentation
 

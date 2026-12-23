@@ -9,7 +9,7 @@ and pull request conventions, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 ## Layout
 
 - `core/` — the core, a Rust crate (see [Core](#core)).
-- `web/` — the `/manage` and `/match` pages, their service worker and icons: plain HTML
+- `web/` — the `/manage`, `/match` and `/signup` pages, their service worker and icons: plain HTML
   and JavaScript, with no build step, built into the core. `web/tests/` holds their
   Vitest tests (see [Web tests](#web-tests)), run over jsdom by `make web` and the `web`
   CI job; they, `package.json`, `node_modules` and `openapi.json`, the page API's schema,

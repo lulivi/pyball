@@ -19,10 +19,11 @@ export function ready() {
     return hasMessages() ? Promise.resolve() : firstLoad;
 }
 
-// Fetch the club's settings and the messages of its locale, kept for offline use; never rejects, keeping the last ones.
-export async function loadSettings() {
+// Fetch the club's settings from `path` and the messages of its locale, kept for offline
+// use; never rejects, keeping the last ones.
+export async function loadSettings(path = '/api/settings') {
     try {
-        settings = await get('/api/settings');
+        settings = await get(path);
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
         await loadMessages(settings);
     } catch { /* offline or refused: keep the kept or default settings */ }

@@ -59,6 +59,8 @@ Antes de generar los equipos todavía puedes ajustar quién juega. En Telegram, 
 titulares normalmente lo hacen ellos mismos con los botones "✔ Unirse" / "✖ Salir" del
 paso 1.
 
+- **[`/signup`](pages.es.md#signup):** con la página de apuntarse encendida, los jugadores se
+  apuntan o se borran ellos mismos desde un enlace que comparte todo el club.
 - **`/manage`:** "Editar" abre el mismo modo de edición que los equipos:
   quitar, reemplazar o buscar y añadir jugadores, y luego "Guardar convocatoria".
 - **Capacidad:** cada partido se juega con un número de jugadores, su capacidad, que

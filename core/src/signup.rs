@@ -19,15 +19,17 @@
 // SOFTWARE.
 
 //! The signup page, where players join or leave the active meetup from one link the club
-//! shares: `/api/signup/*` and who may call it. A browser gets in with the link's token, or
+//! shares: `/signup`, `/api/signup/*` and who may call it. A browser gets in with the link's token, or
 //! with the claim it made on a player's name, which outlives the link. While the page is off
 //! everything here answers 404.
 
+use std::collections::HashMap;
+
 use axum::Json;
 use axum::body::Bytes;
-use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode, header};
-use axum::response::{IntoResponse, Response};
+use axum::extract::{Path, Query, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, put};
 use chrono::{Local, Timelike};
 use serde_json::{Value, json};
@@ -39,7 +41,7 @@ use crate::meetups::page::{UNKNOWN_PLAYER, minute, text};
 use crate::meetups::{active_meetup, add_player, by_id, known_player, remove_player};
 use crate::pages::{cookie, set_cookie};
 use crate::players::name_order;
-use crate::web::page_settings;
+use crate::web::{embedded, page_settings};
 
 /// The cookie holding the token of the signup link.
 const LINK_COOKIE: &str = "pyball_signup_token";
@@ -49,6 +51,7 @@ const CLAIM_COOKIE: &str = "pyball_signup_claim";
 /// The `/api/signup` routes.
 pub fn router(state: ApiState) -> axum::Router {
     axum::Router::new()
+        .route("/signup", get(open))
         .route("/api/signup", get(show))
         .route("/api/signup/settings", get(settings))
         .route("/api/signup/claim", put(claim).delete(release))
@@ -62,6 +65,46 @@ fn new_token() -> String {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()
+}
+
+/// The page itself. The shared link's `?token=` leaves its cookie and redirects to the clean
+/// URL; a browser already let in gets the page whatever link it opened, the cookie of its
+/// claim renewed. Anyone
+/// else is told to ask for the current link.
+async fn open(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    Query(query): Query<HashMap<String, String>>,
+) -> Result<Response, ApiError> {
+    let config = &state.config;
+    let secure = config.base_url.starts_with("https://");
+    let token = query.get("token").filter(|_| config.signup_enabled);
+    if let Some(token) = token.filter(|t| same(t, &config.signup_token)) {
+        let cookie = set_cookie(LINK_COOKIE, token, secure);
+        let to = [
+            (header::LOCATION, HeaderValue::from_static("/signup")),
+            (header::SET_COOKIE, cookie),
+        ];
+        return Ok((StatusCode::FOUND, to).into_response());
+    }
+    match admit(&state, &headers) {
+        Ok(player) => {
+            let mut page = embedded("signup.html");
+            let claim = player.and_then(|_| cookie(&headers, CLAIM_COOKIE));
+            if let Some(claim) = claim {
+                let cookie = set_cookie(CLAIM_COOKIE, claim, secure);
+                page.headers_mut().insert(header::SET_COOKIE, cookie);
+            }
+            Ok(page)
+        }
+        Err(refused) if refused.code != "unauthorized" => Err(refused),
+        Err(_) => {
+            let message = config.messages.t("signup.dead_link", &[]);
+            let viewport = r#"<meta name="viewport" content="width=device-width">"#;
+            let page = Html(format!("{viewport}<h1>{message}</h1>"));
+            Ok((StatusCode::UNAUTHORIZED, page).into_response())
+        }
+    }
 }
 
 /// The player the browser behind `headers` claimed, if any; a claim on a player who left the

@@ -171,7 +171,7 @@ fn manifest(name: &str, page: &str, label: &str) -> Value {
 }
 
 /// The `web/` file at `path`, or a 404.
-fn embedded(path: &str) -> Response {
+pub fn embedded(path: &str) -> Response {
     match Web::get(path) {
         Some(file) => file_response(path, file.data.into_owned()),
         None => not_found(),

@@ -96,6 +96,54 @@ fn only_the_link_or_a_claim_opens_the_page() {
     }
 }
 
+/// Open `path` with `cookie`: the status, where it redirects and the cookie it sets.
+fn open(core: &Core, path: &str, cookie: &str) -> (u16, String, String) {
+    let client = reqwest::blocking::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let url = format!("{}{path}", core.api_url().trim_end_matches("/api/v1"));
+    let request = client.get(url).header("cookie", cookie);
+    let response = request.send().unwrap();
+    let header = |name: &str| {
+        let value = response.headers().get(name);
+        value.map_or(String::new(), |v| v.to_str().unwrap().to_owned())
+    };
+    (
+        response.status().as_u16(),
+        header("location"),
+        header("set-cookie"),
+    )
+}
+
+#[test]
+fn the_link_leaves_its_cookie_and_an_old_one_only_opens_for_a_claim() {
+    let core = start();
+    let (status, to, cookie) = open(&core, "/signup?token=s", "");
+    assert_eq!((status, to.as_str()), (302, "/signup"));
+    assert_eq!(
+        cookie,
+        format!("{LINK}; HttpOnly; Max-Age=31536000; Path=/; SameSite=lax")
+    );
+    assert_eq!(open(&core, "/signup", LINK).0, 200);
+    for (path, cookie) in [
+        ("/signup", ""),
+        ("/signup?token=old", ""),
+        ("/signup", "pyball_signup_token=old"),
+    ] {
+        assert_eq!(open(&core, path, cookie).0, 401, "{path} {cookie}");
+    }
+    let mine = claim(&core, 1);
+    let (status, _, renewed) = open(&core, "/signup?token=old", &mine);
+    assert_eq!(status, 200);
+    assert!(renewed.starts_with(&mine), "{renewed}");
+
+    let off = Core::start_with_env(&[("PYBALL_CORE_SIGNUP_TOKEN", "s")]);
+    for path in ["/signup", "/signup?token=s"] {
+        assert_eq!(open(&off, path, LINK).0, 404, "{path}");
+    }
+}
+
 #[test]
 fn a_claimed_name_is_out_of_reach_of_another_browser() {
     let core = start();

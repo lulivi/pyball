@@ -10,6 +10,7 @@
   "color.yellow": "amarillo",
   "manifest.manage": "Gestión",
   "manifest.match": "Partido",
+  "signup.dead_link": "Este enlace ya no funciona. Pide al gestor el actual.",
   "stats.all_time": "Histórico",
   "stats.assists": "Asistencias",
   "stats.chemistry": "🤝 Conexión Letal (goleador + asistente)",

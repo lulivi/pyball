@@ -2,7 +2,7 @@
 
 🇬🇧 [English](pages.md) | 🇪🇸 Español
 
-Este documento es un recorrido estructural por las dos páginas web de PyBall — qué
+Este documento es un recorrido estructural por las páginas web de PyBall — qué
 pestañas o pantallas tiene cada una y qué muestra cada una. No repite el comportamiento
 paso a paso, ya cubierto en [docs/workflow.es.md](workflow.es.md), ni cómo se protege
 cada página, cubierto en
@@ -192,6 +192,30 @@ el color de su equipo, el goleador y el asistente, o "En propia" y el equipo par
 cuenta. El botón ⋮ de un gol abre sus acciones: corregir el goleador o el asistente, o
 borrarlo. "Terminar y guardar el partido" cierra el partido con su marcador; pide un segundo
 toque.
+
+## `/signup`
+
+La página de apuntarse, donde los jugadores se apuntan o se borran ellos mismos de la
+convocatoria activa, sin Telegram. Todo el club la abre con un mismo enlace. Está apagada por
+defecto.
+
+- **¿Quién eres?** La primera vez, el jugador elige su nombre entre los jugadores del club, y
+  una cookie lo recuerda durante un año desde la última visita. Un nombre reclamado en un
+  navegador sale en gris como "Ya reclamado" en los demás, que no pueden cogerlo ni cambiarlo.
+  Quien no está en la lista pide al gestor que lo añada.
+- **La convocatoria:** su fecha, su ubicación y cuántos jugadores hay apuntados sobre su
+  capacidad, con un solo botón, "Apuntarme" o "Borrarme". Un titular ve los nombres de todos
+  los apuntados; un suplente, solo los de los suplentes. Si el jugador no puede apuntarse, la
+  página dice por qué.
+- **¿No eres tú?** libera el nombre, para que el navegador elija otro y cualquiera con el
+  enlace pueda reclamarlo.
+
+Las reglas son las de la convocatoria: los jugadores se apuntan o se borran hasta que se hacen
+los equipos, un titular puede apuntarse aunque se supere la capacidad y un suplente solo se
+apunta durante una [búsqueda de suplentes](workflow.es.md#2-gestionar-la-convocatoria).
+
+Un nombre reclamado pertenece a un navegador: el que llevan dentro las apps de mensajería y el
+del propio móvil guardan cookies distintas, así que conviene abrir el enlace siempre igual.
 
 ## Documentación relacionada
 
