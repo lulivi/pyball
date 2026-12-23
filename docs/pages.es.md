@@ -213,7 +213,7 @@ toque.
 
 La página de apuntarse, donde los jugadores se apuntan o se borran ellos mismos de la
 convocatoria activa, sin Telegram. Todo el club la abre con un mismo enlace. Está apagada por
-defecto.
+defecto y, mientras lo esté, el enlace lo dice.
 
 - **¿Quién eres?** La primera vez, el jugador elige su nombre entre los jugadores del club, y
   una cookie lo recuerda durante un año desde la última visita. Un nombre reclamado en un

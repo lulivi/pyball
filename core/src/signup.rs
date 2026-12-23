@@ -49,6 +49,14 @@ use crate::web::{embedded, page_settings};
 const LINK_COOKIE: &str = "pyball_signup_token";
 /// The cookie holding the token of the browser's claim.
 const CLAIM_COOKIE: &str = "pyball_signup_claim";
+/// The page of a browser not let in, which tells it why, in the colours of the others.
+const NOTICE: &str = r#"<!DOCTYPE html>
+<meta name="viewport" content="width=device-width">
+<title>PyBall</title>
+<link rel="stylesheet" href="/css/tokens.css">
+<body style="max-width: 480px; margin: 0 auto; padding: 32px 16px; background: var(--bg); color: var(--text); font: 1.15rem/1.5 system-ui, sans-serif">
+<p>{message}</p>
+"#;
 
 /// The routes of the signup page, its API and its manager's side.
 pub fn router(state: ApiState) -> axum::Router {
@@ -144,12 +152,14 @@ async fn open(
             }
             Ok(page)
         }
-        Err(refused) if refused.code != "unauthorized" => Err(refused),
-        Err(_) => {
-            let message = config.messages.t("signup.dead_link", &[]);
-            let viewport = r#"<meta name="viewport" content="width=device-width">"#;
-            let page = Html(format!("{viewport}<h1>{message}</h1>"));
-            Ok((StatusCode::UNAUTHORIZED, page).into_response())
+        Err(refused) => {
+            let (status, message) = match refused.code {
+                "not_found" => (StatusCode::NOT_FOUND, "signup.off"),
+                "unauthorized" => (StatusCode::UNAUTHORIZED, "signup.dead_link"),
+                _ => return Err(refused),
+            };
+            let page = NOTICE.replace("{message}", &config.messages.t(message, &[]));
+            Ok((status, Html(page)).into_response())
         }
     }
 }

@@ -195,7 +195,8 @@ of a goal opens its actions: correct the scorer or the assistant, or delete it.
 ## `/signup`
 
 The signup page, where players join or leave the active meetup themselves, with no Telegram.
-The whole club opens it with one shared link. It is off by default.
+The whole club opens it with one shared link. It is off by default, and
+while it is off the link says so.
 
 - **Who are you?** The first time, a player picks their name from the club's players, and a
   cookie remembers it for a year from the last visit. A name claimed in one browser shows

@@ -70,6 +70,10 @@ fn everything_is_a_404_while_the_page_is_off() {
         let reply = try_claim(&core, 2, cookie).0;
         assert_error(&reply, 404, "not_found", json!({}));
     }
+    let url = core.api_url().replace("/api/v1", "/signup?token=s");
+    let page = reqwest::blocking::get(url).unwrap();
+    assert_eq!(page.status(), 404);
+    assert!(page.text().unwrap().contains("turned off right now"));
 }
 
 #[test]
