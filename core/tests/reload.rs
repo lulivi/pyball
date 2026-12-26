@@ -51,7 +51,8 @@ locale = "C.UTF-8"
 display_date_format = "%Y-%m-%d %H:%M"
 data_dir = "data"
 api_port = {port}
-manage_token = "secret"
+match_token = "scoreboard"
+manage_token = "manage-0123456789-0123456789-012"
 
 [pyball.plugins.probe]
 command = {PROBE}
@@ -226,16 +227,16 @@ async fn a_save_over_http_answers_then_the_new_configuration_serves() {
     let (_reload, task) = start(&file, port).await;
 
     let status = tokio::task::spawn_blocking(move || {
-        let url = format!("http://127.0.0.1:{port}/api/config?token=secret");
+        let url = format!("http://127.0.0.1:{port}/api/config");
         let agent = ureq::Agent::new_with_config(
             ureq::Agent::config_builder()
                 .timeout_global(Some(Duration::from_secs(10)))
                 .http_status_as_error(false)
                 .build(),
         );
-        let cookie = "pyball_manage_token=secret";
+        let cookie = "pyball_manage_token=manage-0123456789-0123456789-012";
         let reply = agent
-            .put(&url.replace("?token=secret", ""))
+            .put(&url)
             .header("cookie", cookie)
             .header("content-type", "application/json")
             .send(r#"{ "core": { "name": "After" } }"#)

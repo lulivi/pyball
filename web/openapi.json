@@ -2174,7 +2174,7 @@
             }
           },
           "422": {
-            "description": "Pinned by a variable, invalid body, or no `manage_token`",
+            "description": "Pinned by a variable, or invalid body",
             "content": {
               "application/json": {
                 "schema": {
@@ -2212,7 +2212,7 @@
             }
           },
           "422": {
-            "description": "Pinned by a variable, invalid body, or no `manage_token`",
+            "description": "Pinned by a variable, or invalid body",
             "content": {
               "application/json": {
                 "schema": {
@@ -2332,7 +2332,6 @@
               "signup_meetup_changed",
               "signup_name_claimed",
               "signup_name_not_claimed",
-              "signup_needs_manage_token",
               "substitute_search_closed",
               "team_count_invalid",
               "team_sizes_unbalanced",
@@ -2675,8 +2674,8 @@
             "description": "The match URL as an SVG QR code, when another device can open it."
           },
           "matchQrProblem": {
-            "enum": ["local", "no_match_token"],
-            "description": "Why another device cannot open the match URL: its host is this machine, or it carries no token the core takes."
+            "enum": ["local"],
+            "description": "Why another device cannot open the match URL: its host is this machine."
           },
           "hasRecordedResults": {
             "type": "boolean"
@@ -3483,10 +3482,6 @@
             "type": "boolean",
             "description": "Whether `base_url` points to this machine, so no other device opens the link"
           },
-          "manage_token": {
-            "type": "boolean",
-            "description": "Whether `manage_token` is set, which the page needs"
-          },
           "pinned": {
             "type": "array",
             "items": {
@@ -3522,7 +3517,6 @@
           "enabled",
           "url",
           "local",
-          "manage_token",
           "pinned",
           "claims"
         ],

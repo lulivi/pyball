@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useMessages } from '../messages.js';
 import { answer, click, dialogText, loadPage, reply, serveApi, startPage, stopPage } from '../page.js';
 
-const OFF = { enabled: false, url: null, local: false, manage_token: true, pinned: [], claims: [] };
+const OFF = { enabled: false, url: null, local: false, pinned: [], claims: [] };
 const ON = {
     ...OFF, enabled: true, url: 'http://club/signup?token=s',
     claims: [{ player_id: 'p1', name: 'Ana', claimed_at: '2026-12-23T18:02' }],
@@ -60,10 +60,9 @@ it('asks before replacing the link and before freeing a name', async () => {
     expect(card().textContent).toContain('Nombres reclamados (0)');
 });
 
-it('locks the switch with no manage token or a variable, and says why', async () => {
-    await start({ 'GET /api/signup-page': { ...OFF, manage_token: false, pinned: ['PYBALL_CORE_SIGNUP_TOKEN'] } });
+it('locks the switch with a variable, and says why', async () => {
+    await start({ 'GET /api/signup-page': { ...OFF, pinned: ['PYBALL_CORE_SIGNUP_TOKEN'] } });
     expect(box().disabled).toBe(true);
-    expect(card().textContent).toContain('pon antes manage_token');
     expect(card().textContent).toContain('PYBALL_CORE_SIGNUP_TOKEN');
 });
 

@@ -243,7 +243,7 @@ La imagen lleva los binarios del archivo comprimido de la release de esta máqui
 el script con el que `publish-deploy` publica, ejecuta `scripts/dist.sh` y los copia. El job
 `image` de la CI se ejecuta siempre: construye la imagen con ese script, y
 `scripts/smoke_docker.sh` arranca el contenedor con la tabla `[pyball.core]` de la
-plantilla como única configuración y falla si `/manage` no responde 200.
+plantilla, más los dos tokens de las páginas, como única configuración y falla si `/manage` no responde 200.
 `make smoke-docker` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
 antes de fusionar, no después de la etiqueta de la versión. El job guarda en caché las carpetas
 `target/` de los crates.
@@ -282,13 +282,13 @@ fallido o que agota su tiempo hace fallar la ejecución.
 muestra `/manage` en un WebView y da a las páginas lo que un WebView no tiene (el
 selector de archivos, las descargas, deslizar para recargar y, a través de `window.PyBallApp`, compartir). En el
 primer arranque escribe `config.toml` a partir de la plantilla con
-`listen_address = "127.0.0.1"`, el puerto 8765 y un `manage_token` aleatorio.
+`listen_address = "127.0.0.1"`, el puerto 8765 y un `manage_token` aleatorio. En cada
+arranque pasa `PYBALL_CORE_MATCH_TOKEN`, un UUID guardado en el archivo `match_token` de la app.
 
 [Compartir el partido](deployment.es.md#compartir-el-partido) deja `config.toml` como está:
 el interruptor de `/manage`, a través de `PyBallApp.sharing()` y `PyBallApp.setSharing()`,
-reinicia el núcleo con `PYBALL_CORE_LISTEN_ADDRESS=0.0.0.0`, `PYBALL_CORE_BASE_URL` en la
-dirección del punto de acceso o la Wi-Fi del móvil y `PYBALL_CORE_MATCH_TOKEN`, un UUID
-guardado en el archivo `match_token` de la app, para que el `matchUrl` y el QR del núcleo
+reinicia el núcleo con `PYBALL_CORE_LISTEN_ADDRESS=0.0.0.0` y `PYBALL_CORE_BASE_URL` en la
+dirección del punto de acceso o la Wi-Fi del móvil, para que el `matchUrl` y el QR del núcleo
 lleven a los otros dispositivos hasta él. Al desactivarlo, o en cualquier proceso nuevo del
 núcleo, arranca sin ellos. El WebView abre los enlaces a esa dirección en `127.0.0.1`, así
 que las páginas del móvil mantienen un solo origen. En Android 17 y posteriores la app pide

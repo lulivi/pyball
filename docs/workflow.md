@@ -114,8 +114,8 @@ substitute search closes — nobody can join or leave the roster anymore once te
 exist.
 
 Once teams exist, "Open match" is the step's main button, and "Show match QR" (the
-`/match` URL as a QR code and as text to copy, with `match_token` embedded if
-configured; see [pages](pages.md#current)) sits under it. "Destroy teams", "Cancel match" and, for a triangular, "Close triangular"
+`/match` URL as a QR code and as text to copy, with `match_token` embedded;
+see [pages](pages.md#current)) sits under it. "Destroy teams", "Cancel match" and, for a triangular, "Close triangular"
 live in the folded "Danger zone" at the bottom of the step, and each asks for
 confirmation, as regenerating teams does. As soon as the first match result is
 recorded, regenerating, cancelling and destroying disappear altogether. "Edit"

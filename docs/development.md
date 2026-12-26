@@ -231,8 +231,8 @@ clocks.
 The image holds the binaries of this machine's release archive: `scripts/docker_build.sh`,
 the script `publish-deploy` pushes with, runs `scripts/dist.sh` and copies them in. The
 `image` CI job always runs: it builds the image through that script, then
-`scripts/smoke_docker.sh` starts the container with the template's `[pyball.core]` table as
-its only config and fails unless `/manage` answers 200. `make smoke-docker` runs both
+`scripts/smoke_docker.sh` starts the container with the template's `[pyball.core]` table, plus both
+page tokens, as its only config and fails unless `/manage` answers 200. `make smoke-docker` runs both
 locally, as the job does. A file the Dockerfile leaves out fails `check` before the merge,
 not after the release tag. The job caches the crates' `target/` folders.
 
@@ -267,13 +267,13 @@ timed out job fails the run.
 `/manage` in a WebView and gives the pages what a WebView lacks (the file picker,
 downloads, pull to reload and, through `window.PyBallApp`, sharing). On first launch it writes
 `config.toml` from the template with `listen_address = "127.0.0.1"`, port 8765 and a random
-`manage_token`.
+`manage_token`. Every start passes `PYBALL_CORE_MATCH_TOKEN`, a UUID kept in the app's
+`match_token` file.
 
 [Sharing the match](deployment.md#share-the-match) leaves `config.toml` as it is: the
 switch of `/manage`, through `PyBallApp.sharing()` and `PyBallApp.setSharing()`, restarts
-the core with `PYBALL_CORE_LISTEN_ADDRESS=0.0.0.0`, `PYBALL_CORE_BASE_URL` on the phone's
-hotspot or Wi-Fi address and `PYBALL_CORE_MATCH_TOKEN`, a UUID kept in the app's
-`match_token` file, so the core's `matchUrl` and QR point other devices at it. Turning it
+the core with `PYBALL_CORE_LISTEN_ADDRESS=0.0.0.0` and `PYBALL_CORE_BASE_URL` on the phone's
+hotspot or Wi-Fi address, so the core's `matchUrl` and QR point other devices at it. Turning it
 off, or any new core process, starts the core without them. The WebView loads links to
 that address on `127.0.0.1`, so the phone's pages keep one origin. On Android 17 and later
 the app asks for `ACCESS_LOCAL_NETWORK` first: without it the core accepts connections from

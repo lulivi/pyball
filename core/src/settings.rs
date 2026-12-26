@@ -130,8 +130,7 @@ async fn rewrite(
 }
 
 /// `text` with the signup page turned on or off by `enabled`, and a new token when `renew`
-/// asks for it or the page turns on with none. Refused when `env` pins a key it changes, or
-/// when the page would turn on with no `manage_token`.
+/// asks for it or the page turns on with none. Refused when `env` pins a key it changes.
 fn edit_signup(
     path: &std::path::Path,
     text: &str,
@@ -144,9 +143,6 @@ fn edit_signup(
             .map_err(|e| refuse("invalid_config", json!({ "detail": e.to_string() })))
     };
     let current = load(text)?;
-    if enabled == Some(true) && current.manage_token.is_empty() {
-        return Err(refuse("signup_needs_manage_token", json!({})));
-    }
     let mut doc: DocumentMut = text.parse().map_err(|e| invalid_toml(format!("{e}")))?;
     let core = doc
         .get_mut("pyball")
@@ -620,6 +616,8 @@ locale = "en_US"
 display_date_format = "%Y"
 api_port = 8000
 data_dir = "data"
+match_token = "scoreboard"
+manage_token = "manage-0123456789-0123456789-012"
 
 [pyball.plugins.tg]
 command = ["./tg"]
@@ -686,11 +684,7 @@ bot_token = "t"
         let path = Path::new("config.toml");
         let edited = |text: &str, enabled, renew| edit_signup(path, text, enabled, renew, &no_env);
         let token = |text: &str| Config::from_text(path, text, &no_env).unwrap().signup_token;
-        let refused = edited(TEXT, Some(true), false).unwrap_err();
-        assert_eq!(refused.code, "signup_needs_manage_token");
-
-        let text = TEXT.replace("data_dir =", "manage_token = \"m\"\ndata_dir =");
-        let on = edited(&text, Some(true), false).unwrap();
+        let on = edited(TEXT, Some(true), false).unwrap();
         assert!(on.contains("signup_enabled = true") && on.contains("# shown on top"));
         assert_eq!(token(&on).len(), 64);
         assert_eq!(edited(&on, Some(true), false).unwrap(), on);
@@ -698,9 +692,9 @@ bot_token = "t"
         assert_eq!(edited(&off, Some(true), false).unwrap(), on);
         assert_ne!(token(&edited(&on, None, true).unwrap()), token(&on));
 
-        let pinned = |name: &str| (name == "PYBALL_CORE_SIGNUP_TOKEN").then(|| "e".to_owned());
-        assert!(edit_signup(path, &text, Some(true), false, &pinned).is_ok());
-        let refused = edit_signup(path, &text, None, true, &pinned).unwrap_err();
+        let pinned = |name: &str| (name == "PYBALL_CORE_SIGNUP_TOKEN").then(|| "e".repeat(32));
+        assert!(edit_signup(path, TEXT, Some(true), false, &pinned).is_ok());
+        let refused = edit_signup(path, TEXT, None, true, &pinned).unwrap_err();
         assert_eq!(refused.code, "pinned_key");
     }
 
@@ -853,6 +847,8 @@ locale = \"en_US\"
 display_date_format = \"%Y\"
 api_port = 8000
 data_dir = \"data\"
+match_token = \"scoreboard\"
+manage_token = \"manage-0123456789-0123456789-012\"
 
 [pyball.plugins.tg]
 command = [\"./tg\"]
@@ -894,7 +890,7 @@ chat = 1
     #[test]
     fn a_token_in_a_subtable_counts_as_ignored_on_import() {
         let plan = plan_of(NESTED, NESTED, &no_env).unwrap();
-        assert_eq!(plan["ignored"]["tokens"], 1);
+        assert_eq!(plan["ignored"]["tokens"], 3);
         assert_eq!(plan["apply"]["plugins"], json!({}));
     }
 }

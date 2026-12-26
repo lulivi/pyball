@@ -81,8 +81,8 @@ instead. These keys have no env overrides.
 ## Commands
 
 Besides `run`, which PyBall starts, siesta has commands to run by hand inside the
-container, from the workspace. They talk to the plugin API with `manage_token`, so it
-must be set in `config.toml`:
+container, from the workspace. They talk to the plugin API with the `manage_token`
+of `config.toml`:
 
 ```bash
 docker compose exec -e PYBALL_API_TOKEN=<manage_token> pyball siesta status

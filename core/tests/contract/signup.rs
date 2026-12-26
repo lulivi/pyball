@@ -23,14 +23,16 @@
 use crate::harness::{Core, Reply, assert_error, player, wait_until};
 use serde_json::{Value, json};
 
+/// The token of the shared link.
+const TOKEN: &str = "signup-0123456789-0123456789-012";
 /// The cookie the shared link leaves.
-const LINK: &str = "pyball_signup_token=s";
+const LINK: &str = "pyball_signup_token=signup-0123456789-0123456789-012";
 
-/// A core with the signup page on, its link's token `s`.
+/// A core with the signup page on, its link's token [`TOKEN`].
 fn start() -> Core {
     Core::start_with_env(&[
         ("PYBALL_CORE_SIGNUP_ENABLED", "true"),
-        ("PYBALL_CORE_SIGNUP_TOKEN", "s"),
+        ("PYBALL_CORE_SIGNUP_TOKEN", TOKEN),
     ])
 }
 
@@ -60,7 +62,7 @@ fn show(core: &Core, cookie: &str) -> Reply {
 
 #[test]
 fn everything_is_a_404_while_the_page_is_off() {
-    let core = Core::start_with_env(&[("PYBALL_CORE_SIGNUP_TOKEN", "s")]);
+    let core = Core::start_with_env(&[("PYBALL_CORE_SIGNUP_TOKEN", TOKEN)]);
     core.write_data(
         "signup_claims.json",
         &json!([{ "player_id": player(1), "claimed_at": "2026-12-01T10:00:00", "token": "c" }]),
@@ -70,7 +72,9 @@ fn everything_is_a_404_while_the_page_is_off() {
         let reply = try_claim(&core, 2, cookie).0;
         assert_error(&reply, 404, "not_found", json!({}));
     }
-    let url = core.api_url().replace("/api/v1", "/signup?token=s");
+    let url = core
+        .api_url()
+        .replace("/api/v1", "/signup?token=signup-0123456789-0123456789-012");
     let page = reqwest::blocking::get(url).unwrap();
     assert_eq!(page.status(), 404);
     assert!(page.text().unwrap().contains("turned off right now"));
@@ -123,7 +127,7 @@ fn open(core: &Core, path: &str, cookie: &str) -> (u16, String, String) {
 #[test]
 fn the_link_leaves_its_cookie_and_an_old_one_only_opens_for_a_claim() {
     let core = start();
-    let (status, to, cookie) = open(&core, "/signup?token=s", "");
+    let (status, to, cookie) = open(&core, "/signup?token=signup-0123456789-0123456789-012", "");
     assert_eq!((status, to.as_str()), (302, "/signup"));
     assert_eq!(
         cookie,
@@ -142,19 +146,19 @@ fn the_link_leaves_its_cookie_and_an_old_one_only_opens_for_a_claim() {
     assert_eq!(status, 200);
     assert!(renewed.starts_with(&mine), "{renewed}");
 
-    let off = Core::start_with_env(&[("PYBALL_CORE_SIGNUP_TOKEN", "s")]);
-    for path in ["/signup", "/signup?token=s"] {
+    let off = Core::start_with_env(&[("PYBALL_CORE_SIGNUP_TOKEN", TOKEN)]);
+    for path in ["/signup", "/signup?token=signup-0123456789-0123456789-012"] {
         assert_eq!(open(&off, path, LINK).0, 404, "{path}");
     }
 }
 
 #[test]
 fn the_startup_log_has_the_link_only_while_the_page_is_on() {
-    let off = Core::start_with_env(&[("PYBALL_CORE_SIGNUP_TOKEN", "s")]);
+    let off = Core::start_with_env(&[("PYBALL_CORE_SIGNUP_TOKEN", TOKEN)]);
     for (core, shown) in [(start(), true), (off, false)] {
         let log = std::fs::read_to_string(core.workspace_path("core.log")).unwrap();
         assert!(log.contains("Manage url: "), "{log}");
-        let link = "Signup url: http://localhost/signup?token=s";
+        let link = "Signup url: http://localhost/signup?token=signup-0123456789-0123456789-012";
         assert_eq!(log.contains(link), shown, "{log}");
     }
 }

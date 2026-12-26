@@ -253,19 +253,15 @@ fn log_startup(config: &Config) {
         "Starting PyBall".to_owned(),
         format!("Version: v{}", crate::VERSION),
         format!("URL: {}", config.base_url),
-    ];
-    if !config.match_token.is_empty() {
-        lines.push(format!(
+        format!(
             "    Match url: {}/match?token={}",
             config.base_url, config.match_token
-        ));
-    }
-    if !config.manage_token.is_empty() {
-        lines.push(format!(
+        ),
+        format!(
             "    Manage url: {}/manage?token={}",
             config.base_url, config.manage_token
-        ));
-    }
+        ),
+    ];
     if config.signup_enabled {
         lines.push(format!(
             "    Signup url: {}/signup?token={}",

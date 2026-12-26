@@ -374,14 +374,8 @@ pub fn present(state: &ApiState, meetup: &Meetup) -> Result<Value, ApiError> {
         };
         fields(&mut payload, 0, "A");
         fields(&mut payload, 1, "B");
-        let token = &config.match_token;
-        let query = if token.is_empty() {
-            String::new()
-        } else {
-            format!("?token={token}")
-        };
-        let url = format!("{}/match{query}", config.base_url);
-        match match_qr(&url, config.manage_token.is_empty() || !token.is_empty()) {
+        let url = format!("{}/match?token={}", config.base_url, config.match_token);
+        match match_qr(&url) {
             Ok(svg) => payload.insert("matchQr".into(), json!(svg)),
             Err(problem) => payload.insert("matchQrProblem".into(), json!(problem)),
         };
@@ -401,14 +395,10 @@ pub fn present(state: &ApiState, meetup: &Meetup) -> Result<Value, ApiError> {
 }
 
 /// `url` as an SVG QR code, or why another device could not open it: `local` when its host
-/// is this machine or it has none, `no_match_token` when it carries no token that the
-/// core would take (`token_ok` false).
-fn match_qr(url: &str, token_ok: bool) -> Result<String, &'static str> {
+/// is this machine or it has none.
+fn match_qr(url: &str) -> Result<String, &'static str> {
     if is_local(url) {
         return Err("local");
-    }
-    if !token_ok {
-        return Err("no_match_token");
     }
     let code = qrcode::QrCode::new(url).map_err(|_| "local")?;
     let svg = code.render::<qrcode::render::svg::Color>().build();
@@ -516,22 +506,13 @@ mod tests {
             "http://127.0.0.1:8765/match?token=m",
             "http://[::1]:80/match",
         ] {
-            assert_eq!(match_qr(url, true), Err("local"), "{url}");
+            assert_eq!(match_qr(url), Err("local"), "{url}");
         }
     }
 
     #[test]
-    fn a_local_url_is_local_before_it_lacks_a_token() {
-        assert_eq!(match_qr("http://localhost/match", false), Err("local"));
-        assert_eq!(
-            match_qr("http://10.0.0.2/match", false),
-            Err("no_match_token")
-        );
-    }
-
-    #[test]
     fn a_reachable_url_is_an_svg_code() {
-        let svg = match_qr("http://192.168.1.5:8765/match?token=m", true).unwrap();
+        let svg = match_qr("http://192.168.1.5:8765/match?token=m").unwrap();
         assert!(svg.starts_with("<svg") && svg.ends_with("</svg>"), "{svg}");
     }
 }

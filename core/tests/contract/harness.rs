@@ -336,12 +336,8 @@ impl Core {
             fs::write(workspace.path().join("data/events.jsonl"), events).unwrap();
         }
         // A token per core, so a core that lost the race for its port never answers as ours.
-        let token = workspace
-            .path()
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .into_owned();
+        let folder = workspace.path().file_name().unwrap().to_string_lossy();
+        let token = format!("manage-0123456789-0123456789{folder}");
         let port = TcpListener::bind("127.0.0.1:0")
             .unwrap()
             .local_addr()
@@ -646,6 +642,7 @@ locale = "en_US.UTF-8"
 display_date_format = "%Y-%m-%d %H:%M"
 data_dir = "data"
 api_port = {port}
+match_token = "scoreboard"
 manage_token = "{token}"
 meetup_capacity = 10
 "#

@@ -22,7 +22,7 @@
 set -eu
 
 # Build the image from source and run it on a local workspace, .local/ by default,
-# bootstrapped by the image itself on the first run.
+# bootstrapped by the image itself on the first run, with two new page tokens.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
@@ -34,8 +34,15 @@ VERSION="$("${SCRIPT_DIR}/get_app_version.sh")"
 IMAGE="${PYBALL_DOCKER_IMAGE:-lulivi/pyball}:${VERSION}"
 
 if [ ! -f "${WORKSPACE}/config.toml" ]; then
+    match_token="$(uuidgen)"
+    manage_token="$(uuidgen)"
     mkdir -p "${WORKSPACE}"
     docker run --rm --user "$(id -u):$(id -g)" -v "${WORKSPACE}:/pyball" "${IMAGE}" --bootstrap
+    # No sed -i: macOS's takes other arguments.
+    sed -e "s/^\(# \)*match_token = \"\"/match_token = \"${match_token}\"/" \
+        -e "s/^\(# \)*manage_token = \"\"/manage_token = \"${manage_token}\"/" \
+        "${WORKSPACE}/config.toml" > "${WORKSPACE}/config.toml.new"
+    mv "${WORKSPACE}/config.toml.new" "${WORKSPACE}/config.toml"
 fi
 
 echo "-- Running pyball ${VERSION} locally, workspace ${WORKSPACE}..."

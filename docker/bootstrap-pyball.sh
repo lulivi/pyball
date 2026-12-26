@@ -59,6 +59,8 @@ else
     cat "$templates/docker_README.md" > README.md
     echo "  Written  README.md"
 fi
-printf '%s\n' "" "Next steps:" "  1. Edit config.toml with your settings" \
+printf '%s\n' "" "Next steps:" "  1. Edit config.toml with your settings; PyBall does not start until you set" \
+    "     match_token (8 characters or more) and manage_token (32 or more)," \
+    "     each with its own uuidgen" \
     "  2. Edit .env -- set PORT to the local port you want to expose" \
     "  3. docker compose up -d"
