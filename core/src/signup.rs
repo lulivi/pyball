@@ -118,7 +118,7 @@ fn manage_view(state: &ApiState, config: &Config) -> Result<Value, ApiError> {
         .collect();
     Ok(json!({
         "enabled": config.signup_enabled, "url": config.signup_enabled.then_some(&url),
-        "local": is_local(&url), "manage_token": !config.manage_token.is_empty(),
+        "local": is_local(&url),
         "pinned": signup_pins(), "claims": claims,
     }))
 }

@@ -22,7 +22,7 @@
 //! `manage_token` everything. A token arrives once as `?token=`, which sets its cookie and
 //! redirects to the clean URL; the cookie carries it from then on. Static assets, the
 //! plugin API (which checks bearers itself) and the signup page (which checks its own link
-//! and claims, [`crate::signup`]) are never gated, and with both tokens empty nothing is.
+//! and claims, [`crate::signup`]) are never gated.
 
 use axum::extract::{Request, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
@@ -58,7 +58,7 @@ const MATCH_API_ROUTES: [(Method, &str); 3] = [
     (Method::POST, "/api/matches/{date}/result"),
 ];
 
-/// The two page tokens, and whether their cookies are `Secure`; an empty token opens nothing.
+/// The two page tokens, and whether their cookies are `Secure`.
 #[derive(Debug, Clone)]
 pub struct PageTokens {
     /// The token opening `/match`.
@@ -82,9 +82,6 @@ enum Scope {
 
 /// The middleware: let a request through, or answer it with a redirect or a refusal.
 pub async fn check(State(tokens): State<PageTokens>, request: Request, next: Next) -> Response {
-    if tokens.match_token.is_empty() && tokens.manage_token.is_empty() {
-        return next.run(request).await;
-    }
     let path = request.uri().path().to_owned();
     if PUBLIC_PATHS.contains(&path.as_str()) || PUBLIC_PREFIXES.iter().any(|p| path.starts_with(p))
     {
@@ -136,9 +133,9 @@ pub async fn check(State(tokens): State<PageTokens>, request: Request, next: Nex
 impl PageTokens {
     /// What `token` opens, if anything.
     fn classify(&self, token: &str) -> Option<Scope> {
-        if !self.manage_token.is_empty() && same(token, &self.manage_token) {
+        if same(token, &self.manage_token) {
             Some(Scope::Manage)
-        } else if !self.match_token.is_empty() && same(token, &self.match_token) {
+        } else if same(token, &self.match_token) {
             Some(Scope::Match)
         } else {
             None
@@ -271,12 +268,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn without_tokens_everything_is_open() {
-        let reply = send(app("", ""), Request::get("/manage")).await;
-        assert_eq!((reply.status, reply.body.as_str()), (StatusCode::OK, "ok"));
-    }
-
-    #[tokio::test]
     async fn a_token_param_sets_its_cookie_and_redirects_to_the_clean_url() {
         let reply = send(app("m", "M"), Request::get("/manage?token=M&tab=players")).await;
         assert_eq!(reply.status, StatusCode::FOUND);
@@ -373,7 +364,7 @@ mod tests {
         let tokens = PageTokens {
             manage_token: "M".into(),
             messages: Messages::load("es", Path::new("")),
-            match_token: String::new(),
+            match_token: "m".into(),
             secure: false,
         };
         let app = Router::new()

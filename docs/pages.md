@@ -45,9 +45,8 @@ the "Danger zone" at the bottom of the step. Empty if no meetup is active.
 "Show match QR", next to "Open match", opens the `/match` link as a QR code, made by the
 core without any external service, with the link as text and a button to copy it, for
 a tablet to scan or type. The link carries `match_token`, never `manage_token`. When
-another device couldn't open it, the dialog says why instead: `base_url` points to this
-machine (`localhost`, `127.0.0.1` or empty), or `manage_token` is set while
-`match_token` is empty, so the link would be refused. In the Android app, a **Share the
+another device couldn't open it, because `base_url` points to this machine (`localhost`,
+`127.0.0.1` or empty), the dialog says so instead. In the Android app, a **Share the
 match on this network** switch sits above them, with its help:
 [Share the match](deployment.md#share-the-match).
 
@@ -99,8 +98,7 @@ says why.
 The "Signup page" card turns [`/signup`](#signup) on and off, on its own and right away: like a
 save, it restarts the listener and every plugin.
 
-- **The switch** needs `manage_token` set in `config.toml`: without it, whoever got the link
-  could open `/manage` too. A `PYBALL_CORE_SIGNUP_*` variable locks it.
+- **The switch** is locked by a `PYBALL_CORE_SIGNUP_*` variable.
 - **The link** shows while the page is on, with "Copy link", to post in the group chat. Turning
   the page off and on again keeps it. **New link** replaces it: the old one stops working, and
   players who already claimed their name keep getting in, even from the old link. The card

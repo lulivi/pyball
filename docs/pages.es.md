@@ -48,9 +48,8 @@ peligro" al final del paso. Vacía si no hay ningún partido activo.
 "Mostrar QR partido", junto a "Abrir partido", abre el enlace de `/match` como código QR,
 generado por el core sin ningún servicio externo, con el enlace en texto y un botón para
 copiarlo, para que una tablet lo escanee o lo teclee. El enlace lleva `match_token`, nunca
-`manage_token`. Cuando otro dispositivo no podría abrirlo, el diálogo explica por qué en
-su lugar: `base_url` apunta a esta máquina (`localhost`, `127.0.0.1` o vacía), o
-`manage_token` está puesto y `match_token` vacío, así que el enlace sería rechazado. En la
+`manage_token`. Cuando otro dispositivo no podría abrirlo, porque `base_url` apunta a
+esta máquina (`localhost`, `127.0.0.1` o vacía), el diálogo lo dice en su lugar. En la
 app de Android, encima de ellos hay un interruptor **Compartir el partido en esta red**, con
 su ayuda: [Compartir el partido](deployment.es.md#compartir-el-partido).
 
@@ -108,8 +107,7 @@ página dice por qué.
 La tarjeta "Página de apuntarse" enciende y apaga [`/signup`](#signup), aparte y al momento:
 como al guardar, se reinician el listener y todos los plugins.
 
-- **El interruptor** necesita `manage_token` en `config.toml`: sin él, quien tuviera el enlace
-  podría abrir también `/manage`. Una variable `PYBALL_CORE_SIGNUP_*` lo bloquea.
+- **El interruptor** se bloquea con una variable `PYBALL_CORE_SIGNUP_*`.
 - **El enlace** aparece con la página encendida, con "Copiar enlace", para publicarlo en el chat
   del grupo. Apagar y volver a encender la página lo conserva. **Enlace nuevo** lo reemplaza:
   el anterior deja de funcionar, y quien ya reclamó su nombre sigue entrando, incluso desde el

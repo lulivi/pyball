@@ -116,7 +116,7 @@ pub fn router(state: ApiState) -> axum::Router {
 }
 
 impl Credentials {
-    /// Accept `manage_token` (none when empty) and a new random token for each of `plugins`.
+    /// Accept `manage_token` and a new random token for each of `plugins`.
     pub fn new(manage_token: &str, plugins: &[Plugin]) -> Self {
         let plugins = plugins
             .iter()
@@ -142,7 +142,7 @@ impl Credentials {
 
     /// The scopes `token` grants, or `None` if it is no valid token.
     pub fn scopes_for(&self, token: &str) -> Option<BTreeSet<String>> {
-        if !self.manage_token.is_empty() && same(token, &self.manage_token) {
+        if same(token, &self.manage_token) {
             return Some(PLUGIN_SCOPES.iter().map(|s| s.to_string()).collect());
         }
         self.plugins
@@ -474,12 +474,6 @@ mod tests {
         assert_eq!(refused.params, json!({ "scope": "meetups:write" }));
         headers.insert(header::AUTHORIZATION, "Bearer manage".parse().unwrap());
         assert!(credentials.require(&headers, Some("meetups:write")).is_ok());
-    }
-
-    #[test]
-    fn no_manage_token_means_no_manage_access() {
-        let credentials = Credentials::new("", &[]);
-        assert_eq!(credentials.scopes_for(""), None);
     }
 
     #[tokio::test]

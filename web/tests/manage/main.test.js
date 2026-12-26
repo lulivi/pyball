@@ -526,15 +526,12 @@ describe('active meetup', () => {
         await vi.waitFor(() => expect(clipboard).toEqual(['/match?date=x']));
     });
 
-    it.each([
-        ['local', 'core.base_url apunta a esta máquina'],
-        ['no_match_token', 'match_token vacío'],
-    ])('explains why another device cannot open a %s match link', async (problem, text) => {
+    it('explains why another device cannot open a local match link', async () => {
         await open({ 'GET /api/meetups/active': {
-            ...ROSTER, teams: { ...TEAMS, matchQrProblem: problem },
+            ...ROSTER, teams: { ...TEAMS, matchQrProblem: 'local' },
         } });
         click('button', 'Mostrar QR partido');
-        expect(dialogText()).toContain(text);
+        expect(dialogText()).toContain('core.base_url apunta a esta máquina');
         expect($('dialog svg')).toBeNull();
     });
 

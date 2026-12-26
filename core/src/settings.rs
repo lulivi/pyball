@@ -130,8 +130,7 @@ async fn rewrite(
 }
 
 /// `text` with the signup page turned on or off by `enabled`, and a new token when `renew`
-/// asks for it or the page turns on with none. Refused when `env` pins a key it changes, or
-/// when the page would turn on with no `manage_token`.
+/// asks for it or the page turns on with none. Refused when `env` pins a key it changes.
 fn edit_signup(
     path: &std::path::Path,
     text: &str,
@@ -144,9 +143,6 @@ fn edit_signup(
             .map_err(|e| refuse("invalid_config", json!({ "detail": e.to_string() })))
     };
     let current = load(text)?;
-    if enabled == Some(true) && current.manage_token.is_empty() {
-        return Err(refuse("signup_needs_manage_token", json!({})));
-    }
     let mut doc: DocumentMut = text.parse().map_err(|e| invalid_toml(format!("{e}")))?;
     let core = doc
         .get_mut("pyball")

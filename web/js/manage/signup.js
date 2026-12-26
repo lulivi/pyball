@@ -30,9 +30,9 @@ function draw(reply) {
     card.querySelector('details').open = Boolean(open);
 }
 
-function buildCard({ enabled, url, local, manage_token: protectedPage, pinned, claims }) {
+function buildCard({ enabled, url, local, pinned, claims }) {
     const locked = pinned.length > 0;
-    const off = locked || !protectedPage ? ' disabled' : '';
+    const off = locked ? ' disabled' : '';
     const rows = claims.map(({ player_id: id, name, claimed_at: at }) => `<div class="add-row">
       <span>${escHtml(name)}<br><small class="data-help">${escHtml(formatDate(at))}</small></span>
       <button class="btn-sm danger" data-player="${escHtml(id)}" data-name="${escHtml(name)}" onclick="resetClaim(this)">${escHtml(t('manage.signup.reset'))}</button></div>`);
@@ -40,7 +40,6 @@ function buildCard({ enabled, url, local, manage_token: protectedPage, pinned, c
       <p class="data-help">${escHtml(t('manage.signup.help'))}</p>
       <label class="share-toggle">${escHtml(t('manage.signup.on'))}<input type="checkbox" role="switch"${enabled ? ' checked' : ''}${off} onchange="setSignupOn(this)"></label>
       ${pinned.map(variable => `<span class="pin-note">${icon('lock', 14)} ${escHtml(t('manage.settings.pinned', { variable }))}</span>`).join('')}
-      ${protectedPage ? '' : `<p class="data-help">${escHtml(t('manage.signup.needs_token'))}</p>`}
       ${url ? `<p class="signup-url">${escHtml(url)}</p>
       ${local ? `<p class="pin-note">${escHtml(t('manage.signup.local'))}</p>` : ''}
       <div class="edit-actions"><button class="btn-sm primary" onclick="copySignupLink()">${escHtml(t('manage.signup.copy'))}</button>
