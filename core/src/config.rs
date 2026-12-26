@@ -74,6 +74,11 @@ const CORE_KEYS: [&str; 17] = [
     "meetup_capacity",
 ];
 
+/// The fewest characters of `match_token`: few enough to type on a tablet.
+const MIN_MATCH_TOKEN: usize = 8;
+/// The fewest characters of `manage_token` and `signup_token`: a UUID without its dashes.
+const MIN_TOKEN: usize = 32;
+
 /// The first key holding a token in `value`, at any depth.
 pub fn first_token(value: &Value) -> Option<String> {
     let table = value.as_table()?;
@@ -165,7 +170,7 @@ pub struct Config {
     pub match_token: String,
     #[allow(missing_docs, clippy::missing_docs_in_private_items)]
     pub manage_token: String,
-    /// Whether the signup page is on; it then has both a `signup_token` and a `manage_token`.
+    /// Whether the signup page is on; it then has a `signup_token`.
     pub signup_enabled: bool,
     /// The token of the signup link, kept while the page is off.
     pub signup_token: String,
@@ -299,30 +304,16 @@ impl Config {
                 None => Ok(default.to_owned()),
                 Some(Value::String(s)) => Ok(s),
                 Some(Value::Integer(i)) => Ok(i.to_string()),
-                Some(other) => Err(error(format!("core.{key} must be text, got: {other}."))),
+                // The value may be a token, so it stays out of the message.
+                Some(_) => Err(error(format!("core.{key} must be text."))),
             }
         };
         let base_url = text_of("base_url", "")?;
-        let tokens = [
-            ("match_token", text_of("match_token", "")?),
-            ("manage_token", text_of("manage_token", "")?),
-        ];
-        if base_url.starts_with("https://") {
-            let empty: Vec<String> = tokens
-                .iter()
-                .filter(|(_, token)| token.is_empty())
-                .map(|(key, _)| format!("core.{key}"))
-                .collect();
-            if !empty.is_empty() {
-                return Err(error(format!(
-                    "core.base_url is https://, so the page tokens must be set: {} (is empty).",
-                    empty.join(", ")
-                )));
-            }
-        }
-        let [(_, match_token), (_, manage_token)] = tokens;
+        let match_token = text_of("match_token", "")?;
+        let manage_token = text_of("manage_token", "")?;
         let signup_token = text_of("signup_token", "")?;
-        let signup_enabled = signup_enabled(raw("signup_enabled"), &signup_token, &manage_token)?;
+        let signup_enabled = signup_enabled(raw("signup_enabled"))?;
+        check_tokens(&match_token, &manage_token, &signup_token, signup_enabled)?;
         let listen_address = text_of("listen_address", "0.0.0.0")?
             .trim()
             .parse::<IpAddr>()
@@ -510,34 +501,67 @@ fn meetup_capacity(value: Option<Value>) -> Result<u32, ConfigError> {
     u32::try_from(capacity).map_err(|_| error(format!("meetup_capacity is too large: {capacity}.")))
 }
 
-/// `signup_enabled`, `false` when unset: `true` needs a `signup_token` for its link, and a
-/// `manage_token`, as whoever gets the link could open `/manage` without one.
-fn signup_enabled(
-    value: Option<Value>,
-    signup_token: &str,
-    manage_token: &str,
-) -> Result<bool, ConfigError> {
-    let enabled = match &value {
-        None => false,
-        Some(Value::Boolean(on)) => *on,
-        Some(Value::String(s)) if s.trim() == "true" => true,
-        Some(Value::String(s)) if s.trim() == "false" => false,
-        Some(other) => {
-            return Err(error(format!(
-                "core.signup_enabled must be true or false, got: {other}."
-            )));
-        }
-    };
-    let tokens = [
-        ("manage_token", manage_token),
-        ("signup_token", signup_token),
-    ];
-    match tokens.iter().find(|(_, token)| token.is_empty()) {
-        Some((key, _)) if enabled => Err(error(format!(
-            "core.signup_enabled is true, so core.{key} must be set (is empty)."
+/// `signup_enabled`, `false` when unset.
+fn signup_enabled(value: Option<Value>) -> Result<bool, ConfigError> {
+    match &value {
+        None => Ok(false),
+        Some(Value::Boolean(on)) => Ok(*on),
+        Some(Value::String(s)) if s.trim() == "true" => Ok(true),
+        Some(Value::String(s)) if s.trim() == "false" => Ok(false),
+        Some(other) => Err(error(format!(
+            "core.signup_enabled must be true or false, got: {other}."
         ))),
-        _ => Ok(enabled),
     }
+}
+
+/// Check the tokens are set, long enough, made of characters that a link and a cookie carry
+/// as they are, and all different, since each opens what the others must not. The error lists
+/// every problem by key, never a value. `signup_token` may be empty while its page is off.
+fn check_tokens(
+    match_token: &str,
+    manage_token: &str,
+    signup_token: &str,
+    signup_enabled: bool,
+) -> Result<(), ConfigError> {
+    let tokens = [
+        ("match_token", match_token, MIN_MATCH_TOKEN),
+        ("manage_token", manage_token, MIN_TOKEN),
+        ("signup_token", signup_token, MIN_TOKEN),
+    ];
+    let mut problems = Vec::new();
+    for (i, (key, token, min)) in tokens.into_iter().enumerate() {
+        if token.is_empty() {
+            if key != "signup_token" {
+                problems.push(format!("core.{key} is missing"));
+            } else if signup_enabled {
+                problems.push(format!(
+                    "core.{key} is missing and core.signup_enabled is true"
+                ));
+            }
+            continue;
+        }
+        if token.chars().count() < min {
+            problems.push(format!("core.{key} must have {min} characters or more"));
+        }
+        if !token
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-._~".contains(c))
+        {
+            problems.push(format!(
+                "core.{key} may only have unaccented letters, digits and - . _ ~"
+            ));
+        }
+        for (other, _, _) in tokens[..i].iter().filter(|(_, t, _)| *t == token) {
+            problems.push(format!("core.{other} and core.{key} must be different"));
+        }
+    }
+    if problems.is_empty() {
+        return Ok(());
+    }
+    Err(error(format!(
+        "Access tokens: {}. Make each one with uuidgen. {SETUP_HINT}",
+        problems.join("; ")
+    )))
 }
 
 /// The plugins declared in the `[pyball.plugins]` section.
@@ -680,6 +704,11 @@ pub(crate) mod tests {
         load(FULL, &[]).unwrap()
     }
 
+    /// The `manage_token` of [`FULL`], of the minimum length.
+    const MANAGE: &str = "manage-0123456789-0123456789-012";
+    /// A `signup_token` of the minimum length.
+    const SIGNUP: &str = "signup-0123456789-0123456789-012";
+
     const FULL: &str = r#"[pyball.core]
 location = "Campo"
 name = "Contrato"
@@ -691,7 +720,8 @@ locale = "C.UTF-8"
 display_date_format = "%Y-%m-%d %H:%M"
 data_dir = "data"
 api_port = 8123
-manage_token = "secret"
+match_token = "scoreboard"
+manage_token = "manage-0123456789-0123456789-012"
 "#;
 
     fn load(text: &str, env: &[(&str, &str)]) -> Result<Config, ConfigError> {
@@ -714,8 +744,8 @@ manage_token = "secret"
         let config = load(FULL, &[]).unwrap();
         assert_eq!(config.location, "Campo");
         assert_eq!(config.api_port, 8123);
-        assert_eq!(config.manage_token, "secret");
-        assert_eq!(config.match_token, "");
+        assert_eq!(config.manage_token, MANAGE);
+        assert_eq!(config.match_token, "scoreboard");
         assert_eq!(config.icons_dir, None);
         assert_eq!(config.meetup_capacity, 10);
         assert_eq!(config.default_week_day, Weekday::Wed);
@@ -726,7 +756,14 @@ manage_token = "secret"
 
     #[test]
     fn the_sample_template_loads() {
-        let config = load(include_str!("../../templates/config.toml"), &[]).unwrap();
+        let config = load(
+            include_str!("../../templates/config.toml"),
+            &[
+                ("PYBALL_CORE_MATCH_TOKEN", "scoreboard"),
+                ("PYBALL_CORE_MANAGE_TOKEN", MANAGE),
+            ],
+        )
+        .unwrap();
         assert_eq!(config.location, "Parque Central");
         assert_eq!(config.alerts, None);
     }
@@ -758,61 +795,123 @@ manage_token = "secret"
         );
     }
 
-    #[test]
-    fn https_needs_both_page_tokens() {
-        let https = FULL.replace("http://localhost", "https://club.example");
-        let both = format!("{https}match_token = \"m\"\n");
-        assert!(load(&both, &[]).is_ok());
-        let only_manage = message(&https, &[]);
-        assert!(
-            only_manage.contains("core.match_token (is empty)"),
-            "{only_manage}"
-        );
-        assert!(!only_manage.contains("core.manage_token"), "{only_manage}");
-        let only_match = https.replace("manage_token = \"secret\"\n", "match_token = \"m\"\n");
-        let only_match = message(&only_match, &[]);
-        assert!(
-            only_match.contains("core.manage_token (is empty)"),
-            "{only_match}"
-        );
-        let neither = message(&https.replace("manage_token = \"secret\"\n", ""), &[]);
-        assert!(
-            neither.contains("core.match_token, core.manage_token (is empty)"),
-            "{neither}"
-        );
-        let by_env = message(&https, &[("PYBALL_CORE_MANAGE_TOKEN", "")]);
-        assert!(by_env.contains("core.manage_token"), "{by_env}");
-        assert!(load(FULL, &[]).is_ok(), "http:// stays open");
+    /// The error of [`FULL`] with `key` set to `value`, the same from the file and from the
+    /// environment, or `None` when both load; the page is on with `signup` only.
+    fn token_error(key: &str, value: &str, signup: bool) -> Option<String> {
+        let kept: String = FULL
+            .lines()
+            .filter(|line| !line.starts_with(key))
+            .map(|line| format!("{line}\n"))
+            .collect();
+        let base = format!("{kept}signup_enabled = {signup}\n");
+        let by_file = load(&format!("{base}{key} = \"{value}\"\n"), &[]);
+        let variable = format!("PYBALL_CORE_{}", key.to_uppercase());
+        let by_env = load(&base, &[(&variable, value)]);
+        let [by_file, by_env] = [by_file, by_env].map(|loaded| loaded.err().map(|e| e.0));
+        assert_eq!(by_file, by_env, "{key}");
+        by_file
     }
 
     #[test]
-    fn the_signup_page_is_off_by_default_and_needs_both_its_tokens() {
+    fn each_token_has_a_minimum_length_and_usable_characters() {
+        for (key, min) in [
+            ("match_token", 8),
+            ("manage_token", 32),
+            ("signup_token", 32),
+        ] {
+            let error = |value: &str| token_error(key, value, key == "signup_token");
+            assert_eq!(error(&"a".repeat(min)), None, "{key}");
+            assert_eq!(error(&"a".repeat(500)), None, "{key}");
+            let missing = error("").unwrap();
+            assert!(
+                missing.contains(&format!("core.{key} is missing")),
+                "{missing}"
+            );
+            assert!(missing.contains("uuidgen"), "{missing}");
+            let short = error(&"a".repeat(min - 1)).unwrap();
+            let wanted = format!("core.{key} must have {min} characters or more");
+            assert!(short.contains(&wanted), "{short}");
+            for unusable in [" ", "ñ", "&", "#", "+", "%", ";"] {
+                let refused = error(&unusable.repeat(min)).unwrap();
+                assert!(
+                    refused.contains(&format!("core.{key} may only")),
+                    "{refused}"
+                );
+            }
+        }
+        for uuid in [
+            "3f2b8c1e-6d4a-4f0b-9a57-0c1d2e3f4a5b",
+            "3f2b8c1e6d4a4f0b9a570c1d2e3f4a5b",
+        ] {
+            assert_eq!(token_error("manage_token", uuid, false), None);
+        }
+    }
+
+    #[test]
+    fn an_absent_page_token_is_missing_whatever_the_base_url() {
+        for scheme in ["http", "https"] {
+            let text = FULL.replace("http://", &format!("{scheme}://"));
+            for key in ["match_token", "manage_token"] {
+                let absent: Vec<&str> = text.lines().filter(|l| !l.starts_with(key)).collect();
+                let refused = message(&absent.join("\n"), &[]);
+                assert!(
+                    refused.contains(&format!("core.{key} is missing")),
+                    "{refused}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn two_equal_tokens_are_refused_by_name() {
+        let same = |key: &str, value: &str, other: &str| {
+            let refused = token_error(key, value, false).unwrap();
+            let wanted = format!("core.{other} must be different");
+            assert!(refused.contains(&wanted), "{refused}");
+            assert!(!refused.contains(value), "{refused}");
+        };
+        same("match_token", MANAGE, "match_token and core.manage_token");
+        same("signup_token", MANAGE, "manage_token and core.signup_token");
+        let long = FULL.replace("scoreboard", SIGNUP);
+        let refused = message(&long, &[("PYBALL_CORE_SIGNUP_TOKEN", SIGNUP)]);
+        let wanted = "core.match_token and core.signup_token must be different";
+        assert!(refused.contains(wanted), "{refused}");
+    }
+
+    #[test]
+    fn every_token_problem_is_listed_at_once_without_the_values() {
+        let text = FULL.replace(MANAGE, "hunter2").replace("scoreboard", "");
+        assert_eq!(
+            message(&text, &[]),
+            "Access tokens: core.match_token is missing; \
+             core.manage_token must have 32 characters or more. Make each one with uuidgen. \
+             See the setup guide: https://github.com/lulivi/pyball/blob/main/docs/setup.md"
+        );
+        let number = message(&FULL.replace("\"scoreboard\"", "1234.5678"), &[]);
+        assert_eq!(number, "core.match_token must be text.");
+    }
+
+    #[test]
+    fn the_signup_page_is_off_by_default_and_needs_its_token_only_when_on() {
         let config = load(FULL, &[]).unwrap();
         assert_eq!(
             (config.signup_enabled, config.signup_token.as_str()),
             (false, "")
         );
-        let on = format!("{FULL}signup_enabled = true\nsignup_token = \"s\"\n");
+        let on = format!("{FULL}signup_enabled = true\nsignup_token = \"{SIGNUP}\"\n");
         let config = load(&on, &[]).unwrap();
         assert_eq!(
             (config.signup_enabled, config.signup_token.as_str()),
-            (true, "s")
+            (true, SIGNUP)
         );
         let off = load(&on, &[("PYBALL_CORE_SIGNUP_ENABLED", "false")]).unwrap();
         assert_eq!(
             (off.signup_enabled, off.signup_token.as_str()),
-            (false, "s")
+            (false, SIGNUP)
         );
-        let by_env = [
-            ("PYBALL_CORE_SIGNUP_ENABLED", "true"),
-            ("PYBALL_CORE_SIGNUP_TOKEN", "e"),
-        ];
-        assert_eq!(load(FULL, &by_env).unwrap().signup_token, "e");
-
-        let tokenless = message(&on.replace("signup_token = \"s\"\n", ""), &[]);
-        assert!(tokenless.contains("core.signup_token"), "{tokenless}");
-        let open = message(&on.replace("manage_token = \"secret\"\n", ""), &[]);
-        assert!(open.contains("core.manage_token"), "{open}");
+        assert_eq!(token_error("signup_token", "", false), None);
+        let short = token_error("signup_token", "short", false).unwrap();
+        assert!(short.contains("core.signup_token must have 32"), "{short}");
         let wordy = message(&on.replace("= true", "= \"sí\""), &[]);
         assert!(wordy.contains("must be true or false"), "{wordy}");
     }
@@ -826,7 +925,7 @@ manage_token = "secret"
                 ("PYBALL_CORE_TEAM_COLORS", "Yellow, black"),
                 ("PYBALL_CORE_MEETUP_CAPACITY", "12"),
                 ("PYBALL_CORE_API_PORT", "9000"),
-                ("PYBALL_CORE_MATCH_TOKEN", "m"),
+                ("PYBALL_CORE_MATCH_TOKEN", "from-env"),
                 ("PYBALL_CORE_DEFAULT_WEEK_DAY", "7"),
             ],
         )
@@ -835,7 +934,7 @@ manage_token = "secret"
         assert_eq!(config.team_colors, ["yellow", "black", "white"]);
         assert_eq!(config.meetup_capacity, 12);
         assert_eq!(config.api_port, 9000);
-        assert_eq!(config.match_token, "m");
+        assert_eq!(config.match_token, "from-env");
         assert_eq!(config.default_week_day, Weekday::Sun);
     }
 

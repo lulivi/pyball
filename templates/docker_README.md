@@ -6,11 +6,15 @@ managing players, and recording results, and an optional Telegram bot, the bundl
 
 ## Quick Start
 
+In `config.toml`, set two different access tokens, which PyBall needs to start:
+`manage_token`, of 32 characters or more, and `match_token`, of 8 or more. A UUID v4, which
+`uuidgen` prints, suits both. Then:
+
 ```bash
 docker compose up -d
 ```
 
-Edit `config.toml` first — see the full setup guide for configuration, access tokens
+See the full setup guide for the rest of the configuration
 and how to use `/manage` and `/match`:
 
 - [Setup Guide](https://github.com/lulivi/pyball/blob/main/docs/setup.md) / [Guía de instalación](https://github.com/lulivi/pyball/blob/main/docs/setup.es.md)

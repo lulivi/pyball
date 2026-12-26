@@ -18,8 +18,10 @@ PyBall creates `data/`, with your players and meetups, on its first start.
 
 ## Quick start
 
-In `config.toml`, set `manage_token`, `match_token` and `base_url` (the address people
-open PyBall with), then run `./pyball`, or `.\pyball.exe` in Windows PowerShell.
+In `config.toml`, set `base_url` (the address people open PyBall with) and two different
+access tokens, which PyBall needs to start: `manage_token`, of 32 characters or more, and
+`match_token`, of 8 or more. A UUID v4 suits both: `uuidgen` prints one, or
+`[guid]::NewGuid()` in Windows PowerShell. Then run `./pyball`, or `.\pyball.exe` in Windows PowerShell.
 
 The binaries are not signed. On macOS, run `xattr -dr com.apple.quarantine <this folder>`
 first. On Windows, if SmartScreen stops it, choose **More info**, then **Run anyway**.

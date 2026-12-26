@@ -46,20 +46,22 @@ locale = "en_US.UTF-8"
 # Override with PYBALL_CORE_DATA_DIR
 data_dir = "data"
 
-# Static tokens for public access (optional -- leave empty to disable auth).
-# Both are required when base_url starts with https://
+# The access tokens: PyBall does not start until both are set, each different.
+# Make each one with uuidgen; only unaccented letters, digits and - . _ ~ are allowed.
+# Opens /match only; 8 characters or more, so it can be short enough to type on a tablet
 # Override with PYBALL_CORE_MATCH_TOKEN
-# match_token = ""
+match_token = ""
 
+# Opens everything, /manage included; 32 characters or more
 # Override with PYBALL_CORE_MANAGE_TOKEN
-# manage_token = ""
+manage_token = ""
 
 # The /signup page, where players join or leave a meetup from one shared link.
-# Turn it on from /manage, which writes both keys; it needs manage_token.
+# Turn it on from /manage, which writes both keys.
 # Override with PYBALL_CORE_SIGNUP_ENABLED
 signup_enabled = false
 
-# The token of that link; "New link" in /manage replaces it
+# The token of that link, 32 characters or more; "New link" in /manage replaces it
 # Override with PYBALL_CORE_SIGNUP_TOKEN
 # signup_token = ""
 

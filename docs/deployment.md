@@ -13,9 +13,8 @@ what you have available. To run PyBall on a machine with no Docker, see
 | A server with a stable address (a VPS, a home server with port forwarding, etc.) | [DuckDNS + Caddy](#duckdns--caddy) | Automatic HTTPS, always-on, zero day-to-day steps |
 | No server — just a PC that runs PyBall sometimes | [ngrok](#ngrok-on-demand) | On-demand tunnel, started only when needed |
 
-Whichever you use, once the app is reachable from the public internet, set access
-tokens — see [setup.md's Access tokens section](setup.md#6-access-tokens) — or
-anyone who finds the URL can use `/manage` freely.
+Whichever you use, once the app is reachable from the public internet, only the
+[access tokens](setup.md#6-access-tokens) keep whoever finds the URL out of `/manage`.
 
 ## DuckDNS + Caddy
 
@@ -140,10 +139,9 @@ session/that `docker compose up` invocation. If PyBall is already running, just
 re-run `docker compose up -d` after exporting; compose recreates the container with
 the new environment.
 
-**Set access tokens before you tunnel.** Once ngrok is open, the entire app —
-including `/manage` — is reachable by anyone who finds the URL. Set `match_token`
-and `manage_token` in `config.toml` first (see
-[setup.md's Access tokens section](setup.md#6-access-tokens)).
+Once ngrok is open, anyone who finds the URL reaches the app, and only the
+[access tokens](setup.md#6-access-tokens) keep them out of `/match` and `/manage`: use a
+UUID v4 for each.
 
 The free ngrok tier assigns a new random URL every time the tunnel restarts —
 that's fine with the steps above, since `PYBALL_CORE_BASE_URL` is re-captured each
@@ -185,7 +183,8 @@ archives, each with its `.sha256`:
 The Apple silicon archive may be attached some time after the rest of a release: it is
 uploaded once its tests pass on a macOS arm64 runner, which can take a while to be available.
 
-Download yours, set `manage_token` in its `config.toml` and start it.
+Download yours, set `match_token` and `manage_token` in its `config.toml` (see
+[Access tokens](setup.md#6-access-tokens)) and start it.
 
 On Linux (its binaries are static, so they need no libraries from the distribution):
 
@@ -231,8 +230,7 @@ The folder holds `pyball`, the bundled plugins in `plugins/`, a sample `config.t
 - A Windows path in `config.toml` goes in single quotes, `'C:\pyball\data'`, or with `/`,
   `"C:/pyball/data"`: in double quotes, TOML reads `\` as an escape.
 - Set `base_url` to the address people open PyBall with, such as `http://192.168.1.10:8000`:
-  the sample's `http://pyball:8000` is for Docker, and match links are built from it. Set
-  `match_token` too (see [Access tokens](setup.md#6-access-tokens)).
+  the sample's `http://pyball:8000` is for Docker, and match links are built from it.
 - A plugin's `command` is a path from the folder of `config.toml`, the same on every system:
   `["./plugins/siesta", "run"]`, `["./plugins/activity"]` or `["./plugins/telegram"]`. The
   rest of its table is as in [its guide](plugins/README.md).

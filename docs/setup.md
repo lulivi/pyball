@@ -69,10 +69,10 @@ out of `config.toml` or overriding a value per-deployment without editing the fi
 | `listen_address` | IP address the server listens on: `0.0.0.0` is every interface, `127.0.0.1` only this machine; plugins reach the core there (loopback when it is `0.0.0.0` or `::`) | `0.0.0.0` |
 | `locale` | Language of the text people read: the messages of `/manage`, `/match` and the plugins, and the day and month names they show and a pasted callup reads. Each looks for `lang/<locale>.json` (`es_AR`), then the language's (`es`), then `en`, and warns at startup when the exact locale has none; `C` and `POSIX` mean `en`. Your own tables go in `data/lang/` ([message tables](data-directory.md#message-tables-optional)). Served to plugins by `GET /api/v1/settings` | `en_US.UTF-8` |
 | `data_dir` | Directory for JSON data files; a relative path starts from the folder holding `config.toml` | `data` |
-| `match_token` | Access token for `/match` only (optional, see [Access tokens](#6-access-tokens)) | *(empty)* |
-| `manage_token` | Access token for everything, including `/manage` (optional) | *(empty)* |
-| `signup_enabled` | `true` turns the signup page, `/signup`, on. The switch in `/manage` sets it. It needs `signup_token` and `manage_token`: the core refuses to start without them | `false` |
-| `signup_token` | Token of the signup link, kept while the page is off. `/manage` writes it | *(empty)* |
+| `match_token` | Access token for `/match` only, 8 characters or more (see [Access tokens](#6-access-tokens)) | *(required)* |
+| `manage_token` | Access token for everything, including `/manage`, 32 characters or more | *(required)* |
+| `signup_enabled` | `true` turns the signup page, `/signup`, on. The switch in `/manage` sets it. It needs `signup_token`: the core refuses to start without it | `false` |
+| `signup_token` | Token of the signup link, 32 characters or more, kept while the page is off. `/manage` writes it | *(empty)* |
 | `icons_dir` | Custom PWA icons directory (optional); a relative path starts from the folder holding `config.toml` | *(empty)* |
 
 Available team colors: `white` `black` `red` `orange` `yellow` `green` `blue`
@@ -150,13 +150,22 @@ See [docs/workflow.md](workflow.md) for the full step-by-step flow.
 
 ## 6. Access tokens
 
-`match_token` and `manage_token` protect the app when it's exposed
-beyond your own private network (e.g. through a reverse proxy on the public internet) —
-without them, `/manage` and `/match` are open to anyone who reaches the URL.
-If both are left empty, no authentication is enforced at all (fine for a private
-network you already trust). The exception is a `base_url` starting with `https://`: the
-core then refuses to start while `match_token` or `manage_token` is empty, and names the
-missing key. How you expose the app publicly (reverse proxy, VPN, tunnel,
+`match_token` and `manage_token` decide who opens `/match` and `/manage`. The core refuses
+to start, and names the keys to fix, unless:
+
+- `manage_token` has 32 characters or more;
+- `match_token` has 8 or more, so it can be short enough to type on a tablet;
+- `signup_token` has 32 or more, when set. `/manage` makes it when you turn on the signup page;
+- all of them are different;
+- they only have unaccented letters, digits and `-` `.` `_` `~`, which links and cookies carry as they are.
+
+Use a UUID v4 for each, with or without its dashes:
+
+```bash
+uuidgen
+```
+
+How you expose the app publicly (reverse proxy, VPN, tunnel,
 etc.) is up to you — these tokens work the same regardless.
 
 | Path | Required token |

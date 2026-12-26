@@ -73,10 +73,10 @@ despliegue sin editar el archivo.
 | `listen_address` | Dirección IP en la que escucha el servidor: `0.0.0.0` es todas las interfaces, `127.0.0.1` solo esta máquina; los plugins llegan al core ahí (loopback si es `0.0.0.0` o `::`) | `0.0.0.0` |
 | `locale` | Idioma de los textos que lee la gente: los mensajes de `/manage`, `/match` y los plugins, y los nombres de días y meses que muestran y lee una convocatoria pegada. Cada uno busca `lang/<locale>.json` (`es_AR`), luego el del idioma (`es`), luego `en`, y avisa al arrancar cuando el locale exacto no tiene archivo; `C` y `POSIX` significan `en`. Tus propias tablas van en `data/lang/` ([tablas de mensajes](data-directory.es.md#tablas-de-mensajes-opcional)). Los plugins lo leen de `GET /api/v1/settings` | `en_US.UTF-8` |
 | `data_dir` | Directorio para los archivos de datos JSON; una ruta relativa parte de la carpeta de `config.toml` | `data` |
-| `match_token` | Token de acceso solo para `/match` (opcional, ver [Tokens de acceso](#6-tokens-de-acceso)) | *(vacío)* |
-| `manage_token` | Token de acceso para todo, incluyendo `/manage` (opcional) | *(vacío)* |
-| `signup_enabled` | `true` enciende la página de apuntarse, `/signup`. Lo cambia el interruptor de `/manage`. Necesita `signup_token` y `manage_token`: el núcleo se niega a arrancar sin ellos | `false` |
-| `signup_token` | Token del enlace para apuntarse, que se conserva con la página apagada. Lo escribe `/manage` | *(vacío)* |
+| `match_token` | Token de acceso solo para `/match`, de 8 caracteres o más (ver [Tokens de acceso](#6-tokens-de-acceso)) | *(obligatorio)* |
+| `manage_token` | Token de acceso para todo, incluyendo `/manage`, de 32 caracteres o más | *(obligatorio)* |
+| `signup_enabled` | `true` enciende la página de apuntarse, `/signup`. Lo cambia el interruptor de `/manage`. Necesita `signup_token`: el núcleo se niega a arrancar sin él | `false` |
+| `signup_token` | Token del enlace para apuntarse, de 32 caracteres o más, que se conserva con la página apagada. Lo escribe `/manage` | *(vacío)* |
 | `icons_dir` | Directorio de iconos PWA personalizados (opcional); una ruta relativa parte de la carpeta de `config.toml` | *(vacío)* |
 
 Colores de equipo disponibles: `white` `black` `red` `orange` `yellow` `green`
@@ -157,13 +157,22 @@ Ver [docs/workflow.es.md](workflow.es.md) para el flujo completo paso a paso.
 
 ## 6. Tokens de acceso
 
-`match_token` y `manage_token` protegen la aplicación cuando se expone
-más allá de tu propia red privada (ej. a través de un proxy inverso en internet) — sin
-ellos, `/manage` y `/match` quedan abiertos a cualquiera que llegue a la URL.
-Si ambos se dejan vacíos, no se aplica ninguna autenticación (correcto para una red
-privada en la que ya confías). La excepción es un `base_url` que empiece por `https://`: el
-núcleo se niega entonces a arrancar mientras `match_token` o `manage_token` estén vacíos, y
-nombra la clave que falta. Cómo expongas la aplicación públicamente (proxy inverso,
+`match_token` y `manage_token` deciden quién abre `/match` y `/manage`. El núcleo se niega a
+arrancar, y nombra las claves que hay que corregir, salvo que:
+
+- `manage_token` tenga 32 caracteres o más;
+- `match_token` tenga 8 o más, para que pueda ser corto y teclearse en una tablet;
+- `signup_token` tenga 32 o más, si está puesto. Lo crea `/manage` al encender la página de apuntarse;
+- todos sean distintos;
+- solo tengan letras sin acentos, dígitos y `-` `.` `_` `~`, que los enlaces y las cookies llevan tal cual.
+
+Usa un UUID v4 para cada uno, con o sin guiones:
+
+```bash
+uuidgen
+```
+
+Cómo expongas la aplicación públicamente (proxy inverso,
 VPN, túnel, etc.) depende de ti — estos tokens funcionan igual en cualquier caso.
 
 | Ruta | Token requerido |

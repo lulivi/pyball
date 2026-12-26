@@ -85,7 +85,7 @@ claves no admiten variables de entorno.
 
 Además de `run`, que arranca PyBall, siesta tiene comandos para ejecutar a mano dentro
 del contenedor, desde el espacio de trabajo. Hablan con la API de plugins con el
-`manage_token`, así que tiene que estar definido en `config.toml`:
+`manage_token` de `config.toml`:
 
 ```bash
 docker compose exec -e PYBALL_API_TOKEN=<manage_token> pyball siesta status
