@@ -2,6 +2,32 @@
 
 <!-- version list -->
 
+## v19.0.0 (2026-12-26)
+
+### Bug Fixes
+
+- **android**: Pass the match token on every start
+  ([#165](https://github.com/lulivi/pyball/pull/165),
+  [`cec6f3e`](https://github.com/lulivi/pyball/commit/cec6f3e6ef7e0f5d219228b7f60a0b12618d57a3))
+
+### Build System
+
+- Set both page tokens in the smoke tests and the local run
+  ([#165](https://github.com/lulivi/pyball/pull/165),
+  [`cec6f3e`](https://github.com/lulivi/pyball/commit/cec6f3e6ef7e0f5d219228b7f60a0b12618d57a3))
+
+### Features
+
+- **core**: Require match_token and manage_token, with a minimum length
+  ([#165](https://github.com/lulivi/pyball/pull/165),
+  [`cec6f3e`](https://github.com/lulivi/pyball/commit/cec6f3e6ef7e0f5d219228b7f60a0b12618d57a3))
+
+### Refactoring
+
+- Drop the code for a missing page token ([#165](https://github.com/lulivi/pyball/pull/165),
+  [`cec6f3e`](https://github.com/lulivi/pyball/commit/cec6f3e6ef7e0f5d219228b7f60a0b12618d57a3))
+
+
 ## v18.15.0 (2026-12-23)
 
 ### Features
