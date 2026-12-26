@@ -73,10 +73,10 @@ object Core {
                 .apply {
                     environment()["HOME"] = files.path
                     environment()["TMPDIR"] = context.cacheDir.path
+                    environment()["PYBALL_CORE_MATCH_TOKEN"] = matchToken(context)
                     // Overrides, so config.toml keeps listening on this phone only.
                     if (shareAt != null) {
                         environment()["PYBALL_CORE_LISTEN_ADDRESS"] = "0.0.0.0"
-                        environment()["PYBALL_CORE_MATCH_TOKEN"] = matchToken(context)
                         environment()["PYBALL_CORE_BASE_URL"] = "http://$shareAt:$PORT"
                     }
                 }
@@ -126,7 +126,7 @@ object Core {
             ?.hostAddress
     }
 
-    /** The match token of sharing, made on first use and kept so a tablet's link keeps working. */
+    /** The match token, made on first start and kept so a tablet's link keeps working. */
     private fun matchToken(context: Context): String {
         val file = File(context.filesDir, "match_token")
         if (!file.exists()) file.writeText(UUID.randomUUID().toString())
