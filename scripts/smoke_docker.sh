@@ -25,6 +25,7 @@
 set -eu
 
 IMAGE="${1:?usage: smoke_docker.sh IMAGE}"
+TOKEN=00000000-0000-4000-8000-000000000001
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 # The OS clears its temporary directory; the container may own what it wrote there.
 WORK="$(mktemp -d)"
@@ -35,7 +36,7 @@ wait_manage() {
     docker rm -f smoke > /dev/null 2>&1 || true
     docker run -d --name smoke -p 8000:8000 "$@" "$IMAGE" > /dev/null
     for _ in $(seq 30); do
-        curl -fs -o /dev/null http://localhost:8000/manage && return 0
+        curl -fsL -o /dev/null -c "$WORK/cookies" "http://localhost:8000/manage?token=$TOKEN" && return 0
         sleep 1
     done
     docker logs smoke
@@ -75,7 +76,9 @@ docker run --rm -v smoke-vol:/pyball --entrypoint sh "$IMAGE" -ec '
 docker volume rm smoke-vol > /dev/null
 
 # The template's [pyball.core] table: the only one a club must have.
-sed '/^\[pyball\.[a-z]*\./,$d' "$ROOT_DIR/templates/config.toml" > "$WORK/config.toml"
+sed -e '/^\[pyball\.[a-z]*\./,$d' \
+    -e "s/^\(# \)*manage_token = \"\"/manage_token = \"$TOKEN\"/" \
+    -e 's/^\(# \)*match_token = ""/match_token = "smoke-match"/' "$ROOT_DIR/templates/config.toml" > "$WORK/config.toml"
 
 # A bind-mounted config and data directory, as a non-root user, as compose runs it.
 mkdir -m 777 "$WORK/data"

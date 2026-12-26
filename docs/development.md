@@ -231,8 +231,8 @@ clocks.
 The image holds the binaries of this machine's release archive: `scripts/docker_build.sh`,
 the script `publish-deploy` pushes with, runs `scripts/dist.sh` and copies them in. The
 `image` CI job always runs: it builds the image through that script, then
-`scripts/smoke_docker.sh` starts the container with the template's `[pyball.core]` table as
-its only config and fails unless `/manage` answers 200. `make smoke-docker` runs both
+`scripts/smoke_docker.sh` starts the container with the template's `[pyball.core]` table, plus both
+page tokens, as its only config and fails unless `/manage` answers 200. `make smoke-docker` runs both
 locally, as the job does. A file the Dockerfile leaves out fails `check` before the merge,
 not after the release tag. The job caches the crates' `target/` folders.
 

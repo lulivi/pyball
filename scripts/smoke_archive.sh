@@ -20,13 +20,14 @@
 # SOFTWARE.
 
 # Smoke tests a release archive on this machine: extracts it, starts pyball from another
-# folder with the shipped config.toml plus a manage_token and the siesta plugin, and fails
+# folder with the shipped config.toml plus both page tokens and the siesta plugin, and fails
 # unless /manage answers, the version is the archive's and the plugin stays up.
 set -eu
 
 ARCHIVE="${1:?usage: smoke_archive.sh ARCHIVE}"
 PORT="${PORT:-8000}"
 URL="http://127.0.0.1:$PORT"
+TOKEN=00000000-0000-4000-8000-000000000001
 WORK="$(mktemp -d)"
 pid=""
 trap '[ -z "$pid" ] || kill "$pid" 2> /dev/null || true' EXIT
@@ -52,7 +53,8 @@ for plugin in siesta activity telegram; do
 done
 
 # No sed -i: macOS's takes other arguments.
-sed 's/^# manage_token = ""/manage_token = "smoke"/' "$dir/config.toml" > "$WORK/config.toml"
+sed -e "s/^\(# \)*manage_token = \"\"/manage_token = \"$TOKEN\"/" \
+    -e 's/^\(# \)*match_token = ""/match_token = "smoke-match"/' "$dir/config.toml" > "$WORK/config.toml"
 cp "$WORK/config.toml" "$dir/config.toml"
 cat >> "$dir/config.toml" <<'TOML'
 
@@ -74,7 +76,7 @@ for _ in $(seq 30); do
     curl -fs -o /dev/null "$URL/sw.js" && break
     sleep 1
 done
-curl -fsL -o /dev/null -c "$WORK/cookies" "$URL/manage?token=smoke" || fail "/manage did not answer"
+curl -fsL -o /dev/null -c "$WORK/cookies" "$URL/manage?token=$TOKEN" || fail "/manage did not answer"
 curl -fs "$URL/sw.js" | grep -qF "$version" || fail "not built as version $version"
 sleep 5
 grep -q "Plugin siesta started" "$WORK/log" || fail "siesta did not start"

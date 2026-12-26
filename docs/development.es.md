@@ -243,7 +243,7 @@ La imagen lleva los binarios del archivo comprimido de la release de esta máqui
 el script con el que `publish-deploy` publica, ejecuta `scripts/dist.sh` y los copia. El job
 `image` de la CI se ejecuta siempre: construye la imagen con ese script, y
 `scripts/smoke_docker.sh` arranca el contenedor con la tabla `[pyball.core]` de la
-plantilla como única configuración y falla si `/manage` no responde 200.
+plantilla, más los dos tokens de las páginas, como única configuración y falla si `/manage` no responde 200.
 `make smoke-docker` ejecuta ambos en local, como el job. Un archivo que el Dockerfile no copie hace fallar `check`
 antes de fusionar, no después de la etiqueta de la versión. El job guarda en caché las carpetas
 `target/` de los crates.
