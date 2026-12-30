@@ -162,7 +162,7 @@ Bajo la fecha del partido, tres pestañas:
 
 Dos tarjetas:
 
-- **Cambio de portero**: una cuenta atrás para las peñas que rotan porteros por tiempo.
+- **Cambio de portero**: una cuenta atrás para los clubes que rotan porteros por tiempo.
   Elige la duración del turno (1–15 minutos, 6 por defecto) y toca "Iniciar cronómetro":
   cuenta atrás, suena y la pantalla parpadea al llegar a cero, y vuelve a empezar sola para
   el siguiente turno — sin tener que tocar nada entre rotaciones.

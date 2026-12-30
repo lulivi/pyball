@@ -17,6 +17,7 @@ make plugins-check                               # format, lint and tests of plu
 make core                                        # format check, lint, tests (contract suite included) and CRAP gate of the Rust core
 make web                                         # tests of web/, Vitest over jsdom (Node >= 22.12)
 make actionlint shellcheck caddyfile             # CI workflow, scripts and Caddyfile (Docker)
+make fail2ban                                    # Caddy's log and the fail2ban filter over it (Docker)
 make check                                       # everything CI runs but the smoke tests
 make smoke-docker smoke-archive                  # build the image and a release archive, and run them
 make smoke-apk                                   # build the Android APK and run it on the adb device

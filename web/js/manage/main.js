@@ -764,6 +764,8 @@ async function bootstrap() {
             try {
                 data = await get('/api/meetups/active');
             } catch (err) {
+                // A retry cannot fix a refused token, and repeated 401s get an IP banned.
+                if (err instanceof ApiError && err.status === 401) return;
                 if (err instanceof ApiError && err.status === 404) {
                     manualCreateOpen = false;
                     pasteFlowOpen = false;

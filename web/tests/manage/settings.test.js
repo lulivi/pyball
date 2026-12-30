@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useMessages } from '../messages.js';
-import { answer, click, dialogText, loadPage, serveApi, startPage, stopPage } from '../page.js';
+import { answer, click, dialogText, loadPage, reply, serveApi, startPage, stopPage } from '../page.js';
 
 const CONFIG = {
     core: {
@@ -283,6 +283,28 @@ describe('saving', () => {
         $('[data-key=name]').value = 'Peña';
         click('#settings-form button', 'Guardar');
         await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 });
+    });
+
+    it('stops waiting for the server once its token is refused', async () => {
+        let refused = false;
+        const requests = serveApi({
+            'GET /api/config': () => {
+                if (refused) throw reply(401, { code: 'unauthorized', params: {} });
+                return CONFIG;
+            },
+            'PUT /api/config': () => { refused = true; return CONFIG; },
+            'GET /api/players': [],
+            'GET /api/meetups/active': null,
+        });
+        await startPage('../js/manage/main.js', '../js/manage/settings.js');
+        click('.tab-btn', 'Ajustes');
+        await vi.waitFor(() => expect($('[data-key=name]')).not.toBeNull());
+        vi.useFakeTimers();
+        click('#settings-form button', 'Guardar');
+        await vi.advanceTimersByTimeAsync(15000);
+        vi.useRealTimers();
+        const routes = requests.map(([route]) => route);
+        expect(routes.slice(routes.indexOf('PUT /api/config'))).toEqual(['PUT /api/config', 'GET /api/config']);
     });
 });
 

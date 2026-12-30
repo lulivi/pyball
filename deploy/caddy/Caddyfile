@@ -1,3 +1,22 @@
+# The JSON log without the tokens a URL carries: the request's own and the page's it came from.
+(redacted) {
+	format filter {
+		request>uri query {
+			replace token REDACTED
+		}
+		request>headers>Referer query {
+			replace token REDACTED
+		}
+	}
+}
+
+{
+	# Caddy's own log also holds the URL of a request that fails, as when a club is down.
+	log default {
+		import redacted
+	}
+}
+
 # One club: <club>.pyball.duckdns.org -> localhost:<port>.
 # Usage: import club <club> <port>
 (club) {
@@ -8,6 +27,16 @@
 }
 
 *.pyball.duckdns.org {
+	# Every club's requests, which fail2ban reads on the host (deploy/fail2ban/).
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10MiB
+			roll_keep 5
+			roll_keep_for 30d
+		}
+		import redacted
+	}
+
 	tls {
 		dns duckdns {env.DUCKDNS_TOKEN}
 	}

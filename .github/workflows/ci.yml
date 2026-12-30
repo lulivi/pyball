@@ -59,13 +59,13 @@ jobs:
           docker build -f docker/Dockerfile.ci -t "$CI_IMAGE" .
           docker push "$CI_IMAGE"
 
-  # The license headers, this workflow, the shell scripts and the Caddyfile.
+  # The license headers, this workflow, the shell scripts, the Caddyfile and fail2ban.
   files:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: make license actionlint shellcheck caddyfile
+      - run: make license actionlint shellcheck caddyfile fail2ban
 
   funnelbot:
     needs: ci-image

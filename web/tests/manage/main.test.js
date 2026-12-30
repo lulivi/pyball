@@ -233,6 +233,17 @@ describe('bootstrap', () => {
         await vi.advanceTimersByTimeAsync(5000);
         expect($('#roster-text')).not.toBeNull();
     });
+
+    it('makes no other request once its token is refused', async () => {
+        vi.useFakeTimers();
+        const requests = serveApi({
+            'GET /api/meetups/active': () => { throw reply(401, { code: 'unauthorized', params: {} }); },
+        });
+        await startPage('../js/manage/main.js');
+        await vi.advanceTimersByTimeAsync(60000);
+        expect(requests.map(([route]) => route)).toEqual(['GET /api/settings', 'GET /api/meetups/active']);
+        expect(document.body.textContent).toBe('Acceso no autorizado');
+    });
 });
 
 describe('paste a callup through review to teams', () => {

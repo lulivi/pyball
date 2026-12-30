@@ -1,6 +1,6 @@
 # Glossary
 
-**Club** (_peña_): one football group with its own PyBall deployment, players and rules.
+**Club**: one football group with its own PyBall deployment, players and rules.
 
 **Meetup** (_convocatoria_): one football session on a date and at a location, with the
 players signed up for it and, once made, its teams.
