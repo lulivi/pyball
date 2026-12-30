@@ -80,6 +80,96 @@ de redirigir los puertos 80/443, sin renovación manual de certificados.
 Y ya está — el subdominio y el certificado no vuelven a cambiar, así que no hay
 nada que repetir antes de cada partido.
 
+### Bloquear los intentos repetidos con tokens incorrectos
+
+Opcional. Nada limita cuántos tokens puede probar alguien. Con este paso, el servidor bloquea
+durante 1 hora cualquier dirección IP que reciba 20 respuestas de «no autorizado» (HTTP 401)
+en 10 minutos. Caddy escribe cada petición en un registro, y
+[fail2ban](https://github.com/fail2ban/fail2ban), un programa del servidor, lee ese registro y
+bloquea la dirección.
+
+1. Sustituye tu `Caddyfile` por este, que añade el registro. Oculta los tokens, así que el
+   registro nunca contiene ninguno. Como antes, pon tu subdominio y tu puerto:
+
+   ```
+   (redacted) {
+       format filter {
+           request>uri query {
+               replace token REDACTED
+           }
+           request>headers>Referer query {
+               replace token REDACTED
+           }
+       }
+   }
+
+   {
+       log default {
+           import redacted
+       }
+   }
+
+   mipena.duckdns.org {
+       log {
+           output file /var/log/caddy/access.log {
+               roll_size 10MiB
+               roll_keep 5
+               roll_keep_for 30d
+           }
+           import redacted
+       }
+       tls {
+           dns duckdns {env.DUCKDNS_TOKEN}
+       }
+       reverse_proxy localhost:8000
+   }
+   ```
+
+2. Deja que el servidor vea el registro: añade esta línea a los `volumes` del servicio
+   `caddy` y ejecuta `docker compose up -d`:
+
+   ```yaml
+         - "/var/log/caddy:/var/log/caddy"
+   ```
+
+3. Abre PyBall una vez por su dirección pública, para que exista el registro: fail2ban no
+   arranca sin él.
+
+4. Instala fail2ban y los dos archivos de PyBall para él: cómo leer el registro y cuándo
+   bloquear. En Debian o Ubuntu:
+
+   ```bash
+   sudo apt install fail2ban
+   url=https://raw.githubusercontent.com/lulivi/pyball/main/deploy/fail2ban
+   sudo curl -fsSL "$url/filter.d/pyball.conf" -o /etc/fail2ban/filter.d/pyball.conf
+   sudo curl -fsSL "$url/jail.d/pyball.conf" -o /etc/fail2ban/jail.d/pyball.conf
+   sudo systemctl enable fail2ban
+   sudo systemctl restart fail2ban
+   ```
+
+5. Comprueba que está funcionando:
+
+   ```bash
+   sudo fail2ban-client status pyball
+   ```
+
+   Muestra las direcciones bloqueadas ahora mismo, en `Banned IP list`.
+
+**Si alguien queda bloqueado por error**, PyBall deja de cargarle, a él y a todos los que
+estén en la misma wifi, porque comparten dirección. Se quita solo al cabo de 1 hora. Para
+quitarlo ya, con la dirección de la lista anterior:
+
+```bash
+sudo fail2ban-client set pyball unbanip 203.0.113.7
+```
+
+Solo se bloquean los puertos web, así que sigues pudiendo entrar al servidor por SSH. Para
+cambiar los límites, edita `/etc/fail2ban/jail.d/pyball.conf` y ejecuta
+`sudo systemctl restart fail2ban`.
+
+El registro contiene la dirección IP de todo el que abre PyBall. Caddy borra los registros
+antiguos a los 30 días, o antes si ocupan más de unos 60 MB.
+
 ## ngrok (bajo demanda)
 
 Si no hay ningún servidor que dejar encendido con una dirección estable — p. ej. un
