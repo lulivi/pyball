@@ -25,14 +25,14 @@ con un subdominio gratuito de [DuckDNS](https://www.duckdns.org/) y el plugin DN
 de DuckDNS para Caddy gestionando certificados HTTPS automáticos — sin el rompecabezas
 de redirigir los puertos 80/443, sin renovación manual de certificados.
 
-1. Crea una cuenta y subdominio gratuitos en DuckDNS (ej. `mipena.duckdns.org`), y
+1. Crea una cuenta y subdominio gratuitos en DuckDNS (ej. `miclub.duckdns.org`), y
    copia el token desde el panel de DuckDNS.
 
 2. En el mismo directorio que el `compose.yaml` de tu PyBall (ver
    [setup.es.md](setup.es.md#2-genera-un-espacio-de-trabajo)), crea un `Caddyfile`:
 
    ```
-   mipena.duckdns.org {
+   miclub.duckdns.org {
        tls {
            dns duckdns {env.DUCKDNS_TOKEN}
        }
@@ -40,7 +40,7 @@ de redirigir los puertos 80/443, sin renovación manual de certificados.
    }
    ```
 
-   Sustituye `mipena.duckdns.org` por tu subdominio, y `8000` por `PORT` en
+   Sustituye `miclub.duckdns.org` por tu subdominio, y `8000` por `PORT` en
    `.env` — el puerto del *host* en el que PyBall queda publicado (no `api_port`,
    que es el puerto interno del contenedor y sigue siendo `8000` en cualquier
    caso).
@@ -75,7 +75,7 @@ de redirigir los puertos 80/443, sin renovación manual de certificados.
    tocar el `compose.yaml` de PyBall ni su red Docker.
 
 5. Fija `base_url` en `config.toml` (o `PYBALL_CORE_BASE_URL`) a
-   `https://mipena.duckdns.org`, y luego `docker compose up -d` en ambos servicios.
+   `https://miclub.duckdns.org`, y luego `docker compose up -d` en ambos servicios.
 
 Y ya está — el subdominio y el certificado no vuelven a cambiar, así que no hay
 nada que repetir antes de cada partido.
@@ -109,7 +109,7 @@ bloquea la dirección.
        }
    }
 
-   mipena.duckdns.org {
+   miclub.duckdns.org {
        log {
            output file /var/log/caddy/access.log {
                roll_size 10MiB
