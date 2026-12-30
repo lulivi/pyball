@@ -210,7 +210,7 @@ Cada área de la suite de contrato tiene su carpeta: `mod.rs` guarda sus reglas 
 
 Guardar un fichero conserva sus bytes: `core/tests/fixtures/data/` tiene un fichero de
 cada forma, y `expected/` a su lado los bytes con que se guarda cada uno, con los que se
-compara el test de ida y vuelta. Para comprobar los ficheros reales de una peña, ejecuta
+compara el test de ida y vuelta. Para comprobar los ficheros reales de un club, ejecuta
 `PYBALL_ROUNDTRIP_DIR=<copia>/data cargo test --test roundtrip -- --ignored` en `core/`:
 cada fichero debe guardarse con los bytes que ya tiene, así que un fichero con una forma
 antigua, como un partido sin `capacity`, no la pasa.

@@ -24,14 +24,14 @@ This is the pattern used in production for the maintainer's own PyBall instances
 handling automatic HTTPS certificates — no port 80/443 forwarding puzzle, no manual
 certificate renewal.
 
-1. Create a free DuckDNS account and subdomain (e.g. `myteam.duckdns.org`), and copy
+1. Create a free DuckDNS account and subdomain (e.g. `myclub.duckdns.org`), and copy
    its token from the DuckDNS dashboard.
 
 2. In the same directory as your PyBall `compose.yaml` (see
    [setup.md](setup.md#2-bootstrap-a-workspace)), create a `Caddyfile`:
 
    ```
-   myteam.duckdns.org {
+   myclub.duckdns.org {
        tls {
            dns duckdns {env.DUCKDNS_TOKEN}
        }
@@ -39,7 +39,7 @@ certificate renewal.
    }
    ```
 
-   Replace `myteam.duckdns.org` with your subdomain, and `8000` with `PORT` in
+   Replace `myclub.duckdns.org` with your subdomain, and `8000` with `PORT` in
    `.env` — the *host* port PyBall is published on (not `api_port`, which is the
    container's internal listening port and stays `8000` regardless).
 
@@ -73,7 +73,7 @@ certificate renewal.
    PyBall's own `compose.yaml` or Docker network.
 
 5. Set `base_url` in `config.toml` (or `PYBALL_CORE_BASE_URL`) to
-   `https://myteam.duckdns.org`, then `docker compose up -d` both services.
+   `https://myclub.duckdns.org`, then `docker compose up -d` both services.
 
 That's it — the subdomain and certificate don't change again, so there's nothing to
 repeat before each match.
@@ -106,7 +106,7 @@ program on the server, reads that log and blocks the address.
        }
    }
 
-   myteam.duckdns.org {
+   myclub.duckdns.org {
        log {
            output file /var/log/caddy/access.log {
                roll_size 10MiB
