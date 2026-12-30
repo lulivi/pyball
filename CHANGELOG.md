@@ -2,6 +2,42 @@
 
 <!-- version list -->
 
+## v19.1.0 (2026-12-30)
+
+### Bug Fixes
+
+- **web**: Stop asking the server once a token is refused
+  ([#166](https://github.com/lulivi/pyball/pull/166),
+  [`7a7ca48`](https://github.com/lulivi/pyball/commit/7a7ca480a6d92c0cd510fc3e45b43b9113b08653))
+
+### Documentation
+
+- Say club instead of peña, and myclub in the example subdomain
+  ([#166](https://github.com/lulivi/pyball/pull/166),
+  [`7a7ca48`](https://github.com/lulivi/pyball/commit/7a7ca480a6d92c0cd510fc3e45b43b9113b08653))
+
+- **deployment**: Block repeated wrong tokens with fail2ban
+  ([#166](https://github.com/lulivi/pyball/pull/166),
+  [`7a7ca48`](https://github.com/lulivi/pyball/commit/7a7ca480a6d92c0cd510fc3e45b43b9113b08653))
+
+- **deployment**: Use miclub as the example subdomain in Spanish
+  ([#166](https://github.com/lulivi/pyball/pull/166),
+  [`7a7ca48`](https://github.com/lulivi/pyball/commit/7a7ca480a6d92c0cd510fc3e45b43b9113b08653))
+
+### Features
+
+- Ban IPs that keep failing the token check ([#166](https://github.com/lulivi/pyball/pull/166),
+  [`7a7ca48`](https://github.com/lulivi/pyball/commit/7a7ca480a6d92c0cd510fc3e45b43b9113b08653))
+
+- **caddy**: Log every club's requests without their tokens
+  ([#166](https://github.com/lulivi/pyball/pull/166),
+  [`7a7ca48`](https://github.com/lulivi/pyball/commit/7a7ca480a6d92c0cd510fc3e45b43b9113b08653))
+
+- **deploy**: Fail2ban filter and jail for refused tokens
+  ([#166](https://github.com/lulivi/pyball/pull/166),
+  [`7a7ca48`](https://github.com/lulivi/pyball/commit/7a7ca480a6d92c0cd510fc3e45b43b9113b08653))
+
+
 ## v19.0.0 (2026-12-26)
 
 ### Bug Fixes
