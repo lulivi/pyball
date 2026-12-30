@@ -46,6 +46,7 @@ make plugins-build  # compilación release de cada plugin, para desarrollo local
 make core        # formato, lint, tests y gate de CRAP del núcleo, core/, suite de contrato incluida
 make web         # los tests de web/ (Vitest sobre jsdom)
 make actionlint shellcheck caddyfile  # el workflow de CI, los scripts de shell y el Caddyfile
+make fail2ban    # el registro de Caddy no contiene tokens y el filtro de fail2ban lo lee
 make check       # todo lo anterior, como lo ejecuta la CI
 make smoke-docker   # construye la imagen, la arranca y le pide /manage
 make smoke-archive  # lo mismo con el archivo comprimido de la release de esta máquina

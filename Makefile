@@ -22,7 +22,7 @@ default: check
 
 # Every check CI runs but the smoke tests: smoke-docker, smoke-archive and smoke-apk
 .PHONY: check
-check: license actionlint shellcheck caddyfile funnelbot core plugins-check web
+check: license actionlint shellcheck caddyfile fail2ban funnelbot core plugins-check web
 
 # Every source file carries the license header
 
@@ -48,6 +48,11 @@ caddyfile:
 		caddy validate --adapter caddyfile --config Caddyfile; \
 		mkdir enabled; echo "import club sample 8000" > enabled/sample; \
 		caddy validate --adapter caddyfile --config Caddyfile'
+
+# What Caddy logs and what deploy/fail2ban/ takes from it, each program in a container
+.PHONY: fail2ban
+fail2ban:
+	./scripts/check_fail2ban.sh
 
 # funnelbot, deploy/funnelbot/: format check, lint and tests
 
