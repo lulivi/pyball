@@ -284,6 +284,15 @@ describe('no match yet', () => {
         await vi.advanceTimersByTimeAsync(5000);
         expect(texts('.team-name')).toEqual(['Red', 'Blue']);
     });
+
+    it('does not retry once its token is refused', async () => {
+        const requests = await open('/match', {
+            'GET /api/matches/active': () => { throw reply(401, { code: 'unauthorized', params: {} }); },
+        });
+        await vi.advanceTimersByTimeAsync(60000);
+        expect(requests.filter(([route]) => route === 'GET /api/matches/active')).toHaveLength(1);
+        expect(document.body.textContent).toBe('Acceso no autorizado');
+    });
 });
 
 describe('edit mode', () => {

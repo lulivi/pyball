@@ -253,7 +253,11 @@ async function settle() {
             await loadSettings();
             location.reload();
             return;
-        } catch { /* the server is restarting */ }
+        } catch (err) {
+            // A retry cannot fix a refused token, and repeated 401s get an IP banned.
+            if (err.status === 401) return;
+            // Any other error: the server is restarting.
+        }
     }
 }
 
