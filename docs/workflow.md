@@ -39,7 +39,8 @@ A meetup is one scheduled session: a date, a time, a location, and a roster of p
   month names in the `locale`'s language, and refuses a callup that has none; `/manage`
   writes the dates of the callups it copies the same way, so they paste back. It
   fuzzy-matches each name against your player database, flags anything ambiguous or
-  unrecognized for you to resolve, and lets you exclude reserves. Confirming creates the meetup with that roster —
+  unrecognized for you to resolve, and lets you exclude reserves. A player named twice is
+  marked as repeated, and you can't confirm until each player appears once. Confirming creates the meetup with that roster —
   if a Telegram regulars chat is configured, the callup message with "✔ Join" / "✖ Leave"
   buttons is posted there automatically, so players can join or leave the roster
   themselves by tapping a button. The substitutes chat is **not** notified at this point —

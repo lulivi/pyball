@@ -43,7 +43,8 @@ convocatoria de jugadores.
   rechaza una convocatoria que no la tenga; `/manage` escribe igual las fechas de las
   convocatorias que copia, para que se puedan volver a pegar. Empareja cada nombre con tu
   base de datos de jugadores mediante coincidencia difusa, marca cualquier cosa ambigua o no reconocida
-  para que la resuelvas, y te deja excluir suplentes. Confirmar crea el partido con esa convocatoria — si hay un chat de
+  para que la resuelvas, y te deja excluir suplentes. Un jugador que aparece dos veces se
+  marca como repetido, y no puedes confirmar hasta que cada uno aparezca una sola vez. Confirmar crea el partido con esa convocatoria — si hay un chat de
   Telegram de titulares configurado, el mensaje de convocatoria con botones
   "✔ Unirse" / "✖ Salir" se publica ahí automáticamente, para que los jugadores se
   apunten o se bajen ellos mismos tocando un botón. El chat de suplentes **no** se

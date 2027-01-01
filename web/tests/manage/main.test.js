@@ -338,6 +338,45 @@ describe('paste a callup through review to teams', () => {
         expect(requests.map(([route]) => route)).not.toContain('POST /api/meetups');
     });
 
+    it('refuses a player named twice until each one is there once', async () => {
+        const row = (raw, n, name) => ({ raw, player_id: `p${n}`, name, candidates: [] });
+        const requests = await open({
+            'GET /api/players': PLAYERS,
+            'POST /api/callups/parse': {
+                date: DATE,
+                titulars: [row('ana', 1, 'Ana'), row('bea', 2, 'Bea'), row('anaa', 1, 'Ana')],
+                reserves: [row('bea', 2, 'Bea')],
+            },
+            'POST /api/meetups': ROSTER,
+        });
+        click('button', 'Pegar convocatoria');
+        $('#callup-input').value = 'texto';
+        click('button', 'Reconocer jugadores');
+        await vi.waitFor(() => expect($('.chip')).not.toBeNull());
+        const labels = () => [...document.querySelectorAll('.chip-label')]
+            .map(el => el.textContent);
+        // The reserve left out does not count.
+        expect(labels()).toEqual(['= Ana', '✓ Bea', '= Ana', 'Bea']);
+
+        click('button', 'Crear convocatoria');
+        expect(dialogText()).toContain('Jugador(es) repetido(s): Ana.');
+        await answer('Aceptar');
+        expect(requests.map(([route]) => route)).not.toContain('POST /api/meetups');
+
+        click('.chip.excl', 'Bea');
+        expect(labels()).toEqual(['= Ana', '= Bea', '= Ana', '= Bea']);
+        click('.chip', 'Bea');
+        click('.skip-link', 'No incluir');
+        document.querySelectorAll('.chip')[2].click();
+        type('#search-2', 'car');
+        click('.cand-item', 'Carla');
+        expect(labels()).toEqual(['✓ Ana', 'Bea', '✓ Carla', '✓ Bea']);
+        click('button', 'Crear convocatoria');
+        await vi.waitFor(() => expect($('#roster-text')).not.toBeNull());
+        expect(requests).toContainEqual(['POST /api/meetups',
+            { date: DATE, player_ids: ['p1', 'p3', 'p2'] }]);
+    });
+
     it('opens the next meetup or creates one by hand', async () => {
         const requests = await open({
             'POST /api/meetups/next': ROSTER,
