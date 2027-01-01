@@ -2,6 +2,27 @@
 
 <!-- version list -->
 
+## v19.1.1 (2027-01-01)
+
+### Bug Fixes
+
+- **core**: Match parentheses in a callup as part of the name
+  ([#170](https://github.com/lulivi/pyball/pull/170),
+  [`7d3923c`](https://github.com/lulivi/pyball/commit/7d3923cbbf908b1dbbc2d6415c339e36b018fe8c))
+
+- **manage**: Catch repeated players and match parentheses in pasted callups
+  ([#170](https://github.com/lulivi/pyball/pull/170),
+  [`7d3923c`](https://github.com/lulivi/pyball/commit/7d3923cbbf908b1dbbc2d6415c339e36b018fe8c))
+
+- **manage**: Refuse a callup that names a player twice
+  ([#170](https://github.com/lulivi/pyball/pull/170),
+  [`7d3923c`](https://github.com/lulivi/pyball/commit/7d3923cbbf908b1dbbc2d6415c339e36b018fe8c))
+
+- **manage**: Say the callup review creates the meetup, not the teams
+  ([#170](https://github.com/lulivi/pyball/pull/170),
+  [`7d3923c`](https://github.com/lulivi/pyball/commit/7d3923cbbf908b1dbbc2d6415c339e36b018fe8c))
+
+
 ## v19.1.0 (2026-12-30)
 
 ### Bug Fixes
