@@ -29,8 +29,15 @@ function buildHeadWithHelp(titleHtml, topic) {
     ${buildHelpPanel(topic)}`;
 }
 
+// The ids of the players that more than one included row of a callup review names.
+function repeatedIds(players) {
+    const ids = players.filter(p => !p.excluded && p.player_id).map(p => p.player_id);
+    return new Set(ids.filter((id, i) => ids.indexOf(id) !== i));
+}
+
 function chipClass(p) {
     if (p.excluded) return 'excl';
+    if (p.repeated) return 'warn';
     if (p.player_id) return 'ok';
     if (p.candidates && p.candidates.length > 0) return 'warn';
     return 'err';
@@ -38,6 +45,7 @@ function chipClass(p) {
 
 function chipLabel(p) {
     if (p.excluded) return p.name || p.raw;
+    if (p.repeated) return '= ' + p.name;
     if (p.player_id) return '✓ ' + p.name;
     if (p.candidates && p.candidates.length > 0) return '⚠\uFE0E ' + p.raw;
     return '✗ ' + p.raw;
@@ -208,11 +216,12 @@ function _buildFreshFlowHTML(playerCount = null) {
       <div id="review-legend" class="legend">
         <span class="legend-chip ok">${t('manage.review.legend.ok')}</span>
         <span class="legend-chip warn">${t('manage.review.legend.warn')}</span>
+        <span class="legend-chip warn">${t('manage.review.legend.repeated')}</span>
         <span class="legend-chip err">${t('manage.review.legend.err')}</span>
         <span class="legend-chip excl">${t('manage.review.legend.excl')}</span>
       </div>
       <div id="chip-container"></div>
-      <button class="btn btn-primary" onclick="generateTeams()">${t('manage.review.generate')}</button>
+      <button class="btn btn-primary" onclick="confirmReview()">${t('manage.review.create')}</button>
     </div>
   `);
 }
@@ -472,7 +481,7 @@ function buildPlayerCard(card, id, name, closeFn, moreFn) {
 
 export {
     seasonLabel, statColumns, buildPlayerCard,
-    chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
+    repeatedIds, chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
     buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, openLinkButton, buildSharing,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,

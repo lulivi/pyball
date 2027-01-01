@@ -1,6 +1,6 @@
 import { get, post, put, patch, del, ApiError } from '../api.js';
 import {
-    chipClass, chipLabel, buildChip, buildPanel, buildCandidateList, buildSearch,
+    repeatedIds, buildChip, buildPanel, buildCandidateList, buildSearch,
     buildAddPlayerPanel, buildAddResults,
     buildCancelTrigger, buildDangerZone, buildTeamButtonsRow, buildDateLocationEditor, openLinkButton, buildSharing,
     buildManualCreatePanel, buildMeetupRow, buildMeetupDetail,
@@ -158,7 +158,9 @@ async function parseCallup() {
 function renderChips() {
     const container = document.getElementById('chip-container');
     container.innerHTML = '';
+    const repeated = repeatedIds(parsedPlayers);
     parsedPlayers.forEach((p, i) => {
+        p.repeated = !p.excluded && repeated.has(p.player_id);
         if (expandedIdx === i) {
             container.appendChild(buildPanel(i, parsedPlayers[i]));
         } else {
@@ -206,17 +208,22 @@ function excludePlayer(i) {
 
 function closePanel() { expandedIdx = null; renderChips(); }
 
-// ── STEP 2 → 3: GENERATE TEAMS ───────────────────────────────────────────────
-async function generateTeams() {
+// ── STEP 2 → 3: CREATE THE MEETUP ───────────────────────────────────────────────
+async function confirmReview() {
     const confirmed = parsedPlayers.filter(p => !p.excluded && p.player_id);
+    const repeated = new Set(confirmed.filter(p => p.repeated).map(p => p.name));
+    if (repeated.size > 0) {
+        notify(tr('manage.review.repeated', { names: [...repeated].join(', ') }));
+        return;
+    }
     if (confirmed.length < 2) {
-        notify(tr('manage.teams.need_two'));
+        notify(tr('manage.review.need_two'));
         return;
     }
     const unresolved = parsedPlayers.filter(p => !p.excluded && !p.player_id);
     if (unresolved.length > 0) {
         const names = unresolved.map(p => p.raw).join(', ');
-        if (!await ask(tr('manage.teams.unresolved', { count: unresolved.length, names }), 'common.continue', 'primary')) return;
+        if (!await ask(tr('manage.review.unresolved', { count: unresolved.length, names }), 'common.continue', 'primary')) return;
     }
 
     let data;
@@ -1046,7 +1053,7 @@ Object.assign(window, {
     hashTab,
     toggleHelp,
     parseCallup,
-    generateTeams,
+    confirmReview,
     createOrRegenerateTeams,
     copyTeams,
     copyRosterText,
