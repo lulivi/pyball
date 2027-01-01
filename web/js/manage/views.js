@@ -212,7 +212,7 @@ function _buildFreshFlowHTML(playerCount = null) {
         <span class="legend-chip excl">${t('manage.review.legend.excl')}</span>
       </div>
       <div id="chip-container"></div>
-      <button class="btn btn-primary" onclick="generateTeams()">${t('manage.review.generate')}</button>
+      <button class="btn btn-primary" onclick="confirmReview()">${t('manage.review.create')}</button>
     </div>
   `);
 }

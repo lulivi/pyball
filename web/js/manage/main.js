@@ -206,17 +206,17 @@ function excludePlayer(i) {
 
 function closePanel() { expandedIdx = null; renderChips(); }
 
-// ── STEP 2 → 3: GENERATE TEAMS ───────────────────────────────────────────────
-async function generateTeams() {
+// ── STEP 2 → 3: CREATE THE MEETUP ───────────────────────────────────────────────
+async function confirmReview() {
     const confirmed = parsedPlayers.filter(p => !p.excluded && p.player_id);
     if (confirmed.length < 2) {
-        notify(tr('manage.teams.need_two'));
+        notify(tr('manage.review.need_two'));
         return;
     }
     const unresolved = parsedPlayers.filter(p => !p.excluded && !p.player_id);
     if (unresolved.length > 0) {
         const names = unresolved.map(p => p.raw).join(', ');
-        if (!await ask(tr('manage.teams.unresolved', { count: unresolved.length, names }), 'common.continue', 'primary')) return;
+        if (!await ask(tr('manage.review.unresolved', { count: unresolved.length, names }), 'common.continue', 'primary')) return;
     }
 
     let data;
@@ -1046,7 +1046,7 @@ Object.assign(window, {
     hashTab,
     toggleHelp,
     parseCallup,
-    generateTeams,
+    confirmReview,
     createOrRegenerateTeams,
     copyTeams,
     copyRosterText,
