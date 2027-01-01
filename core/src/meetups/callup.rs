@@ -167,13 +167,13 @@ static RESERVES: LazyLock<Regex> =
 static NUMBERED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d+\.\s*(.+)").unwrap());
 /// A bulleted line, `- name` or `• name`, capturing the name.
 static BULLETED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[-•]\s*(.+)").unwrap());
-/// A parenthetical, with the spaces before it.
-static PARENTHETICAL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*\([^)]*\)").unwrap());
+/// A note in square brackets, with the spaces before it.
+static NOTE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*\[[^\]]*\]").unwrap());
 /// A zero-width character.
 static ZERO_WIDTH: LazyLock<Regex> =
     LazyLock::new(|| Regex::new("[\u{2060}\u{200b}\u{200c}\u{200d}\u{feff}]").unwrap());
-/// A character a name does not have.
-static NOT_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\w\s\-]").unwrap());
+/// A character a name does not have: parentheses are part of it, as in `Diego (José G)`.
+static NOT_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\w\s\-()]").unwrap());
 /// The non-word characters opening a line.
 static LEADING_NON_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\W+").unwrap());
 /// A label opening a line, such as `Fecha: `.
@@ -317,9 +317,9 @@ fn match_name(raw: &str, players: &[Player]) -> Value {
     unmatched(raw, top, candidates)
 }
 
-/// `raw` without parenthetical notes, zero-width characters and emoji.
+/// `raw` without notes in square brackets, zero-width characters and emoji.
 fn clean_name(raw: &str) -> String {
-    let text = PARENTHETICAL.replace_all(raw, "");
+    let text = NOTE.replace_all(raw, "");
     let text = ZERO_WIDTH.replace_all(&text, "");
     NOT_NAME.replace_all(&text, "").trim().to_owned()
 }
@@ -348,7 +348,50 @@ fn unmatched(raw: &str, confidence: f64, candidates: Vec<Value>) -> Value {
 
 #[cfg(test)]
 mod tests {
+    use uuid::Uuid;
+
     use super::*;
+    use crate::data::Group;
+
+    /// The player, or the candidates, that a callup line `raw` matches among `names`.
+    fn matched(raw: &str, names: &[&str]) -> Result<String, Vec<String>> {
+        let players: Vec<Player> = (0..)
+            .zip(names)
+            .map(|(n, name)| Player {
+                id: Uuid::from_u128(n),
+                name: (*name).to_owned(),
+                group: Group::Regular,
+                position: None,
+                skill: None,
+            })
+            .collect();
+        let found = match_name(raw, &players);
+        let text = |value: &Value| value.as_str().map(str::to_owned);
+        text(&found["name"]).ok_or_else(|| {
+            let candidates = found["candidates"].as_array().unwrap();
+            candidates.iter().filter_map(|c| text(&c["name"])).collect()
+        })
+    }
+
+    #[test]
+    fn parentheses_are_part_of_the_name() {
+        let names = ["Diego (Luvo)", "Diego (José G)", "Luis (José G)", "Bruno"];
+        for raw in ["Diego (José G)", "diego (josé g)", "Diego (Jose G)"] {
+            assert_eq!(matched(raw, &names), Ok("Diego (José G)".into()), "{raw}");
+        }
+        let doubtful = |raw: &str| matched(raw, &names).unwrap_err();
+        assert_eq!(doubtful("Diego"), ["Diego (Luvo)", "Diego (José G)"]);
+        assert!(doubtful("Luis (otro)").contains(&"Luis (José G)".to_owned()));
+        assert_eq!(doubtful("Bruno (portero)"), ["Bruno"]);
+    }
+
+    #[test]
+    fn a_note_in_square_brackets_is_ignored() {
+        let names = ["Diego (Luvo)", "Diego (José G)", "Bruno"];
+        assert_eq!(matched("Bruno [portero]", &names), Ok("Bruno".into()));
+        let noted = matched("🧤 Diego (Luvo) [portero]", &names);
+        assert_eq!(noted, Ok("Diego (Luvo)".into()));
+    }
 
     fn at(text: &str) -> NaiveDateTime {
         NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M").unwrap()

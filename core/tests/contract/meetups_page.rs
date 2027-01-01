@@ -459,7 +459,7 @@ fn the_substitute_search_is_refused_when_it_cannot_open() {
 fn a_pasted_callup_matches_its_players_and_reads_its_date() {
     let core = Core::start();
     let text = "📅 *Convocatoria:* `2026-12-02 21:30`\n📍 *Campo*\n\n1. alvaro\n\
-                2. Brunoo (portero)\n3. Zzz\nReservas\n- Nico";
+                2. Brunoo [portero]\n3. Zzz\nReservas\n- Nico";
     let reply = core.page("POST", "/api/callups/parse", Some(json!({ "text": text })));
     assert_eq!(reply.status, 200, "{reply:?}");
     let found = |raw: &str, n: u32, confidence: f64| {
@@ -482,7 +482,7 @@ fn a_pasted_callup_matches_its_players_and_reads_its_date() {
                         candidate(1, 0.8333333333333334), candidate(3, 0.5), candidate(13, 0.5),
                     ],
                 },
-                found("Brunoo (portero)", 2, 0.9090909090909091),
+                found("Brunoo [portero]", 2, 0.9090909090909091),
                 { "raw": "Zzz", "player_id": null, "name": null, "confidence": 0.0, "candidates": [] },
             ],
             "reserves": [found("Nico", 14, 1.0)],
